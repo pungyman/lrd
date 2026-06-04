@@ -1,0 +1,31 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# --- Jupyter ---
+.ipynb_checkpoints/
+.jupyter/
+.jupyter_ystore.db
+*.ipynb.bak
+.*.ipynb.bak
+
+# --- Test / cache ---
+.pytest_cache/
+
+# --- Large model weights — NEVER commit (the 14 GB Qwen2.5-7B lives here) ---
+models/
+*.safetensors
+*.bin
+*.gguf
+*.pt
+*.ckpt
+
+# --- Symlinks to external paper assets (would be dangling links after clone) ---
+/data_parallel_math
+/reference_repo
+/reference_vectors
+
+# --- OS ---
+.DS_Store

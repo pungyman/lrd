@@ -1,0 +1,129 @@
+"""Answer extraction / matching + output-language detection for behavioral experiments.
+
+Promoted from scripts/e10_behavioral.py so E10 and the cross-language validation (E12) share
+one tested implementation. Matching is intentionally lenient but applied identically across
+conditions, so unbiased scorer noise cancels in paired comparisons.
+"""
+from __future__ import annotations
+import re
+from fractions import Fraction
+
+try:
+    from langdetect import detect, DetectorFactory
+    DetectorFactory.seed = 0
+    _HAS_LANGDETECT = True
+except Exception:  # pragma: no cover - langdetect optional
+    _HAS_LANGDETECT = False
+
+# Final-answer instruction (\boxed{} is language-neutral notation; the prose is localized so a
+# Japanese prompt stays fully Japanese and does not prime English output).
+BOXED_INSTRUCTION = {
+    "en": "\n\nGive the final answer in \\boxed{}.",
+    "ja": "\n\n最終的な答えを \\boxed{} の形式で示してください。",
+    "zh": "\n\n请将最终答案写成 \\boxed{} 的形式。",
+}
+
+
+def make_math_prompt(problem: str, instr_lang: str = "ja") -> str:
+    """Append a final-answer instruction in `instr_lang` to a problem statement."""
+    return problem + BOXED_INSTRUCTION[instr_lang]
+
+
+def extract_pred(text: str) -> str:
+    """Pull the model's final answer: prefer \\boxed{...}, then 'answer is/=' cues, then last number."""
+    boxes = re.findall(r'\\boxed\{([^{}]+)\}', text)
+    if boxes:
+        return boxes[-1]
+    m = re.findall(r'(?:answer is|answer:|equals|结果是|答案是|答えは|=)\s*\$?\s*([\-0-9][\-0-9.,/]*)', text, re.I)
+    if m:
+        return m[-1]
+    nums = re.findall(r'-?\d[\d,]*(?:\.\d+)?', text)
+    return nums[-1] if nums else ""
+
+
+def norm(s) -> str:
+    """Normalize an answer string for comparison (strip LaTeX wrappers, spaces, commas)."""
+    s = str(s)
+    s = re.sub(r'\\boxed|\\text|\\left|\\right|\\!|\\,|\\ |\$|%|\\dfrac|\\frac', '', s)
+    s = s.replace('{', '').replace('}', '').replace(' ', '').replace(',', '').strip().rstrip('.').lower()
+    return s
+
+
+def is_correct(pred, gold) -> bool:
+    """True if pred matches gold exactly (normalized) or numerically (handles fractions)."""
+    p, g = norm(pred), norm(gold)
+    if g == "":
+        return False
+    if p == g:
+        return True
+    try:
+        return abs(float(Fraction(p)) - float(Fraction(g))) < 1e-6
+    except Exception:
+        return False
+
+
+def script_dom(s: str) -> str:
+    """Dominant writing system among alphabetic chars: Han / Kana / Latin / Cyrillic / ... / none."""
+    b = {"Han": 0, "Kana": 0, "Latin": 0, "Cyrillic": 0, "Bengali": 0, "Telugu": 0, "Thai": 0, "other": 0}
+    tot = 0
+    for c in s:
+        if c.isspace() or c.isdigit() or not c.isalpha():
+            continue
+        o = ord(c)
+        tot += 1
+        if 0x4E00 <= o <= 0x9FFF or 0x3400 <= o <= 0x4DBF or 0xF900 <= o <= 0xFAFF:
+            b["Han"] += 1
+        elif 0x3040 <= o <= 0x30FF:
+            b["Kana"] += 1
+        elif (0x41 <= o <= 0x5A) or (0x61 <= o <= 0x7A) or 0x00C0 <= o <= 0x024F:
+            b["Latin"] += 1
+        elif 0x0400 <= o <= 0x04FF:
+            b["Cyrillic"] += 1
+        elif 0x0980 <= o <= 0x09FF:
+            b["Bengali"] += 1
+        elif 0x0C00 <= o <= 0x0C7F:
+            b["Telugu"] += 1
+        elif 0x0E00 <= o <= 0x0E7F:
+            b["Thai"] += 1
+        else:
+            b["other"] += 1
+    return max(b, key=b.get) if tot else "none"
+
+
+def detlang(s: str) -> str:
+    """langdetect ISO code with zh-cn/zh-tw folded to 'zh'; '?' if unavailable/unsure."""
+    if not _HAS_LANGDETECT:
+        return "?"
+    try:
+        code = detect(s)
+        return {"zh-cn": "zh", "zh-tw": "zh"}.get(code, code)
+    except Exception:
+        return "?"
+
+
+def is_english(text: str) -> bool:
+    """Coarse 'did the output come out in English/Latin script?' signal (script-based, robust to math)."""
+    return script_dom(text) == "Latin"
+
+
+# Common English function/math words — a cheap fluency proxy that separates real English from
+# Latin-script gibberish (e.g. a random-direction steer that emits "Yuzo-123-000..." is Latin
+# script but has ~zero of these; genuine reasoning "to solve this problem we need..." has many).
+_COMMON_EN = frozenset(
+    "the to of and a is we this that in for be are need number find so then each sum total "
+    "answer solve problem ways can with by have first consider two how many it as on".split()
+)
+
+
+def english_word_hits(text: str) -> int:
+    """Count of distinct common English words present (0 for gibberish, high for fluent prose)."""
+    return len(set(re.findall(r"[a-z]+", text.lower())) & _COMMON_EN)
+
+
+def coherent_english(text: str, min_hits: int = 4) -> bool:
+    """True only if the output is Latin script AND reads as actual English (>= min_hits common words).
+
+    Stricter than is_english(): rejects Latin-script gibberish, so it isolates *coherent* English
+    output from a mere script flip. Use as the primary 'did injection produce English?' signal.
+    """
+    return is_english(text) and english_word_hits(text) >= min_hits
