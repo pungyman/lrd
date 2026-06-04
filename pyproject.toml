@@ -1,3 +1,28 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mlrs-clean"
+version = "0.1.0"
+description = "Clean reimplementation of the language-reasoning subspace machinery from paper 2505.15257 (Zhao et al., 2025)."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.24",
+    "torch>=2.1",
+    "transformers>=4.40",
+    "scikit-learn>=1.3",
+    "langdetect>=1.0.9",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+# src layout: the importable package lives at src/mlrs_clean
+[tool.hatch.build.targets.wheel]
+packages = ["src/mlrs_clean"]
+
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 markers = [
