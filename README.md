@@ -26,6 +26,13 @@ data/                datasets — not versioned; see data/README.md to fetch
 | `controls`   | Haar-random orthonormal `(d, rank)` subspace via QR of a Gaussian (generic rank-*r* baseline). |
 | `scoring`    | Answer extraction/matching + output-language detection for behavioral experiments. |
 
+### Documentation
+
+Detailed documentation for `src/mlrs_clean` lives in [`docs/`](docs/README.md): a
+[theory](docs/theory.md) page (Algorithm 1 / the two-step SVD), an end-to-end
+[workflow](docs/workflow.md) walkthrough, and a per-module API reference under
+[`docs/modules/`](docs/modules).
+
 ### Notebooks (committed)
 
 | Notebook | Experiment |

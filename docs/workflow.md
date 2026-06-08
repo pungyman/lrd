@@ -1,0 +1,78 @@
+# End-to-end workflow
+
+This page wires the modules into the experiment pipeline. For the math behind each step see
+[theory.md](theory.md); for full APIs see the per-module pages under [modules/](modules).
+
+## Pipeline overview
+
+```mermaid
+flowchart TD
+  A["corpus.load_parallel<br/>(prompts per language)"] --> B["extract.extract_last_token_per_layer<br/>(n_prompts, n_layers, d)"]
+  B --> C["pick a layer -> acts_by_lang"]
+  C --> D["subspace.language_means<br/>W (d x L)"]
+  D --> E["subspace.build_language_subspace<br/>M_s (d x rank)"]
+  E --> F["probe.* (decodability)"]
+  E --> G["intervene.ablate / swap (behavior)"]
+  E --> H["controls.* (null baselines)"]
+  G --> I["scoring.* (correctness, output language)"]
+```
+
+## Minimal runnable example
+
+```python
+import torch
+from mlrs_clean.config import Config, get_device, set_seeds
+from mlrs_clean.corpus import load_parallel
+from mlrs_clean.extract import load_model_and_tokenizer, extract_last_token_per_layer
+from mlrs_clean.subspace import language_means, build_language_subspace, projector
+from mlrs_clean.intervene import ablate, swap, interventions
+
+cfg = Config()
+set_seeds(cfg.seed)
+device = get_device()
+
+# 1. Load index-aligned prompts per language.
+prompts = load_parallel(cfg.langs, n=cfg.n_samples, prompt_key=cfg.prompt_key)
+
+# 2. Extract final-token residual stream at every layer.
+model, tok = load_model_and_tokenizer(cfg, device)
+acts = {                                              # lang -> (n_samples, n_layers, d)
+    lang: extract_last_token_per_layer(model, tok, prompts[lang], device)
+    for lang in cfg.langs
+}
+
+# 3. Pick a layer (default: middle of the network).
+n_layers = next(iter(acts.values())).shape[1]
+layer = cfg.intervene_layer if cfg.intervene_layer is not None else n_layers // 2
+acts_by_lang = {lang: a[:, layer, :] for lang, a in acts.items()}   # lang -> (n_samples, d)
+
+# 4. Build the language subspace M_s (Algorithm 1).
+W = language_means(acts_by_lang)                      # (d, L)
+wc, M_s = build_language_subspace(W, rank=cfg.rank)   # M_s: (d, rank)
+P = projector(M_s)                                    # (d, d)
+
+# 5a. Probe decodability of language before/after ablation (see modules/probe.md).
+# 5b. Intervene during generation:
+mu = {lang: a.mean(0) for lang, a in acts_by_lang.items()}   # per-language means
+hooks = {layer: lambda h: swap(h, M_s, mu["ja"], mu["en"], alpha=1.0)}
+with interventions(model, hooks):
+    out = model.generate(**tok("...", return_tensors="pt").to(device), max_new_tokens=128)
+```
+
+## Steps mapped to the committed notebooks
+
+| Step | Modules | Notebook |
+|------|---------|----------|
+| Build the language subspace (Algorithm 1) end to end | `corpus`, `extract`, `subspace` | [`notebooks/01_algorithm1_subspace.ipynb`](../notebooks/01_algorithm1_subspace.ipynb) |
+| E1 — multi-anchor subspace variants (`uniform` / `weighted` / `rank3` / `none`) | `subspace.build_subspace_variant`, `controls` | [`notebooks/02_E1_multianchor.ipynb`](../notebooks/02_E1_multianchor.ipynb) |
+| E2 — language swap intervention and behavioral scoring | `intervene.swap`, `scoring` | [`notebooks/03_E2_swap.ipynb`](../notebooks/03_E2_swap.ipynb) |
+
+> Notebooks `04+` are local/WIP and not committed.
+
+## Notes
+
+- Activations are returned in fp32 on CPU; move only what you need to the accelerator.
+- The default `intervene_layer = None` resolves to `n_layers // 2` at runtime — there is no
+  fixed layer baked into `Config`. See [config](modules/config.md).
+- For behavioral experiments, generate under the `interventions` context manager so the edit
+  applies on every forward step, then score with [scoring](modules/scoring.md).
