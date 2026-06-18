@@ -104,6 +104,31 @@ R = residualize_problem(X, problem_idx)        # within-problem content removed
 M_s_diff = PCA(n_components=10).fit(R).components_.T   # (d, 10)
 ```
 
+### 4.4 Synthesis: the candidates are one PCA, indexed by (population × centering)
+
+The three equivalences above are facets of a single fact, derived in full in
+[theory.md → *Algorithm 1 is PCA, twice over*](../theory.md#algorithm-1-is-pca-twice-over):
+**every language-derived subspace here is the same operation** — top-\(r\) principal directions
+of a *centered* activation matrix (PCA = SVD of centered data) — differing along only two axes:
+
+1. **Population** — the \(L\) language **means** (columns of \(W\)) or all \(nL\) **instances**
+   (rows of \(X\)).
+2. **Centering** — the **uniform centroid**, the **learned anchor** \(w_c'\), or the
+   **per-problem content mean**.
+
+| PCA over … | centered at **uniform centroid** | centered at **learned anchor** \(w_c'\) | centered **per problem** |
+|---|---|---|---|
+| **\(L\) means** (\(W\)) | `none` | **Alg1** (+ rank-\(r\) cleanup) | — |
+| **\(nL\) instances** (\(X\)) | **pooled-PCA** | — | **DiffPCA** |
+
+(`random` is the only non-PCA member — the dimensionality floor.) Two consequences pin down the
+ladder below: **pooled-PCA and DiffPCA are the same PCA over the same instances**, differing
+*only* in centering (global mean vs per-problem mean) — which is why pooled-PCA is the right
+"variance ≠ language" null; and **Alg1 and `none` are the same PCA over the same means**,
+differing *only* in centering (anchor vs centroid) — which is why `none` isolates the anchor
+refinement. The DiffPCA-vs-Alg1 contrast therefore turns *both* knobs at once, and the baseline
+ladder is the factorial design that separates the population swap from the centering swap.
+
 ## 5. Metrics
 
 ### 5.1 Geometry of a single vector

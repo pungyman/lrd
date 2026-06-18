@@ -76,6 +76,54 @@ directly comparable via `projector` distance and downstream interventions.
 | **pooled-PCA** | `pooled_pca_subspace(acts, 10)` — top variance, content directions | control (variance ≠ language) |
 | **random** | `random_orthonormal_subspace(d, 10, seed)` | control (dimension floor) |
 
+**These are not five algorithms — four of them are one PCA.** Because PCA *is* the SVD of a
+centered matrix, every candidate except `random` is the top-\(r\) principal directions of a
+centered activation matrix, and they differ along just two axes: the **population** they
+decompose (the \(L\) language means vs all \(nL\) instances) and the **center** they subtract
+first (uniform centroid, learned anchor \(w_c'\), or per-problem content mean). On that grid,
+`none` and **Alg1** are the *same* PCA over the means differing only in center, and
+**pooled-PCA** and **DiffPCA** are the *same* PCA over the instances differing only in center —
+so the DiffPCA-vs-Alg1 question is really "which of those two knobs buys clean intervention?"
+Full derivation in [theory.md → *Algorithm 1 is PCA, twice over*](../theory.md#algorithm-1-is-pca-twice-over)
+and the synthesis in [shared_methods §4.4](shared_methods.md#44-synthesis-the-candidates-are-one-pca-indexed-by-population--centering).
+
+## Does the (population × centering) view make E3/E4 redundant?
+
+No — it *sharpens* them. The unification is a statement about **construction**; the
+load-bearing hypotheses of E3/E4 (H3 disentanglement, H4 accuracy) are about **behavior under
+intervention**, and no construction fact implies them (`H2 ⇏ H3`). Concretely:
+
+- **What it deflates (be honest).** (i) The *mean*-difference half of E3 is now provably a
+  near-tautology — keep it only as the anchor-refinement sanity check
+  ([E3 §2](E3_steering_vector_residuals.md#2-constructions)). (ii) "DiffPCA is a new method" is
+  retired: DiffPCA *is* PCA; the honest novelty is the (instances × per-problem centering)
+  cell, not a new algorithm.
+- **What it sharpens.** Alg1 and `none` fit a 10-dim subspace from **11 mean vectors** —
+  centered \(W\) is rank \(\le L-1=10\), so the subspace is *exactly determined, with no
+  denoising*. DiffPCA fits the same 10 dims to \(nL\) instances — overdetermined, genuinely
+  denoised. So the ladder is a clean **factorial design**: `none`↔Alg1 isolates *centering*
+  (the anchor), `none`↔DiffPCA isolates *population / conditioning*, and DiffPCA↔Alg1 turns
+  both knobs at once. The unification is what licenses reading the ladder this way.
+- **Rank becomes a free variable — but only for DiffPCA.** Alg1 and `none` are *structurally*
+  pinned to \(r \le L-1 = 10\): you cannot extract an 11th direction from 11 means. DiffPCA has
+  no such ceiling — `residualize_problem(X)` has rank up to \(\min(n(L-1),\,d)\) — so the
+  rank-10 cap is a **comparability choice**, not a limitation. That makes the rank itself a
+  testable hypothesis ("language identity is \(L-1\)-dimensional"): under a strict additive
+  model there are only \(L\) languages → 10 contrasts, so 10 is the natural rank, but if DiffPCA
+  disentangles/steers *better* at rank \(>10\), language lives partly in **content×language
+  interaction** directions that Alg1 cannot represent. DiffPCA is the only construction in the
+  ladder equipped to probe this — see [E4 §2](E4_diffpca_subspace.md#2-construction-diffpca) and
+  [E4 §6](E4_diffpca_subspace.md#6-spin-off-findings-worth-capturing).
+- **Is DiffPCA just something the authors tried and rejected? No — they never built it.** In
+  Zhao et al. (2025), \(M_s\) is constructed *only* from the \(L\) language means (their Eq. 1–2;
+  the two-step SVD is their Algorithm 1, App. C), with a rank-1 anchor and \(r<L\) as the sole
+  hyperparameter; PCA appears in the paper purely as a *visualization* of the effect (Fig. 2),
+  never as a construction. Tellingly, they remark that \(M_s\) "typically requires higher
+  dimensionality to capture the rich diversity of language-specific features" — yet their
+  means-only construction structurally caps it at \(L-1\). The instance-level,
+  content-residualized construction (DiffPCA) is therefore *unexplored*, not rejected, and it
+  directly attacks a limitation the authors themselves name.
+
 ## Status / roadmap
 
 - [ ] **Phase 0 — geometry pre-flight (cheap, no generation).** Build all five subspaces per
@@ -84,6 +132,9 @@ directly comparable via `projector` distance and downstream interventions.
 - [ ] **Phase 1 — E3 residual sweep** (languages × layers, mean + per-prompt). See [E3](E3_steering_vector_residuals.md).
 - [ ] **Phase 2 — E4 disentanglement** (probe Pareto frontier, ablation). See [E4](E4_diffpca_subspace.md).
 - [ ] **Phase 3 — E4 behavior** (swap/ablate during generation, MATH accuracy by language). See [E4](E4_diffpca_subspace.md).
+- [ ] **Phase 4 — E4 DiffPCA rank sweep (\(r>10\))** — the experiment Alg1/`none` *cannot* run:
+  re-run disentanglement + behavior at ranks north of 10 to test whether language identity
+  exceeds \(L-1\) dimensions (H5). See [E4 §Phase 4](E4_diffpca_subspace.md#phase-4--diffpca-rank-sweep-north-of-10).
 
 Notebooks land as `notebooks/04_E3_residuals.ipynb` and `notebooks/05_E4_diffpca.ipynb`
 (uncommitted WIP per [workflow.md](../workflow.md)).

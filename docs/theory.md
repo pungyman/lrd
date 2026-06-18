@@ -62,6 +62,143 @@ centroid. The torch implementation is checked against a verbatim numpy reference
 > All of this runs on CPU in fp32 (`LINALG_DEVICE`) because `torch.linalg.svd` on MPS is
 > unreliable. See [config](modules/config.md).
 
+## Algorithm 1 is PCA, twice over
+
+It is tempting to read Algorithm 1 as a bespoke "two-step SVD" with no relation to the
+familiar baselines. It is not. **Algorithm 1 is principal component analysis, run twice — and
+the *only* thing that distinguishes it from "PCA on the language means" is the choice of
+center.** This section makes that precise, then shows that the whole [five-subspace
+ladder](experiments/README.md#the-five-subspaces-compared-throughout) collapses to a *single*
+operation indexed by two knobs. Once you see it, the experimental design (E3/E4) reads
+differently.
+
+### PCA *is* the SVD of a centered matrix
+
+Recall the textbook identity. Given points \(\{x_1,\dots,x_N\}\subset\mathbb R^d\) stacked as
+the columns of \(Y\in\mathbb R^{d\times N}\), PCA subtracts the centroid \(\bar y =
+\tfrac1N Y\mathbf 1\) and takes the SVD of the centered matrix:
+
+\[
+Y - \bar y\,\mathbf 1^\top = U S V^\top,\qquad
+(Y-\bar y\mathbf 1^\top)(Y-\bar y\mathbf 1^\top)^\top
+= \sum_i (x_i-\bar y)(x_i-\bar y)^\top = N\,\mathrm{Cov}(\{x_i\}).
+\]
+
+The columns of \(U\) — the left singular vectors of the centered matrix — are the principal
+directions (eigenvectors of the covariance). The load-bearing word is **centered**: the
+directions PCA returns depend entirely on *what you subtract first*. Subtract a different
+reference point and you diagonalize a different second-moment matrix, so you get a different
+subspace. Hold onto that — it is the entire plot.
+
+> **Orientation aside.** When samples are *columns* (our \(W\in\mathbb R^{d\times L}\)) the
+> principal directions are the **left** singular vectors \(U\). When samples are *rows* (the
+> pooled \(X\in\mathbb R^{(nL)\times d}\) the probe/control tooling uses) they are the
+> **right** singular vectors \(V\). Same PCA, transposed bookkeeping.
+
+### Step 1 (the first SVD) is *exactly* PCA on the eleven language means
+
+Algorithm 1's first decomposition centers \(W\) by the centroid \(w_c=\tfrac1L W\mathbf 1\)
+and takes the SVD of \(W - w_c\mathbf 1^\top\). By the identity above, its left singular
+vectors are the principal axes of the eleven-point cloud \(\{m_1,\dots,m_L\}\):
+
+\[
+(W-w_c\mathbf 1^\top)(W-w_c\mathbf 1^\top)^\top
+= \sum_\ell (m_\ell-w_c)(m_\ell-w_c)^\top = L\,\mathrm{Cov}(\{m_\ell\}).
+\]
+
+That is *verbatim* the `none` variant
+([`build_subspace_variant(W, r, mode="none")`](../src/subspace.py)). So step 1 is not a warm-up
+for something more exotic — **step 1 is "PCA on the language means," full stop** (this is the
+equivalence in [shared_methods §4.2](experiments/shared_methods.md#42-none-centered-means-pca--pca-on-the-means)).
+
+### Step 2 (the second SVD) is PCA *again* — about a learned anchor, not the centroid
+
+The second decomposition takes the SVD of \(\widehat W - w_c'\mathbf 1^\top\) and returns
+\(M_s = U_{2,\,:,:r}\). This is once more the SVD of a *centered* matrix — hence PCA — but it
+is centered at the **learned anchor \(w_c'\)** rather than at the arithmetic centroid of
+\(\widehat W\)'s columns. Concretely, \(M_s\) diagonalizes the second moment measured *from
+\(w_c'\)*:
+
+\[
+(\widehat W - w_c'\mathbf 1^\top)(\widehat W - w_c'\mathbf 1^\top)^\top
+= \sum_\ell (\hat m_\ell - w_c')(\hat m_\ell - w_c')^\top,
+\]
+
+and the top-\(r\) left singular vectors maximize \(\sum_\ell\lVert U^\top(\hat m_\ell -
+w_c')\rVert^2\) — variance *about the anchor*, not about the mean. **The single way Algorithm 1
+departs from textbook PCA is this choice of origin**, and it is a deliberate modeling decision,
+not an accident of implementation.
+
+What *is* \(w_c'\)? It is the dual direction read off every reconstructed language column via
+the pseudo-inverse, \(w_c' = (\widehat W^{+})^\top\mathbf 1\) (then normalized): the direction
+"equally present" across all \(L\) languages — the **shared/common component**. Deflating it
+leaves the residual span as pure between-language variation. Critically, \(w_c'\) is in general
+**not** the centroid \(w_c\), and need not even be an affine combination of the \(m_\ell\) —
+which is *exactly* why the mean-difference residual is nonzero
+([shared_methods §4.1](experiments/shared_methods.md#41-mean-difference-residuals-are-near-tautological-circularity))
+and why Algorithm 1 differs from `none` at all.
+
+> **The punchline so far.**
+> `none` = PCA on the means, centered at the **centroid** \(w_c\).
+> **Alg1** = PCA on the (rank-\(r\) cleaned) means, centered at the **learned anchor** \(w_c'\).
+> The entire difference between the incumbent subspace and the naive baseline is *the center*.
+
+### The unifying picture: every candidate is one PCA, indexed by (population × centering)
+
+Now generalize. The [five subspaces](experiments/README.md#the-five-subspaces-compared-throughout)
+under comparison are **not** five algorithms. Four of them are the *same* operation — take the
+top-\(r\) principal directions of a centered activation matrix — and they differ along exactly
+**two axes**:
+
+1. **Population** — *which cloud of points* you decompose: the \(L\) language **means**
+   (columns of \(W\)), or all \(nL\) **instances** (rows of \(X\)).
+2. **Centering** — *what you subtract* before the SVD: the **uniform centroid**, a **learned
+   anchor** \(w_c'\), or the **per-problem content mean**.
+
+Lay the four PCA-based subspaces on that 2-D grid:
+
+| PCA computed over … | centered at **uniform centroid** | centered at **learned anchor** \(w_c'\) | centered **per problem** (content removed) |
+|---|---|---|---|
+| **\(L\) language means** (\(W\), \(d\times L\)) | `none` | **Alg1** (+ rank-\(r\) cleanup) | — |
+| **\(nL\) instances** (\(X\), \(nL\times d\)) | **pooled-PCA** | — | **DiffPCA** |
+
+`random` is the one genuine outsider: it is PCA of *nothing* — a Haar-random rank-\(r\)
+subspace — present only as the dimensionality floor.
+
+Two rows of this grid say something you might otherwise miss for months:
+
+- **pooled-PCA and DiffPCA are the same PCA over the same population** (all \(nL\) instances).
+  The *only* difference is the center: pooled-PCA subtracts the **global** mean
+  (`Xc = X - X.mean(0)` in [`pooled_pca_subspace`](../src/controls.py)), DiffPCA subtracts the
+  **per-problem** mean (`residualize_problem` in [probe.py](../src/probe.py)). Subtract the
+  wrong center and the very same PCA returns generic *content* directions; subtract the
+  per-problem content and it returns *language* directions. This is *why* pooled-PCA is the
+  correct "variance ≠ language" null — it differs from the E4 proposal by a centering choice
+  and nothing else.
+- **Alg1 and `none` are the same PCA over the same population** (the \(L\) means), differing
+  only by center (anchor vs centroid). This is *why* `none` is the rung that isolates the value
+  of Algorithm 1's anchor refinement
+  ([baseline ladder](experiments/shared_methods.md#6-baseline-ladder)).
+
+### What this does to the E3/E4 question
+
+Read through the grid, the headline question of E3/E4 — *is the reconstruction-optimal subspace
+(DiffPCA) also the intervention-optimal one (Alg1)?* — is a question about **which of the two
+PCA knobs matters for clean intervention**. DiffPCA-vs-Alg1 turns *both* knobs at once
+(means → instances, **and** anchor → per-problem content). The `none` and pooled-PCA rungs are
+precisely the "turn one knob" conditions that let you attribute any DiffPCA win to the
+*population* swap versus the *centering* swap. So the baseline ladder is not a courtesy set of
+controls — it is the **factorial design** that decomposes the headline contrast into its two
+PCA ingredients.
+
+> **Precise caveat (so we don't oversell the word "PCA").** Step 2 is PCA only *up to the
+> center*: it diagonalizes the second moment about \(w_c'\), not the covariance about
+> \(\mathrm{mean}(\widehat W)\). Re-centering at \(\widehat W\)'s own column centroid would
+> yield yet another rank-\(r\) subspace — neither Alg1 nor `none`. The anchor is a modeling
+> choice with consequences, which is the whole reason this section exists. SVD and PCA are
+> "deeply connected" precisely because PCA *is* an SVD of centered data; the art is entirely in
+> deciding what counts as the center.
+
 ## The projector
 
 Once you have \(M_s\), the orthogonal projector onto the language subspace is
@@ -93,6 +230,55 @@ Given an activation \(h \in \mathbb{R}^{d}\) (or a batch), the two core edits li
 These are applied in-flight via residual-stream forward hooks on the decoder blocks
 ([`interventions`](modules/intervene.md)), so they affect both the prompt pass and every
 generation step.
+
+### Scope of the intervention: which tokens and which layers
+
+A natural worry: we *estimate* `M_s` from the **final token**
+([`extract_last_token_per_layer`](modules/extract.md)), so do we also only *ablate* the final
+token? **No — estimation and application are separate.** The hook rewrites the block's entire
+output tensor `output[0]` of shape `(batch, seq_len, d)`, so the projection hits **every token
+position**, on the prompt pass *and* every decode step ([intervene.py](../src/intervene.py)).
+
+This matters because of the residual + attention dataflow. If you ablated only the last
+position, every *earlier* token would keep its language component in the KV cache, and the next
+layer's attention would read it straight back into the last token — the ablation would leak.
+Ablating all positions closes that path. (The *direction* is still estimated from the last
+token because that position has attended over the whole prompt and is the most
+language-saturated; only the *application* is broadcast to all positions.)
+
+**What Zhao et al. actually do** (confirmed from their released code,
+[`MuyuenLP/Language-Reasoning-Disentangle`](https://github.com/MuyuenLP/Language-Reasoning-Disentangle)).
+Two scoping choices, neither of which is "last token only":
+
+1. **Positions — prompt-level.** Their runner defaults to `steering_level="prompt"`, and the
+   only other mode (`"all"`) is commented out / disabled. The ablation itself
+   (`ForSteeringVLLMMlrs.def_hook_steer_fn`) operates on the full `output[0]` =
+   `(batch, seq_len, d)` — i.e. **all prompt tokens**, never a single last-token slice
+   (last-token slicing appears only in their *extraction* hook, `output[0][0][-1]`). Appendix F
+   states it plainly: *"we ablate activations only on the tokens in the prompt."*
+2. **Layers — ablate the middle, *re-inject* the top.** They use a **per-layer** subspace
+   (`vector.pt`, indexed by layer) and **two layer bands with opposite-signed strengths**:
+   positive at middle layers (remove language) and **negative** at higher layers (add it back).
+   Their `scripts/r1-7b_mgsm.sh` for DeepSeek-R1-Distill-Qwen-7B (28 layers) is explicit: ablate
+   layers **10–19** with strength \(\in\{0, .1, .2, .3\}\), re-inject layers **20–27** with
+   strength \(\in\{0, -.1, -.2, -.3\}\) (the edit is \(h - \text{strength}\cdot P h\), so a
+   negative strength *amplifies* the language component). This operationalizes the §4.2 finding:
+   removing language mid-network helps reasoning, but the **top layers must keep language** or
+   the model cannot produce fluent target-language output (language fidelity collapses to
+   English).
+
+**How this repo differs** (so comparisons stay honest). The current `ablate`/`swap` use a
+**single** `M_s` at the chosen layer(s), applied uniformly to **all positions on the prompt
+*and* every generation step**, with **no re-injection band** by default. That is *more*
+aggressive than the paper on two axes: it edits the generated tokens too, and it lacks the
+top-layer re-injection that preserves fluency. The `interventions` hook *can* express the
+paper's scheme — `hooks` is a per-layer `{layer_idx: fn}` map, so you can register `ablate`
+(positive) at mid layers and a negative-coefficient re-injection at high layers — but you must
+construct it. Treat **(a) prompt-only vs all-steps** and **(b) uniform vs
+ablate-mid/re-inject-high** as explicit intervention knobs in
+[E4 Phase 3](experiments/E4_diffpca_subspace.md#phase-3--behavior-generation); the
+paper-faithful setting is the right baseline, the repo's blanket ablation a legitimate
+stronger-ablation variant.
 
 ## Controls — what would falsify "M_s encodes language"
 

@@ -26,6 +26,12 @@ direction.
   Pareto frontier.
 - **H4 (performance).** Under swap/ablation during generation, DiffPCA yields equal-or-higher
   MATH accuracy than Alg1, especially for low-resource languages.
+- **H5 (dimensionality — DiffPCA *above* rank 10).** Because DiffPCA, unlike Alg1/`none`, is not
+  structurally capped at \(r \le L-1 = 10\) (§2), we explicitly sweep its rank **north of 10**.
+  Under a strict additive model disentanglement should *plateau* at \(r \approx L-1\); a
+  continued, monotone improvement past 10 is positive evidence that language identity occupies
+  **more than \(L-1\) dimensions** — i.e. it leaks into content×language interaction directions
+  Alg1 can never reach. Either outcome (clean plateau, or gains past 10) is a result.
 
 **The central tension (what makes H3/H4 non-trivial).** Capturing *more* translation variance
 (H2) need not mean *better intervention*. DiffPCA may absorb consistent content×language
@@ -50,6 +56,23 @@ M_s_diff = torch.tensor(PCA(n_components=10).fit(R).components_.T, dtype=torch.f
 Fit on **train** problems only. Optionally inspect the scree (`PCA.explained_variance_ratio_`)
 to ask whether the intrinsic dimensionality of language is really \(L-1=10\) or more/less (a
 standalone finding — see §6).
+
+> **Rank 10 is a design choice here — and uniquely so.** Alg1 and `none` are *structurally*
+> capped at \(r \le L-1 = 10\): centered \(W\) has rank \(\le L-1\), so eleven language means
+> simply cannot yield an eleventh direction. DiffPCA has no such ceiling —
+> `residualize_problem(X)` has rank up to \(\min(n(L-1),\,d)\) — so building it at rank 10 is a
+> **comparability choice** (to match Alg1, §5), not a mathematical limit. This turns the rank
+> into a *testable* quantity rather than a fixed constant: under a strict additive model
+> \(h_i^\ell \approx c_i + g_\ell + \varepsilon\), language identity spans exactly the \(L-1=10\)
+> contrast dimensions, so 10 is the principled rank and DiffPCA should saturate there.
+> (Notably, Zhao et al. themselves remark that \(M_s\) "typically requires higher dimensionality
+> to capture the rich diversity of language-specific features," yet their means-only
+> construction cannot exceed \(L-1\) — DiffPCA is precisely what lifts that ceiling.) But if
+> DiffPCA disentangles (Phase 2) or steers (Phase 3) **better at rank \(>10\)**, the extra
+> directions are evidence that language identity leaks into **content×language interaction** —
+> directions Alg1 is constitutionally unable to hold. Build DiffPCA at *both* the matched rank
+> 10 (for the head-to-head) and a ladder of ranks north of 10 (**Phase 4**); that contrast is
+> itself a result.
 
 ## 3. Phases
 
@@ -101,6 +124,42 @@ identical prompts (paired).
 by language, clean vs Alg1-swap vs DiffPCA-swap. **Table E4.B** — paired accuracy deltas with
 CIs.
 
+### Phase 4 — DiffPCA rank sweep north of 10
+
+*Does language identity exceed \(L-1\) dimensions?* (Tests H5.)
+
+**This is the one experiment Alg1/`none` physically cannot run** (they top out at \(r=L-1=10\);
+§2), so it is *not* optional colour — it is the unique payoff of the instance-level
+construction. Build DiffPCA at a ladder of ranks and re-run the cheap metrics at each:
+
+\[
+r \in \{10,\ 15,\ 20,\ 30,\ 50,\ 100,\ \dots\}\quad\text{up to}\quad r_{\max}=\min\big(n(L-1),\,d\big).
+\]
+
+(Use \(n \gtrsim 200\) so the high-rank DiffPCA estimates are not themselves noise — §1 of
+[shared_methods](shared_methods.md#1-data-and-activations); evaluate every rank on **held-out**
+problems so extra dimensions cannot win by overfitting.)
+
+At each rank report, against the **fixed rank-10 baselines** (Alg1, `none`):
+
+1. **Disentanglement vs rank** — the Phase-2 frontier coordinates (language-probe accuracy
+   after ablation ↓, content-probe accuracy ↑) as a function of \(r\).
+2. **Behavior vs rank** — the headline Phase-3 numbers (language-flip rate, MATH accuracy on
+   low-resource `sw, te, th, bn`) at a representative \(\alpha\), as a function of \(r\).
+3. **Where the new directions come from** — overlay the DiffPCA **scree** (Phase-0) so any
+   behavioral elbow can be read against the variance elbow.
+
+**Read-out.** A plateau at \(r\approx 10\) confirms language is \(L-1\)-dimensional and
+vindicates Alg1's structural cap. A continued climb past 10 means the extra directions carry
+*usable* language signal — the headline H5 finding, and a concrete limitation of every
+means-based construction (Alg1, `none`, and the paper's Algorithm 1). Re-run the full
+intervention at the data-driven rank and report it alongside the rank-matched comparison
+(§5, never mixing ranks silently).
+
+**Fig E4.4** — disentanglement-frontier metrics and low-resource MATH accuracy vs DiffPCA rank,
+with the rank-10 Alg1/`none` baselines drawn as horizontal lines and the DiffPCA scree on a twin
+axis. **Table E4.C** — per-rank metrics with paired CIs vs the rank-10 baselines.
+
 ## 4. Success criteria
 
 - **H1/H2**: principal angles and the \(\rho\) margin reported with the E3 ceiling.
@@ -110,11 +169,18 @@ CIs.
   diverge.
 - **H4**: signed, paired accuracy deltas per language with CIs; called out for low-resource
   languages.
+- **H5**: disentanglement/behavior plotted *as a function of DiffPCA rank* past 10 (Phase 4),
+  with the rank-10 Alg1/`none` baselines overlaid — a clear verdict on whether language is
+  \(L-1\)-dimensional or richer.
 
 ## 5. Pitfalls & controls
 
-- **Rank parity.** All subspaces rank 10, same layer, same \(\alpha\), same prompts — otherwise
-  the comparison is confounded.
+- **Rank parity (and its deliberate violation).** For the head-to-head, hold all subspaces at
+  rank 10, same layer, \(\alpha\), prompts — otherwise the comparison is confounded. But note
+  the asymmetry (§2): rank 10 is *forced* on Alg1/`none` (centered \(W\) is rank \(\le L-1\))
+  and merely *chosen* for DiffPCA. So sweep **extra** DiffPCA conditions at ranks north of 10
+  (**Phase 4**) to test whether language exceeds the \(L-1\) contrast dimensions. Report the
+  rank-matched comparison and the higher-rank ones *separately* — never silently mix ranks.
 - **Overfitting.** DiffPCA has many more effective parameters than Alg1; *all* evaluation is on
   held-out problems (§[7](shared_methods.md#7-statistical-protocol)).
 - **`none` confusion.** Keep `none` (PCA-on-means) in the ladder so any DiffPCA gain is
@@ -124,11 +190,20 @@ CIs.
   claim; H3/H4 are the load-bearing tests.
 - **Means for swap.** `swap` needs per-language means `mu_s, mu_t`; compute these on train and
   keep them fixed across subspaces so only `M_s` varies.
+- **Intervention scope (positions & layers).** Fix the *scope* across all subspaces or it
+  confounds the comparison. Note this repo ablates **all positions on the prompt and every
+  decode step** with a single `M_s` and **no top-layer re-injection**, whereas Zhao et al. ablate
+  **prompt-only** and **re-inject language at high layers** (mid-ablate / high-reinject; see
+  [theory → *Scope of the intervention*](../theory.md#scope-of-the-intervention-which-tokens-and-which-layers)).
+  Pick the paper-faithful scope as the baseline and, if you vary it, treat "prompt-only vs
+  all-steps" and "uniform vs ablate-mid/re-inject-high" as their own labelled conditions.
 
 ## 6. Spin-off findings worth capturing
 
 - **Intrinsic dimensionality of language.** DiffPCA scree across layers: is rank 10 an artifact
-  of \(L-1\), or does the elbow sit elsewhere? Re-run interventions at the data-driven rank.
+  of \(L-1\), or does the elbow sit elsewhere? This is exactly the **Phase 4 rank sweep
+  (\(r>10\))** above — the experiment Alg1/`none` cannot perform — promoted from a side-note to a
+  first-class deliverable (H5).
 - **Layer of maximal disentanglement.** Combine E3's \(\rho\)-vs-layer with E4's frontier to
   locate the best intervention layer — may differ from the default `n_layers // 2`.
 - **What lives in DiffPCA \ Alg1.** Inspect the directions DiffPCA adds that Alg1 lacks (high
@@ -137,6 +212,8 @@ CIs.
 
 ## 7. Done when
 
-Pre-flight geometry, the disentanglement frontier, and the behavioral head-to-head all exist
-with held-out evaluation, baseline ladder, and paired CIs — yielding a clear verdict on whether
-the translation-optimal subspace is also the intervention-optimal subspace.
+Pre-flight geometry, the disentanglement frontier, the behavioral head-to-head, **and the
+DiffPCA rank sweep north of 10 (Phase 4)** all exist with held-out evaluation, baseline ladder,
+and paired CIs — yielding a clear verdict on whether the translation-optimal subspace is also
+the intervention-optimal subspace, *and* on whether language identity is genuinely
+\(L-1\)-dimensional or richer.

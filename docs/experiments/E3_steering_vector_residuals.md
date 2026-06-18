@@ -21,15 +21,24 @@ quantify "mostly" with the captured fraction \(\rho(v) = \lVert Pv\rVert^2/\lVer
   cluster (`de, es, fr, ru`).
 - **H4 (mean vs instance gap).** Mean-difference residuals are ~0 (consistency check,
   §[4.1](shared_methods.md#41-mean-difference-residuals-are-near-tautological-circularity));
-  per-prompt residuals are meaningfully larger — that gap *is* the content×language interaction.
+  per-prompt residuals are meaningfully larger. That gap is **within-language noise +
+  content×language interaction** (not interaction alone): even under a pure additive model
+  \(h_i^\ell\approx c_i+g_\ell+\varepsilon\) the per-prompt deviation \(\varepsilon\) is
+  orthogonal-ish to `M_s` and inflates the residual. Separating the two requires the
+  random/pooled floors and the additive-model lens of [E4](E4_diffpca_subspace.md) — the
+  interaction is the part of the gap that *exceeds* what noise + conditioning explain.
 
 ## 2. Constructions
 
 Two flavors, per the agreed scope:
 
 1. **Mean steering vectors** \(\bar v^{s\to t} = m_t - m_s\) — **sanity check**. Expectation:
-   \(\rho \approx 1\). A large residual here would signal a bug or that the anchor refinement
-   tilts `M_s` substantially; either way it's diagnostic, not a finding.
+   \(\rho \approx 1\). The PCA unification
+   ([theory.md](../theory.md#algorithm-1-is-pca-twice-over)) makes this exact rather than
+   hopeful: \(\bar v^{s\to t}\) is a difference of columns of \(W\), so it lies in the
+   centered-means column space — hence \(\rho\equiv 1\) for `none`, and any shortfall for Alg1
+   measures *only* the anchor refinement (the centering knob). A large residual would signal a
+   bug or a geometrically significant anchor; either way it's diagnostic, not a finding.
 2. **Per-prompt steering vectors** \(v_i^{s\to t} = h_i^t - h_i^s\) — **the real measurement**.
 
 Both projected onto each subspace in the ladder (Alg1, none, DiffPCA, pooled-PCA, random).
