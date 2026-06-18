@@ -66,8 +66,12 @@ with interventions(model, hooks):
 | Build the language subspace (Algorithm 1) end to end | `corpus`, `extract`, `subspace` | [`notebooks/01_algorithm1_subspace.ipynb`](../notebooks/01_algorithm1_subspace.ipynb) |
 | E1 — multi-anchor subspace variants (`uniform` / `weighted` / `rank3` / `none`) | `subspace.build_subspace_variant`, `controls` | [`notebooks/02_E1_multianchor.ipynb`](../notebooks/02_E1_multianchor.ipynb) |
 | E2 — language swap intervention and behavioral scoring | `intervene.swap`, `scoring` | [`notebooks/03_E2_swap.ipynb`](../notebooks/03_E2_swap.ipynb) |
+| E3 — steering-vector residuals (`ρ` over languages × layers, five subspaces) | `extract.load_or_extract_acts`, `candidates`, `geometry` | [`notebooks/04_E3_residuals.ipynb`](../notebooks/04_E3_residuals.ipynb) |
+| E4 Phase 0 — DiffPCA geometry pre-flight (principal angles / projector distance / scree) | `candidates`, `geometry` | [`notebooks/05_E4_diffpca.ipynb`](../notebooks/05_E4_diffpca.ipynb) |
 
-> Notebooks `04+` are local/WIP and not committed.
+> E3 and E4 Phase 0 are **no-generation**: the only model pass is activation extraction (cached by
+> `extract.load_or_extract_acts`). Later E4 phases (generation, probe frontier, the rank-`>10`
+> sweep) are WIP — see [experiments/E4_diffpca_subspace.md](experiments/E4_diffpca_subspace.md).
 
 ## Notes
 

@@ -20,12 +20,17 @@ flowchart LR
   intervene["intervene<br/>ablate / swap"]
   controls["controls<br/>null subspaces"]
   scoring["scoring<br/>behavioral metrics"]
+  candidates["candidates<br/>five comparable subspaces"]
+  geometry["geometry<br/>ρ, principal angles, distance"]
 
   corpus --> extract --> subspace
   subspace --> probe
   subspace --> intervene
   subspace --> controls
   intervene --> scoring
+  subspace --> candidates
+  controls --> candidates
+  candidates --> geometry
 ```
 
 ## Reading order
@@ -50,6 +55,8 @@ flowchart LR
 | `intervene` | [modules/intervene.md](modules/intervene.md) | Ablate / swap the language subspace via forward hooks. |
 | `controls`  | [modules/controls.md](modules/controls.md)   | Null / baseline subspaces (random, pooled-PCA, permuted-label). |
 | `scoring`   | [modules/scoring.md](modules/scoring.md)     | Answer extraction/matching and output-language detection. |
+| `candidates`| [modules/candidates.md](modules/candidates.md) | The five comparable subspaces at one layer (Alg1 / none / DiffPCA / pooled / random) for E3 / E4. |
+| `geometry`  | [modules/geometry.md](modules/geometry.md)   | Vector↔subspace (`ρ`) and subspace↔subspace (principal angles, projector distance) geometry + bootstrap CIs. |
 
 ## Conventions used across these docs
 

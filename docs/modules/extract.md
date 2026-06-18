@@ -55,6 +55,37 @@ How it works, line by line:
 > Output is fp32/CPU regardless of the model's compute dtype, so downstream linear algebra
 > ([subspace](subspace.md)) is numerically stable on `LINALG_DEVICE`.
 
+### `acts_cache_path(cfg, cache_dir=None) -> Path`
+
+Where per-language activations for `cfg` are cached: `cache_dir / f"acts_{model}_n{n_samples}.pt"`
+(model = the part of `cfg.model_name` after the last `/`). `cache_dir` defaults to
+`config.RESULTS_DIR`; the notebooks pass a workspace-local dir (`../results`).
+
+### `load_or_extract_acts(cfg, device=None, batch_size=16, force=False, cache_dir=None) -> dict`
+
+Convenience wrapper that returns per-language final-token activations
+**`{lang: (n_samples, n_layers, d)}`**, cached on disk.
+
+- If `acts_cache_path(cfg, cache_dir)` exists (and not `force`), it is loaded — instant, no model.
+- Otherwise it loads the model (`load_model_and_tokenizer`, above),
+  loads the parallel corpus ([`corpus.load_parallel`](corpus.md)) for the first `cfg.n_samples`
+  problems, extracts every language in `cfg.langs`, caches the dict, and returns it.
+- The model forward pass is the **only** non-CPU work in the E3 / E4-Phase-0 pipeline; subsequent
+  runs reuse the cache.
+
+```python
+from config import Config, get_device
+from extract import load_or_extract_acts
+
+cfg = Config(n_samples=150)
+acts = load_or_extract_acts(cfg, device=get_device(), cache_dir="../results")
+# acts["en"].shape == (150, n_layers, d)
+```
+
+> Requires the parallel corpus on disk (see [corpus](corpus.md) and `data/README.md`). If it is
+> missing, drop a precomputed `acts_<model>_n<N>.pt` into the cache dir to skip extraction
+> entirely.
+
 ## Putting it together
 
 ```python

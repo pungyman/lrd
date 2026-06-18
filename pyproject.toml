@@ -18,6 +18,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=7"]
+# orchestration notebooks (04_E3, 05_E4) use these for plotting / tabulation
+notebooks = ["matplotlib>=3.7", "pandas>=2.0"]
 
 # flat src layout: importable modules live directly under src/
 [tool.hatch.build.targets.wheel]
