@@ -1,6 +1,6 @@
 # `extract`
 
-Source: [src/mlrs_clean/extract.py](../../src/mlrs_clean/extract.py)
+Source: [src/extract.py](../../src/extract.py)
 
 Loads the model/tokenizer and extracts the **final-token residual stream at every layer**.
 These activations are the raw material for building the language subspace
@@ -23,8 +23,8 @@ Key tokenizer setup:
 - **`pad_token = eos_token`** if the tokenizer has no pad token, so batched padding works.
 
 ```python
-from mlrs_clean.config import Config, get_device
-from mlrs_clean.extract import load_model_and_tokenizer
+from config import Config, get_device
+from extract import load_model_and_tokenizer
 
 cfg = Config()
 model, tok = load_model_and_tokenizer(cfg, get_device())

@@ -1,6 +1,6 @@
 # `subspace`
 
-Source: [src/mlrs_clean/subspace.py](../../src/mlrs_clean/subspace.py)
+Source: [src/subspace.py](../../src/subspace.py)
 
 Builds the **language subspace** `M_s` from per-language mean activations — the core of
 Algorithm 1. This is the heart of the package; the derivation is in [theory.md](../theory.md).
@@ -39,7 +39,7 @@ Steps (see [theory.md](../theory.md) for the math):
 5. Deflate `best_fit - wc_new 1^T`, second SVD -> `M_s = U2[:, :rank]`.
 
 ```python
-from mlrs_clean.subspace import language_means, build_language_subspace, projector
+from subspace import language_means, build_language_subspace, projector
 W = language_means(acts_by_lang)              # (d, L)
 wc, M_s = build_language_subspace(W, rank=10) # M_s: (d, 10)
 ```
@@ -76,7 +76,7 @@ language subspace. Returns `(M_s, meta)` where `meta` includes `effective_rank` 
   instead of `1`.
 
 ```python
-from mlrs_clean.subspace import build_subspace_variant
+from subspace import build_subspace_variant
 M_s, meta = build_subspace_variant(W, rank=10, mode="rank3")
 meta   # {"effective_rank": 8, "mode": "rank3", "shared_rank": 3}
 ```

@@ -21,11 +21,11 @@ flowchart TD
 
 ```python
 import torch
-from mlrs_clean.config import Config, get_device, set_seeds
-from mlrs_clean.corpus import load_parallel
-from mlrs_clean.extract import load_model_and_tokenizer, extract_last_token_per_layer
-from mlrs_clean.subspace import language_means, build_language_subspace, projector
-from mlrs_clean.intervene import ablate, swap, interventions
+from config import Config, get_device, set_seeds
+from corpus import load_parallel
+from extract import load_model_and_tokenizer, extract_last_token_per_layer
+from subspace import language_means, build_language_subspace, projector
+from intervene import ablate, swap, interventions
 
 cfg = Config()
 set_seeds(cfg.seed)

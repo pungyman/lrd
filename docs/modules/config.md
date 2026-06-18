@@ -1,6 +1,6 @@
 # `config`
 
-Source: [src/mlrs_clean/config.py](../../src/mlrs_clean/config.py)
+Source: [src/config.py](../../src/config.py)
 
 Shared configuration for the whole pipeline: the experiment `Config` dataclass, repo paths,
 the canonical language list, seeding, and device selection. Every other module reads its
@@ -49,7 +49,7 @@ A frozen dataclass holding all experiment knobs.
   shared anchor, so `rank = 10`. See [theory.md](../theory.md).
 
 ```python
-from mlrs_clean.config import Config
+from config import Config
 cfg = Config()
 cfg.n_langs   # 11
 cfg.rank      # 10

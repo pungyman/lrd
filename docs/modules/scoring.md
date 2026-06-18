@@ -1,6 +1,6 @@
 # `scoring`
 
-Source: [src/mlrs_clean/scoring.py](../../src/mlrs_clean/scoring.py)
+Source: [src/scoring.py](../../src/scoring.py)
 
 Answer extraction / matching and output-language detection for **behavioral** experiments
 (E10 and the cross-language validation E12). Promoted from `scripts/e10_behavioral.py` so all
@@ -43,7 +43,7 @@ braces, spaces, commas, a trailing period; lowercase.
 `False`.
 
 ```python
-from mlrs_clean.scoring import make_math_prompt, extract_pred, is_correct
+from scoring import make_math_prompt, extract_pred, is_correct
 prompt = make_math_prompt(problem, instr_lang="ja")
 pred = extract_pred(model_output)
 ok = is_correct(pred, gold)
@@ -83,7 +83,7 @@ English from a mere script flip.
 - **Use as the primary "did injection produce English?" signal** in behavioral experiments.
 
 ```python
-from mlrs_clean.scoring import script_dom, coherent_english, detlang
+from scoring import script_dom, coherent_english, detlang
 script_dom(output)        # e.g. "Han"
 coherent_english(output)  # True only for genuine English prose
 detlang(output)           # ISO code or "?"

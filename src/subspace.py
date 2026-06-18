@@ -2,12 +2,12 @@ from __future__ import annotations
 import numpy as np
 import torch
 from torch import Tensor
-from .config import LINALG_DEVICE
+from config import LINALG_DEVICE
 
 def language_means(acts: dict[str, Tensor]) -> Tensor:
     """Stack per-language mean activations into W = [m_1 | ... | m_L]  (d x L)."""
     cols = [a.to(LINALG_DEVICE, torch.float32).mean(dim=0) for a in acts.values()]
-    return torch.stack(cols, dim=1)
+    return torch.stack(cols, dim=1)  # TODO: does order matter? 
 
 def build_language_subspace(W: Tensor, rank: int) -> tuple[Tensor, Tensor]:
     """Two-step SVD (mirrors mlrs build_aligner exactly). Returns (M_a, M_s). fp32/CPU."""
@@ -21,11 +21,11 @@ def build_language_subspace(W: Tensor, rank: int) -> tuple[Tensor, Tensor]:
     Gamma = Vh.T[:, :rank] * S[:rank]
     best_fit = torch.outer(wc, one) + Ws @ Gamma.T
     wc_new = torch.linalg.pinv(best_fit).T @ one
-    wc_new = wc_new / (wc_new ** 2).sum()
+    wc_new = wc_new / (wc_new ** 2).sum()  # TODO: is this equivalent? there might be a property that makes this equivalent to the algorithm in paper
     prod = best_fit - torch.outer(wc_new, one)
     U2, S2, _ = torch.linalg.svd(prod, full_matrices=False)
     M_s = U2[:, :rank]
-    return wc_new, M_s
+    return wc_new, M_s  # this is M_a and M_s from the paper
 
 def projector(M_s: Tensor) -> Tensor:
     """Orthogonal projector onto span(M_s): P = M_s M_s^T (sign/rotation invariant)."""
@@ -47,7 +47,7 @@ def build_aligner(rank: int, lan_emb):
     ws_new = u[:, :rank]
     return wc_new, ws_new
 
-def _anchored_subspace(W: Tensor, rank: int, weight: Tensor) -> tuple[Tensor, Tensor]:
+def _anchored_subspace(W: Tensor, rank: int, weight: Tensor) -> tuple[Tensor, Tensor]:  # TODO: to be read
     """Generalized two-step builder: project out a single anchor read by `weight`."""
     W = W.to(LINALG_DEVICE, torch.float32)
     d, Ln = W.shape
@@ -64,7 +64,7 @@ def _anchored_subspace(W: Tensor, rank: int, weight: Tensor) -> tuple[Tensor, Te
     return wc_new, U2[:, :rank]
 
 def build_subspace_variant(W: Tensor, rank: int, mode: str = "uniform",
-                           heavy_index: int = 0, heavy_weight: float = 3.0):
+                           heavy_index: int = 0, heavy_weight: float = 3.0):  # TODO: to be read
     """E1 anchor variants. Returns (M_s (d,effective_rank), meta dict)."""
     W = W.to(LINALG_DEVICE, torch.float32)
     d, Ln = W.shape

@@ -19,9 +19,10 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=7"]
 
-# src layout: the importable package lives at src/mlrs_clean
+# flat src layout: importable modules live directly under src/
 [tool.hatch.build.targets.wheel]
-packages = ["src/mlrs_clean"]
+sources = ["src"]
+include = ["src/*.py"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

@@ -1,8 +1,8 @@
 from __future__ import annotations
 import torch
 from torch import Tensor
-from .config import LINALG_DEVICE
-from .subspace import language_means, build_language_subspace
+from config import LINALG_DEVICE
+from subspace import language_means, build_language_subspace
 
 def random_orthonormal_subspace(d: int, rank: int, seed: int) -> Tensor:
     """Haar-random orthonormal (d, rank) via QR of a Gaussian. fp32/CPU. A generic rank-r subspace."""

@@ -1,6 +1,6 @@
-# `mlrs_clean` documentation
+# Documentation
 
-Detailed documentation for the [`src/mlrs_clean`](../src/mlrs_clean) package — a clean
+Detailed documentation for the [`src/`](../src) modules — a clean
 reimplementation of the **Zhao et al. 2025** language-subspace machinery (paper
 [`2505.15257`](https://arxiv.org/abs/2505.15257), *"When Less Language is More:
 Language–Reasoning Disentanglement Makes LLMs Better Multilingual Reasoners"*, NeurIPS 2025
@@ -34,7 +34,9 @@ flowchart LR
    two-step SVD) builds it, and what ablation / swap / control experiments mean.
 2. [workflow.md](workflow.md) — the end-to-end pipeline as runnable code, mapped to the
    committed notebooks.
-3. The per-module pages below for full API reference.
+3. [experiments/](experiments/README.md) — proposed experiments (E3 steering-vector residuals,
+   E4 DiffPCA subspace) that build on the core machinery.
+4. The per-module pages below for full API reference.
 
 ## Module map
 
@@ -56,4 +58,4 @@ flowchart LR
   `L - 1` by default (see [config](modules/config.md)).
 - Linear algebra runs on CPU in fp32 (`LINALG_DEVICE`) because SVD on MPS is unreliable;
   the model forward pass runs on the accelerator (`get_device()`).
-- Source files are linked inline, e.g. [src/mlrs_clean/subspace.py](../src/mlrs_clean/subspace.py).
+- Source files are linked inline, e.g. [src/subspace.py](../src/subspace.py).

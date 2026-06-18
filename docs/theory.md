@@ -1,10 +1,10 @@
 # Theory
 
-This page explains the math behind `mlrs_clean`: what the **language subspace** is, how
+This page explains the math behind this project: what the **language subspace** is, how
 Algorithm 1 builds it from activations, and what the probe / ablation / swap / control
 experiments measure. Implementation lives in
-[subspace.py](../src/mlrs_clean/subspace.py), [intervene.py](../src/mlrs_clean/intervene.py),
-and [controls.py](../src/mlrs_clean/controls.py).
+[subspace.py](../src/subspace.py), [intervene.py](../src/intervene.py),
+and [controls.py](../src/controls.py).
 
 ## Background
 
@@ -15,7 +15,7 @@ in a low-dimensional **language subspace** of the residual stream, and that proj
 ("ablation") or replacing it ("swap") changes the surface language while largely preserving
 the reasoning.
 
-`mlrs_clean` reimplements that machinery against a parallel multilingual MATH corpus: the
+This project reimplements that machinery against a parallel multilingual MATH corpus: the
 same problems translated into \(L = 11\) languages (`bn, de, en, es, fr, ja, ru, sw, te, th, zh`),
 so any activation difference at a fixed problem index is attributable to language, not content.
 
@@ -77,7 +77,7 @@ object for comparing subspaces.
 ## Interventions
 
 Given an activation \(h \in \mathbb{R}^{d}\) (or a batch), the two core edits live in
-[intervene.py](../src/mlrs_clean/intervene.py):
+[intervene.py](../src/intervene.py):
 
 - **Ablation** removes the language component:
   \[
@@ -96,7 +96,7 @@ generation step.
 
 ## Controls — what would falsify "M_s encodes language"
 
-A subspace that changes behavior is only meaningful relative to a null. [controls.py](../src/mlrs_clean/controls.py)
+A subspace that changes behavior is only meaningful relative to a null. [controls.py](../src/controls.py)
 provides three baselines (see [controls](modules/controls.md)):
 
 - **Haar-random subspace** — a generic rank-\(r\) direction set with no language structure.
@@ -113,7 +113,7 @@ nulls, the language-subspace hypothesis survives.
 
 ## How the probe fits in
 
-The probe ([probe.py](../src/mlrs_clean/probe.py)) measures **how decodable language is** from
+The probe ([probe.py](../src/probe.py)) measures **how decodable language is** from
 activations — before and after an intervention. The subtlety is leakage: parallel
 translations of the same problem share content, so a naive split lets the probe memorize
 problems. Hence the leakage-free tools — group cross-validation by problem

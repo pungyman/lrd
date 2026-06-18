@@ -1,6 +1,6 @@
 # `intervene`
 
-Source: [src/mlrs_clean/intervene.py](../../src/mlrs_clean/intervene.py)
+Source: [src/intervene.py](../../src/intervene.py)
 
 Edits the residual stream to remove or replace the language subspace, applied in-flight via
 forward hooks. The math (ablation, swap / Eq. 3') is derived in [theory.md](../theory.md).
@@ -48,7 +48,7 @@ removes them cleanly on exit (even on error).
   *and* each generation step — so the intervention persists throughout `generate`.
 
 ```python
-from mlrs_clean.intervene import swap, interventions
+from intervene import swap, interventions
 
 mu = {lang: a.mean(0) for lang, a in acts_by_lang.items()}
 hooks = {layer: lambda h: swap(h, M_s, mu["ja"], mu["en"], alpha=1.0)}

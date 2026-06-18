@@ -1,6 +1,6 @@
 # `corpus`
 
-Source: [src/mlrs_clean/corpus.py](../../src/mlrs_clean/corpus.py)
+Source: [src/corpus.py](../../src/corpus.py)
 
 Loads the parallel multilingual prompts and formats them for the model. This is the first
 step of the pipeline — it produces the index-aligned prompts that [extract](extract.md) turns
@@ -29,8 +29,8 @@ Load the first `n` index-aligned prompts per language.
   corpus), guarding against misaligned data.
 
 ```python
-from mlrs_clean.config import Config
-from mlrs_clean.corpus import load_parallel
+from config import Config
+from corpus import load_parallel
 
 cfg = Config()
 prompts = load_parallel(cfg.langs, n=cfg.n_samples)

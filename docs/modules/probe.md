@@ -1,6 +1,6 @@
 # `probe`
 
-Source: [src/mlrs_clean/probe.py](../../src/mlrs_clean/probe.py)
+Source: [src/probe.py](../../src/probe.py)
 
 A multinomial logistic probe for **language ID** plus leakage-free evaluation tools. The probe
 measures *how decodable language is* from activations — typically compared before vs after an
@@ -29,7 +29,7 @@ control beyond stratification).
   `LogisticRegression(max_iter=3000, C=1.0)`.
 
 ```python
-from mlrs_clean.probe import train_language_probe
+from probe import train_language_probe
 clf, acc, (Xte, yte) = train_language_probe(X, y)
 ```
 
@@ -65,7 +65,7 @@ each time.
   if it sits well above this floor.
 
 ```python
-from mlrs_clean.probe import (
+from probe import (
     leave_problems_out_probe, residualize_problem, shuffled_label_floor,
 )
 R = residualize_problem(X, problem_idx)              # remove content

@@ -8,12 +8,12 @@ then probes and intervenes on it to study how language identity and reasoning in
 ## Layout
 
 ```
-src/mlrs_clean/      core library (importable as `mlrs_clean`, see pyproject pythonpath)
+src/                 core library (flat modules on the path via pyproject pythonpath)
 notebooks/           experiment notebooks (01–03 committed; 04+ are local/WIP)
 data/                datasets — not versioned; see data/README.md to fetch
 ```
 
-### `src/mlrs_clean` modules
+### `src/` modules
 
 | Module       | Purpose |
 |--------------|---------|
@@ -28,7 +28,7 @@ data/                datasets — not versioned; see data/README.md to fetch
 
 ### Documentation
 
-Detailed documentation for `src/mlrs_clean` lives in [`docs/`](docs/README.md): a
+Detailed documentation for `src/` lives in [`docs/`](docs/README.md): a
 [theory](docs/theory.md) page (Algorithm 1 / the two-step SVD), an end-to-end
 [workflow](docs/workflow.md) walkthrough, and a per-module API reference under
 [`docs/modules/`](docs/modules).
@@ -45,7 +45,7 @@ Detailed documentation for `src/mlrs_clean` lives in [`docs/`](docs/README.md): 
 
 ```bash
 uv venv && source .venv/bin/activate
-uv pip install -e .          # exposes `mlrs_clean` on the path
+uv pip install -e .          # exposes the src/ modules on the path
 ```
 
 ## Tests

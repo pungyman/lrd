@@ -6,7 +6,7 @@ Datasets used by the experiment notebooks. **Data files are not committed** to g
 ## parallel_multilingual_math
 
 Translated **MATH** problems in 11 languages, used to extract index-aligned activations
-across languages (see `mlrs_clean.corpus`, which reads the `translated_prompt` field).
+across languages (see `corpus`, which reads the `translated_prompt` field).
 
 - **Source:** the official repo for paper `2505.15257` —
   [MuyuenLP/Language-Reasoning-Disentangle](https://github.com/MuyuenLP/Language-Reasoning-Disentangle)

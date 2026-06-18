@@ -1,6 +1,6 @@
 # `controls`
 
-Source: [src/mlrs_clean/controls.py](../../src/mlrs_clean/controls.py)
+Source: [src/controls.py](../../src/controls.py)
 
 Null / baseline subspaces to compare against the real language subspace `M_s`
 ([subspace](subspace.md)). Each one isolates a different confound, so an effect that survives
@@ -42,7 +42,7 @@ to (preserving group sizes), recompute per-group means, and rebuild via the same
   in noise.
 
 ```python
-from mlrs_clean.controls import (
+from controls import (
     random_orthonormal_subspace, pooled_pca_subspace, permuted_label_subspace,
 )
 d = next(iter(acts_by_lang.values())).shape[1]
