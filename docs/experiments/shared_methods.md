@@ -171,7 +171,9 @@ Every claim ("`M_s` captures the translation", "DiffPCA disentangles better") is
 1. **random** rank-10 — dimensionality floor. \(\mathbb{E}[\rho] \approx r/d = 10/1536 \approx
    0.65\%\) for an arbitrary vector. Anything language-meaningful sits far above this.
 2. **pooled-PCA** rank-10 — high-variance *content* directions, language-agnostic. Tests
-   whether sheer variance explains an effect.
+   whether sheer variance explains an effect. Concretely, for a rank-10 subspace it runs PCA on
+   the \(nL\) pooled activations and takes the ten largest variance directions; no problem
+   alignment, language labels, or language-specific nuance enter the construction.
 3. **none** rank-10 — PCA-on-means; isolates the value of Algorithm 1's anchor refinement and
    of DiffPCA's instance-level estimation.
 4. **Alg1** — the incumbent `M_s`.
@@ -186,7 +188,9 @@ Every claim ("`M_s` captures the translation", "DiffPCA disentangles better") is
   probe on a *train* set of problem indices; evaluate residuals/probes/behavior on a *held-out*
   set. DiffPCA has many more effective parameters than Alg1 — held-out evaluation guards
   against overfitting and makes Alg1-vs-DiffPCA a fair fight. Split by `problem_idx` (never let
-  a problem's translations straddle train/test).
+  a problem's translations straddle train/test). The intended generalization test is: derive
+  the language-specific subspace \(M_s\) from train problems only, freeze it, then intervene
+  with that same \(M_s\) on unseen test problems and measure whether performance improves.
 - **Permutation nulls.** Use `shuffled_label_floor` and `controls.permuted_label_subspace` to
   establish chance for probe and subspace-construction claims respectively.
 - **Paired comparisons.** Alg1 vs DiffPCA are evaluated on the *same* prompts/instances;
