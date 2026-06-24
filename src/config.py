@@ -5,8 +5,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
-REPO = Path(__file__).resolve().parents[2]   # .../experiments
-DATA_DIR = REPO / "reference_repo" / "data" / "parallel_multilingual_math"
+REPO = Path(__file__).resolve().parents[1]   # repo root (.../LRD)
+DATA_DIR = REPO / "data" / "parallel_multilingual_math"
 RESULTS_DIR = REPO / "results"
 FIGS_DIR = REPO / "figs"
 
