@@ -11,8 +11,9 @@ across languages (see `corpus`, which reads the `translated_prompt` field).
 - **Source:** the official repo for paper `2505.15257` —
   [MuyuenLP/Language-Reasoning-Disentangle](https://github.com/MuyuenLP/Language-Reasoning-Disentangle)
   (*"When Less Language is More: Language-Reasoning Disentanglement Makes LLMs Better
-  Multilingual Reasoners"*, NeurIPS 2025 Spotlight). The data is committed in-tree at
-  `data/parallel_multilingual_math/` — no separate download needed.
+  Multilingual Reasoners"*, NeurIPS 2025 Spotlight). These files are **not committed** to
+  this repo (see `.gitignore`); fetch them into `data/parallel_multilingual_math/` before
+  running the notebooks (see *How to fetch* below).
 - **Contents:** 11 files, one per language — `bn, de, en, es, fr, ja, ru, sw, te, th, zh`
   (≈ 106 MB total). Each is a JSON list of objects:
 
@@ -25,7 +26,31 @@ across languages (see `corpus`, which reads the `translated_prompt` field).
   }
   ```
 
-### How to fetch
+### How to fetch from Hugging Face
+
+The notebooks load local JSONs from `data/parallel_multilingual_math/` when present.
+On a fresh machine, `corpus.load_parallel` falls back to the private Hugging Face
+dataset repo and caches downloads locally under the Hugging Face cache.
+
+Authenticate before running notebooks:
+
+```bash
+huggingface-cli login
+# or
+export HF_TOKEN=...
+```
+
+With access to `MO-AI-Research/LRD-Dataset`, either run the notebook and let
+`load_parallel` download the missing `{lang}.json` files on first use, or prefetch
+the dataset cache manually:
+
+```python
+from huggingface_hub import snapshot_download
+
+snapshot_download(repo_id="MO-AI-Research/LRD-Dataset", repo_type="dataset")
+```
+
+### How to fetch from the original repo
 
 ```bash
 # From the experiments/ repo root:

@@ -15,6 +15,8 @@ LANGS = ["bn", "de", "en", "es", "fr", "ja", "ru", "sw", "te", "th", "zh"]  # al
 @dataclass(frozen=True)
 class Config:
     model_name: str = "Qwen/Qwen2.5-1.5B-Instruct"
+    data_repo: str = "MO-AI-Research/LRD-Dataset"
+    data_revision: str = "main"
     langs: tuple[str, ...] = tuple(LANGS)
     n_samples: int = 32
     prompt_key: str = "translated_prompt"

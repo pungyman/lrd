@@ -131,7 +131,9 @@ def load_or_extract_acts(cfg, device=None, batch_size: int = 16,
         return torch.load(path, weights_only=True)
     device = device or get_device()
     model, tok = load_model_and_tokenizer(cfg, device)
-    prompts = load_parallel(cfg.langs, n=cfg.n_samples, prompt_key=cfg.prompt_key)
+    prompts = load_parallel(
+        cfg.langs, n=cfg.n_samples, prompt_key=cfg.prompt_key, cfg=cfg
+    )
     acts = {
         lang: extract_last_token_per_layer(model, tok, prompts[lang], device, batch_size)
         for lang in cfg.langs
