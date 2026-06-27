@@ -45,6 +45,8 @@ estimate of the same language directions. That tension is the payoff of E4.
    residual analysis.
 3. [E4_diffpca_subspace.md](E4_diffpca_subspace.md) — full spec for the DiffPCA subspace and
    its downstream evaluation.
+4. [decisions.md](decisions.md) — resolved study-design choices (sample size `n`, models,
+   dataset, train/test split, sampling/diversity) with rationale and open action items.
 
 ## Glossary
 

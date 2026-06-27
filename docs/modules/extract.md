@@ -57,9 +57,21 @@ How it works, line by line:
 
 ### `acts_cache_path(cfg, cache_dir=None) -> Path`
 
-Where per-language activations for `cfg` are cached: `cache_dir / f"acts_{model}_n{n_samples}.pt"`
-(model = the part of `cfg.model_name` after the last `/`). `cache_dir` defaults to
-`config.RESULTS_DIR`; the notebooks pass a workspace-local dir (`../results`).
+Where per-language activations for `cfg` are cached:
+`cache_dir / f"acts_{model}_n{n_samples}_{sample}-s{seed}.pt"` (model = the part of
+`cfg.model_name` after the last `/`). The sampling scheme + seed are part of the filename so a
+stratified cache is never confused with a legacy first-`n` one (e.g.
+`acts_Qwen2.5-1.5B-Instruct_n512_stratified-s0.pt`); pre-existing `acts_<model>_n<N>.pt` files no
+longer match and are regenerated. `cache_dir` defaults to `config.RESULTS_DIR`; the notebooks
+pass a workspace-local dir (`../results`).
+
+### `acts_meta_path(cfg, cache_dir=None) -> Path` · `load_acts_meta(cfg, cache_dir=None) -> dict`
+
+The activation cache has a **sidecar** `…​.meta.json` recording the run's provenance and the
+exact problem selection: `{model, n, sample, seed, strata_keys, indices, labels}`. `indices`
+are the chosen dataset rows (sorted) and `labels` are their aligned metadata
+(`level` / `type` / `outcome`). `load_acts_meta` reads it — used to recover the selection for
+reproducible splits and for the E4 content probe (which predicts `type`).
 
 ### `load_or_extract_acts(cfg, device=None, batch_size=16, force=False, cache_dir=None) -> dict`
 
@@ -67,9 +79,10 @@ Convenience wrapper that returns per-language final-token activations
 **`{lang: (n_samples, n_layers, d)}`**, cached on disk.
 
 - If `acts_cache_path(cfg, cache_dir)` exists (and not `force`), it is loaded — instant, no model.
-- Otherwise it loads the model (`load_model_and_tokenizer`, above),
-  loads the parallel corpus ([`corpus.load_parallel`](corpus.md)) for the first `cfg.n_samples`
-  problems, extracts every language in `cfg.langs`, caches the dict, and returns it.
+- Otherwise it loads the model (`load_model_and_tokenizer`, above), selects the `cfg.n_samples`
+  problems once via [`corpus.select_problem_indices`](corpus.md) (stratified by default), loads
+  the parallel corpus for those indices, extracts every language in `cfg.langs`, caches the dict
+  **and writes the `…​.meta.json` sidecar**, then returns it.
 - The model forward pass is the **only** non-CPU work in the E3 / E4-Phase-0 pipeline; subsequent
   runs reuse the cache.
 

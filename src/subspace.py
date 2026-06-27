@@ -7,7 +7,12 @@ from config import LINALG_DEVICE
 def language_means(acts: dict[str, Tensor]) -> Tensor:
     """Stack per-language mean activations into W = [m_1 | ... | m_L]  (d x L)."""
     cols = [a.to(LINALG_DEVICE, torch.float32).mean(dim=0) for a in acts.values()]
-    return torch.stack(cols, dim=1)  # TODO: does order matter? 
+    # Column order is irrelevant to the subspace: permuting languages is W -> W @ Pi,
+    # which leaves the LEFT singular vectors (M_s) and the anchor wc_new invariant (only
+    # the right factors / Gamma permute). So M_s and P = M_s M_s^T don't depend on lang
+    # order. Order only matters for *indexing* (e.g. heavy_index, mapping cols->langs),
+    # so just keep it consistent (cfg.langs) across the pipeline. Verified numerically.
+    return torch.stack(cols, dim=1)
 
 def build_language_subspace(W: Tensor, rank: int) -> tuple[Tensor, Tensor]:
     """Two-step SVD (mirrors mlrs build_aligner exactly). Returns (M_a, M_s). fp32/CPU."""
@@ -21,7 +26,14 @@ def build_language_subspace(W: Tensor, rank: int) -> tuple[Tensor, Tensor]:
     Gamma = Vh.T[:, :rank] * S[:rank]
     best_fit = torch.outer(wc, one) + Ws @ Gamma.T
     wc_new = torch.linalg.pinv(best_fit).T @ one
-    wc_new = wc_new / (wc_new ** 2).sum()  # TODO: is this equivalent? there might be a property that makes this equivalent to the algorithm in paper
+    # Verbatim from the paper's build_aligner (see below). Dividing by the SQUARED norm
+    # (not the norm) is not arbitrary: it is the unique scaling that makes the anchor
+    # orthogonal to the resulting subspace. Since best_fit is full column rank (rank r+1=L
+    # at default rank), wc_raw = (best_fit^+)^T 1 satisfies best_fit^T wc_raw = 1, so each
+    # column has the same inner product with wc_raw. Rescaling by 1/||wc_raw||^2 forces
+    # best_fit^T wc_new = ||wc_new||^2 * 1, hence prod^T wc_new = best_fit^T wc_new -
+    # 1 (wc_new^T wc_new) = 0  =>  wc_new _|_ span(M_s). (Unit-norm scaling would NOT.)
+    wc_new = wc_new / (wc_new ** 2).sum()
     prod = best_fit - torch.outer(wc_new, one)
     U2, S2, _ = torch.linalg.svd(prod, full_matrices=False)
     M_s = U2[:, :rank]
@@ -47,8 +59,13 @@ def build_aligner(rank: int, lan_emb):
     ws_new = u[:, :rank]
     return wc_new, ws_new
 
-def _anchored_subspace(W: Tensor, rank: int, weight: Tensor) -> tuple[Tensor, Tensor]:  # TODO: to be read
-    """Generalized two-step builder: project out a single anchor read by `weight`."""
+def _anchored_subspace(W: Tensor, rank: int, weight: Tensor) -> tuple[Tensor, Tensor]:
+    """Generalized two-step builder: project out a single anchor read by `weight`.
+
+    Repo-original E1 helper (not in the paper). Identical to `build_language_subspace`
+    when `weight == 1` (verified numerically); `weight` only changes which anchor is read
+    off via the pseudo-inverse, while deflation still uses `one`.
+    """
     W = W.to(LINALG_DEVICE, torch.float32)
     d, Ln = W.shape
     one = torch.ones(Ln, dtype=W.dtype, device=W.device)
@@ -64,8 +81,12 @@ def _anchored_subspace(W: Tensor, rank: int, weight: Tensor) -> tuple[Tensor, Te
     return wc_new, U2[:, :rank]
 
 def build_subspace_variant(W: Tensor, rank: int, mode: str = "uniform",
-                           heavy_index: int = 0, heavy_weight: float = 3.0):  # TODO: to be read
-    """E1 anchor variants. Returns (M_s (d,effective_rank), meta dict)."""
+                           heavy_index: int = 0, heavy_weight: float = 3.0):
+    """E1 anchor variants. Returns (M_s (d,effective_rank), meta dict).
+
+    Repo-original E1 experiments (not in the paper). `mode="uniform"` reproduces
+    `build_language_subspace` exactly; see docs/modules/subspace.md for the mode table.
+    """
     W = W.to(LINALG_DEVICE, torch.float32)
     d, Ln = W.shape
     one = torch.ones(Ln, dtype=W.dtype, device=W.device)

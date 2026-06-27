@@ -1,4 +1,5 @@
 from __future__ import annotations
+import json
 import os
 from pathlib import Path
 import torch
@@ -6,7 +7,7 @@ from torch import Tensor
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from config import RESULTS_DIR, get_device
-from corpus import load_parallel
+from corpus import _load_records, load_parallel, select_problem_indices
 
 _HF_HTTP_CONFIGURED = False
 
@@ -109,12 +110,27 @@ def extract_last_token_per_layer(model, tok, prompts: list[str], device,
 
 
 def acts_cache_path(cfg, cache_dir=None) -> Path:
-    """Where per-language activations for `cfg` are cached (mirrors the notebook convention).
+    """Where per-language activations for `cfg` are cached.
 
-    `cache_dir` defaults to `config.RESULTS_DIR`; notebooks pass a workspace-local dir.
+    The filename encodes the sampling scheme + seed (e.g.
+    ``acts_<model>_n512_stratified-s0.pt``) so a stratified cache is never confused with a
+    legacy first-n one. `cache_dir` defaults to `config.RESULTS_DIR`; notebooks pass a
+    workspace-local dir.
     """
     cache_dir = Path(cache_dir) if cache_dir is not None else RESULTS_DIR
-    return cache_dir / f"acts_{cfg.model_name.split('/')[-1]}_n{cfg.n_samples}.pt"
+    model = cfg.model_name.split("/")[-1]
+    return cache_dir / f"acts_{model}_n{cfg.n_samples}_{cfg.sample}-s{cfg.seed}.pt"
+
+
+def acts_meta_path(cfg, cache_dir=None) -> Path:
+    """Sidecar JSON (chosen problem indices + labels + provenance) for `acts_cache_path`."""
+    return acts_cache_path(cfg, cache_dir).with_suffix(".meta.json")
+
+
+def load_acts_meta(cfg, cache_dir=None) -> dict:
+    """Read the sidecar metadata (``indices``, ``labels``, provenance) for a cached run."""
+    with open(acts_meta_path(cfg, cache_dir)) as f:
+        return json.load(f)
 
 
 def load_or_extract_acts(cfg, device=None, batch_size: int = 16,
@@ -131,8 +147,15 @@ def load_or_extract_acts(cfg, device=None, batch_size: int = 16,
         return torch.load(path, weights_only=True)
     device = device or get_device()
     model, tok = load_model_and_tokenizer(cfg, device)
+
+    # choose the problems once (stratified by default), reuse for every language, and persist
+    # the selection so downstream analyses (splits, the E4 content probe) can recover it
+    canonical = _load_records(cfg.langs[0], cfg)
+    indices, labels = select_problem_indices(
+        canonical, cfg.n_samples, sample=cfg.sample, seed=cfg.seed, strata_keys=cfg.strata_keys
+    )
     prompts = load_parallel(
-        cfg.langs, n=cfg.n_samples, prompt_key=cfg.prompt_key, cfg=cfg
+        cfg.langs, n=cfg.n_samples, prompt_key=cfg.prompt_key, cfg=cfg, indices=indices
     )
     acts = {
         lang: extract_last_token_per_layer(model, tok, prompts[lang], device, batch_size)
@@ -140,4 +163,17 @@ def load_or_extract_acts(cfg, device=None, batch_size: int = 16,
     }
     path.parent.mkdir(parents=True, exist_ok=True)
     torch.save(acts, path)
+    with open(acts_meta_path(cfg, cache_dir), "w") as f:
+        json.dump(
+            {
+                "model": cfg.model_name,
+                "n": cfg.n_samples,
+                "sample": cfg.sample,
+                "seed": cfg.seed,
+                "strata_keys": list(cfg.strata_keys),
+                "indices": [int(i) for i in indices],
+                "labels": labels,
+            },
+            f,
+        )
     return acts

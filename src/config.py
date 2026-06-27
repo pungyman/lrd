@@ -21,6 +21,8 @@ class Config:
     n_samples: int = 32
     prompt_key: str = "translated_prompt"
     seed: int = 0
+    sample: str = "stratified"                # "stratified" (proportional level x type) or "first" (legacy data[:n])
+    strata_keys: tuple[str, ...] = ("level", "type")  # record fields defining strata for stratified sampling
     intervene_layer: int | None = None      # None -> resolved to n_layers//2 at runtime
     dtype: torch.dtype = torch.bfloat16
 
