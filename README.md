@@ -1,4 +1,4 @@
-# experiments
+# lrd
 
 A clean reimplementation of the **Zhao et al. 2025** language-subspace machinery
 (paper [`2505.15257`](https://arxiv.org/abs/2505.15257), *Language–Reasoning Disentangle*).

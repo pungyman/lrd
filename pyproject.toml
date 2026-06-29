@@ -3,8 +3,8 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "mlrs-clean"
-version = "0.1.0"
+name = "lrd"
+version = "0.2.0"
 description = "Clean reimplementation of the language-reasoning subspace machinery from paper 2505.15257 (Zhao et al., 2025)."
 readme = "README.md"
 requires-python = ">=3.11"

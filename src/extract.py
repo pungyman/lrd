@@ -90,23 +90,111 @@ def load_model_and_tokenizer(cfg, device):
     ).eval()
     return model, tok
 
+def _mps_mem_gb() -> tuple[float, float]:
+    """(current_allocated, driver_allocated) MPS memory in GiB, or (nan, nan) off-MPS.
+
+    `current_allocated` is live tensor bytes; `driver_allocated` is what the MPS caching
+    allocator has reserved from the OS (the figure that *ratchets* with the largest batch
+    and is the swap-risk proxy on unified memory).
+    """
+    mps = getattr(torch, "mps", None)
+    if mps is None or not torch.backends.mps.is_available():
+        return float("nan"), float("nan")
+    gib = 1024 ** 3
+    cur = mps.current_allocated_memory() / gib
+    drv = (mps.driver_allocated_memory() / gib
+           if hasattr(mps, "driver_allocated_memory") else float("nan"))
+    return cur, drv
+
+
+def _mps_empty_cache() -> None:
+    """Return cached-but-free blocks to the OS (resets the reserved-memory ratchet on MPS)."""
+    mps = getattr(torch, "mps", None)
+    if mps is not None and torch.backends.mps.is_available() and hasattr(mps, "empty_cache"):
+        mps.empty_cache()
+
+
+def _pack_batches(order: list[int], lengths: list[int], batch_size: int,
+                  max_batch_tokens: int | None) -> list[list[int]]:
+    """Greedily group length-sorted indices into batches.
+
+    Caps each batch at `batch_size` prompts *and* (when set) `max_batch_tokens` padded tokens
+    = batch_count x batch_max_len. Since `order` is ascending, the last prompt added is the
+    batch's pad length, so the token cap shrinks batches as prompts get longer (the 2k-token
+    outliers end up near-solo) instead of letting a fixed count of 4 balloon the transient.
+    A single prompt longer than the budget still gets its own batch.
+    """
+    batches: list[list[int]] = []
+    cur: list[int] = []
+    for j in order:
+        L = lengths[j]
+        over_count = len(cur) + 1 > batch_size
+        over_tokens = max_batch_tokens is not None and (len(cur) + 1) * L > max_batch_tokens
+        if cur and (over_count or over_tokens):
+            batches.append(cur)
+            cur = []
+        cur.append(j)
+    if cur:
+        batches.append(cur)
+    return batches
+
+
 @torch.no_grad()
 def extract_last_token_per_layer(model, tok, prompts: list[str], device,
-                                 batch_size: int = 16) -> Tensor:
+                                 batch_size: int = 16, profile: bool = False,
+                                 empty_cache_every: int = 8,
+                                 max_batch_tokens: int | None = 4096,
+                                 pbar=None) -> Tensor:
     """Final-token residual stream at every block output (hidden_states[1:]), fp32/CPU.
-    Returns (n_prompts, n_layers, d_model). hidden_states[k+1] = output of block k."""
-    chunks = []
-    for i in range(0, len(prompts), batch_size):
-        batch = [
-            tok.apply_chat_template([{"role": "user", "content": p}],
-                                    tokenize=False, add_generation_prompt=True)
-            for p in prompts[i:i + batch_size]
-        ]
+    Returns (n_prompts, n_layers, d_model). hidden_states[k+1] = output of block k.
+
+    Prompts are **length-bucketed**: we tokenize once up front, process batches in ascending
+    token-length order so a long prompt never pads short ones (cuts O(L^2) padded compute and
+    keeps the MPS allocator reusing same-size blocks instead of fragmenting), then scatter
+    results back into the original prompt order so the output stays index-aligned. Batches are
+    capped at `batch_size` prompts and `max_batch_tokens` padded tokens (set the latter to None
+    to disable), so long outliers shrink the batch instead of spiking the transient. Every
+    `empty_cache_every` batches we release the MPS cache so reserved memory can't ratchet up
+    across the run (set 0 to disable).
+
+    Set `profile=True` to log per-batch seq_len, wall-time, and MPS memory (live + reserved).
+    """
+    import time
+    templated = [
+        tok.apply_chat_template([{"role": "user", "content": p}],
+                                tokenize=False, add_generation_prompt=True)
+        for p in prompts
+    ]
+    # token lengths via the same tokenization path used below (no padding) -> bucket ascending
+    lengths = [len(ids) for ids in tok(templated)["input_ids"]]
+    order = sorted(range(len(templated)), key=lambda j: lengths[j])
+    packed = _pack_batches(order, lengths, batch_size, max_batch_tokens)
+
+    out: list[Tensor | None] = [None] * len(prompts)
+    for bi, sel in enumerate(packed):
+        batch = [templated[j] for j in sel]
         enc = tok(batch, return_tensors="pt", padding=True).to(device)
+        if profile:
+            t0 = time.perf_counter()
         hs = model(**enc, output_hidden_states=True, use_cache=False).hidden_states
         stacked = torch.stack(hs[1:], dim=0)[:, :, -1, :]      # drop embeddings; last (left-padded) token
-        chunks.append(stacked.transpose(0, 1).float().cpu())   # (batch, layers, d)
-    return torch.cat(chunks, dim=0)
+        res = stacked.transpose(0, 1).float().cpu()            # (batch, layers, d)
+        for k, j in enumerate(sel):
+            out[j] = res[k]
+        if empty_cache_every and bi % empty_cache_every == 0:
+            _mps_empty_cache()
+        if pbar is not None:
+            pbar.update(len(sel))
+        if profile:
+            if getattr(torch, "mps", None) is not None and torch.backends.mps.is_available():
+                torch.mps.synchronize()                        # don't time async dispatch only
+            dt = time.perf_counter() - t0
+            seq_len = int(enc["input_ids"].shape[1])
+            bs = int(enc["input_ids"].shape[0])
+            cur, drv = _mps_mem_gb()
+            print(f"    batch {bi:3d}  bs={bs}  seq_len={seq_len:5d}  "
+                  f"{dt:6.2f}s  mps_live={cur:5.2f}G  mps_reserved={drv:5.2f}G", flush=True)
+    return torch.stack(out, dim=0)
 
 
 def acts_cache_path(cfg, cache_dir=None) -> Path:
@@ -134,7 +222,8 @@ def load_acts_meta(cfg, cache_dir=None) -> dict:
 
 
 def load_or_extract_acts(cfg, device=None, batch_size: int = 16,
-                         force: bool = False, cache_dir=None) -> dict[str, Tensor]:
+                         force: bool = False, cache_dir=None,
+                         profile: bool = False, progress: bool = True) -> dict[str, Tensor]:
     """Per-language final-token activations `{lang: (n, n_layers, d)}`, cached on disk.
 
     Loads `acts_cache_path(cfg, cache_dir)` if it exists (and not `force`); otherwise loads the
@@ -157,10 +246,26 @@ def load_or_extract_acts(cfg, device=None, batch_size: int = 16,
     prompts = load_parallel(
         cfg.langs, n=cfg.n_samples, prompt_key=cfg.prompt_key, cfg=cfg, indices=indices
     )
-    acts = {
-        lang: extract_last_token_per_layer(model, tok, prompts[lang], device, batch_size)
-        for lang in cfg.langs
-    }
+    # one progress bar across all languages (total = prompts x langs); profile logs take over
+    # the output if requested, so we suppress the bar then to avoid interleaved lines.
+    pbar = None
+    if progress and not profile:
+        from tqdm.auto import tqdm
+        total = sum(len(prompts[lang]) for lang in cfg.langs)
+        pbar = tqdm(total=total, unit="prompt", desc="extracting acts")
+
+    acts = {}
+    for lang in cfg.langs:
+        if profile:
+            print(f"  [{lang}] extracting {len(prompts[lang])} prompts (bs={batch_size})", flush=True)
+        if pbar is not None:
+            pbar.set_postfix_str(lang)
+        acts[lang] = extract_last_token_per_layer(
+            model, tok, prompts[lang], device, batch_size, profile=profile, pbar=pbar
+        )
+        _mps_empty_cache()                                     # reset reserved between languages
+    if pbar is not None:
+        pbar.close()
     path.parent.mkdir(parents=True, exist_ok=True)
     torch.save(acts, path)
     with open(acts_meta_path(cfg, cache_dir), "w") as f:
