@@ -175,6 +175,31 @@ For normal runs leave `profile=False` (default) to get the `tqdm` progress bar i
 `progress=False` to silence both. To stress the allocator harder (e.g. a 7B model), lower
 `max_batch_tokens` (e.g. 2048) and/or `empty_cache_every`.
 
+## FAQ
+
+### What is "swapping" in this context?
+
+On this Mac the GPU and CPU share one physical pool of RAM (**unified memory**, 24 GB).
+"Swapping" is the macOS virtual-memory system moving pages of memory out to the **SSD swap
+file** when programs request more than physically exists, then paging them back in on access.
+Here, `mps_reserved` ratcheted to ~18.5 G and stayed pinned near the 24 G ceiling; once
+reserved + everything else crossed physical RAM, the OS started paging working memory to disk.
+Disk is orders of magnitude slower than RAM, so every op stalled on I/O — the "swap cliff" that
+turned a ~17-min job into 50+ min. Worse, it was **silent**: with
+`PYTORCH_MPS_HIGH_WATERMARK_RATIO=0.0`, MPS let the OS swap instead of erroring on over-commit,
+so it merely looked "slow."
+
+### Why have reserved memory at all?
+
+`mps_reserved` is memory the MPS **caching allocator** holds from the OS even after individual
+tensors are freed. It exists for **performance**: requesting/returning memory from the OS is
+expensive (system calls, page faults), so the allocator caches freed blocks and re-hands them
+out for the next similarly-sized allocation, avoiding constant alloc/free churn. The trade-off
+is over-retention: when each batch is the longest yet, the allocator grabs a bigger block each
+time and keeps the old ones cached, so reserved ratchets up and never falls. The gap between
+`reserved` (hoarded) and `live` (actually needed) is **fragmentation**. Fixes 1–3 keep the
+cache useful without letting it balloon past physical RAM.
+
 ## Lessons worth keeping
 
 - **"It's not linear" usually means a hidden variable scales too.** Here it was *prompt length*
