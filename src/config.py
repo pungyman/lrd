@@ -7,6 +7,7 @@ import torch
 
 REPO = Path(__file__).resolve().parents[1]   # repo root (.../LRD)
 DATA_DIR = REPO / "data" / "parallel_multilingual_math"
+ACTS_DIR = REPO / "data" / "activations"
 RESULTS_DIR = REPO / "results"
 FIGS_DIR = REPO / "figs"
 
@@ -17,6 +18,8 @@ class Config:
     model_name: str = "Qwen/Qwen2.5-1.5B-Instruct"
     data_repo: str = "MO-AI-Research/LRD-Dataset"
     data_revision: str = "main"
+    acts_repo: str = "MO-AI-Research/LRD-Activations"
+    acts_revision: str = "main"
     langs: tuple[str, ...] = tuple(LANGS)
     n_samples: int = 32
     prompt_key: str = "translated_prompt"

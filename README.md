@@ -10,7 +10,8 @@ then probes and intervenes on it to study how language identity and reasoning in
 ```
 src/                 core library (flat modules on the path via pyproject pythonpath)
 notebooks/           experiment notebooks (01–03 committed; 04+ are local/WIP)
-data/                datasets — not versioned; see data/README.md to fetch
+data/                datasets + activation caches — not versioned; see data/README.md
+                     and data/activations/README.md to fetch/sync
 ```
 
 ### `src/` modules

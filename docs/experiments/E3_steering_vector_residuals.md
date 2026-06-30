@@ -5,6 +5,7 @@ much of each one the language subspace `M_s` captures, and how that varies by **
 and **layer**.
 
 Prereqs: [shared_methods.md](shared_methods.md) (notation, metrics, equivalences, protocol).
+**Executed run + interpretation:** [E3_results.md](E3_results.md).
 
 ## 1. Question and hypotheses
 

@@ -62,8 +62,8 @@ Where per-language activations for `cfg` are cached:
 `cfg.model_name` after the last `/`). The sampling scheme + seed are part of the filename so a
 stratified cache is never confused with a legacy first-`n` one (e.g.
 `acts_Qwen2.5-1.5B-Instruct_n512_stratified-s0.pt`); pre-existing `acts_<model>_n<N>.pt` files no
-longer match and are regenerated. `cache_dir` defaults to `config.RESULTS_DIR`; the notebooks
-pass a workspace-local dir (`../results`).
+longer match and are regenerated. `cache_dir` defaults to `config.ACTS_DIR`
+(`data/activations`).
 
 ### `acts_meta_path(cfg, cache_dir=None) -> Path` · `load_acts_meta(cfg, cache_dir=None) -> dict`
 
@@ -73,16 +73,19 @@ are the chosen dataset rows (sorted) and `labels` are their aligned metadata
 (`level` / `type` / `outcome`). `load_acts_meta` reads it — used to recover the selection for
 reproducible splits and for the E4 content probe (which predicts `type`).
 
-### `load_or_extract_acts(cfg, device=None, batch_size=16, force=False, cache_dir=None) -> dict`
+### `load_or_extract_acts(cfg, device=None, batch_size=16, force=False, cache_dir=None, allow_download=True) -> dict`
 
 Convenience wrapper that returns per-language final-token activations
 **`{lang: (n_samples, n_layers, d)}`**, cached on disk.
 
 - If `acts_cache_path(cfg, cache_dir)` exists (and not `force`), it is loaded — instant, no model.
-- Otherwise it loads the model (`load_model_and_tokenizer`, above), selects the `cfg.n_samples`
-  problems once via [`corpus.select_problem_indices`](corpus.md) (stratified by default), loads
-  the parallel corpus for those indices, extracts every language in `cfg.langs`, caches the dict
-  **and writes the `…​.meta.json` sidecar**, then returns it.
+- Otherwise, if `allow_download=True`, it tries to download the matching `.pt` and `.meta.json`
+  from `cfg.acts_repo` (default `MO-AI-Research/LRD-Activations`) into `data/activations/`.
+- Only when both local and remote caches miss does it load the model (`load_model_and_tokenizer`,
+  above), select the `cfg.n_samples` problems once via
+  [`corpus.select_problem_indices`](corpus.md) (stratified by default), load the parallel corpus
+  for those indices, extract every language in `cfg.langs`, cache the dict **and write the
+  `…​.meta.json` sidecar**, then return it.
 - The model forward pass is the **only** non-CPU work in the E3 / E4-Phase-0 pipeline; subsequent
   runs reuse the cache.
 
@@ -91,13 +94,22 @@ from config import Config, get_device
 from extract import load_or_extract_acts
 
 cfg = Config(n_samples=150)
-acts = load_or_extract_acts(cfg, device=get_device(), cache_dir="../results")
+acts = load_or_extract_acts(cfg, device=get_device())
 # acts["en"].shape == (150, n_layers, d)
 ```
 
-> Requires the parallel corpus on disk (see [corpus](corpus.md) and `data/README.md`). If it is
-> missing, drop a precomputed `acts_<model>_n<N>.pt` into the cache dir to skip extraction
-> entirely.
+> Requires read access to the activation repo or the parallel corpus on disk (see
+> [corpus](corpus.md), `data/README.md`, and `data/activations/README.md`). To skip extraction
+> entirely, place a precomputed `.pt` and `.meta.json` pair in `data/activations/`.
+
+### `upload_acts(cfg, cache_dir=None, repo_id=None, private=True) -> None`
+
+Uploads the local activation tensor and sidecar to a Hugging Face dataset repo. This is the
+programmatic equivalent of:
+
+```bash
+python scripts/sync_acts.py push --model Qwen/Qwen2.5-7B-Instruct --n 512
+```
 
 ## Putting it together
 

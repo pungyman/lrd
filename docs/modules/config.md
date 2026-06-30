@@ -8,13 +8,14 @@ defaults from here.
 
 ## Paths
 
-Resolved relative to the package location (`Path(__file__).resolve().parents[2]` = the repo
-root, named `experiments`):
+Resolved relative to the package location (`Path(__file__).resolve().parents[1]` = the repo
+root):
 
 | Name | Value | Purpose |
 |------|-------|---------|
-| `REPO` | `.../experiments` | Repo root. |
-| `DATA_DIR` | `REPO/reference_repo/data/parallel_multilingual_math` | Per-language prompt JSONs read by [corpus](corpus.md). |
+| `REPO` | repo root | Repo root. |
+| `DATA_DIR` | `REPO/data/parallel_multilingual_math` | Per-language prompt JSONs read by [corpus](corpus.md). |
+| `ACTS_DIR` | `REPO/data/activations` | Cached activation tensors and sidecar metadata. |
 | `RESULTS_DIR` | `REPO/results` | Where experiment outputs are written. |
 | `FIGS_DIR` | `REPO/figs` | Where figures are written. |
 
@@ -34,10 +35,16 @@ A frozen dataclass holding all experiment knobs.
 | Field | Type | Default | Meaning |
 |-------|------|---------|---------|
 | `model_name` | `str` | `"Qwen/Qwen2.5-1.5B-Instruct"` | HuggingFace model id. |
+| `data_repo` | `str` | `"MO-AI-Research/LRD-Dataset"` | HF dataset repo for prompt JSON fallback. |
+| `data_revision` | `str` | `"main"` | HF revision for prompt JSON fallback. |
+| `acts_repo` | `str` | `"MO-AI-Research/LRD-Activations"` | HF dataset repo for cached activation fallback/upload. |
+| `acts_revision` | `str` | `"main"` | HF revision for activation cache fallback. |
 | `langs` | `tuple[str, ...]` | `tuple(LANGS)` | Languages to use. |
 | `n_samples` | `int` | `32` | Parallel prompts per language. |
 | `prompt_key` | `str` | `"translated_prompt"` | JSON field read from each language file. |
 | `seed` | `int` | `0` | Global seed. |
+| `sample` | `str` | `"stratified"` | Problem sampling mode (`"stratified"` or legacy `"first"`). |
+| `strata_keys` | `tuple[str, ...]` | `("level", "type")` | Metadata fields used by stratified sampling. |
 | `intervene_layer` | `int \| None` | `None` | Layer for subspace/intervention; `None` resolves to `n_layers // 2` **at runtime** (not stored). |
 | `dtype` | `torch.dtype` | `torch.bfloat16` | Model compute dtype. |
 
@@ -83,4 +90,5 @@ A separate, fixed CPU device used by all linear algebra ([subspace](subspace.md)
 ## Related
 
 - [corpus](corpus.md) reads `DATA_DIR` / `prompt_key`.
+- [extract](extract.md) reads and writes activation caches under `ACTS_DIR`.
 - [subspace](subspace.md) and [controls](controls.md) compute on `LINALG_DEVICE`.

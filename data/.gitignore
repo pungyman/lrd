@@ -3,3 +3,6 @@
 *
 !.gitignore
 !README.md
+!activations/
+!activations/.gitignore
+!activations/README.md

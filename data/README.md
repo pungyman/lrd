@@ -3,6 +3,9 @@
 Datasets used by the experiment notebooks. **Data files are not committed** to git
 (see `.gitignore`) — fetch them locally before running the notebooks.
 
+Activation tensors are also not committed; see
+[`activations/README.md`](activations/README.md) for the Hugging Face cache-sync workflow.
+
 ## parallel_multilingual_math
 
 Translated **MATH** problems in 11 languages, used to extract index-aligned activations

@@ -42,7 +42,7 @@ estimate of the same language directions. That tension is the payoff of E4.
    (mean-difference circularity; `none` = PCA-on-means; **DiffPCA ≡ residualized PCA**). Read
    this first; E3 and E4 lean on it.
 2. [E3_steering_vector_residuals.md](E3_steering_vector_residuals.md) — full spec for the
-   residual analysis.
+   residual analysis (executed results in [E3_results.md](E3_results.md)).
 3. [E4_diffpca_subspace.md](E4_diffpca_subspace.md) — full spec for the DiffPCA subspace and
    its downstream evaluation.
 4. [decisions.md](decisions.md) — resolved study-design choices (sample size `n`, models,
@@ -131,7 +131,7 @@ intervention**, and no construction fact implies them (`H2 ⇏ H3`). Concretely:
 - [ ] **Phase 0 — geometry pre-flight (cheap, no generation).** Build all five subspaces per
   layer; compute pairwise principal angles / `‖P₁−P₂‖_F`; scree plots. Decides whether E4 can
   *possibly* move downstream metrics before spending GPU time. See [E4 §Pre-flight](E4_diffpca_subspace.md#pre-flight-geometry-only).
-- [ ] **Phase 1 — E3 residual sweep** (languages × layers, mean + per-prompt). See [E3](E3_steering_vector_residuals.md).
+- [x] **Phase 1 — E3 residual sweep** (languages × layers, mean + per-prompt). Spec [E3](E3_steering_vector_residuals.md); results [E3_results](E3_results.md) (Qwen2.5-1.5B, n=512).
 - [ ] **Phase 2 — E4 disentanglement** (probe Pareto frontier, ablation). See [E4](E4_diffpca_subspace.md).
 - [ ] **Phase 3 — E4 behavior** (swap/ablate during generation, MATH accuracy by language). See [E4](E4_diffpca_subspace.md).
 - [ ] **Phase 4 — E4 DiffPCA rank sweep (\(r>10\))** — the experiment Alg1/`none` *cannot* run:

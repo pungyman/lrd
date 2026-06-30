@@ -72,8 +72,9 @@ So the floor of `n = 150` is comfortable for everything in **E3** and the **rank
    more held-out problems keep those sub-cell CIs usable. `n_test = 256` is ~1.8× tighter than 75.
 
 **Cost.** Extraction is forward-pass-only (last token), `n × L = 512 × 11 = 5632` prompts per model
-— cheap and cached to disk (`results/acts_<model>_n512.pt`), so it is a one-time cost reused by
-E3, E4 Phase-0/2/4. The expensive axis is generation (see D6), which we subsample.
+— cheap and cached to disk (`data/activations/acts_<model>_n512_<sample>-s<seed>.pt`), so it is a
+one-time cost reused by E3, E4 Phase-0/2/4. The expensive axis is generation (see D6), which we
+subsample.
 
 **Alternatives considered.** `n = 200` (paper-adjacent, enough for rank-10 + modest Phase-4) — fine
 if disk/compute is tight, but caps the rank sweep early. `n = 1000+` — diminishing returns; only

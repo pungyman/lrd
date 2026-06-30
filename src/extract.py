@@ -6,7 +6,7 @@ import torch
 from torch import Tensor
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-from config import RESULTS_DIR, get_device
+from config import ACTS_DIR, get_device
 from corpus import _load_records, load_parallel, select_problem_indices
 
 _HF_HTTP_CONFIGURED = False
@@ -202,10 +202,9 @@ def acts_cache_path(cfg, cache_dir=None) -> Path:
 
     The filename encodes the sampling scheme + seed (e.g.
     ``acts_<model>_n512_stratified-s0.pt``) so a stratified cache is never confused with a
-    legacy first-n one. `cache_dir` defaults to `config.RESULTS_DIR`; notebooks pass a
-    workspace-local dir.
+    legacy first-n one. `cache_dir` defaults to `config.ACTS_DIR`.
     """
-    cache_dir = Path(cache_dir) if cache_dir is not None else RESULTS_DIR
+    cache_dir = Path(cache_dir) if cache_dir is not None else ACTS_DIR
     model = cfg.model_name.split("/")[-1]
     return cache_dir / f"acts_{model}_n{cfg.n_samples}_{cfg.sample}-s{cfg.seed}.pt"
 
@@ -221,19 +220,82 @@ def load_acts_meta(cfg, cache_dir=None) -> dict:
         return json.load(f)
 
 
+def _download_acts_from_hf(cfg, cache_dir=None, repo_id: str | None = None) -> Path | None:
+    """Download a cached activation tensor + sidecar from the configured HF dataset repo.
+
+    Returns the local tensor path if both files were found, otherwise ``None`` so callers can
+    fall through to extraction.
+    """
+    _configure_hf_http()
+    from huggingface_hub import hf_hub_download
+    from huggingface_hub.utils import EntryNotFoundError, RepositoryNotFoundError
+
+    repo_id = repo_id or cfg.acts_repo
+    path = acts_cache_path(cfg, cache_dir)
+    meta_path = acts_meta_path(cfg, cache_dir)
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    try:
+        hf_hub_download(
+            repo_id=repo_id,
+            filename=path.name,
+            repo_type="dataset",
+            revision=cfg.acts_revision,
+            local_dir=path.parent,
+        )
+        hf_hub_download(
+            repo_id=repo_id,
+            filename=meta_path.name,
+            repo_type="dataset",
+            revision=cfg.acts_revision,
+            local_dir=meta_path.parent,
+        )
+    except (EntryNotFoundError, RepositoryNotFoundError):
+        return None
+    return path if path.exists() and meta_path.exists() else None
+
+
+def upload_acts(cfg, cache_dir=None, repo_id: str | None = None, private: bool = True) -> None:
+    """Upload a local activation cache and metadata sidecar to a HF dataset repo."""
+    _configure_hf_http()
+    from huggingface_hub import HfApi
+
+    repo_id = repo_id or cfg.acts_repo
+    path = acts_cache_path(cfg, cache_dir)
+    meta_path = acts_meta_path(cfg, cache_dir)
+    missing = [str(p) for p in (path, meta_path) if not p.exists()]
+    if missing:
+        raise FileNotFoundError("missing activation cache artifact(s): " + ", ".join(missing))
+
+    api = HfApi()
+    api.create_repo(repo_id=repo_id, repo_type="dataset", private=private, exist_ok=True)
+    for artifact in (path, meta_path):
+        api.upload_file(
+            path_or_fileobj=str(artifact),
+            path_in_repo=artifact.name,
+            repo_id=repo_id,
+            repo_type="dataset",
+        )
+
+
 def load_or_extract_acts(cfg, device=None, batch_size: int = 16,
                          force: bool = False, cache_dir=None,
-                         profile: bool = False, progress: bool = True) -> dict[str, Tensor]:
+                         profile: bool = False, progress: bool = True,
+                         allow_download: bool = True) -> dict[str, Tensor]:
     """Per-language final-token activations `{lang: (n, n_layers, d)}`, cached on disk.
 
-    Loads `acts_cache_path(cfg, cache_dir)` if it exists (and not `force`); otherwise loads the
-    model, extracts for every language in `cfg.langs` over the first `cfg.n_samples` parallel
-    prompts, caches the dict, and returns it. The model pass is the only non-CPU work in
-    E3 / E4 Phase 0.
+    Loads `acts_cache_path(cfg, cache_dir)` if it exists (and not `force`); otherwise, when
+    allowed, attempts to download the matching cache from `cfg.acts_repo`. Extraction runs only
+    when both local and remote caches miss. The model pass is the only non-CPU work in E3 / E4
+    Phase 0.
     """
     path = acts_cache_path(cfg, cache_dir)
     if path.exists() and not force:
         return torch.load(path, weights_only=True)
+    if allow_download and not force:
+        downloaded = _download_acts_from_hf(cfg, cache_dir)
+        if downloaded is not None:
+            return torch.load(downloaded, weights_only=True)
     device = device or get_device()
     model, tok = load_model_and_tokenizer(cfg, device)
 
