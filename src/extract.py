@@ -197,6 +197,57 @@ def extract_last_token_per_layer(model, tok, prompts: list[str], device,
     return torch.stack(out, dim=0)
 
 
+def massive_activation_report(acts: dict[str, Tensor], threshold: float = 1000.0,
+                              top_k: int = 5) -> dict:
+    """Flag 'massive activation' outlier dimensions per layer in an `{lang: (n, L, d)}` cache.
+
+    Some models (notably Qwen 2.5/3 at 7B+) carry a few residual-stream coordinates ~1000x the
+    typical magnitude (attention-sink / bias channels). They wreck any variance-based subspace
+    fit and any norm-sensitive metric (see `probe.unit_rows`), so it is worth catching them the
+    moment activations are loaded rather than puzzling over broken downstream numbers.
+
+    For each layer we pool all languages/problems, take the per-dimension max |activation|, and
+    compare the largest to the median |activation|. Returns
+    ``{"flagged": bool, "layers": [{"layer", "ratio", "max_abs", "median_abs", "top_dims"}...],
+       "worst": <that dict>}``; a layer is flagged when ``ratio >= threshold``.
+    """
+    langs = list(acts)
+    n_layers = acts[langs[0]].shape[1]
+    rows = []
+    for k in range(n_layers):
+        X = torch.cat([acts[l][:, k, :].float() for l in langs], dim=0).abs()
+        med = float(X.median())
+        per_dim_max = X.max(dim=0).values
+        top = torch.topk(per_dim_max, min(top_k, per_dim_max.numel()))
+        max_abs = float(top.values[0])
+        ratio = max_abs / med if med > 0 else float("inf")
+        rows.append({
+            "layer": k,
+            "ratio": ratio,
+            "max_abs": max_abs,
+            "median_abs": med,
+            "top_dims": [int(i) for i in top.indices.tolist()],
+        })
+    worst = max(rows, key=lambda r: r["ratio"])
+    return {"flagged": worst["ratio"] >= threshold, "layers": rows, "worst": worst,
+            "threshold": threshold}
+
+
+def print_massive_activation_report(acts: dict[str, Tensor], threshold: float = 1000.0) -> dict:
+    """Run `massive_activation_report` and print a one-line verdict (+ worst layer if flagged)."""
+    rep = massive_activation_report(acts, threshold=threshold)
+    w = rep["worst"]
+    if rep["flagged"]:
+        print(f"WARNING massive activations: layer {w['layer']} has max|act|/median|act| = "
+              f"{w['ratio']:.0f}x (>= {threshold:.0f}x); dims {w['top_dims']} "
+              f"(max|act|={w['max_abs']:.0f}, median={w['median_abs']:.3f}). "
+              f"Variance-PCA subspaces use an angular fit to stay robust (see probe.unit_rows).")
+    else:
+        print(f"massive-activation check ok: worst layer {w['layer']} "
+              f"max|act|/median = {w['ratio']:.0f}x (< {threshold:.0f}x threshold).")
+    return rep
+
+
 def acts_cache_path(cfg, cache_dir=None) -> Path:
     """Where per-language activations for `cfg` are cached.
 
@@ -328,6 +379,7 @@ def load_or_extract_acts(cfg, device=None, batch_size: int = 16,
         _mps_empty_cache()                                     # reset reserved between languages
     if pbar is not None:
         pbar.close()
+    print_massive_activation_report(acts)
     path.parent.mkdir(parents=True, exist_ok=True)
     torch.save(acts, path)
     with open(acts_meta_path(cfg, cache_dir), "w") as f:

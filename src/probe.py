@@ -41,6 +41,19 @@ def residualize_problem(X, problem_idx):
         R[m] -= X[m].mean(axis=0, keepdims=True)
     return R
 
+
+def unit_rows(X, eps: float = 1e-12):
+    """L2-normalize each row of `X` (np.float64), zero-safe. Returns a new array.
+
+    Used before variance-PCA fits so the objective matches the *angular*, per-vector captured
+    fraction rho = ||Pv||^2/||v||^2 the experiments report. Raw PCA maximizes NORM-weighted
+    captured variance, so under a heavy-tailed norm distribution (e.g. Qwen massive-activation
+    dimensions ~1000x the typical scale) a handful of giant-norm rows dominate the fit and the
+    unweighted mean rho collapses. Normalizing rows removes that leverage.
+    """
+    X = _to_np(X)
+    return X / np.maximum(np.linalg.norm(X, axis=1, keepdims=True), eps)
+
 def leave_problems_out_probe(X, y, problem_idx, n_splits: int = 5, max_iter: int = 3000):
     """Group cross-validation by problem index (no problem's rows span train/test).
     Returns (mean_accuracy, per_fold_accuracies). Leakage-free language-decodability estimate."""

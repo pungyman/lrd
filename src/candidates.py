@@ -19,7 +19,7 @@ from sklearn.decomposition import PCA
 from config import LINALG_DEVICE
 from subspace import language_means, build_language_subspace, build_subspace_variant
 from controls import pooled_pca_subspace, random_orthonormal_subspace
-from probe import residualize_problem
+from probe import residualize_problem, unit_rows
 
 CANDIDATE_NAMES: tuple[str, ...] = ("alg1", "none", "diffpca", "pooled", "random")
 
@@ -49,10 +49,19 @@ def diffpca_subspace(acts_by_lang: dict[str, Tensor], rank: int) -> tuple[Tensor
     Equivalent to the metric-optimal subspace of shared_methods section 4.3. Returns
     `(M_s, explained_variance_ratio_)` where `M_s` is `(d, rank)` orthonormal and the scree is
     a length-`rank` array (its tail is informative for the intrinsic-dimensionality question).
+
+    The residual rows are **L2-normalized before the PCA** (`probe.unit_rows`) so the fit
+    optimizes the same per-vector, scale-free captured fraction rho the sweep reports rather
+    than norm-weighted variance. Without this, models with massive-activation dimensions (Qwen
+    7B+: a couple of coordinates ~1000x the typical scale) give heavy-tailed difference-vector
+    norms, and raw PCA spends its rank budget on a few giant-norm outliers -- so DiffPCA, the
+    supposed per-prompt *ceiling*, drops *below* the mean-based subspaces. The scree is therefore
+    the explained-variance ratio of the normalized residuals (scale-free, comparable across
+    models); its tail still tracks the residual's intrinsic dimensionality.
     """
     X, _, problem_idx = pooled_long_form(acts_by_lang)
     R = residualize_problem(X, problem_idx)                 # np.float64 (nL, d), content removed
-    pca = PCA(n_components=rank).fit(R)
+    pca = PCA(n_components=rank).fit(unit_rows(R))          # angular fit, outlier-robust
     M_s = torch.tensor(pca.components_.T, dtype=torch.float32)   # (d, rank)
     return M_s, pca.explained_variance_ratio_
 

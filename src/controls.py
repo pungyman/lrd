@@ -13,10 +13,17 @@ def random_orthonormal_subspace(d: int, rank: int, seed: int) -> Tensor:
 
 def pooled_pca_subspace(acts_by_lang: dict[str, Tensor], rank: int) -> Tensor:
     """Top-`rank` principal directions of the POOLED (language-collapsed) activations:
-    generic high-variance content directions, language-agnostic."""
+    generic high-variance content directions, language-agnostic.
+
+    Centered rows are L2-normalized before the SVD so this control is fit under the same
+    angular, outlier-robust objective as `candidates.diffpca_subspace` (see `probe.unit_rows`);
+    otherwise massive-activation dimensions dominate the pooled variance and distort the content
+    floor. Kept comparable so the `pooled` vs language-subspace gap is a fair one.
+    """
     X = torch.cat([a.to(LINALG_DEVICE, torch.float32) for a in acts_by_lang.values()], dim=0)
     Xc = X - X.mean(0, keepdim=True)
-    _, _, Vh = torch.linalg.svd(Xc, full_matrices=False)
+    Xn = Xc / Xc.norm(dim=1, keepdim=True).clamp_min(1e-12)
+    _, _, Vh = torch.linalg.svd(Xn, full_matrices=False)
     return Vh[:rank].T
 
 def permuted_label_subspace(acts_by_lang: dict[str, Tensor], rank: int, seed: int) -> Tensor:
