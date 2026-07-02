@@ -147,6 +147,29 @@ full within-problem residual subspace does. This directly elevates the Phase-4 r
    an outlier-robust (angular / normalized) fit, or a norm-robust metric, or the numbers invert.
    `probe.unit_rows` + the `extract` diagnostic are the guardrails.
 
+## Note — `none` and `alg1` are the same subspace (kept on purpose)
+
+The `none` and `alg1` rows are bit-identical to 4 sig figs (`rho` = 0.3640 @ 7B, 0.5344 @ 1.5B,
+layer 14). They are *different constructions* but produce almost the same subspace at **every**
+rank tested (10/9/7/5/3):
+
+- `none` = plain PCA of mean-centered language means (top-r left sing. vecs of `W - wc·1^T`).
+- `alg1` = paper Algorithm 1: same centered SVD, then a pseudo-inverse-refined anchor `wc_new`
+  and a re-deflation before the final SVD (`subspace.build_language_subspace`).
+
+Measured `projector_distance(alg1, none)` ≈ **2.5e-3** (real, not float noise — same in float64),
+i.e. the anchor refinement is ~a no-op for the *subspace*, so `rho` (basis-invariant) is identical
+at reported precision. The refinement only changes the **anchor vector** `M_a` (the translation
+origin), which E3's subspace metric ignores but E1/E2 steering/swap use — that is why they coincide
+here but not there.
+
+**Decision: leave as-is.** The two identical rows *are* the numerical confirmation of the "PCA
+unification" (H4: Algorithm 1 ≡ centered-mean PCA at the subspace level); `none` is the
+falsifiable anchor-free control. Pruning it would touch `CANDIDATE_NAMES` → E3 **and** E4
+(pairwise projector matrix), `tests/test_candidates.py`, the notebook color map, and the docs'
+population×centering grid, for no analytical gain. (Considered alternatives: collapse to one row
+in the table, or drop `none` from `CANDIDATE_NAMES` entirely — both rejected.)
+
 ## Caveat
 
 The clean 1.5B story (Alg1 ≈ DiffPCA, language subspace clearly above the content floor) is a
