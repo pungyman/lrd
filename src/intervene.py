@@ -3,10 +3,13 @@ import contextlib
 import torch
 from torch import Tensor
 
-def ablate(h: Tensor, M_s: Tensor) -> Tensor:
-    """Remove language-subspace component: h - (h @ M_s) @ M_s.T."""
+def ablate(h: Tensor, M_s: Tensor, lam: float = 1.0) -> Tensor:
+    """Remove language-subspace component: h - lam * (h @ M_s) @ M_s.T.
+
+    lam scales the ablation extent: 0 is identity, 1 full removal, >1 over-ablation.
+    """
     M_s = M_s.to(device=h.device, dtype=h.dtype)
-    return h - (h @ M_s) @ M_s.T
+    return h - lam * (h @ M_s) @ M_s.T
 
 def swap(h: Tensor, M_s: Tensor, mu_s: Tensor, mu_t: Tensor, alpha: float = 1.0) -> Tensor:
     """Eq. 3': strip source subspace coords, recenter source->target mean."""
