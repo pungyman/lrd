@@ -35,23 +35,31 @@ The `problem_idx` tiling is the whole point: it is exactly the grouping
 [`probe.residualize_problem`](probe.md) partials out, so each problem's `L` parallel
 translations share a `problem_idx` and their common **content** is subtracted.
 
-### `diffpca_subspace(acts_by_lang, rank) -> (M_s, explained_variance_ratio_)`
+### `diffpca_subspace(acts_by_lang, rank, *, angular=True) -> (M_s, explained_variance_ratio_)`
 
 **DiffPCA**: the top-`rank` principal components of the within-problem-residualized activations
 (the metric-optimal, content-invariant subspace of
 [shared_methods §4.3](../experiments/shared_methods.md)).
 
 - Residualizes via `pooled_long_form` → `residualize_problem` (content removed), then PCA.
+- **`angular`** — PCA objective on the residual rows:
+  - `True` (default, **shipped**) fits on L2-normalized rows ([`probe.unit_rows`](probe.md)) so the
+    objective matches the scale-free captured-fraction ρ; the **massive-activation guardrail**
+    (Qwen 7B+), see [E3_results §methods addendum](../experiments/E3_results.md).
+  - `False` fits on **raw** residuals (norm-weighted variance PCA). Kept as an explicit option for
+    the E4 Phase-0 angular-vs-raw geometry reconciliation; not a default on a flagged model.
 - **Returns** `(M_s, scree)` where `M_s` is `(d, rank)` orthonormal and `scree` is the length-`rank`
   `explained_variance_ratio_`. The **tail** of the scree is the entry point for the
   intrinsic-dimensionality / rank-`>10` question (E4 Phase 4): unlike `alg1`, DiffPCA is **not**
   structurally capped at `L-1`.
 
-### `build_candidate_subspaces(acts_by_lang, rank, seed=0, include=CANDIDATE_NAMES) -> (subspaces, meta)`
+### `build_candidate_subspaces(acts_by_lang, rank, seed=0, include=CANDIDATE_NAMES, diffpca_angular=True) -> (subspaces, meta)`
 
 Build the requested subspaces from one layer's per-language activations.
 
 - **`include`** — subset of `CANDIDATE_NAMES = ("alg1", "none", "diffpca", "pooled", "random")`.
+- **`diffpca_angular`** — forwarded to `diffpca_subspace` (`True` = shipped angular fit; `False` =
+  raw variance PCA).
 - **Returns**
   - `subspaces` — `{name: (d, rank)}` orthonormal.
   - `meta` — side information; currently `meta["diffpca_scree"]` (present only if `"diffpca"` was

@@ -40,7 +40,7 @@ flowchart LR
 2. [workflow.md](workflow.md) — the end-to-end pipeline as runnable code, mapped to the
    committed notebooks.
 3. [experiments/](experiments/README.md) — proposed experiments (E3 steering-vector residuals,
-   E4 DiffPCA subspace) that build on the core machinery.
+   E4 DiffPCA subspace, E5 multi-benchmark intervention) that build on the core machinery.
 4. The per-module pages below for full API reference.
 
 ## Module map
@@ -57,6 +57,7 @@ flowchart LR
 | `scoring`   | [modules/scoring.md](modules/scoring.md)     | Answer extraction/matching and output-language detection. |
 | `candidates`| [modules/candidates.md](modules/candidates.md) | The five comparable subspaces at one layer (Alg1 / none / DiffPCA / pooled / random) for E3 / E4. |
 | `geometry`  | [modules/geometry.md](modules/geometry.md)   | Vector↔subspace (`ρ`) and subspace↔subspace (principal angles, projector distance) geometry + bootstrap CIs. |
+| `benchmarks` | [modules/benchmarks.md](modules/benchmarks.md) | **E5 design spec (not yet implemented):** MGSM / M-MMLU / XWinograd loaders, MC/cloze scoring, the modular intervention machinery, and the eval harness. |
 
 ## Conventions used across these docs
 

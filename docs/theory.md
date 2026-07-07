@@ -280,6 +280,35 @@ ablate-mid/re-inject-high** as explicit intervention knobs in
 paper-faithful setting is the right baseline, the repo's blanket ablation a legitimate
 stronger-ablation variant.
 
+### Prompt-only vs all-steps: what the scope actually means
+
+Generation has two phases: a **prefill** pass (the whole prompt goes through at once, filling the
+KV cache) and then **decode** (one token per step, each attending back over the cache). The
+ablation hook rewrites a block's output `(batch, seq, d)`, so *when* it fires decides its reach:
+
+- **Prompt-only** — the edit applies during **prefill only**. It scrubs language identity from the
+  model's *understanding of the question*; the edited prompt representations are written into the
+  KV cache, so every generated token attends over a "de-accented" prompt, **but the generated
+  tokens themselves are never edited** — the output stays fluent in the target language. Intuition:
+  *understand the question with its linguistic accent stripped, then answer in your natural voice.*
+  This is why the paper pairs prompt-only ablation with high-layer re-injection: reason
+  language-invariantly, but keep output fidelity.
+- **All-steps** — the edit **also fires on every decode step**, projecting language out of each
+  token as it is emitted. The per-step edits **accumulate** over the sequence and destabilize the
+  output language, pulling it toward the model's dominant language (the Chinese-attractor collapse
+  E4 Phase 3 logged, ~47% Han at \(\lambda=1\)). Intuition: *keep suppressing your accent while you
+  also speak → garbled output.* Legitimate as a *stronger-ablation* variant, but not fidelity-
+  preserving.
+
+These are **two orthogonal axes**: positions/steps (prompt-only vs all-steps) and layers
+(mid-ablate / high-reinject). For **log-likelihood-scored** tasks (no decode loop — the multiple-
+choice/cloze benchmarks in E5) the scope becomes a **position mask** over a single
+`[context + candidate]` forward pass: prompt-only edits only the context positions (scoring the
+candidate under the edited context); all edits the candidate positions too. E5 executes and reports
+**prompt-only** and treats all-steps as a labeled follow-up
+([E5 §4](experiments/E5_multibench_intervention.md#4-intervention-scope-and-schedule),
+[benchmarks.md §5](modules/benchmarks.md#5-modular-intervention-machinery)).
+
 ## Controls — what would falsify "M_s encodes language"
 
 A subspace that changes behavior is only meaningful relative to a null. [controls.py](../src/controls.py)

@@ -45,7 +45,13 @@ estimate of the same language directions. That tension is the payoff of E4.
    residual analysis (executed results in [E3_results.md](E3_results.md)).
 3. [E4_diffpca_subspace.md](E4_diffpca_subspace.md) — full spec for the DiffPCA subspace and
    its downstream evaluation.
-4. [decisions.md](decisions.md) — resolved study-design choices (sample size `n`, models,
+4. [E5_multibench_intervention.md](E5_multibench_intervention.md) — the behavioral payoff: apply
+   the subspace during **MGSM / M-MMLU / XWinograd** evaluation to reproduce and **beat** Zhao et
+   al.'s before/after result (the north-star figure). Design companions:
+   [../modules/benchmarks.md](../modules/benchmarks.md) (loaders, scoring, eval harness, modular
+   intervention machinery) and [hyperparameter_search.md](hyperparameter_search.md) (the
+   rank / \(\lambda\)-schedule / angular tuning protocol and its dev/test discipline).
+5. [decisions.md](decisions.md) — resolved study-design choices (sample size `n`, models,
    dataset, train/test split, sampling/diversity) with rationale and open action items.
 
 ## Glossary
@@ -137,6 +143,10 @@ intervention**, and no construction fact implies them (`H2 ⇏ H3`). Concretely:
 - [ ] **Phase 4 — E4 DiffPCA rank sweep (\(r>10\))** — the experiment Alg1/`none` *cannot* run:
   re-run disentanglement + behavior at ranks north of 10 to test whether language identity
   exceeds \(L-1\) dimensions (H5). See [E4 §Phase 4](E4_diffpca_subspace.md#phase-4--diffpca-rank-sweep-north-of-10).
+- [ ] **E5 — multi-benchmark intervention (the north-star figure).** Apply the parallel-MATH
+  `M_s` (Alg1 and DiffPCA) during MGSM / M-MMLU / XWinograd evaluation, tune the three levers on a
+  dev split, and report clean-vs-intervention accuracy (with a focus on low-resource languages) to
+  beat Zhao et al. **Design stage** — see [E5_multibench_intervention.md](E5_multibench_intervention.md).
 
-Notebooks land as `notebooks/04_E3_residuals.ipynb` and `notebooks/05_E4_diffpca.ipynb`
-(uncommitted WIP per [workflow.md](../workflow.md)).
+Notebooks land as `notebooks/04_E3_residuals.ipynb`, `notebooks/05_E4_diffpca.ipynb`, and
+(planned) `notebooks/06_E5_multibench.ipynb` (uncommitted WIP per [workflow.md](../workflow.md)).

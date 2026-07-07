@@ -43,25 +43,34 @@ def pooled_long_form(acts_by_lang: dict[str, Tensor]) -> tuple[Tensor, Tensor, T
     return X, lang_idx, problem_idx
 
 
-def diffpca_subspace(acts_by_lang: dict[str, Tensor], rank: int) -> tuple[Tensor, np.ndarray]:
+def diffpca_subspace(
+    acts_by_lang: dict[str, Tensor], rank: int, *, angular: bool = True
+) -> tuple[Tensor, np.ndarray]:
     """DiffPCA: top-`rank` PCs of the within-problem-residualized activations.
 
     Equivalent to the metric-optimal subspace of shared_methods section 4.3. Returns
     `(M_s, explained_variance_ratio_)` where `M_s` is `(d, rank)` orthonormal and the scree is
     a length-`rank` array (its tail is informative for the intrinsic-dimensionality question).
 
-    The residual rows are **L2-normalized before the PCA** (`probe.unit_rows`) so the fit
-    optimizes the same per-vector, scale-free captured fraction rho the sweep reports rather
-    than norm-weighted variance. Without this, models with massive-activation dimensions (Qwen
-    7B+: a couple of coordinates ~1000x the typical scale) give heavy-tailed difference-vector
-    norms, and raw PCA spends its rank budget on a few giant-norm outliers -- so DiffPCA, the
-    supposed per-prompt *ceiling*, drops *below* the mean-based subspaces. The scree is therefore
-    the explained-variance ratio of the normalized residuals (scale-free, comparable across
-    models); its tail still tracks the residual's intrinsic dimensionality.
+    `angular` selects the PCA objective on the residual rows `R`:
+
+    - `angular=True` (default, **shipped**): fit on **L2-normalized** rows (`probe.unit_rows`),
+      so the objective matches the per-vector, scale-free captured fraction rho the sweep reports
+      rather than norm-weighted variance. This is the massive-activation guardrail: without it,
+      models with massive-activation dimensions (Qwen 7B+: a couple of coordinates ~1000x the
+      typical scale) give heavy-tailed difference-vector norms and raw PCA spends its rank budget
+      on a few giant-norm outliers -- so DiffPCA, the supposed per-prompt *ceiling*, drops *below*
+      the mean-based subspaces. The scree is then the explained-variance ratio of the normalized
+      residuals (scale-free, comparable across models); its tail still tracks intrinsic dim.
+    - `angular=False`: fit on the **raw** residuals (norm-weighted variance PCA). Kept as an
+      explicit option for the E4 Phase-0 angular-vs-raw geometry reconciliation and for
+      massive-activation-free models where the two coincide; do **not** use it as the default on a
+      flagged model (see E3_results §methods addendum).
     """
     X, _, problem_idx = pooled_long_form(acts_by_lang)
     R = residualize_problem(X, problem_idx)                 # np.float64 (nL, d), content removed
-    pca = PCA(n_components=rank).fit(unit_rows(R))          # angular fit, outlier-robust
+    fit_rows = unit_rows(R) if angular else R               # angular=outlier-robust; raw=norm-weighted
+    pca = PCA(n_components=rank).fit(fit_rows)
     M_s = torch.tensor(pca.components_.T, dtype=torch.float32)   # (d, rank)
     return M_s, pca.explained_variance_ratio_
 
@@ -71,11 +80,15 @@ def build_candidate_subspaces(
     rank: int,
     seed: int = 0,
     include: tuple[str, ...] = CANDIDATE_NAMES,
+    diffpca_angular: bool = True,
 ) -> tuple[dict[str, Tensor], dict]:
     """Build the requested rank-`rank` subspaces from one layer's per-language activations.
 
     Returns `(subspaces, meta)` where `subspaces[name]` is `(d, rank)` orthonormal and `meta`
     carries side information (currently the DiffPCA scree under `meta["diffpca_scree"]`).
+
+    `diffpca_angular` is forwarded to `diffpca_subspace` (default `True` = the shipped angular,
+    massive-activation-robust fit; `False` = raw norm-weighted variance PCA).
     """
     W = language_means(acts_by_lang)                        # (d, L)
     d = W.shape[0]
@@ -86,7 +99,7 @@ def build_candidate_subspaces(
     if "none" in include:
         subs["none"] = build_subspace_variant(W, rank, mode="none")[0]
     if "diffpca" in include:
-        M_s, scree = diffpca_subspace(acts_by_lang, rank)
+        M_s, scree = diffpca_subspace(acts_by_lang, rank, angular=diffpca_angular)
         subs["diffpca"] = M_s
         meta["diffpca_scree"] = scree
     if "pooled" in include:

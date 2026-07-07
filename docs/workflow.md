@@ -68,10 +68,19 @@ with interventions(model, hooks):
 | E2 — language swap intervention and behavioral scoring | `intervene.swap`, `scoring` | [`notebooks/03_E2_swap.ipynb`](../notebooks/03_E2_swap.ipynb) |
 | E3 — steering-vector residuals (`ρ` over languages × layers, five subspaces) | `extract.load_or_extract_acts`, `candidates`, `geometry` | [`notebooks/04_E3_residuals.ipynb`](../notebooks/04_E3_residuals.ipynb) |
 | E4 Phase 0 — DiffPCA geometry pre-flight (principal angles / projector distance / scree) | `candidates`, `geometry` | [`notebooks/05_E4_diffpca.ipynb`](../notebooks/05_E4_diffpca.ipynb) |
+| E5 — multi-benchmark intervention (MGSM / M-MMLU / XWinograd, clean vs intervention; the north-star figure) — **design stage** | `benchmarks`, `evaluate`, `intervene`, `scoring`, `candidates` | `notebooks/06_E5_multibench.ipynb` (planned) |
 
 > E3 and E4 Phase 0 are **no-generation**: the only model pass is activation extraction (cached by
 > `extract.load_or_extract_acts`). Later E4 phases (generation, probe frontier, the rank-`>10`
 > sweep) are WIP — see [experiments/E4_diffpca_subspace.md](experiments/E4_diffpca_subspace.md).
+>
+> **E5** extends the study from geometry/probes to the paper's behavioral benchmarks: it reuses the
+> parallel-MATH `M_s` (E3/E4) but applies it during MGSM / M-MMLU / XWinograd evaluation to
+> reproduce and beat Zhao et al.'s before/after result. Its modules are specified in
+> [experiments/E5_multibench_intervention.md](experiments/E5_multibench_intervention.md),
+> [modules/benchmarks.md](modules/benchmarks.md), and
+> [experiments/hyperparameter_search.md](experiments/hyperparameter_search.md) — not yet
+> implemented.
 
 ## Notes
 

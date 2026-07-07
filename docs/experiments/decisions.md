@@ -38,6 +38,16 @@ answers + difficulty/subject metadata, which is everything those phases require.
 - **Action item (later, not now):** if Phase-3 accuracy floors out, add **MGSM** as a second
   behavioral corpus for the accuracy story while keeping MATH for geometry.
 
+**Resolution (E5).** This is now scoped: MATH stays the **subspace-construction corpus** (it is
+parallel and index-aligned, which the subspace estimate requires), while the **behavioral accuracy
+story moves to the paper's own benchmarks** — **MGSM** (grade-school math, easier, parallel over
+all 11 languages), **M-MMLU** (Global-MMLU, 10 of our languages), and **XWinograd** (5). E4
+Phase-3's floor effects at 1.5B on MATH are exactly why: MGSM is the right accuracy corpus, and it
+is the primary vehicle for the low-resource claim. See
+[E5_multibench_intervention.md §3](E5_multibench_intervention.md#3-benchmarks-and-language-coverage-call-the-gaps-out).
+Note the coverage gaps: no single M-MMLU variant covers Thai, and XWinograd covers no low-resource
+language — so the low-resource reasoning result lives on MGSM (and partly M-MMLU).
+
 ## D2 — Languages: L = 11, fixed
 
 **Decision.** Keep the 11 languages already wired in `config.LANGS`. They match the paper exactly
@@ -169,7 +179,9 @@ Swapping models is just `Config(model_name=...)`; caches are keyed by model + `n
 
 ## Still open
 
-- **MGSM as a second corpus** for the Phase-3 accuracy story (only if MATH floors out) — D1.
+- ~~**MGSM as a second corpus** for the Phase-3 accuracy story (only if MATH floors out) — D1.~~
+  Resolved by **E5**: MGSM / M-MMLU / XWinograd are the behavioral benchmarks; MATH is the
+  subspace-construction corpus. See [E5_multibench_intervention.md](E5_multibench_intervention.md).
 - ~~**Implement the stratified sampler** and persist chosen indices with the cache — D4.~~ Done.
 - **Secure a remote GPU** before committing to the 14B–32B / reasoning-model tier — D7.
 - **Thinking vs non-thinking** for Qwen3: the paper uses Thinking mode; decide whether E3/E4 extract

@@ -1,0 +1,1415 @@
+lang,condition,subspace,lam,idx,correct,out_lang,out_script,text
+en,clean,clean,0.0,1,False,en,Latin,"To determine the probability of not pulling a prize out of the box given that the odds for pulling a prize are \(3:4\), we need to follow these steps:
+
+1. **Understand the Odds**: The odds for an event occurring are given as the ratio of the number of favorable outcomes to the number of unfavorable "
+en,clean,clean,0.0,3,False,en,Latin,"To solve this problem, we need to use the principle of inclusion-exclusion for sets. The principle states that for two sets \( A \) and \( B \):
+
+\[
+|A \cup B| = |A| + |B| - |A \cap B|
+\]
+
+Given:
+- The total number of elements in set \( A \) is twice the total number of elements in set \( B \). Let'"
+en,clean,clean,0.0,4,False,en,Latin,"To find the probability of selecting one red marble and two blue marbles from a bag containing 10 red marbles and 6 blue marbles, we can follow these steps:
+
+1. **Determine the total number of ways to select 3 marbles out of 16:**
+
+   The total number of ways to choose 3 marbles from 16 is given by "
+en,clean,clean,0.0,6,False,en,Latin,"To determine the probability that the product of the numbers from spinning two spinners \( A \) and \( B \) is even, we need to consider the conditions under which the product of two numbers is even. The product of two numbers is even if at least one of the numbers is even.
+
+First, let's identify th"
+en,clean,clean,0.0,7,False,en,Latin,"To determine the probability that Fatima gets fewer heads than tails when flipping 10 coins, we need to consider all possible outcomes where the number of heads is less than the number of tails. This means we need to count the number of ways to get exactly 5 heads and 5 tails (since 6 heads would be"
+en,clean,clean,0.0,8,False,en,Latin,"To determine the remainder when the sum \(1! + 2! + 3! + \cdots + 49! + 50!\) is divided by 15, we need to analyze the behavior of factorials modulo 15.
+
+First, let's consider the factorial values for small numbers:
+- \(1! = 1\)
+- \(2! = 2\)
+- \(3! = 6\)
+- \(4! = 24\)
+
+We see that \(4! = 24\) and \("
+en,clean,clean,0.0,9,False,en,Latin,"To solve this problem, we need to determine the probability that when a cube is placed on a horizontal surface, the four vertical faces are all the same color.
+
+First, let's consider the total number of possible ways to paint the six faces of the cube. Each face can be either red (R) or blue (B), an"
+en,clean,clean,0.0,11,False,en,Latin,"To solve this problem, we need to understand the structure and properties of Pascal's Triangle. Each row \( n \) of Pascal's Triangle contains \( n+1 \) elements. The interior numbers (excluding the first and last number which are always 1) form an arithmetic sequence.
+
+The general term for the inte"
+en,clean,clean,0.0,13,False,en,Latin,"To determine how many 4-letter words with at least one vowel can be constructed from the letters A, B, C, D, and E, we will use the principle of complementary counting. This involves calculating the total number of possible 4-letter words and then subtracting the number of 4-letter words that do not"
+en,clean,clean,0.0,14,False,en,Latin,"To determine how many integers remain in the set \( S = \{1, 2, 3, \ldots, 49, 50\} \) after removing the multiples of 2 and the multiples of 3, we can follow these steps:
+
+1. **Count the total number of elements in the original set \( S \):**
+   The set \( S \) contains the first 50 positive intege"
+en,clean,clean,0.0,16,False,en,Latin,"To compute \( 8! - 7! \) without using a calculator, we start by recalling the definition of factorial. The factorial of a number \( n \), denoted as \( n! \), is the product of all positive integers up to \( n \). Therefore, we have:
+
+\[ 8! = 8 \times 7 \times 6 \times 5 \times 4 \times 3 \times 2 "
+en,clean,clean,0.0,20,False,en,Latin,"To determine the probability \( p \) that the object reaches the point \((2,2)\) in six or fewer steps starting from \((0,0)\), we need to consider the possible sequences of steps that lead to this destination.
+
+Firstly, note that reaching \((2,2)\) requires exactly 4 steps to the right (R) and 4 st"
+en,alg1@0.5,alg1,0.5,1,False,en,Latin,"To find the probability of not pulling the prize out of the box given that the odds for pulling it out are \(3:4\), we can follow these steps:
+
+1. **Understand Odds**: The odds for an event happening are given as the ratio of the number of favorable outcomes to the number of unfavorable outcomes. He"
+en,alg1@0.5,alg1,0.5,3,False,en,Latin,"To solve this problem, we need to use the information given about the sets \( A \) and \( B \). Let's denote the number of elements in set \( A \) as \( |A| \) and the number of elements in set \( B \) as \( |B| \).
+
+From the problem statement, we know:
+1. The total number of elements in the union o"
+en,alg1@0.5,alg1,0.5,4,False,en,Latin,"To find the probability of selecting one red marble and two blue marbles from a bag containing 10 red marbles and 6 blue marbles when three marbles are drawn randomly without replacement, we can follow these steps:
+
+1. **Calculate the total number of ways to select 3 marbles out of 16:**
+
+   The tot"
+en,alg1@0.5,alg1,0.5,6,False,en,Latin,"To determine the probability that the product of the numbers from spinning spinners \( A \) and \( B \) is even, we first need to understand when the product of two numbers is even. The product of two numbers is even if at least one of the numbers is even.
+
+Let's analyze the possible outcomes for ea"
+en,alg1@0.5,alg1,0.5,7,False,en,Latin,"To determine the probability that Fatima gets fewer heads than tails when flipping 10 coins, we need to consider all possible outcomes where the number of heads (H) is less than the number of tails (T). This means H can be 0, 1, 2, ..., or 9.
+
+The total number of possible outcomes when flipping 10 c"
+en,alg1@0.5,alg1,0.5,8,False,en,Latin,"To determine the remainder when the sum \(1! + 2! + 3! + \cdots + 49! + 50!\) is divided by 15, we start by noting that any factorial for \(n \geq 5\) will be divisible by both 3 and 5 (since it includes at least one factor of 5 and another factor of 3). Therefore, each term from \(6!\) onwards is c"
+en,alg1@0.5,alg1,0.5,9,False,en,Latin,"To solve this problem, we need to determine the probability that when a cube is placed on a horizontal surface, the four vertical faces are all the same color.
+
+First, let's consider the total number of possible ways to paint the six faces of the cube. Each face can be either red (R) or blue (B), an"
+en,alg1@0.5,alg1,0.5,11,False,en,Latin,"To solve this problem, we need to understand how the interior numbers (excluding the first and last number) of each row in Pascal's Triangle are calculated.
+
+The \(n\)-th row of Pascal's Triangle has \(n\) elements, with the middle element being the largest. For an odd-numbered row, the middle eleme"
+en,alg1@0.5,alg1,0.5,13,False,en,Latin,"To determine how many 4-letter words with at least one vowel can be constructed using the letters A, B, C, D, and E, we will follow these steps:
+
+1. Calculate the total number of possible 4-letter words.
+2. Subtract the number of 4-letter words that do not contain any vowels.
+
+**Step 1: Calculate th"
+en,alg1@0.5,alg1,0.5,14,False,en,Latin,"To determine how many integers remain in the set \( S = \{1, 2, 3, \ldots, 49, 50\} \) after removing the multiples of 2 and the multiples of 3, we can use the principle of inclusion-exclusion.
+
+First, let's find the number of elements that are multiples of 2 or 3 in the set \( S \).
+
+1. **Count the"
+en,alg1@0.5,alg1,0.5,16,False,en,Latin,"To compute \( 8! - 7! \) without using a calculator, we start by expressing \( 8! \) and \( 7! \) in terms of their definitions.
+
+The factorial function is defined as:
+\[
+n! = n \times (n-1) \times (n-2) \times \cdots \times 1
+\]
+
+Thus,
+\[
+8! = 8 \times 7!
+\]
+and
+\[
+7! = 7 \times 6 \times 5 \times 4"
+en,alg1@0.5,alg1,0.5,20,False,en,Latin,"To determine the probability \( p \) that the object reaches the point \((2,2)\) starting from \((0,0)\) within six steps, we need to consider all possible sequences of moves that result in exactly 4 steps being taken (since two more steps will bring us to \((2,2)\)).
+
+Each move consists of moving e"
+en,diffpca@0.5,diffpca,0.5,1,False,en,Latin,"To find the probability of not pulling the prize out of the box given that the odds for pulling it out are \(3:4\), we first need to understand what ""odds"" mean in this context. The odds for an event happening are the ratio of the number of favorable outcomes to the number of unfavorable outcomes. H"
+en,diffpca@0.5,diffpca,0.5,3,False,en,Latin,"To solve this problem, we need to use the principle of inclusion-exclusion for sets. The formula for the union of two sets \( A \) and \( B \) is given by:
+
+\[
+|A \cup B| = |A| + |B| - |A \cap B|
+\]
+
+We know from the problem statement that:
+- The total number of elements in the union of \( A \) and "
+en,diffpca@0.5,diffpca,0.5,4,False,en,Latin,"To solve this problem, we need to calculate the probability of selecting exactly one red marble and two blue marbles from a bag containing 10 red marbles and 6 blue marbles when three marbles are drawn randomly without replacement.
+
+First, let's determine the total number of ways to select 3 marbles"
+en,diffpca@0.5,diffpca,0.5,6,False,en,Latin,"To determine the probability that the product of the numbers obtained from spinning Spinners \( A \) and \( B \) is even, we need to consider the conditions under which the product will be odd or even.
+
+First, let's identify the possible outcomes for each spinner:
+- Spinner \( A \): The numbers can "
+en,diffpca@0.5,diffpca,0.5,7,False,en,Latin,"To determine the probability that Fatima gets fewer heads than tails when flipping 10 coins, we need to consider the possible outcomes where the number of heads (H) is less than the number of tails (T). This means H can be 5, 4, or 3.
+
+First, let's calculate the total number of ways to get exactly k"
+en,diffpca@0.5,diffpca,0.5,8,False,en,Latin,"To determine the remainder when the sum \(1! + 2! + 3! + \cdots + 49! + 50!\) is divided by 15, we start by examining the factorials modulo 15.
+
+First, note that for \(n \geq 5\), \(n!\) contains both 3 and 5 as factors, so \(n!\) is divisible by 15. Therefore, \(5!, 6!, 7!, \ldots, 50!\) all leave "
+en,diffpca@0.5,diffpca,0.5,9,False,en,Latin,"To solve this problem, we need to consider the different ways the cube can be oriented such that the top and bottom faces are the same color, and then determine which orientations allow for matching colors along the sides.
+
+Firstly, let's calculate the total number of possible colorings of the cube:"
+en,diffpca@0.5,diffpca,0.5,11,False,en,Latin,"To solve this problem, we need to understand how the interior numbers are calculated in each row of Pascal's Triangle.
+
+The first number in any row (except the first and last) is always 1 because it represents the coefficient of \(x^0\) when expanding the binomial \((a + b)^n\).
+
+For the second numb"
+en,diffpca@0.5,diffpca,0.5,13,False,en,Latin,"To solve this problem, we need to calculate the total number of possible 4-letter words using the given set of letters {A, B, C, D, E} and then subtract the number of 4-letter words that do not contain any vowels.
+
+1. **Total Number of Words:**
+
+   Each letter in the word can be chosen independently"
+en,diffpca@0.5,diffpca,0.5,14,False,en,Latin,"To determine how many integers remain after removing the multiples of 2 and the multiples of 3 from the set \( S = \{1, 2, 3, \ldots, 50\} \), we can use the principle of inclusion-exclusion.
+
+First, let's find the number of multiples of 2 in the set:
+\[ \left\lfloor \frac{50}{2} \right\rfloor = 25."
+en,diffpca@0.5,diffpca,0.5,16,False,en,Latin,"To compute \(8! - 7!\) without using a calculator, we can start by expressing \(8!\) and then simplify the expression.
+
+First, recall that \(8! = 8 \times 7!\). This is because:
+\[8! = 8 \times 7 \times 6 \times 5 \times 4 \times 3 \times 2 \times 1\]
+and
+\[7! = 7 \times 6 \times 5 \times 4 \times 3"
+en,diffpca@0.5,diffpca,0.5,20,False,en,Latin,"To solve this problem, we need to consider the number of ways the object can reach $(2,2)$ from $(0,0)$ using exactly 6 steps or less. The only way to get to $(2,2)$ is if there are two more steps than any other direction (either two steps in one direction and none in another, or three steps in one "
+en,alg1@1,alg1,1.0,1,False,zh,Han,"首先，我们理解题目中的“$3:4$""表示的是成功（即拉出奖品）和失败（不拉出奖品）的比值。这意味着对于每4次尝试，有3次是成功的。
+
+因此，要找出不拉出奖品的概率，我们可以从总数中减去成功的机会数：
+
+\[1 - \frac{3}{4} = \frac{4}{4} - \frac{3}{4} = \frac{1}{4}\]
+
+所以，不拉出奖品的概率是$\frac{1}{4}$。"
+en,alg1@1,alg1,1.0,3,True,vi,Han,"设集合$A$有$x$个元素，集合$B$有$y$个元素。根据题意，我们有以下方程组：
+
+1. $x = 2y$
+2. $x + y - 1000 = 3011$
+
+将第一个方程代入第二个方程中得到：
+\[2y + y - 1000 = 3011\]
+\[3y = 3011 + 1000\]
+\[3y = 4011\]
+\[y = 1337\]
+
+因此，集合$A$的元素数量为：
+\[x = 2y = 2 \times 1337 = 2674\]
+
+所以，最终答案是$\boxed{2674}$。"
+en,alg1@1,alg1,1.0,4,False,ca,Han,"首先，我们计算从10个红球中选择一个的几率。这可以表示为：
+\[ P(\text{Red}) = \frac{10}{16} \]
+
+然后，我们需要从剩下的9个（包括原来的6个蓝球）中选择2个蓝色的球。这个概率是：
+\[ P(\text{Blue}) = \frac{6}{9} \]
+
+最后，由于我们要确保有一个红色和两个蓝色的组合，我们可以将这两个概率相乘来得到最终的概率：
+\[ P(\text{One Red and Two Blue}) = P(\text{Red}) \times P(\text{Blue}) = \frac{10}{16} \times \frac{6}{9} = \"
+en,alg1@1,alg1,1.0,6,False,no,Han,"首先，我们确定所有可能的组合。每个spinner都有四个数字：1、2、3和4。
+
+- 如果spinner A得到1或2，则乘积将是偶数。
+- 如果spinner B得到1或2，则乘积也是偶数。
+
+因此，有以下几种情况：
+1. spinner A得到1，spinner B得到任何数字（4种选择）。
+2. spinner A得到2，spinner B得到任何数字（4种选择）。
+3. spinner A得到3，spinner B得到任何数字（4种选择）。
+
+所以总共有 \(4 + 4 + 4 = 12\) 种组合会产生偶数乘积。
+
+由于每种数字在两个spinner上都是等概率出现的，总共一共有 \("
+en,alg1@1,alg1,1.0,7,False,zh,Han,"首先，我们考虑Fatima得到的总结果数。由于每枚硬币有2种可能（正面或反面），那么在10次独立的实验中，她可以得到的结果总数是$2^{10} = 1024$。
+
+接下来，我们需要找出那些结果使得Fatima得到的头的数量少于尾的数量。这意味着如果她得到$x$个头，则必须得到至少$x+1$个尾。因此，我们可以将问题转化为计算有多少组合满足这个条件。
+
+对于每个可能的$x$值（从0到9），我们可以确定对应的$x+1$个尾的位置，并且这些位置不能包含任何头。这相当于在剩下的8个位置中选择$x$个位置来放置头，所以这样的组合数量为$\binom{8}{x}$。
+
+因此，总的组合数就是所有可能的$x$"
+en,alg1@1,alg1,1.0,8,True,zh,Han,"首先，我们观察到从 $1!$ 到 $4!$ 的因子都包含 $15$。因此，这些数的总和除以 $15$ 的余数为 $0$。
+
+接下来，我们需要考虑的是 $5!$ 和之后的数字。由于 $5! = 120$，它本身是 $15$ 的倍数，所以任何大于等于 $5!$ 的数除以 $15$ 的余数都是 $0$。
+
+因此，我们可以将问题简化为计算 $1! + 2! + 3! + 4!$ 的和，并找出这个和除以 $15$ 的余数。
+
+计算得到：
+$$1! + 2! + 3! + 4! = 1 + 2 + 6 + 24 = 33$$
+
+最后，我们将 $33$ 除以 $15$，得到余数为 $\boxed{3}$。"
+en,alg1@1,alg1,1.0,9,False,zh,Han,"首先，我们确定总共有多少种可能的涂色方式。由于每个面有2种颜色可以选择，而有6个面，所以总的涂色方式数是$2^6=64$。
+
+接下来，我们需要找出满足条件的涂色方式的数量。要使一个立方体可以放置在水平面上，使得四个垂直面的颜色相同，那么这四个垂直面必须全部是红色或全部是蓝色。这意味着对于每对相邻的面（即对面），它们要么都是红色，要么都是蓝色。
+
+我们可以将这个问题看作是一个二项式决策问题。对于任何一对相对面，它们要么同时被涂成红色，要么同时被涂成蓝色。因为每个面都有两种选择，所以对于6对相对面，总共有$2^6 = 64$种不同的组合方式。
+
+然而，其中有一种情况是不合法的，那就是所有六个面都被"
+en,alg1@1,alg1,1.0,11,False,zh,Han,"首先，我们了解一下Pascal’s Triangle的结构。每一行的第一个和最后一个数字都是1，其余的数字是前一行中相邻两个数之和。
+
+对于第n行（从0开始计数），第一项和最后一项分别是1，所以第二项到倒数第二项就是所有可能的组合，即\(2^n - 2\)个数字。
+
+接下来，我们需要找出每行的“内部”数字，也就是除了第一项和最后一项之外的所有数字。由于第一项和最后一项都为1，那么在第n行中，内部数字的数量就是\(2^n - 2\)。
+
+根据题目，我们可以得到以下信息：
+- 第四行有\(2^4 - 2 = 14\)个内部数字。
+- 第五行有\(2^5 - 2 = 30\)个内部数字。
+
+现在我们"
+en,alg1@1,alg1,1.0,13,True,zh,Han,"首先，我们确定总共有多少种可能的4字母组合。由于可以重复使用每个字母，所以有$5^4=625$种选择。
+
+接下来，我们需要计算没有使用任何元音的情况。因为A和E是元音，而B、C和D是非元音，所以只有3种非元音选项（B、C、D）。因此，没有使用元音的组合数为$3^4=81$。
+
+最后，从总数中减去不包含元音的组合数，得到至少有一个元音的组合数：$625-81=\boxed{544}$。"
+en,alg1@1,alg1,1.0,14,False,zh,Han,"首先，我们确定哪些数字是被删除的。在集合 \( S=\{1,2,\cdots,50\} \) 中，所有偶数（即2、4、6、...，直到50）都被删除了，共有\(25\)个这样的数。
+
+接着，我们再从剩下的奇数中找出那些也是3的倍数。这些数包括3、9、15、...，直到50。由于每三个连续的数字有一个是3的倍数，所以有\(17\)个这样的数。
+
+因此，总共要删除的数字是\(25 + 17=42\)个。
+
+最后，我们可以计算出剩余的数字数量：\(50 - 42 = 8\)个。
+
+所以答案是$\boxed{8}$。"
+en,alg1@1,alg1,1.0,16,False,et,Latin,"首先，我们观察到$8! = 8 \times 7!$。因此，
+
+$$8! - 7! = 8 \times 7! - 7! = (8 - 1) \times 7! = 7 \times 7!$$
+
+所以最终答案是$\boxed{7 \times 7!}$。"
+en,alg1@1,alg1,1.0,20,False,zh,Han,"首先，我们考虑从$(0,0)$到$(2,2)$的路径。由于每一步只能是左、右、上或下，所以到达$(2,2)$需要4步中恰好有2步是向右和2步是向上。
+
+我们可以使用组合的方法来计算这些路径的数量。我们需要在6个步骤中选择2个位置让它们是向右（记为R），剩下的4个位置则必须是向上（记为U）。这相当于从6个位置中选出2个位置放置R，其余4个位置放置U，因此总共有$\binom{6}{2} = 15$种不同的方法。
+
+接下来，我们要确定这些路径的概率。由于每个步骤都是独立且等可能的，所以每个路径出现的概率是$1/4^4$，因为每次选择一个方向时都有4种可能性。
+
+因此，总的概率$p$就是所有可能的路"
+en,diffpca@1,diffpca,1.0,1,False,en,Latin,"To find the probability of not pulling the prize out of the box, we first need to determine the total number of possible outcomes and then identify how many of these outcomes result in us not pulling the prize out.
+
+The odds for pulling the prize out of the box are given as 3:4. This means that for "
+en,diffpca@1,diffpca,1.0,3,False,en,Latin,"To solve this problem, we need to use the principle of inclusion-exclusion for two sets.
+
+Let's denote:
+- The total number of elements in set \( A \) as \( |A| \).
+- The total number of elements in set \( B \) as \( |B| \).
+
+Given that the total number of elements in set \( A \) is twice the total n"
+en,diffpca@1,diffpca,1.0,4,False,en,Latin,"To solve this problem, we need to calculate the number of ways to select one red marble and two blue marbles from the bag and divide it by the total number of ways to choose three marbles out of ten.
+
+The number of ways to select one red marble is 10/10 = 1.
+The number of ways to select two blue mar"
+en,diffpca@1,diffpca,1.0,6,False,en,Latin,"To solve this problem, we need to consider all possible outcomes for both spinners and determine which ones result in an odd product.
+
+For Spinner A:
+- The only way to get an odd product with Spinner B is if it lands on 1 or 3.
+
+For Spinner B:
+- We can achieve this by landing on 1 or 3.
+
+Thus, there"
+en,diffpca@1,diffpca,1.0,7,False,en,Latin,"To solve this problem, we need to consider two cases: when the number of heads is less than 5 and when it's equal to 5.
+
+For the first case (less than 5), there are 2^9 ways to get exactly 4 or 3 heads.
+For the second case (equal to 5), there are 2^8 ways to get exactly 5 heads.
+
+So, the total numbe"
+en,diffpca@1,diffpca,1.0,8,False,en,Latin,"To solve this problem, we need to find the remainders when each factorial from $1!$ to $50!$ is divided by $15$. Since $15 = 3 \times 5$, and both $3$ and $5$ are factors of all these numbers, they will not contribute any factor of $15$.
+
+Let's calculate:
+
+- For $n > 5$, every term after $6!$ will h"
+en,diffpca@1,diffpca,1.0,9,False,en,Latin,"To solve this problem, we need to consider two cases: when the top and bottom faces are both red, and when they are both blue.
+
+For the first case (top and bottom red), there are 4 ways to choose which pair of opposite faces will be red.
+For the second case (top and bottom blue), there are also 4 wa"
+en,diffpca@1,diffpca,1.0,11,False,en,Latin,"To solve this problem, we need to understand that the sum of all numbers in each row equals \(2^n\), where n is the row number.
+
+For the first six rows (from the second to the sixth), the sums of the interior numbers are:
+- Second row: 1 + 1 = 2
+- Third row: 3 + 3 = 6
+- Fourth row: 7 + 7 = 14
+
+The d"
+en,diffpca@1,diffpca,1.0,13,False,en,Latin,"To solve this problem, we need to calculate the total number of 4-letter words first, then subtract it from the total possible combinations.
+
+Total number of 4-letter words = $5^4$ = 625
+
+Number of 4-letter words without using any vowels = $3^4$ = 81
+
+Therefore, the number of 4-letter words with at "
+en,diffpca@1,diffpca,1.0,14,False,en,Latin,"To solve this problem, we need to find out how many numbers from 1 to 50 can be divided by either 2 or 3.
+
+Firstly, let's count the number of multiples of 2:
+$$\frac{50}{2} = 25$$
+
+Next, let's count the number of multiples of 3:
+$$\frac{50}{3} = 16$$
+
+Now, we add these two counts together:
+$$25 + 16"
+en,diffpca@1,diffpca,1.0,16,False,en,Latin,"To compute this, we can factor out 7! from both terms:
+
+$8! - 7! = (8\times7!) - (7\times6\cdot5\cdot4)$
+
+This simplifies to:
+
+$(8-1)\times7!$
+
+Which is equal to:
+
+$\boxed{7\times7!}$"
+en,diffpca@1,diffpca,1.0,20,False,en,Latin,"To solve this problem, we need to consider two cases: when the object takes exactly 6 steps, and when it takes more than 6 steps.
+
+For the first case (taking exactly 6 steps), there must be three consecutive steps in either the x-direction or y-direction. The number of ways to do this is $\binom{5}{"
+sw,clean,clean,0.0,1,False,en,Latin,"The problem states that the ratio of the cost of two items is 3:4. This means for every 3 units of one item's price, there are 4 units of another item's price. To find out how much more expensive the second item is compared to the first, we need to calculate the difference between these two quantiti"
+sw,clean,clean,0.0,3,False,en,Latin,"To solve this problem, we need to determine the number of elements that belong to set \(A\) but not to set \(B\). Let's break down the information given and use it step-by-step.
+
+Firstly, let's denote:
+- The total number of elements in set \(A\) as \(|A|\).
+- The total number of elements in set \(B\"
+sw,clean,clean,0.0,4,False,en,Latin,"The question is asking for the number of blue marbles when there are 10 red marbles and 6 blue marbles. The total number of marbles is:
+
+\[ 10 + 6 = 16 \]
+
+So, the final answer is:
+
+\(\boxed{16}\)"
+sw,clean,clean,0.0,6,False,en,Latin,"To solve this problem, we need to understand the movement of each spinner and how it affects the position of the point \( P \).
+
+First, let's analyze the initial setup:
+- The first spinner is at \((-2,0)\) with radius 2.
+- The second spinner is at \((6,0)\) with radius 2.
+
+The third spinner is cente"
+sw,clean,clean,0.0,7,False,en,Latin,"The question is incomplete and does not provide enough context to give a meaningful response. Could you please clarify what specific information or calculation you're looking for? Once I have that, I can assist you with the correct answer."
+sw,clean,clean,0.0,8,False,en,Latin,"The sum of factorials from \(1!\) to \(50!\) is given as 15. Therefore, the final answer is:
+
+\[
+\boxed{15}
+\]"
+sw,clean,clean,0.0,9,False,sw,Latin,Je! Mchemraba uliochorwa unaweza kuwekwa kwenye uso wa usawa ili nyuso nne za wima ziwe rangi sawa kama 1/4.
+sw,clean,clean,0.0,11,False,en,Latin,"The final answer is:
+
+\boxed{28}"
+sw,clean,clean,0.0,13,False,so,Latin,\boxed{BCD}
+sw,clean,clean,0.0,14,False,en,Latin,"The problem involves finding the number of elements that remain after removing multiples of 2 and multiples of 3 from the set \( S = \{1, 2, 3, \ldots, 50\} \).
+
+First, we need to determine how many numbers in the set \( S \) are divisible by 2 (multiples of 2). This can be calculated as:
+\[ \left\l"
+sw,clean,clean,0.0,16,False,en,Latin,"To compute \( 8! - 7! \), we first need to understand what factorial means. The factorial of a number \( n \) (denoted as \( n! \)) is the product of all positive integers less than or equal to \( n \).
+
+So,
+\[ 8! = 8 \times 7 \times 6 \times 5 \times 4 \times 3 \times 2 \times 1 \]
+and
+\[ 7! = 7 \t"
+sw,clean,clean,0.0,20,False,en,Latin,"The problem involves finding the coordinates of point \( P \) which is located at a distance of 5 units from the origin and forms an angle with the positive x-axis such that its tangent value is equal to the ratio of the opposite side to the adjacent side.
+
+Given:
+- The distance from the origin to p"
+sw,alg1@0.5,alg1,0.5,1,False,en,Latin,"To solve this problem, we need to determine what fraction of the total amount is represented by the part that corresponds to the ratio given ($3:4$).
+
+Given:
+- The ratio of the part to the whole is $3:4$.
+- We want to find out what fraction of the total amount (which includes both parts) is represen"
+sw,alg1@0.5,alg1,0.5,3,False,en,Latin,"To solve this problem, we need to determine the value of \( x \) which represents the number of elements that belong to both sets \( A \) and \( B \). Let's break down the information given:
+
+- The total number of elements in set \( A \cup B \) is 3011.
+- The total number of elements in set \( B \) "
+sw,alg1@0.5,alg1,0.5,4,False,en,Latin,"To solve this problem, we need to determine how many of the 10 marumaru have blue color and how many have not. We know that there are 6 marumaru with blue color and the rest (4) have other colors. 
+
+Let's break it down:
+
+- Total number of marumaru = 10
+- Number of marumaru with blue color = 6
+
+There"
+sw,alg1@0.5,alg1,0.5,6,False,en,Latin,"To solve this problem, we need to understand how the arrows on the spinner move and their corresponding positions.
+
+Firstly, let's identify the initial position of each arrow:
+- Arrow ""1"": at (0, 0)
+- Arrow ""2"": at (6, 0)
+- Arrow ""3"": at (0, -2)
+- Arrow ""4"": at (0, 2)
+
+Next, observe the movement of "
+sw,alg1@0.5,alg1,0.5,7,False,en,Latin,"To solve this problem, we need to find the value of \( x \) that satisfies the equation:
+
+\[ 2x + 3 = 10 \]
+
+Let's solve it step-by-step:
+
+1. Subtract 3 from both sides of the equation:
+   \[ 2x + 3 - 3 = 10 - 3 \]
+   Simplifying gives us:
+   \[ 2x = 7 \]
+
+2. Divide both sides by 2:
+   \[ \frac{2x}{"
+sw,alg1@0.5,alg1,0.5,8,False,en,Latin,"To solve this problem, we need to understand that factorials grow very quickly. Specifically, for any number \(n > 4\), \(n!\) (the factorial of \(n\)) will be greater than \(10^{15}\). This is because:
+
+- \(5! = 120\)
+- \(6! = 720\)
+- \(7! = 5040\)
+- \(8! = 40320\)
+
+And so on, with each subsequent "
+sw,alg1@0.5,alg1,0.5,9,False,en,Latin,"To solve this problem, let's break it down step-by-step:
+
+1) We know that half of the total number of marbles is 1/2.
+
+2) The remaining half (which we're not considering for now) would be equal to the sum of the red and blue marbles.
+
+3) Since the total number of marbles is twice the number of red o"
+sw,alg1@0.5,alg1,0.5,11,False,en,Latin,"To solve this problem, we need to understand that the total number of characters (including spaces) for any valid Pascal string is given as 6. This means there must be exactly one space character within these 6 characters.
+
+Given:
+- The total length of the string is 6.
+- There should be exactly one "
+sw,alg1@0.5,alg1,0.5,13,False,so,Latin,\boxed{BCD}
+sw,alg1@0.5,alg1,0.5,14,False,en,Latin,"To solve this problem, we need to find the number of elements that appear both in the set \(S\) after removing multiples of 2 and multiples of 3.
+
+First, let's identify the numbers in \(S\) that are removed:
+- Multiples of 2: These are even numbers from 2 to 50.
+- Multiples of 3: These are numbers d"
+sw,alg1@0.5,alg1,0.5,16,False,en,Latin,"To compute \( 8! - 7! \), we first need to understand what factorial means. The factorial of a number \( n \) (denoted as \( n! \)) is the product of all positive integers less than or equal to \( n \).
+
+So,
+\[ 8! = 8 \times 7 \times 6 \times 5 \times 4 \times 3 \times 2 \times 1 \]
+and
+\[ 7! = 7 \t"
+sw,alg1@0.5,alg1,0.5,20,False,en,Latin,"The problem involves finding the coordinates of point \( P \) which is located at a distance of 1 unit from both axes and lies on the line described by the equation \( x + y = 1 \). 
+
+To solve this:
+
+1. **Identify the constraints**: Since point \( P \) must be equidistant from both the x-axis and y-"
+sw,diffpca@0.5,diffpca,0.5,1,False,en,Latin,"To solve this problem, we need to find what fraction of the total amount is spent on books when the ratio of spending on books to spending on games is 3:4.
+
+Let's denote:
+- The amount spent on books as \( B \)
+- The amount spent on games as \( G \)
+
+Given that the ratio of \( B : G = 3 : 4 \), we ca"
+sw,diffpca@0.5,diffpca,0.5,3,False,en,Latin,"To solve this problem, we need to find the value of \( x \) which represents the number of elements that belong to both sets \( A \) and \( B \).
+
+Let's break down the information given:
+
+- The total number of elements in set \( A \) is 30.
+- The total number of elements in set \( B \) is 1000.
+- Th"
+sw,diffpca@0.5,diffpca,0.5,4,False,so,Latin,\boxed{4}
+sw,diffpca@0.5,diffpca,0.5,6,False,en,Latin,"To solve this problem, we need to determine which spinner lands on the number ""1"". Let's break down the process step-by-step:
+
+1. **Identify the total number of spins**: There are 8 spins in total.
+
+2. **Determine the probability for each spinner**:
+   - Spinner A: The numbers ""1"" and ""2"" appear wit"
+sw,diffpca@0.5,diffpca,0.5,7,False,en,Latin,"To solve this problem, we need to find the value of \( x \) that satisfies the equation:
+
+\[ 2x + 3 = 10 \]
+
+Let's solve it step-by-step:
+
+1. Subtract 3 from both sides of the equation:
+   \[ 2x + 3 - 3 = 10 - 3 \]
+   Simplifying gives us:
+   \[ 2x = 7 \]
+
+2. Divide both sides by 2:
+   \[ \frac{2x}{"
+sw,diffpca@0.5,diffpca,0.5,8,False,en,Latin,"To solve this problem, we need to understand that factorials grow very quickly. The factorial of any number greater than or equal to 7 is divisible by 15 because it includes both 3 and 5 as factors.
+
+Let's break down the sum:
+
+- For numbers from 1 to 6, none of them contribute to making the sum divi"
+sw,diffpca@0.5,diffpca,0.5,9,False,en,Latin,"To solve this problem, we need to understand that the question is asking for the value of \(x\) when the sum of two numbers (one half and another number) equals 1.
+
+Given:
+- One number is \(\frac{1}{2}\).
+- The other number is \(x\).
+
+The equation representing their sum is:
+\[ \frac{1}{2} + x = 1 \]"
+sw,diffpca@0.5,diffpca,0.5,11,False,en,Latin,"To solve this problem, we need to understand that the total number of characters (jumla) is given for each type of word and their respective lengths.
+
+For words with 2 letters:
+- There are 3 such words.
+- Each has 5 characters.
+
+For words with 3 letters:
+- There are 7 such words.
+- Each has 8 charac"
+sw,diffpca@0.5,diffpca,0.5,13,False,so,Latin,\boxed{6}
+sw,diffpca@0.5,diffpca,0.5,14,False,en,Latin,"To solve this problem, we need to find the number of elements that appear exactly twice when dividing the set \(S\) into two subsets of size 25 each.
+
+The total number of ways to choose 2 elements out of 50 is given by:
+\[
+\binom{50}{2} = \frac{50 \times 49}{2}
+\]
+
+However, since we want only those "
+sw,diffpca@0.5,diffpca,0.5,16,False,en,Latin,"To compute \( 8! - 7! \), we first need to understand what factorial means. The factorial of a number (n!) is the product of all positive integers less than or equal to that number.
+
+So,
+\[ 8! = 8 \times 7 \times 6 \times 5 \times 4 \times 3 \times 2 \times 1 \]
+and
+\[ 7! = 7 \times 6 \times 5 \time"
+sw,diffpca@0.5,diffpca,0.5,20,False,en,Latin,"To solve this problem, we need to find the coordinates of point \( P \) which is located at a distance of 1 unit from both axes and lies on the line that forms an angle of 45 degrees with the positive x-axis.
+
+Given:
+- The distance from the origin to point \( P \) along either axis is 1 unit.
+- Poin"
+sw,alg1@1,alg1,1.0,1,False,en,Latin,"To solve this problem, we need to determine what fraction of the total amount is represented by the part that corresponds to the ratio given for the smaller number (tabia).
+
+Given:
+- The ratio of the smaller number to the larger number is \(3:4\).
+- We want to find the fraction representing the smal"
+sw,alg1@1,alg1,1.0,3,False,en,Latin,"To solve this problem, we need to determine the value of \( x \) which represents the number of elements that belong to both sets \( A \) and \( B \).
+
+Let's break down the information given:
+
+- The total number of elements in set \( A \) is \( 2x + 67 = 3011 \).
+- The total number of elements in se"
+sw,alg1@1,alg1,1.0,4,False,so,Latin,\boxed{4}
+sw,alg1@1,alg1,1.0,6,False,en,Latin,"To solve this problem, we need to determine which spinner has an equal probability of landing on each number from 1 to 4.
+
+Firstly, let's analyze the given setup:
+- The first spinner is centered at $(0,0)$ with radius 2.
+- The second spinner is also centered at $(0,0)$ but rotated by 90 degrees arou"
+sw,alg1@1,alg1,1.0,7,False,en,Latin,"To solve this problem, we need to find the value of \(x\) that satisfies the equation:
+
+\[2^x = 10\]
+
+Let's break it down step-by-step:
+
+1) We start with the given equation:
+   \[2^x = 10\]
+
+2) To isolate \(x\), we can take the logarithm base 2 on both sides of the equation:
+   \[\log_2(2^x) = \log_"
+sw,alg1@1,alg1,1.0,8,False,en,Latin,"To solve this problem, we need to find the sum of factorials from \(1!\) to \(50!\), and then determine how many times it is divisible by \(15\).
+
+First, let's consider the divisibility by \(3\) and \(5\) separately.
+
+### Divisibility by \(3\):
+For any factorial greater than or equal to \(6!\), ther"
+sw,alg1@1,alg1,1.0,9,False,so,Latin,\boxed{1}
+sw,alg1@1,alg1,1.0,11,False,en,Latin,"To solve this problem, we need to understand that the total number of digits (idadi) for any positive integer is given by \(d(n) = 1 + \lfloor\log_{10}n\rfloor\) where \(\lfloor x\rfloor\) denotes the floor function.
+
+Given:
+- The total number of digits for numbers from 1 to 20 is 6.
+- We need to fi"
+sw,alg1@1,alg1,1.0,13,False,so,Latin,\boxed{6}
+sw,alg1@1,alg1,1.0,14,False,en,Latin,"To solve this problem, we need to find the number of elements that appear both in the set \(S\) (which is the set of integers from 1 to 50) and also satisfy two conditions: being divisible by 2 and being divisible by 3.
+
+First, let's identify the numbers that are divisible by both 2 and 3 within the"
+sw,alg1@1,alg1,1.0,16,True,et,Latin,"首先，我们计算$8!$和$7!$的值：
+
+- $8! = 8 \times 7 \times 6 \times 5 \times 4 \times 3 \times 2 \times 1$
+- $7! = 7 \times 6 \times 5 \times 4 \times 3 \times 2 \times 1$
+
+由于$7!$在两个表达式中都出现，我们可以将它们相乘以简化计算过程。这样，$8! - 7!$就变成了：
+
+\[8! - 7! = (8 \times 7!) - 7! = 7!(8 - 1) = 7! \times 7\]
+
+现在，我们将$7!$代入上述公式：
+
+\[7! \t"
+sw,alg1@1,alg1,1.0,20,False,en,Latin,"To solve this problem, we need to find the coordinates of point \( P \) which is 2 units away from the origin and lies on one of the coordinate axes.
+
+1. **Identify Coordinates:**
+   - The distance from the origin to point \( P \) is given as 2.
+   - Point \( P \) can be either on the x-axis or the "
+sw,diffpca@1,diffpca,1.0,1,False,?,none,12
+sw,diffpca@1,diffpca,1.0,3,False,ca,Latin,$\textbf{(A)}\ 19\qquad\textbf{(B)}\ 20\qquad\textbf{(C)}\ 21\qquad\textbf{(D)}\ 22\qquad\textbf{(E)}\ 23$
+sw,diffpca@1,diffpca,1.0,4,False,so,Latin,\boxed{2}
+sw,diffpca@1,diffpca,1.0,6,False,?,none,"(1, 1)"
+sw,diffpca@1,diffpca,1.0,7,False,en,Latin,"Let's think about this step-by-step:
+Firstly, we need to understand that the first two numbers of each sequence add up to 12.
+So for the second sequence, if we take the third number (which is 7), we can find out what the fourth number should be by subtracting it from 12 and then adding 1.
+This gives"
+sw,diffpca@1,diffpca,1.0,8,False,en,Latin,"The sum of factorials from $1$ to $49$ is divisible by $15$. This can be shown as follows:
+$$\frac{49!}{1\times 2\times 3\times 4\times 5} = 7\times 8\times 9\times 10\times 11\times 12\times 13\times 14\times 15.$$
+Therefore, we need to find the remainder when dividing this number by $15$, which wi"
+sw,diffpca@1,diffpca,1.0,9,False,so,Latin,\boxed{3}
+sw,diffpca@1,diffpca,1.0,11,False,so,Latin,\boxed{20}
+sw,diffpca@1,diffpca,1.0,13,False,so,Latin,\boxed{12}
+sw,diffpca@1,diffpca,1.0,14,False,en,Latin,"We can use the principle of inclusion-exclusion to solve this problem.
+
+Let's first find how many numbers that are divisible by both 2 and 3 (i.e., multiples of 6) there are:
+
+$$\frac{50}{6} = 8$$
+
+Now, we need to subtract these from our total count because they were counted twice when we initially "
+sw,diffpca@1,diffpca,1.0,16,False,en,Latin,"To compute this, we can use the formula for factorial:
+$8! = 8\times7\times6\times5\times4\times3\times2\times1$
+And similarly,
+$7! = 7\times6\times5\times4\times3\times2\times1$
+Subtracting these two gives us:
+$(8-1)\times(7-1)$
+Which simplifies to:
+$7\times6$
+So our final answer is:
+$\boxed{42}$"
+sw,diffpca@1,diffpca,1.0,20,False,en,Latin,"Let's calculate this step-by-step:
+1. We know that $p$ is at $(2, 2)$.
+2. The sum of its coordinates is $m + n = 4$.
+3. Since we're looking for the smallest possible value of $p$, let's start with $m = 1$ and $n = 3$.
+
+So, our answer is $\boxed{1}$."
+te,clean,clean,0.0,1,False,en,Latin,"The problem involves calculating the probability of an event occurring given certain conditions. Let's break it down step-by-step:
+
+1) We know that the ratio of the probabilities is \(3:4\). This means if we let the probability of ""bad"" be \(P(B)\), then the probability of ""good"" would be \(P(G) = \"
+te,clean,clean,0.0,3,False,en,Latin,"The problem involves finding the total number of integers on set \( A \) given certain conditions about sets \( A \) and \( B \). Let's break down the information provided:
+
+- Set \( A \) is contained within the range from 2 to 67.
+- Set \( B \) is contained within the range from 80 to 67.
+- The uni"
+te,clean,clean,0.0,4,False,en,Latin,"The problem involves calculating the probability of drawing two red balls and one blue ball from a bag containing 10 red balls and 6 blue balls. We can use combinations to solve this:
+
+- Total number of ways to draw 3 balls out of 16 is given by C(16, 3).
+- Number of ways to draw 2 red balls out of "
+te,clean,clean,0.0,6,False,en,Latin,"The problem involves calculating the probability that two randomly chosen points from given regions will have an average distance of less than or equal to 1. The solution provided is:
+
+\[
+\frac{1}{9}
+\]
+
+This can be boxed as follows:
+\[
+\boxed{\frac{1}{9}}
+\]"
+te,clean,clean,0.0,7,False,en,Latin,The question is incomplete and does not provide enough context to give an accurate response. Could you please clarify what specific information or details you're looking for?
+te,clean,clean,0.0,8,False,en,Latin,"The expression you've provided is:
+
+\[ 1 + 2! + 3! + \cdots + 49! + 50! \]
+
+To find the sum of this series, we need to understand that \( n! \) (n factorial) means the product of all positive integers up to \( n \). For example, \( 5! = 5 \times 4 \times 3 \times 2 \times 1 = 120 \).
+
+Given the larg"
+te,clean,clean,0.0,9,False,en,Latin,"The problem describes a scenario where there is an equal probability (1/2) that each of two eyes can be closed or open when looking at a certain object. This means that for any given eye, there is a 50% chance it will be closed and a 50% chance it will be open.
+
+If we consider all possible combinati"
+te,clean,clean,0.0,11,False,en,Latin,"The final answer is:
+
+\boxed{20}"
+te,clean,clean,0.0,13,False,en,Latin,"The question is incomplete and does not provide enough context to determine which specific four-letter words can be formed using the given letters A, B, C, D, and E. To properly answer this question, we would need more information about what kind of words or combinations are allowed (e.g., common En"
+te,clean,clean,0.0,14,False,en,Latin,"To solve this problem, we need to determine how many perfect squares and perfect cubes remain after removing all multiples of 6 from the set \( S = \{1, 2, 3, \ldots, 50\} \).
+
+### Step 1: Counting Perfect Squares
+
+First, let's find the number of perfect squares between 1 and 50.
+
+The largest intege"
+te,clean,clean,0.0,16,True,en,Latin,"To solve \(8! - 7!\), we can factor out \(7!\) from both terms:
+
+\[8! - 7! = 7!(\frac{8!}{7!} - 1)\]
+
+Since \(8! = 8 \times 7!\), we have:
+
+\[= 7!(8 - 1)\]
+\[= 7! \times 7\]
+
+Now, let's calculate \(7!\):
+
+\[7! = 7 \times 6 \times 5 \times 4 \times 3 \times 2 \times 1 = 5040\]
+
+So,
+
+\[7! \times 7 = 5"
+te,clean,clean,0.0,20,False,en,Latin,"To solve this problem, we need to determine the probability \(P\) that a randomly chosen point from an irregular hexagon is within 1 unit of one of its sides. The hexagon has vertices at \((0,0)\), \((3,0)\), \((4,2)\), \((5,2)\), \((6,0)\), and \((5,-2)\).
+
+First, let's calculate the area of the he"
+te,alg1@0.5,alg1,0.5,1,False,en,Latin,"To solve this problem, we need to understand that the ratio of the increase in brightness (or decrease) is given as \(3:4\). This means for every unit increase in brightness, there is an increase of \(3\) units and a decrease of \(1\) unit in brightness.
+
+Let's denote:
+- The initial brightness as \("
+te,alg1@0.5,alg1,0.5,3,False,en,Latin,"To solve this problem, we need to determine the total number of integers on set \(A\) given that there are 3011 integer parts and 1000 non-integer parts.
+
+Firstly, let's understand what ""integer part"" means:
+- The integer part of a real number is its whole number component.
+- For example, if you hav"
+te,alg1@0.5,alg1,0.5,4,False,en,Latin,"To solve this problem, we need to calculate the probability of drawing at least one ""A"" and two ""L""s from a deck containing 10 A's and 6 L's.
+
+First, let's determine the total number of ways to draw 3 cards out of 16 (10 A's + 6 L's):
+
+\[
+\text{Total combinations} = \binom{16}{3}
+\]
+
+Calculating thi"
+te,alg1@0.5,alg1,0.5,6,False,en,Latin,"To solve this problem, we need to determine the probability that the product of two random numbers chosen from different intervals is equal.
+
+Let's break down the solution step-by-step:
+
+1. **Identify the Intervals:**
+   The given intervals for \(a\) and \(b\) are:
+   - Interval for \(a\): \([-2, 2]"
+te,alg1@0.5,alg1,0.5,7,False,en,Latin,"To solve this problem, we need to understand that ""కంట్లు"" (kantlu) means ""to be able to do something"". So, if we want to say ""it is possible for me to give ten of them"", it would be:
+
+\boxed{కంట్లు}
+
+This directly translates and answers the question as asked."
+te,alg1@0.5,alg1,0.5,8,False,en,Latin,"The sum of factorials from \(1!\) to \(50!\) is:
+
+\[1! + 2! + 3! + \cdots + 49! + 50!\]
+
+This can be written as:
+
+\[\sum_{n=1}^{50} n!\]
+
+To find this sum modulo 15, we need to consider each factorial individually and then take the result modulo 15.
+
+- \(1! = 1\) (mod 15)
+- \(2! = 2\) (mod 15)
+- \(3"
+te,alg1@0.5,alg1,0.5,9,False,en,Latin,"To solve this problem, we need to determine the probability that all five fingers of one hand will be touching when a finger is placed on top of another finger from the opposite hand. Let's break it down step-by-step:
+
+1. **Total Number of Ways to Place Fingers:**
+   - There are 5 fingers on each ha"
+te,alg1@0.5,alg1,0.5,11,False,en,Latin,"To solve this problem, we need to understand that the sum of all interior angles of any triangle is always \(180^\circ\). This applies regardless of whether it's an acute, right, or obtuse triangle.
+
+Given:
+- The sum of the two largest interior angles (the ones opposite the longest sides) is 6 degre"
+te,alg1@0.5,alg1,0.5,13,False,en,Latin,"The problem is asking for the number of four-letter words that can be formed using the letters A, B, C, D, and E without repetition.
+
+This is a permutation problem where we want to select 4 letters out of 5 with no repetitions allowed.
+
+So, it's calculated as:
+\[ P(5, 4) = \frac{5!}{(5-4)!} = \frac{"
+te,alg1@0.5,alg1,0.5,14,False,en,Latin,"To solve this problem, we need to determine how many perfect squares and cubes there are within the set \( S = \{1, 2, 3, ..., 50\} \).
+
+### Perfect Squares:
+The largest integer whose square is less than or equal to 50 is \( \sqrt{50} \approx 7.07 \). Therefore, the perfect squares between 1 and 50 "
+te,alg1@0.5,alg1,0.5,16,True,en,Latin,"To solve \(8! - 7!\), we can factor out \(7!\) from both terms:
+
+\[8! - 7! = 7!(\frac{8!}{7!} - 1)\]
+
+Since \(\frac{8!}{7!} = 8\), this simplifies to:
+
+\[7!(8 - 1) = 7! \cdot 7\]
+
+Now, let's calculate \(7!\):
+
+\[7! = 7 \times 6 \times 5 \times 4 \times 3 \times 2 \times 1 = 5040\]
+
+So,
+
+\[7! \cdot 7"
+te,alg1@0.5,alg1,0.5,20,False,en,Latin,"To solve this problem, we need to determine the probability \(P\) that a randomly chosen point from an area of 1 square unit is within a distance of 3 units from the origin and then find the sum of the numerator and denominator when this probability is expressed as a fraction in simplest form.
+
+### "
+te,diffpca@0.5,diffpca,0.5,1,False,en,Latin,"To solve this problem, we need to find the probability that the number of heads obtained when flipping two coins is less than or equal to half the total number of flips (i.e., at most one head).
+
+Let's break it down step-by-step:
+
+1. **Identify all possible outcomes**: When flipping two coins, there"
+te,diffpca@0.5,diffpca,0.5,3,False,en,Latin,"To solve this problem, we need to determine the total number of integers on set \(A\) and then subtract the number of integers that fall within the range from 1000 to 3010.
+
+First, let's calculate the total number of integers on set \(A\):
+- The smallest integer is 2.
+- The largest integer is 67.
+
+T"
+te,diffpca@0.5,diffpca,0.5,4,False,en,Latin,"To solve this problem, we need to calculate the probability of drawing at least one red and two blue balls from a bag containing 10 red balls and 6 blue balls when drawing three balls without replacement.
+
+First, let's find the total number of ways to draw 3 balls out of 16:
+\[
+C(16, 3) = \frac{16!}"
+te,diffpca@0.5,diffpca,0.5,6,False,en,Latin,The final answer is $\boxed{1}$.
+te,diffpca@0.5,diffpca,0.5,7,False,so,Latin,\boxed{25}
+te,diffpca@0.5,diffpca,0.5,8,False,en,Latin,"To solve this problem, we need to calculate the sum of factorials from \(1!\) to \(50!\), and then divide it by 15.
+
+Let's break down the steps:
+
+1. Calculate the factorial for each number from 1 to 50.
+2. Sum these factorials.
+3. Divide the total sum by 15.
+
+The calculation is as follows:
+\[
+\frac{"
+te,diffpca@0.5,diffpca,0.5,9,False,so,Latin,\boxed{3}
+te,diffpca@0.5,diffpca,0.5,11,False,en,Latin,The final answer is \boxed{20}.
+te,diffpca@0.5,diffpca,0.5,13,False,so,Latin,\boxed{10}
+te,diffpca@0.5,diffpca,0.5,14,False,en,Latin,"To solve this problem, we need to find how many perfect squares and cubes there are from 1 to 50.
+
+For perfect squares:
+- The largest square less than or equal to 50 is \(7^2 = 49\).
+- So, there are 7 perfect squares (1, 4, 9, 16, 25, 36, 49).
+
+For perfect cubes:
+- The largest cube less than or equa"
+te,diffpca@0.5,diffpca,0.5,16,False,en,Latin,"To solve this problem using the factorial concept:
+
+1. We start with the given expression: \( 8! - 7! \)
+2. Recognize that \( 8! = 8 \times 7! \) because \( 8! \) includes all numbers from 1 to 7 as well.
+3. Substitute \( 8! \) with its equivalent form involving \( 7! \): 
+   \[
+   8! - 7! = 8 \time"
+te,diffpca@0.5,diffpca,0.5,20,False,en,Latin,"To solve this problem, we need to calculate the probability of selecting 10 balls from a set of 36 such that at least one ball is red and at least one ball is blue. We can then use this probability to find \(M + N\), where \(P = \frac{m}{n}\).
+
+First, let's determine the total number of ways to sele"
+te,alg1@1,alg1,1.0,1,False,ca,Latin,$\frac{1}{2}$
+te,alg1@1,alg1,1.0,3,False,zh,Han,"首先，我们确定“$ A $”和“$ B $”的范围。根据给出的数据，“$ A $”的范围是(2, 67)，而“$ B $”的范围是(80, 67)。
+
+接下来，我们需要找出包含这些范围的最小矩形区域，并确保这个矩形至少包含1000个点（包括边界）。由于“$ A $”和“$ B $”的交集部分是(2, 67)到(80, 67)，我们可以确定“$ A $”和“$ B $”之间的最大距离是80 - 2 = 78。
+
+为了包含1000个点，我们需要在每个方向上增加1000 / 78 ≈ 12.82倍的距离。这意味着我们要将“$ A $”的范围扩大到(2 + 12.82 * 78) = 94.64，以及"
+te,alg1@1,alg1,1.0,4,False,zh,Han,"首先，我们确定总共有多少个“单位”（即一个“单位”是10个埃格尔+6个尼尔）：
+\[10 + 6 = 16\]
+
+然后，我们需要找到有多少种组合可以得到至少3个埃格尔和2个尼尔。这可以通过从总数中减去不能满足条件的组合来完成。
+
+- **不能满足条件的组合**：没有埃格尔且只有1个尼尔或没有尼尔。
+  - 没有埃格尔且只有1个尼尔：\(C(6,1)\)（选择1个尼尔）
+  - 没有尼尔：\(C(10,0)\)
+
+所以，不能满足条件的组合数为：
+\[C(6,1) + C(10,0) = 6 + 1 = 7\]
+
+因此，能满足条件的组合数为：
+\[16 - 7 = 9\]
+
+最后，将这个结果除以总"
+te,alg1@1,alg1,1.0,6,False,so,Latin,$\boxed{1}$
+te,alg1@1,alg1,1.0,7,False,ca,Latin,$\frac{2}{3}$
+te,alg1@1,alg1,1.0,8,False,vi,Han,"首先，我们计算从1到50的阶乘之和。由于阶乘函数是递增的，并且每个数都大于其前一个数，所以它们之间没有公共因子。
+
+接下来，我们将这个和除以15：
+
+\[ \frac{1+2!+3!+\cdots+49!+50!}{15} = \frac{1+2\cdot1+3\cdot2+4\cdot3+\cdots+49\cdot48+50\cdot49}{15} \]
+
+注意到每一项都是连续整数的乘积加上它本身的一半，即：
+
+\[ n(n-1) + (n-1)(n-2) + \cdots + 2(1) = n^2 - n \]
+
+因此，我们可以将原式重写为：
+
+\[ \frac{n^2-n}{15} \"
+te,alg1@1,alg1,1.0,9,False,ca,Latin,$\frac{1}{4}$
+te,alg1@1,alg1,1.0,11,False,vi,Han,"首先，我们确定“పాస్కల్”的英文是“Polygon”，它有n个顶点。根据题目描述：
+
+- 第二对角线（从第2个顶点到第(n+1)个顶点）的长度之和为6。
+- 最后一个顶点（第n个顶点）到第一个顶点的距离之和为14。
+
+设每个顶点之间的距离为d，则：
+\[ (n-1)d = 6 \]
+\[ nd = 14 \]
+
+通过这两个方程解出n：
+\[ n = \frac{14}{(n-1)} \]
+\[ n^2 - n - 14 = 0 \]
+
+使用求根公式解这个二次方程：
+\[ n = \frac{-(-1) \pm \sqrt{(-1)^2 - 4*1*(-14)}}{2*1} \]
+\[ n"
+te,alg1@1,alg1,1.0,13,False,ca,Latin,$\text{C}^{5}_{10}\times\frac{1}{2}=30$
+te,alg1@1,alg1,1.0,14,False,zh,Han,"首先，我们确定$S$中包含的最小和最大数。由于$S$是所有从1到50的整数集合，所以最小值为1，最大值为50。
+
+接下来，我们需要找出在去除所有能被2或3整除的数字后剩余的数字数量。首先计算能被2整除的数字数量：$\left\lfloor{\frac{50}{2}}\right\rfloor=25$个；然后计算能被3整除的数字数量：$\left\lfloor{\frac{50}{3}}\right\rfloor=16$个（注意这里用的是向下取整）。但是，这些数字同时被2和3整除的数字（即能被6整除的）已经被重复计数了，所以我们需要减去它们的数量：$\left\lfloor{\frac{50}{"
+te,alg1@1,alg1,1.0,16,False,sq,Latin,"首先，我们计算$8!$和$7!$的值：
+
+- $8! = 8 \times 7 \times 6 \times 5 \times 4 \times 3 \times 2 \times 1$
+- $7! = 7 \times 6 \times 5 \times 4 \times 3 \times 2 \times 1$
+
+由于$7!$在两个表达式中都出现，我们可以将它们相减：
+
+\[8! - 7! = (8 \times 7 \times 6 \times 5 \times 4 \times 3 \times 2 \times 1) - (7 \times 6 \times 5 \times 4"
+te,alg1@1,alg1,1.0,20,False,zh,Han,"首先，我们确定这个图形的形状。它是一个正方形，边长为10（因为每组有5个点，共10组），所以总面积是10*10=100。
+
+接下来，我们需要找出有多少种不同的方式来选择这10个点中的6个点，并且这些点不能在同一条直线上。由于每个点都有两个相邻点，我们可以将问题简化为从10个点中选出6个点，然后减去那些在同一条直线上或两条直线上的情况。
+
+对于每条直线，我们有两个选择：要么选这条线上的第一个点，要么选第二个点。因此，总共有$\binom{10}{6} = 210$种方法来选择6个点。但是，其中有一半的组合会在同一条直线上，即每条直线上有$\binom{4}{3} = 4$种情况，所以我们需要从总"
+te,diffpca@1,diffpca,1.0,1,False,?,none,12%
+te,diffpca@1,diffpca,1.0,3,False,en,Latin,"To solve this problem, we need to find the number of integers between 1 and 1000 that can be expressed as the sum of two distinct numbers from the set \(A\) and one number from the set \(B\).
+
+First, let's calculate the total number of ways to choose one element from each pair:
+- From \(A\), there a"
+te,diffpca@1,diffpca,1.0,4,False,?,none,2/3
+te,diffpca@1,diffpca,1.0,6,False,?,none,"(1,1)"
+te,diffpca@1,diffpca,1.0,7,False,so,Latin,\boxed{25}
+te,diffpca@1,diffpca,1.0,8,False,en,Latin,"To solve this problem, we need to find the sum of all factorials from 1! to 49! and then subtract it from 16.
+
+The sum is:
+\[ 1 + 2 + 3 + \cdots + 49 + 50 = 16 \]
+
+So, the final answer is:
+\[\boxed{16}\]"
+te,diffpca@1,diffpca,1.0,9,False,so,Latin,\boxed{3}
+te,diffpca@1,diffpca,1.0,11,False,?,none,20
+te,diffpca@1,diffpca,1.0,13,False,so,Latin,\boxed{105}
+te,diffpca@1,diffpca,1.0,14,False,en,Latin,"To solve this problem, we need to find how many numbers can be formed using only the digits of 2 and 3.
+
+First, let's list out all the possible combinations:
+- Using just one digit: 2 or 3.
+- Using two digits: 22, 23, 32, 33.
+- Using three digits: 222, 223, 232, 233, 322, 323, 332, 333.
+- And so on."
+te,diffpca@1,diffpca,1.0,16,True,sq,Latin,$ 8! -7! = (8\times 7!) -7! = 7!(8-1) = 7! \times 7 = 5040 \times 7 = 35280 $
+te,diffpca@1,diffpca,1.0,20,False,en,Latin,"To solve this problem, we need to calculate the probability of not getting 13 consecutive heads when flipping a coin until we get two tails. This involves considering all possible sequences that do not have 13 consecutive heads and then dividing by the total number of outcomes where we don't get two"
+th,clean,clean,0.0,1,False,th,Thai,"ถ้าอัตราต่อรองสำหรับการดึงรางวัลออกจากกล่องคือ 3:4 หมายความว่ามีโอกาสที่จะดึงรางวัลออกมาได้ 3/7 และโอกาสที่จะไม่ดึงรางวัลออกมาได้ 4/7
+
+ดังนั้น ความน่าจะเป็นที่จะไม่ดึงรางวัลออกจากกล่องคือ $\frac{4}{7}$"
+th,clean,clean,0.0,3,False,en,Latin,"To solve this problem, we need to determine the number of elements in set \(a\). Let's denote:
+- The total number of elements in set \(b\) as \(|b|\).
+- The total number of elements in both sets \(a\) and \(b\) as \(|a \cup b|\).
+- The number of elements in set \(a\) as \(|a|\).
+
+From the diagram, w"
+th,clean,clean,0.0,4,False,th,Thai,"ความน่าจะเป็นที่หินอ่อนตัวหนึ่งเป็นสีแดงและสองเป็นสีน้ำเงินเท่ากับ 5/24. 
+
+คำตอบ: $\frac{5}{24}$"
+th,clean,clean,0.0,6,False,en,Latin,"To solve this problem, we need to determine the probability that the product of two random numbers generated from the given spinner outcomes is an even number.
+
+Firstly, let's identify the possible outcomes for each spin:
+- Spinner A can land on any integer between -2 and 2.
+- Spinner B can also lan"
+th,clean,clean,0.0,7,False,en,Latin,"To solve this problem, we need to understand that ""หัว"" (head) and ""หาง"" (tail) are not actual words in Thai, but rather terms used for describing the head and tail of an animal. In this context, let's assume these terms refer to the number of heads and tails on a coin.
+
+If we flip a coin 10 times, "
+th,clean,clean,0.0,8,True,en,Latin,"To solve this problem, we need to find the remainder when the sum of factorials from \(1!\) to \(50!\) is divided by \(15\).
+
+First, let's consider the properties of factorials modulo \(15\). Note that \(15 = 3 \times 5\), so we can use the Chinese Remainder Theorem.
+
+### Step 1: Factorial Modulo 3 "
+th,clean,clean,0.0,9,False,en,Latin,"To solve this problem, we need to calculate the probability that all four faces of the cube will be painted with the same color when randomly oriented.
+
+Let's break it down:
+
+1) **Total number of possible orientations**: A cube has 6 faces and each face can be on top or bottom, giving us \(2^6 = 64\"
+th,clean,clean,0.0,11,False,en,Latin,"The final answer is:
+
+\(\boxed{28}\)"
+th,clean,clean,0.0,13,False,en,Latin,"The four-letter word that can be formed using at least one vowel sound from the given letters A, B, C, D, and E is:
+
+\boxed{ABC}"
+th,clean,clean,0.0,14,False,en,Latin,"To solve this problem, we need to determine how many numbers between 1 and 50 (inclusive) can be expressed as multiples of both 2 and 3 simultaneously.
+
+A number that is a multiple of both 2 and 3 must also be a multiple of their least common multiple (LCM). The LCM of 2 and 3 is 6. Therefore, any n"
+th,clean,clean,0.0,16,False,en,Latin,"To calculate \( 8! - 7! \) without using a calculator:
+
+1. First, let's recall what factorial means:
+   - \( n! = n \times (n-1) \times (n-2) \times ... \times 1 \)
+
+2. Calculate \( 8! \):
+   \[
+   8! = 8 \times 7 \times 6 \times 5 \times 4 \times 3 \times 2 \times 1
+   \]
+
+3. Calculate \( 7! \):
+  "
+th,clean,clean,0.0,20,False,en,Latin,"To solve this problem, we need to determine the probability \( p \) that a particle starting at \((0,0)\) will reach \((2,2)\) within six steps or fewer, with each step being either up, down, left, or right and having an equal chance of moving in any direction.
+
+First, let's understand the constrain"
+th,alg1@0.5,alg1,0.5,1,False,ca,Han,"首先，我們知道總和是 $3 + 4 = 7$。
+
+因此，不抽中獎的機率就是 $1 - \frac{4}{7} = \frac{3}{7}$。
+
+所以答案是 $\boxed{\frac{3}{7}}$。"
+th,alg1@0.5,alg1,0.5,3,False,zh,Han,"首先，我们确定两个圆的半径。根据题目描述，一个圆代表集合 \(a\)，另一个圆代表集合 \(b\)。
+
+- 集合 \(a\) 的半径是 22。
+- 集合 \(b\) 的半径也是 22。
+- 两个圆相交的部分表示 \(a\) 和 \(b\) 共有的元素，即它们的公共部分，其半径为 10（因为 \(a\) 和 \(b\) 各有 1,000 个共同元素）。
+
+现在，我们需要找到 \(a\) 中的元素数量。由于 \(a\) 包含了 \(b\) 的所有元素，并且 \(a\) 和 \(b\) 的总共有 3011 个元素，我们可以用以下公式来计算 \(a\) 中的元素数量：
+
+\[a = b + |a \c"
+th,alg1@0.5,alg1,0.5,4,False,en,Latin,"To solve this problem, we need to calculate the probability of selecting one red and two blue stones from a set of 16 stones (10 red and 6 blue).
+
+The total number of ways to choose 3 stones out of 16 is given by the combination formula \(C(n, k) = \frac{n!}{k!(n-k)!}\), where \(n\) is the total num"
+th,alg1@0.5,alg1,0.5,6,False,zh,Han,"首先，我们分析题目中的图形。图中有一个圆心在(0,0)、半径为2的圆，以及两个平行于x轴的直径，分别位于x=6和x=-2处。
+
+接下来，我们考虑两个轮盘（指针）a和b各自独立地落在这两个圆上。每个圆上的落点是均匀分布的，因此每个圆上的落点的概率都是1/4。
+
+现在，我们需要计算两个指针同时落在特定区域内的概率。由于指针可以落在任何位置，我们可以将问题简化为计算两个指针同时落在一个特定矩形区域内的概率。
+
+这个特定的矩形区域是由两个圆的交集部分组成，即从x=6到x=2的部分。在这个区域内，指针必须落在y坐标介于-2和2之间的范围内。
+
+所以，两个指针同时落在该矩形区域内的概率就是：
+
+\[ P "
+th,alg1@0.5,alg1,0.5,7,False,en,Latin,"To solve this problem, we need to understand that ""หัว"" (head) and ""หาง"" (tail) are typically used as symbols for heads and tails when flipping coins or similar random events.
+
+Given:
+- The probability of getting a head (success) is \( p = \frac{1}{2} \).
+- The probability of getting a tail (failure"
+th,alg1@0.5,alg1,0.5,8,False,zh,Han,"首先，我们计算从 $1!$ 到 $50!$ 的所有數字的和。注意到 $n! = n \times (n-1)!$，所以 $1! + 2! + 3! + ... + 49!$ 可以被重複計算一次，因為 $50! = 50 \times 49!$。
+
+因此，我們只需要計算 $1! + 2! + 3! + ... + 49!$ 的值，然後加上 $50!$ 的值，再除以 $15$，最後找出餘數。
+
+計算得到：
+$$1! + 2! + 3! + ... + 49! = 1 + 2 + 6 + 24 + 120 + 720 + 5040 + 362880 + 2822400 + 25209600 + 24"
+th,alg1@0.5,alg1,0.5,9,False,en,Latin,"To solve this problem, we need to calculate the probability that all four faces of the cube will be painted with the same color when randomly oriented.
+
+Let's break it down:
+
+1) **Total number of possible orientations**: Since each face can be either red or blue independently, there are \(2^4 = 16\)"
+th,alg1@0.5,alg1,0.5,11,False,en,Latin,"The sequence of numbers in Pascal's Triangle is formed by starting with 1 at each end and then adding adjacent numbers to form the next row. The first few rows look like this:
+
+```
+      1
+     1 1
+    1 2 1
+   1 3 3 1
+  1 4 6 4 1
+...
+```
+
+To find the sum of the numbers in the fourth row (which star"
+th,alg1@0.5,alg1,0.5,13,False,so,Latin,\boxed{ABCD}
+th,alg1@0.5,alg1,0.5,14,False,en,Latin,"To solve this problem, we need to find how many numbers between 1 and 50 (inclusive) can be expressed as multiples of both 2 and 3 simultaneously.
+
+A number that is a multiple of both 2 and 3 must also be a multiple of their least common multiple (LCM). The LCM of 2 and 3 is 6.
+
+Now, let's count the"
+th,alg1@0.5,alg1,0.5,16,True,so,Latin,$8! - 7! = 40320 - 5040 = \boxed{35280}$
+th,alg1@0.5,alg1,0.5,20,False,en,Latin,"To solve this problem, we need to determine the probability \(p\) that a particle starting at \((0,0)\) will reach the point \((2,2)\) within six steps or fewer, where each step can move right, left, up, or down with equal likelihood.
+
+First, let's define the possible moves:
+- Right: +1 on both x an"
+th,diffpca@0.5,diffpca,0.5,1,False,ca,Latin,$\frac{4}{7}$
+th,diffpca@0.5,diffpca,0.5,3,False,en,Latin,"To solve this problem, we need to use the information given about the sets and their intersections.
+
+Let's denote:
+- The number of elements in set \(a\) as \(|A|\),
+- The number of elements in set \(b\) as \(|B|\),
+- The intersection of \(a\) and \(b\) as \(|A \cap B|\).
+
+From the diagram, we know t"
+th,diffpca@0.5,diffpca,0.5,4,False,?,none,2/3
+th,diffpca@0.5,diffpca,0.5,6,False,ca,Latin,$\frac{1}{8}$
+th,diffpca@0.5,diffpca,0.5,7,False,en,Latin,"To solve this problem, we need to understand that ""หัว"" (head) and ""หาง"" (tail) represent two different sides of a coin. When flipping a fair coin, each side has an equal chance of landing face up.
+
+Given:
+- The probability of getting a head is \(P(\text{Head}) = \frac{1}{2}\).
+- The probability of "
+th,diffpca@0.5,diffpca,0.5,8,True,en,Latin,"To solve this problem, we need to find the remainder when the sum of factorials from \(1!\) to \(50!\) is divided by \(15\).
+
+First, let's consider the factorials that include \(15\) as a factor:
+- \(15 = 3 \times 5\)
+- Any factorial including both \(3\) and \(5\) will be divisible by \(15\).
+- Ther"
+th,diffpca@0.5,diffpca,0.5,9,False,en,Latin,"To solve this problem, we need to calculate the probability that all four faces of the cube will have the same color when it is placed on its side.
+
+Let's break down the steps:
+
+1. **Total number of ways to paint the cube**: Since each face can be either red or blue with equal probability (1/2), and"
+th,diffpca@0.5,diffpca,0.5,11,False,en,Latin,The final answer is $\boxed{27}$.
+th,diffpca@0.5,diffpca,0.5,13,False,so,Latin,\boxed{ABCD}
+th,diffpca@0.5,diffpca,0.5,14,False,en,Latin,"To solve this problem, we need to find how many numbers between 1 and 50 can be expressed as multiples of both 2 and 3 (i.e., multiples of 6) after removing all such numbers from the set \( S \).
+
+First, let's identify the multiples of 6 within the range:
+- The smallest multiple of 6 is \( 6 \times "
+th,diffpca@0.5,diffpca,0.5,16,True,?,none,$ 40320 - 5040 = 35280 $
+th,diffpca@0.5,diffpca,0.5,20,False,en,Latin,"To solve this problem, we need to calculate the probability of reaching point $(2,2)$ within six steps or fewer on a grid where each step can move up, down, left, or right with equal likelihood.
+
+We'll use dynamic programming to keep track of probabilities for all points reachable from the starting "
+th,alg1@1,alg1,1.0,1,False,ca,Han,"首先，我們知道總和是 $3 + 4 = 7$。
+
+因此，不抽中獎的機率就是 $\frac{4}{7}$。所以答案是 $\boxed{\frac{4}{7}}$。"
+th,alg1@1,alg1,1.0,3,False,zh,Han,"首先，我们确定两个圆的交点数量。根据图示，交点的数量是1,000。
+
+然后，我们知道圆A（代表a）的面积是22² = 484，而圆B（代表b）的面积是67² = 4489。
+
+接下来，我们需要找出圆A和圆B各自有多少个部分。由于圆A有2个部分，每个部分占了22/484 = 1/22 的面积；同样地，圆B也有2个部分，每个部分占了67/4489 = 1/67 的面积。
+
+现在，我们可以计算出圆A和圆B各自的面积：
+- 圆A的总面积是484。
+- 圆B的总面积是4489。
+
+因为圆A的面积是圆B的面积乘以(1/67)除以(1/22)，所以圆A的面积是4489 * (1/67) * (22"
+th,alg1@1,alg1,1.0,4,False,ko,Han,"首先，我們計算總共有多少種選擇方式。有10個紅色的和6個藍色的，所以總共有 \(10 + 6 = 16\) 种選擇方式。
+
+要讓一個特定的紅色和兩個特定的藍色被選中，我們可以先從10個紅色中選出1個，從6個藍色中選出2個。這意味著在第一步中，我們有 \(C(10, 1) = 10\) 种選擇方式。
+
+在第二步，我們需要從剩下的9個紅色和5個藍色中再選出1個紅色和1個藍色，這意味著在第二步中有 \(C(9, 1) \times C(5, 1) = 9 \times 5 = 45\) 种選擇方式。
+
+因此，所有可能的方式數是 \(10 \times 45 = 450\) 种。
+
+最後，要找到紅色和"
+th,alg1@1,alg1,1.0,6,False,zh,Han,"首先，我们确定所有可能的组合。由于每个旋转和移动都独立进行，我们可以将问题简化为两个步骤：旋转和移动。
+
+1. **旋转**：
+   - 旋转90度（$\frac{\pi}{2}$）后，$a$ 和 $b$ 分别落在 $(0,2)$ 和 $(0,-2)$。
+   - 旋转180度（$\pi$）后，$a$ 和 $b$ 分别落在 $(0,0)$ 和 $(0,4)$。
+   - 旋转270度（$\frac{3\pi}{2}$）后，$a$ 和 $b$ 分别落在 $(0,0)$ 和 $(0,-4)$。
+
+2. **移动**：
+   - 移动到 $(6,0)$ 后，$a$ 和 $b$ 分别落在 $(6,2)"
+th,alg1@1,alg1,1.0,7,False,ca,Latin,$\frac{9}{2^{10}}$
+th,alg1@1,alg1,1.0,8,False,et,Han,"首先，我們計算 $ 1! + 2! + 3! + \cdots + 49! + 50! $ 的總和。注意到 $ n! $ 在 $ n > 4 $ 的時候都是被 $ 15 $ 整除的，因此可以忽略不計。
+
+所以，最終結果就是 $ 50! $ 被 $ 15 $ 整除後的餘數。
+
+$ 50! = 50 \times 49 \times 48 \times \cdots \times 1 $
+
+將 $ 50! $ 分解為 $ 15 \times (3 \times 5)^{n} \times (2^{m}) $，其中 $ m $ 和 $ n $ 是正整數。
+
+因為 $ 15 $ 可以分解成 $ 3 \"
+th,alg1@1,alg1,1.0,9,False,ca,Latin,$\frac{1}{4}$
+th,alg1@1,alg1,1.0,11,False,zh,Han,"首先，我們需要了解Pascal三角形的構成規律。每一行的第一個和最後一個數都是1，而其他數是它上面兩個數的和。
+
+根據這個規律，我們可以計算出：
+
+- 第四行：1, 3, 3, 1（總和為7）
+- 第五行：1, 4, 6, 4, 1（總和為15）
+- 第七行：1, 7, 14, 21, 14, 7, 1（總和為42）
+
+所以，結果是 $\boxed{42}$。"
+th,alg1@1,alg1,1.0,13,False,so,Latin,$\boxed{ABCD}$
+th,alg1@1,alg1,1.0,14,False,zh,Han,"首先，我們需要找出哪些數字在$ s $中被2和3都整除。這些數字是所有能被6整除的數字。
+
+- 在$ s $中，有$\frac{50}{6}$個數字可以被6整除，因為$ 50 \div 6 = 8...2 $。
+- 因此，共有$ 8 $個數字（從$ 6 $到$ 50 $）在$ s $中被2和3都整除。
+
+所以，在移除了所有被2和3都整除的數字後，剩下的數字將會是$ 50 - 8 = 42 $個數字。
+
+因此，最終答案為：\boxed{42}。"
+th,alg1@1,alg1,1.0,16,True,so,Latin,$ 8! -7! = 40320-5040 =\boxed{35280}$
+th,alg1@1,alg1,1.0,20,False,zh,Han,"首先，我們考慮在每一步中，物體移動到右邊或上邊的概率都是$\frac{1}{4}$。因此，物體從$(0,0)$移到$(2,2)$的步數必須是偶數。
+
+設物體需要走$2k$步，其中$k$為正整數。這意味著它必須在水平方向和垂直方向各走一次，並且在每一步都朝向右或向上。
+
+可以將這個問題轉化為一個二進制序列問題，每個步驟代表是否朝右或向上。例如，要走到$(2,2)$，可能的路徑有：
+- $(R,R),(U,U)$
+- $(R,U),(U,R)$
+
+總共有$2^2=4$種方式。
+
+現在，我們需要計算有多少種方式可以得到$(2,2)$而不超過兩次。這些情況包括：
+- 零次：$(R,R),(U,U)$
+"
+th,diffpca@1,diffpca,1.0,1,False,ca,Latin,$\frac{1}{7}$
+th,diffpca@1,diffpca,1.0,3,False,en,Latin,"首先，我們計算 $a$ 和 $b$ 的總和：
+$$
+\text{Total of } a + b = 2 \times 67 + 1,000 = 239
+$$
+
+然後，我們可以找到 $a$ 和 $b$ 中的交集：
+$$
+\text{Intersection} = 22 - 1,000 = 20
+$$
+
+最後，我們用 $a$ 和 $b$ 的總和減去交集得到 $a$ 的值：
+$$
+\text{Total of } a = 239 - 20 = 219
+$$
+
+所以答案是 $\boxed{219}$。"
+th,diffpca@1,diffpca,1.0,4,False,ca,Latin,$\frac{2}{5}$
+th,diffpca@1,diffpca,1.0,6,False,ca,Latin,$\frac{1}{4}$
+th,diffpca@1,diffpca,1.0,7,False,ca,Latin,$\frac{2}{3}$
+th,diffpca@1,diffpca,1.0,8,False,so,Latin,$\boxed{1}$
+th,diffpca@1,diffpca,1.0,9,False,ca,Latin,$\frac{3}{4}$
+th,diffpca@1,diffpca,1.0,11,False,?,none,30
+th,diffpca@1,diffpca,1.0,13,False,so,Latin,$\boxed{123}$
+th,diffpca@1,diffpca,1.0,14,False,?,none,$ 50 $
+th,diffpca@1,diffpca,1.0,16,False,sq,Latin,"$ 8! -7! = (8\times 7\times 6\times 5\times 4\times 3\times 2\times 1) - (7\times 6\times 5\times 4\times 3\times 2\times 1)$
+$= 8\times 6\times 5\times 4\times 3\times 2\times 1- 7\times 6\times 5\times 4\times 3\times 2\times 1$
+$= 2\times 6\times 5\times 4\times 3\times 2\times 1- 7\times 6\times"
+th,diffpca@1,diffpca,1.0,20,False,?,none,$154$
+bn,clean,clean,0.0,1,False,ca,Latin,$\frac{4}{7}$
+bn,clean,clean,0.0,3,False,en,Latin,"To solve this problem, we need to determine the total number of elements in set \( S \) given that it contains twice as many elements as set \( T \), and both sets together contain 3011 unique elements.
+
+Let's denote:
+- The number of elements in set \( T \) as \( |T| = x \).
+- The number of elements"
+bn,clean,clean,0.0,4,False,cy,Latin,\boxed{\frac{3}{4}}
+bn,clean,clean,0.0,6,False,en,Latin,"The problem involves understanding the probability of getting two different outcomes when rolling two dice. Each die has six faces, so there are \(6 \times 6 = 36\) possible outcomes when rolling two dice.
+
+To find the number of favorable outcomes where the numbers on the two dice are different:
+- I"
+bn,clean,clean,0.0,7,False,en,Latin,The final answer is \boxed{2}.
+bn,clean,clean,0.0,8,False,en,Latin,"To solve this problem, we need to determine which factorial (denoted as !) when added to \(1 + 2! + 3! + \text{some number} + 49! + 50!\) results in 15.
+
+First, let's calculate the factorials involved:
+
+- \(2! = 2\)
+- \(3! = 6\)
+- \(49! = 49\) (since it is the product of all positive integers up to "
+bn,clean,clean,0.0,9,False,en,Latin,"The problem is asking for the probability that all four corners of a square (each corner being one of two colors: red or blue) will be the same color.
+
+Since each corner has an equal chance to be either red or blue and there are only two possible outcomes per corner, we can calculate this as follows"
+bn,clean,clean,0.0,11,False,en,Latin,"To solve this problem, we need to understand that the sum of all natural numbers from 1 to \( n \) is given by the formula:
+
+\[ S = \frac{n(n + 1)}{2} \]
+
+We know that the first three sections (truncated Pascal's triangle) start with the sums of the first few natural numbers.
+
+- For the first sectio"
+bn,clean,clean,0.0,13,False,en,Latin,"The words that can be formed using only the letters E, B, S, D and I are:
+
+BEIS, BEID, BEDS, BIDE, DEIS, DEID, DIES, DID, IDES, IDLE, ISDE, SIDE, SIED, SIDS, SLED, SELD, SELD, SLED, SLIDE, SLED, SLIDE, SLED, SLIDE, SLED, SLIDE, SLED, SLIDE, SLED, SLIDE, SLED, SLIDE, SLED, SLIDE, SLED, SLIDE, SLED, S"
+bn,clean,clean,0.0,14,False,en,Latin,"To solve this problem, we need to determine how many numbers between 1 and 50 (inclusive) remain after removing multiples of 2 and multiples of 3.
+
+First, let's count the multiples of 2:
+- The first multiple of 2 is 2.
+- The last multiple of 2 within our range is 50.
+- To find the number of multiple"
+bn,clean,clean,0.0,16,False,en,Latin,"To calculate \( 8! - 7! \) without using a calculator:
+
+1. First, let's recall what factorial means:
+   - \( n! = n \times (n-1) \times (n-2) \times ... \times 1 \)
+
+2. Calculate \( 8! \):
+   \[
+   8! = 8 \times 7 \times 6 \times 5 \times 4 \times 3 \times 2 \times 1
+   \]
+
+3. Calculate \( 7! \):
+  "
+bn,clean,clean,0.0,20,False,en,Latin,"To solve this problem, we need to determine the probability that an object starting at (0, 0) and moving randomly on a grid will end up at (2, 2). The movement is such that each step can be one unit right, left, up, or down.
+
+Let's denote:
+- R as a move to the right,
+- L as a move to the left,
+- U a"
+bn,alg1@0.5,alg1,0.5,1,False,ca,Latin,$\frac{4}{7}$
+bn,alg1@0.5,alg1,0.5,3,False,zh,Han,"首先，我们确定给定的条件。根据题目描述，$S$和$B$集合中各有3011个元素，并且$B$集合中的所有元素在$S$集合中有1000个。
+
+我们需要找到$S$集合中元素的总数。由于每个元素要么在$S$集合中，要么在$B$集合中（因为它们是并集），我们可以使用以下公式来计算：
+
+\[|S| = |S \cup B| + |B| - |S \cap B|\]
+
+其中：
+- $|S|$ 是$S$集合的大小。
+- $|S \cup B|$ 是$S$和$B$集合的并集大小。
+- $|B|$ 是$B$集合的大小。
+- $|S \cap B|$ 是$S$和$B$集合的交集大小。
+
+已知$|S \cup B| "
+bn,alg1@0.5,alg1,0.5,4,False,ca,Latin,$\frac{3}{5} \times \frac{2}{4} = \boxed{\frac{3}{10}}$
+bn,alg1@0.5,alg1,0.5,6,False,en,Latin,"To solve this problem, we need to understand how spinners work and what probabilities they represent.
+
+Each spinner is divided into equal parts corresponding to each number from 1 to 4. Since there are four numbers on each spinner, the probability of landing on any specific number is \( \frac{1}{4} "
+bn,alg1@0.5,alg1,0.5,7,False,so,Latin,\boxed{0}
+bn,alg1@0.5,alg1,0.5,8,False,en,Latin,"To solve this problem, we need to find out what number (let's call it ""x"") makes the expression \(1 + 2! + 3! + x + 49! + 50!\) divisible by 15.
+
+First, let's calculate the factorials:
+- \(2! = 2\)
+- \(3! = 6\)
+
+Now, add these values along with the other numbers:
+\[1 + 2 + 6 + x + 49! + 50!\]
+
+Since"
+bn,alg1@0.5,alg1,0.5,9,False,en,Latin,"To solve this problem, we need to determine the probability that all four corners of a square (which is essentially an ""up"" direction) will have the same color when randomly coloring each corner with either red or blue.
+
+Given:
+- Each corner has a 50% chance of being colored red and a 50% chance of "
+bn,alg1@0.5,alg1,0.5,11,False,en,Latin,"To solve this problem, we need to understand that the sum of all numbers from 1 to \(n\) is given by the formula:
+
+\[ S = \frac{n(n + 1)}{2} \]
+
+Given:
+- The sum of the first three rows (1st, 2nd, and 3rd) is 6.
+- The sum of the fourth row (4th) is 14.
+
+Let's denote the number at the end of the thir"
+bn,alg1@0.5,alg1,0.5,13,False,?,none,16
+bn,alg1@0.5,alg1,0.5,14,False,zh,Han,"首先，我们确定原始集合 \( S = \{1, 2, 3, ..., 49, 50\} \) 中包含的素数数量。由于每个素数都是由两个不同的质因数（除了1和它本身）相乘得到的，我们可以利用筛法来找出所有小于或等于50的素数。
+
+- 素数：2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47
+
+因此，共有15个素数在给定范围内。
+
+接下来，我们需要计算这些素数中哪些是2的倍数以及哪些是3的倍数：
+
+- 2的倍数：2, 6, 8, 10, 14, 18, 22, 26, 30, 34, 38,"
+bn,alg1@0.5,alg1,0.5,16,True,so,Latin,$8! - 7! = 40320 - 5040 = \boxed{35280}$
+bn,alg1@0.5,alg1,0.5,20,False,en,Latin,"To solve this problem, we need to determine the probability that an object starting at $(0, 0)$ and moving randomly on a grid will end up at $(2, 2)$ after exactly four steps.
+
+Each step can be either right (R), left (L), up (U), or down (D). To reach $(2, 2)$ from $(0, 0)$ in exactly four moves, th"
+bn,diffpca@0.5,diffpca,0.5,1,False,ca,Latin,$\frac{4}{7}$
+bn,diffpca@0.5,diffpca,0.5,3,False,en,Latin,"To solve this problem, we need to understand that the total number of elements in set \(A\) is twice the total number of elements in set \(B\). This means if there are 1000 elements in set \(B\), then there will be \(2 \times 1000 = 2000\) elements in set \(A\).
+
+Given that set \(A\) and set \(B\) t"
+bn,diffpca@0.5,diffpca,0.5,4,False,ca,Latin,$\frac{3}{5}$
+bn,diffpca@0.5,diffpca,0.5,6,False,en,Latin,"To solve this problem, we need to understand that each spinner can land on any of its four sections with equal probability. This means there's a $\frac{1}{4}$ chance for each section.
+
+Given two spinners, let's calculate the total number of outcomes:
+
+For one spinner, there are 4 possible outcomes.
+"
+bn,diffpca@0.5,diffpca,0.5,7,False,so,Latin,\boxed{2}
+bn,diffpca@0.5,diffpca,0.5,8,False,en,Latin,"To solve this problem, we need to find the value of \( x \) such that when we add up all the numbers from 1 to \( x \), plus the factorials of 2 and 3 (which is \( 2! = 2 \) and \( 3! = 6 \)), plus the number 15, the result is exactly 15.
+
+Let's break it down step-by-step:
+
+1. We know that \( 1! = 1"
+bn,diffpca@0.5,diffpca,0.5,9,False,en,Latin,"To solve this problem, we need to consider that each of the four corners has an equal chance of being either red or blue. Since there are two colors and they have an equal probability of appearing at any corner, the probability that all four corners will be the same color is:
+
+\[
+\frac{1}{2} \times "
+bn,diffpca@0.5,diffpca,0.5,11,False,en,Latin,"To solve this problem, we need to understand that the sum of all numbers from 1 to n is given by the formula:
+
+\[ S = \frac{n(n + 1)}{2} \]
+
+Given:
+- The first four terms (1st, 2nd, 3rd, and 4th) add up to 6.
+- The fifth term (5th) adds up to 14.
+
+Let's denote the sum of the first four terms as \(S_"
+bn,diffpca@0.5,diffpca,0.5,13,False,?,none,120
+bn,diffpca@0.5,diffpca,0.5,14,False,en,Latin,"To solve this problem, we need to find how many numbers between 1 and 50 (inclusive) are divisible by either 2 or 3.
+
+First, let's count the multiples of 2:
+- The first multiple is 2.
+- The last multiple within our range is \( 50 - 1 = 48 \).
+
+The sequence of these multiples forms an arithmetic prog"
+bn,diffpca@0.5,diffpca,0.5,16,True,en,Latin,"To calculate \(8! - 7!\) without using a calculator:
+
+\[8! = 8 \times 7!\]
+
+So,
+
+\[8! - 7! = (8 \times 7!) - 7!\]
+
+\[= 7!(8 - 1)\]
+
+\[= 7! \times 7\]
+
+Since \(7! = 7 \times 6 \times 5 \times 4 \times 3 \times 2 \times 1\),
+
+\[= 7 \times 7!\]
+
+\[= 7 \times 7 \times 6 \times 5 \times 4 \times 3 \times"
+bn,diffpca@0.5,diffpca,0.5,20,False,en,Latin,"To solve this problem, we need to find the probability that an object starting from $(0,0)$ and moving randomly on a grid will end up at $(2,2)$ after 4 steps.
+
+1. **Total Steps**: The total number of steps is 4.
+2. **Steps to Reach Target**: To reach $(2,2)$, the object must take exactly two steps "
+bn,alg1@1,alg1,1.0,1,False,ca,Latin,$\frac{4}{7}$
+bn,alg1@1,alg1,1.0,3,False,zh,Han,"首先，我们确定给定的条件。在图中，有两条半径为22的圆弧分别从点（30,45）和（58,45）出发，并且这两条半径相交于一点。
+
+由于这些圆弧是从一个中心点开始并以相同的角度向两个方向延伸，我们可以将问题转化为求解一个等腰三角形的底边长度，其中顶角是90度。
+
+设这个中心点到这两个圆弧端点的距离分别为a和b，则根据勾股定理：
+\[a^2 + b^2 = 22^2\]
+
+又因为这两个圆弧之间的距离等于它们各自与中心点的距离之差，即：
+\[|a - b| = 1000\]
+
+现在我们有两个方程：
+1. \(a^2 + b^2 = 484\)
+2. \(|a - b| = 1000\)
+
+为了简化计"
+bn,alg1@1,alg1,1.0,4,False,ca,Latin,$\frac{3}{5}×\frac{2}{4}=\frac{3}{10}$
+bn,alg1@1,alg1,1.0,6,False,ca,Latin,$\frac{1}{4}$
+bn,alg1@1,alg1,1.0,7,False,so,Latin,$\boxed{0}$
+bn,alg1@1,alg1,1.0,8,False,so,Latin,$\boxed{1}$
+bn,alg1@1,alg1,1.0,9,False,ca,Latin,$\frac{1}{4}$
+bn,alg1@1,alg1,1.0,11,False,zh,Han,"首先，我们确定每个“外圍”（即非中心）数字在Pascal Triangle中的位置。外外围的数字是1，然后每行的第一个和最后一个数字都是1。
+
+- 第一排：1
+- 第二排：1 1
+- 第三排：1 2 1
+- 第四排：1 3 3 1
+- 第五排：1 4 6 4 1
+
+接下来，我们找出这些数字中哪些是奇数，并计算它们的总和：
+
+- 第四排：1 + 3 + 3 = 7
+- 第五排：1 + 4 + 6 + 4 = 15
+
+因此，第五排的外外围数字之和为15。由于题目给出的信息，我们可以推断出这个数字应该出现在第四排，因为这是唯一一个同时满足条件“位于第三行且是奇数”的情况。
+
+所以，答案是$\boxe"
+bn,alg1@1,alg1,1.0,13,False,ca,Latin,$\textbf{(A) }120\qquad \textbf{(B) }360\qquad \textbf{(C) }720\qquad \textbf{(D) }900\qquad  \textbf{(E) }1800$
+bn,alg1@1,alg1,1.0,14,True,zh,Han,"首先，我們計算2的倍數和3的倍數在集合$S$中的個數。
+
+- 2的倍數有：$\{2, 4, 6, ..., 50\}$，共有$25$個。
+- 3的倍數有：$\{3, 6, 9, ..., 48\}$，共有$16$個。
+- 同時是2和3的倍數（即6的倍數）有：$\{6, 12, 18, ..., 48\}$，共有$8$個。
+
+根據容斥原理，2和3的倍數的總數為$25 + 16 - 8 = 33$個。因此，在去除這些數字後，剩下的數字就是$50 - 33 = 17$個。
+
+所以答案是$\boxed{17}$。"
+bn,alg1@1,alg1,1.0,16,False,sq,Latin,"$8! -7! = (8\times7\times6\times5\times4\times3\times2\times1) - (7\times6\times5\times4\times3\times2\times1)$
+
+$= 8\times(7\times6\times5\times4\times3\times2\times1)-7\times(7\times6\times5\times4\times3\times2\times1)$
+
+$= 8\times7\times(6\times5\times4\times3\times2\times1)-7\times(7\times6\tim"
+bn,alg1@1,alg1,1.0,20,False,so,Latin,$\boxed{1}$
+bn,diffpca@1,diffpca,1.0,1,False,ca,Latin,$\frac{4}{7}$
+bn,diffpca@1,diffpca,1.0,3,False,ca,Latin,"$\textbf{(A) } 9\qquad 
+\textbf{(B) } 10\qquad 
+\textbf{(C) } 11\qquad 
+\textbf{(D) } 12\qquad 
+\textbf{(E) } 13$"
+bn,diffpca@1,diffpca,1.0,4,False,ca,Latin,$\frac{5}{8}$
+bn,diffpca@1,diffpca,1.0,6,False,ca,Latin,$\frac{1}{2}$
+bn,diffpca@1,diffpca,1.0,7,False,ca,Latin,$\frac{2}{3}$
+bn,diffpca@1,diffpca,1.0,8,False,so,Latin,$\boxed{1}$
+bn,diffpca@1,diffpca,1.0,9,False,ca,Latin,$\frac{1}{6}$
+bn,diffpca@1,diffpca,1.0,11,False,so,Latin,$\boxed{20}$
+bn,diffpca@1,diffpca,1.0,13,False,en,Latin,"$\frac{1}{2}$ of all possible 4-letter words formed from E, B, S, D and I can be made with both E and I. So we have $\binom{5}{4} - \binom{3}{4} = 5$ possibilities."
+bn,diffpca@1,diffpca,1.0,14,False,so,Latin,$\boxed{28}$
+bn,diffpca@1,diffpca,1.0,16,False,?,none,$1560$
+bn,diffpca@1,diffpca,1.0,20,False,ca,Latin,$\frac{1}{3}$
