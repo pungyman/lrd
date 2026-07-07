@@ -1,0 +1,205 @@
+"""Reusable E5 evaluation harness — the clean (no-subspace) baseline path (P1).
+
+`run_eval` turns a list of `BenchItem`s into a tidy per-item `DataFrame`, dispatching on task:
+
+- **Generative (MGSM):** length-bucketed greedy `model.generate` (the batching approach from
+  `extract.extract_last_token_per_layer`), then `is_correct(extract_mgsm_answer(out, lang), gold)`.
+  Also logs `script_dom` / `detlang` for the E5 §7 output-language fidelity axis.
+- **Likelihood (M-MMLU, XWinograd):** `score_continuations` runs a teacher-forced forward per
+  option, sums the continuation token log-probs, and argmaxes — no sampling.
+
+The `hooks` argument is the **forward-compatible seam** standing in for P2's `InterventionSpec`:
+`None` = clean baseline; P2 will pass `build_layer_hooks(spec)` and the same code path applies it
+via `intervene.interventions(model, hooks)`. `edit_mask`-style position scoping for the likelihood
+path is deferred to P2 as well.
+"""
+from __future__ import annotations
+
+import contextlib
+
+import numpy as np
+import pandas as pd
+import torch
+
+from config import RESULTS_DIR, get_device
+from corpus import build_chat_inputs
+from extract import _mps_empty_cache, _pack_batches
+from geometry import bootstrap_ci
+from intervene import interventions
+from scoring import (
+    detlang,
+    extract_mgsm_answer,
+    is_correct,
+    is_correct_mc,
+    score_cloze,
+    script_dom,
+)
+
+_GENERATIVE = {"mgsm"}
+_LIKELIHOOD = {"mmlu", "xwinograd"}
+
+
+def _hook_ctx(model, hooks):
+    """`intervene.interventions` when hooks are given, else a no-op (clean baseline)."""
+    return interventions(model, hooks) if hooks else contextlib.nullcontext()
+
+
+def _model_tag(model, model_name: str | None) -> str:
+    """Short model tag for artifact stamping (e.g. 'Qwen2.5-1.5B-Instruct')."""
+    name = model_name or getattr(getattr(model, "config", None), "_name_or_path", "") or "model"
+    return str(name).split("/")[-1]
+
+
+@torch.no_grad()
+def score_continuations(
+    model, tok, context: str, continuations, *,
+    hooks=None, device=None, char_norm: bool = False, token_norm: bool = False,
+) -> list[float]:
+    """Teacher-forced summed log-prob of each `continuation` given `context`.
+
+    Runs one forward per `context + continuation`, gathers the log-probs of exactly the
+    continuation tokens, and sums them (optionally length-normalized). `char_norm` divides by the
+    continuation's character length, `token_norm` by its token count — the two lighteval toggles,
+    exposed because normalization changes the argmax. No sampling; hooks applied for P2.
+    """
+    device = device or get_device()
+    ctx_ids = tok(context, add_special_tokens=True)["input_ids"]
+    scores: list[float] = []
+    for cont in continuations:
+        full_ids = tok(context + cont, add_special_tokens=True)["input_ids"]
+        start = max(len(ctx_ids), 1)                       # need a preceding token to predict from
+        input_ids = torch.tensor([full_ids], device=device)
+        with _hook_ctx(model, hooks):
+            logits = model(input_ids).logits[0].float()    # (T, V)
+        logprobs = torch.log_softmax(logits, dim=-1)
+        total = 0.0
+        for t in range(start, len(full_ids)):
+            total += float(logprobs[t - 1, full_ids[t]])
+        n_tok = max(len(full_ids) - len(ctx_ids), 1)
+        if token_norm:
+            total /= n_tok
+        elif char_norm and len(cont) > 0:
+            total /= len(cont)
+        scores.append(total)
+    return scores
+
+
+@torch.no_grad()
+def _run_generative(
+    model, tok, items, *, hooks, batch_size, max_new_tokens, device, max_batch_tokens,
+) -> list[dict]:
+    prompts = [it.prompt for it in items]
+    templated = build_chat_inputs(tok, prompts)
+    lengths = [len(ids) for ids in tok(templated)["input_ids"]]
+    order = sorted(range(len(templated)), key=lambda j: lengths[j])
+    packed = _pack_batches(order, lengths, batch_size, max_batch_tokens)
+
+    rows: list[dict | None] = [None] * len(items)
+    for bi, sel in enumerate(packed):
+        batch = [templated[j] for j in sel]
+        enc = tok(batch, return_tensors="pt", padding=True).to(device)
+        with _hook_ctx(model, hooks):
+            gen = model.generate(
+                **enc, max_new_tokens=max_new_tokens, do_sample=False,
+                pad_token_id=tok.pad_token_id,
+            )
+        new = gen[:, enc["input_ids"].shape[1]:]
+        texts = tok.batch_decode(new, skip_special_tokens=True)
+        for k, j in enumerate(sel):
+            it = items[j]
+            pred = extract_mgsm_answer(texts[k], it.lang)
+            rows[j] = {
+                "task": it.task, "lang": it.lang, "id": it.meta.get("id"),
+                "pred": pred, "gold": it.gold,
+                "correct": bool(is_correct(pred, it.gold)),
+                "output_script": script_dom(texts[k]), "output_lang": detlang(texts[k]),
+                "output": texts[k],
+            }
+        if bi % 8 == 0:
+            _mps_empty_cache()
+    return [r for r in rows if r is not None]
+
+
+@torch.no_grad()
+def _run_likelihood(model, tok, items, *, hooks, device) -> list[dict]:
+    rows: list[dict] = []
+    for it in items:
+        # MC letters are scored with a leading space so they tokenize as their own token
+        conts = [f" {c}" for c in it.choices] if it.task == "mmlu" else list(it.choices)
+        logprobs = score_continuations(model, tok, it.prompt, conts, hooks=hooks, device=device)
+        best = int(np.argmax(logprobs))
+        if it.task == "mmlu":
+            pred = it.choices[best]                        # "A".."D"
+            correct = is_correct_mc(pred, it.gold)
+        else:                                              # xwinograd 2-way cloze
+            pred = score_cloze((logprobs[0], logprobs[1]))
+            correct = pred == it.gold
+        rows.append({
+            "task": it.task, "lang": it.lang, "id": it.meta.get("id"),
+            "pred": str(pred), "gold": it.gold, "correct": bool(correct),
+            "output_script": "", "output_lang": "",
+            "logprobs": [round(x, 4) for x in logprobs],
+        })
+    return rows
+
+
+def run_eval(
+    model, tok, items, *, hooks=None, batch_size: int = 16, max_new_tokens: int = 512,
+    device=None, max_batch_tokens: int | None = 4096, model_name: str | None = None,
+) -> pd.DataFrame:
+    """Evaluate `items` (any mix of tasks/languages) into one tidy per-item `DataFrame`.
+
+    `hooks` is the forward-compatible intervention seam: `None` = clean baseline (P1); P2 passes
+    `build_layer_hooks(spec)`. One row per item: `model, task, lang, id, pred, gold, correct,
+    output_script, output_lang, cond`.
+    """
+    device = device or get_device()
+    tag = _model_tag(model, model_name)
+    cond = "clean" if not hooks else "intervention"
+
+    gen_items = [it for it in items if it.task in _GENERATIVE]
+    lik_items = [it for it in items if it.task in _LIKELIHOOD]
+    unknown = {it.task for it in items} - _GENERATIVE - _LIKELIHOOD
+    if unknown:
+        raise ValueError(f"no eval path for task(s) {unknown}")
+
+    rows: list[dict] = []
+    if gen_items:
+        rows += _run_generative(
+            model, tok, gen_items, hooks=hooks, batch_size=batch_size,
+            max_new_tokens=max_new_tokens, device=device, max_batch_tokens=max_batch_tokens,
+        )
+    if lik_items:
+        rows += _run_likelihood(model, tok, lik_items, hooks=hooks, device=device)
+
+    df = pd.DataFrame(rows)
+    df.insert(0, "model", tag)
+    df["cond"] = cond
+    return df
+
+
+def aggregate(df: pd.DataFrame, *, n_boot: int = 1000, seed: int = 0) -> pd.DataFrame:
+    """Per-(model, task, language) mean accuracy with a bootstrap CI over items."""
+    out = []
+    keys = ["model", "task", "lang"]
+    for (model, task, lang), g in df.groupby(keys):
+        mean, lo, hi = bootstrap_ci(g["correct"].astype(float).to_numpy(), n_boot=n_boot, seed=seed)
+        out.append({
+            "model": model, "task": task, "lang": lang, "n": len(g),
+            "acc": mean, "acc_lo": lo, "acc_hi": hi,
+            "cond": g["cond"].iloc[0],
+        })
+    return pd.DataFrame(out).sort_values(keys).reset_index(drop=True)
+
+
+def write_results(
+    df: pd.DataFrame, agg: pd.DataFrame, model_tag: str, *, phase: str = "phase1_clean",
+    results_dir=RESULTS_DIR,
+) -> tuple:
+    """Emit model-stamped tidy CSVs: per-item and aggregated. Returns the two paths."""
+    results_dir.mkdir(parents=True, exist_ok=True)
+    item_path = results_dir / f"E5_{phase}_{model_tag}.csv"
+    agg_path = results_dir / f"E5_{phase}_agg_{model_tag}.csv"
+    df.to_csv(item_path, index=False)
+    agg.to_csv(agg_path, index=False)
+    return item_path, agg_path

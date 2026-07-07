@@ -6,7 +6,10 @@ conditions, so unbiased scorer noise cancels in paired comparisons.
 """
 from __future__ import annotations
 import re
+import unicodedata
 from fractions import Fraction
+
+from prompts import MGSM_ANSWER_PREFIX, MMLU_ANSWER_CUE
 
 try:
     from langdetect import detect, DetectorFactory
@@ -60,6 +63,80 @@ def is_correct(pred, gold) -> bool:
         return abs(float(Fraction(p)) - float(Fraction(g))) < 1e-6
     except Exception:
         return False
+
+
+# --- Benchmark scorers (E5): multiple-choice, cloze, and the native MGSM numeric path ---------
+
+def _ascii_digits(s: str) -> str:
+    """Map every Unicode decimal digit to ASCII 0–9, leaving other characters untouched.
+
+    Covers Bengali (`০–৯`), Telugu (`౦–౯`), Thai (`๐–๙`), Devanagari, Arabic-Indic, etc. via
+    `unicodedata.decimal`, so the numeric MGSM path works on non-Latin scripts (`bn te th`).
+    """
+    out = []
+    for c in s:
+        d = unicodedata.decimal(c, None)
+        out.append(str(d) if d is not None else c)
+    return "".join(out)
+
+
+_NUM_RE = re.compile(r"-?\d[\d,]*(?:\.\d+)?")
+
+
+def _last_number(text: str) -> str:
+    """Last number in `text` (native digits already normalized), commas stripped; '' if none."""
+    nums = _NUM_RE.findall(text)
+    return nums[-1].replace(",", "") if nums else ""
+
+
+def extract_mgsm_answer(text: str, lang: str) -> str:
+    """Native-route MGSM extraction: split on the localized answer keyword, take the last number.
+
+    The prompt cues the model to end with "<localized keyword>: <number>" (see
+    `prompts.MGSM_ANSWER_PREFIX`), so we prefer the number after the *last* occurrence of that
+    keyword; failing that we fall back to the last number anywhere. Native digits (Bengali /
+    Telugu / Thai) are normalized to ASCII first so `is_correct` compares numerically.
+    """
+    norm_text = _ascii_digits(text)
+    prefix = MGSM_ANSWER_PREFIX.get(lang)
+    if prefix:
+        idx = norm_text.rfind(prefix)
+        if idx != -1:
+            tail = norm_text[idx + len(prefix):]
+            num = _last_number(tail)
+            if num:
+                return num
+    return _last_number(norm_text)
+
+
+_CHOICE_LETTERS = "ABCDEFGH"
+
+
+def extract_choice(text: str, n_choices: int = 4) -> str:
+    """The model's chosen MC letter: prefer one right after a localized "Answer:" cue, else the
+    last standalone letter in the valid range. Returns "" if none is found.
+    """
+    letters = _CHOICE_LETTERS[:n_choices]
+    cues = {c.rstrip(":") for c in MMLU_ANSWER_CUE.values()} | {"Answer"}
+    # a letter immediately following any localized answer cue wins (e.g. "答案: B", "Answer: C")
+    for cue in cues:
+        m = re.findall(rf"{re.escape(cue)}\s*[:：]?\s*\(?([{letters}])\)?\b", text)
+        if m:
+            return m[-1].upper()
+    standalone = re.findall(rf"(?<![A-Za-z])([{letters}])(?![A-Za-z])", text)
+    return standalone[-1].upper() if standalone else ""
+
+
+def is_correct_mc(pred_letter: str, gold_letter: str) -> bool:
+    """Case-insensitive exact letter match; empty prediction is always wrong."""
+    p = (pred_letter or "").strip().upper()
+    g = (gold_letter or "").strip().upper()
+    return bool(p) and p == g
+
+
+def score_cloze(option_logprobs: tuple[float, float]) -> str:
+    """Argmax of the two XWinograd continuation log-probs -> "1" / "2"."""
+    return "1" if option_logprobs[0] >= option_logprobs[1] else "2"
 
 
 def script_dom(s: str) -> str:

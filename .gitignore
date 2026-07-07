@@ -22,6 +22,9 @@ models/
 *.pt
 *.ckpt
 
+# --- E5 benchmark caches (HF datasets loaders write here; never commit) ---
+data/benchmarks/
+
 # --- Symlinks to external paper assets (would be dangling links after clone) ---
 /data_parallel_math
 /reference_repo

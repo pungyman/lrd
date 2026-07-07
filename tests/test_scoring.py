@@ -1,0 +1,74 @@
+"""Unit tests for the E5 scorers + the previously-untested numeric MGSM path (no model, no data).
+
+Covers the native-route MGSM extraction on non-Latin numerals (`bn te th`), MC letter extraction,
+2-way cloze argmax, and the existing `extract_pred`/`norm`/`is_correct` numeric path.
+"""
+from scoring import (
+    _ascii_digits,
+    extract_choice,
+    extract_mgsm_answer,
+    extract_pred,
+    is_correct,
+    is_correct_mc,
+    norm,
+    score_cloze,
+)
+
+
+def test_ascii_digits_bn_te_th():
+    assert _ascii_digits("\u09e7\u09e8\u09e9") == "123"          # Bengali 1 2 3
+    assert _ascii_digits("\u0c66\u0c67") == "01"                  # Telugu 0 1
+    assert _ascii_digits("\u0e57") == "7"                          # Thai 7
+    assert _ascii_digits("mix \u09ea2") == "mix 42"                # Bengali 4 + ASCII 2
+
+
+def test_extract_mgsm_prefers_after_localized_keyword():
+    # a distractor number appears before the answer keyword; the keyword-anchored one wins
+    assert extract_mgsm_answer("First 5 apples, then 6. Answer: 11", "en") == "11"
+
+
+def test_extract_mgsm_native_numerals():
+    assert extract_mgsm_answer("\u0989\u09a4\u09cd\u09a4\u09b0: \u09ea\u09e8", "bn") == "42"   # উত্তর: ৪২
+    assert extract_mgsm_answer("\u0938\u092e\u093e\u0927\u093e\u0928\u0902: \u0c67\u0c66\u0c66", "te") == "100"
+    assert extract_mgsm_answer("\u0e04\u0e33\u0e15\u0e2d\u0e1a: \u0e57", "th") == "7"
+
+
+def test_extract_mgsm_fallback_last_number_without_keyword():
+    assert extract_mgsm_answer("the total comes to 24 in the end", "de") == "24"
+    assert extract_mgsm_answer("no digits here", "en") == ""
+
+
+def test_extract_mgsm_answer_is_correct_across_scripts():
+    assert is_correct(extract_mgsm_answer("\u09ea\u09e8 \u0989\u09a4\u09cd\u09a4\u09b0: \u09ea\u09e8", "bn"), "42")
+
+
+def test_extract_choice_cue_and_standalone():
+    assert extract_choice("blah blah \u7b54\u6848: C") == "C"          # localized "答案: C"
+    assert extract_choice("I'll go with (D) here") == "D"
+    assert extract_choice("The answer is B.") == "B"
+    assert extract_choice("no letters in range") == ""
+
+
+def test_extract_choice_takes_last_when_multiple():
+    assert extract_choice("maybe A, actually C") == "C"
+
+
+def test_is_correct_mc():
+    assert is_correct_mc("a", "A") is True
+    assert is_correct_mc(" C ", "C") is True
+    assert is_correct_mc("B", "A") is False
+    assert is_correct_mc("", "A") is False
+
+
+def test_score_cloze_argmax():
+    assert score_cloze((0.1, 0.9)) == "2"
+    assert score_cloze((0.9, 0.1)) == "1"
+    assert score_cloze((0.5, 0.5)) == "1"          # ties -> option 1
+
+
+def test_numeric_path_extract_pred_and_norm():
+    assert extract_pred("...\\boxed{42}") == "42"
+    assert extract_pred("the answer is 3/4") == "3/4"
+    assert norm("\\boxed{ 1,000 }") == "1000"
+    assert is_correct("1/2", "0.5") is True
+    assert is_correct("", "5") is False

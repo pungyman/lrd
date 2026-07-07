@@ -1,11 +1,15 @@
 # `benchmarks` (design spec — E5)
 
-> **Status: design, not yet implemented.** This page specifies the modules E5 adds —
-> `src/benchmarks.py` (loaders), extensions to [`scoring.py`](../../src/scoring.py) (MC + cloze
-> scoring), the **modular intervention machinery** on top of
-> [`intervene.py`](../../src/intervene.py), and `src/evaluate.py` (the reusable eval harness). It
-> is the implementation companion to the [E5 spec](../experiments/E5_multibench_intervention.md).
-> Written to be built against directly.
+> **Status: P1 implemented (clean baseline path); intervention machinery deferred to P2.** The
+> loaders ([`src/benchmarks.py`](../../src/benchmarks.py)), the localized prompt builders
+> ([`src/prompts.py`](../../src/prompts.py)), the MC/cloze/native-MGSM scorers (extensions to
+> [`scoring.py`](../../src/scoring.py)), and the reusable eval harness
+> ([`src/evaluate.py`](../../src/evaluate.py)) now exist and are exercised by
+> `notebooks/06_E5_benchmarks.ipynb`. **`InterventionSpec` / `build_layer_hooks` / `edit_mask`
+> (§5) are P2** — the harness is built forward-compatible: `run_eval(..., hooks=...)` takes an
+> optional low-level `{layer: fn}` dict (the seam standing in for `InterventionSpec`), so P2 is a
+> drop-in, not a rewrite. This page is the implementation companion to the
+> [E5 spec](../experiments/E5_multibench_intervention.md).
 
 E5 needs three things the repo lacks: (1) loaders for the paper's three benchmarks, (2) scorers
 for multiple-choice and cloze tasks (today [`scoring`](scoring.md) is MATH/numeric only), and (3)
@@ -18,7 +22,7 @@ from parallel MATH via [`candidates`](candidates.md) (see
 
 | Benchmark | HF dataset (config) | Task | Answer / scoring | Languages | ∩ our 11 |
 |---|---|---|---|---|---|
-| **MGSM** | `juletxara/mgsm` (per-lang subset; `test` = 250, `train` = 8 exemplars) | grade-school math | **numeric**, generative CoT → `extract_pred` | `bn de en es fr ja ru sw te th zh` (parallel) | **11** |
+| **MGSM** | `juletxara/mgsm` (per-lang subset; `test` = 250, `train` = 8 exemplars) | grade-school math | **numeric**, native few-shot CoT → `extract_mgsm_answer` (localized keyword + native-digit norm) | `bn de en es fr ja ru sw te th zh` (parallel) | **11** |
 | **M-MMLU** | `CohereLabs/Global-MMLU` (per-lang; `test`) | knowledge QA | **4-way MC** (A/B/C/D) → log-likelihood over options | 42 langs incl. `bn de en es fr ja ru sw te zh` | **10** (no `th`) |
 | **XWinograd** | `Muennighoff/xwinograd` (per-lang; `test`) | commonsense coreference | **2-way cloze** → log-likelihood over the two continuations | `en fr jp pt ru zh` (`jp`=Japanese) | **5** (`en fr ru zh ja`) |
 
@@ -101,30 +105,46 @@ XWinograd is inherently log-likelihood: build the two full sentences, score each
 tokens, pick the higher (optionally length-normalized — expose `LogProbCharNorm` /
 `LogProbTokenNorm` toggles like lighteval, since normalization changes numbers).
 
-### Per-language prompt/instruction text
-Today [`BOXED_INSTRUCTION`](scoring.md) covers only `en/ja/zh`, and `make_math_prompt` raises
-`KeyError` otherwise. E5 needs instruction text for all eval languages. Add a small per-task,
-per-language instruction table (or a `src/prompts.py`) with:
-- **MGSM**: the localized "give the final answer in `\boxed{}`" line for all 11 (extend
-  `BOXED_INSTRUCTION`); fall back to English only as a labeled degradation, never silently.
-- **M-MMLU**: a localized "answer with the letter of the correct option" template + the A–D block.
+### Per-language prompt/instruction text ([`src/prompts.py`](../../src/prompts.py))
+The MGSM path uses the **native / attributable** route, *replacing* the boxed-instruction approach
+for MGSM: rather than a hand-invented `\boxed{}` line in every language, MGSM reuses the dataset's
+own localized `train` few-shot exemplars plus a **vendored, cited** localized answer keyword. The
+two attributable literal tables live in `src/prompts.py`:
+- **`MGSM_ANSWER_PREFIX: dict[str,str]`** — the localized answer keyword for all 11 (`en:"Answer"`,
+  `de:"Antwort"`, `fr:"Réponse"`, `zh:"答案"`, `bn:"উত্তর"`, `te:"సమాధానం"`, `th:"คำตอบ"`, …). Source:
+  the MGSM benchmark's canonical `LANG_TO_ANSWER_PREFIX` (Shi et al. 2022, arXiv:2210.03057; also
+  in lighteval `translation_literal`). The prompt cues the model to end with `<keyword>: <number>`
+  and [`scoring.extract_mgsm_answer`](scoring.md) splits the output on the *same* keyword — they
+  stay in lockstep. **No machine-invented low-resource translations.**
+- **`MMLU_ANSWER_CUE: dict[str,str]`** — the localized "Answer:" cue for the 10 MC langs.
 - **XWinograd**: no instruction — it is pure continuation scoring.
-Keep the prompt builder pure and testable; record which instruction language was used in
-`BenchItem.meta` so a fidelity analysis can condition on it.
 
-## 4. Prompt builders
+Instruction language defaults to the **item's own language** (never prime English); it is recorded
+in `BenchItem.meta["instr_lang"]` (with `n_shot`) so a fidelity analysis can condition on it.
+[`BOXED_INSTRUCTION`](scoring.md) / `make_math_prompt` are **left untouched** (still used for MATH
+extraction elsewhere); MGSM no longer depends on them.
+
+## 4. Prompt builders ([`src/prompts.py`](../../src/prompts.py))
 
 ```python
-def build_mgsm_prompt(item, *, n_shot=0, instr_lang=None) -> str      # CoT + boxed instruction
-def build_mmlu_prompt(item, *, instr_lang=None) -> str                # question + A-D + answer cue
-def build_xwinograd_continuations(item) -> tuple[str, str]            # (full_sentence_opt1, opt2)
+def build_mgsm_prompt(item, exemplars=None, *, n_shot=0, instr_lang=None) -> str  # native few-shot, no \boxed{}
+def build_mmlu_prompt(item, *, instr_lang=None) -> str                            # question + A-D + localized cue
+def build_xwinograd_continuations(item) -> tuple[str, str]                        # (full_sentence_opt1, opt2)
 ```
-Instruction language defaults to the **item's own language** (never prime English), matching the
-existing `make_math_prompt` rationale. Chat-templating reuses the same
-`tokenizer.apply_chat_template(..., add_generation_prompt=True)` path as
+`build_mgsm_prompt` concatenates `n_shot` localized exemplars (`question` + localized CoT `answer`)
+then the test `question` with a trailing localized answer cue. The builders are **pure** (str/dict
+in, str out — no model/tokenizer), so they are unit-testable offline; chat-templating happens later
+in the harness via the same `tokenizer.apply_chat_template(..., add_generation_prompt=True)` path as
 [`extract`](extract.md)/[`corpus`](corpus.md).
 
 ## 5. Modular intervention machinery
+
+> **Deferred to P2.** `InterventionSpec`, `build_layer_hooks`, and `edit_mask` are **not yet
+> implemented**. P1 ships only the *seam*: [`evaluate.run_eval`](../../src/evaluate.py) accepts an
+> optional low-level `hooks: dict[int, callable] | None` that it applies via
+> [`intervene.interventions`](intervene.md) (`None` = clean baseline). P2 will build
+> `InterventionSpec` → `build_layer_hooks(spec) -> {layer: fn}` and pass that dict straight into
+> `run_eval(..., hooks=...)`, so the machinery below drops in without touching the harness.
 
 The reported scope is **prompt-only, mid-ablate / high-reinject** (E5 §4); the machinery makes
 every axis a swappable parameter so all-steps and single-layer are one-line changes, not forks.
@@ -166,23 +186,28 @@ One entry point that both the search (dev split) and the final report (test spli
 ```python
 def run_eval(
     model, tok, items: list[BenchItem], *,
-    spec: InterventionSpec | None = None,   # None = clean baseline
+    hooks: dict[int, callable] | None = None,   # None = clean baseline; P2 passes build_layer_hooks(spec)
     batch_size: int = 16, max_new_tokens: int = 512, device=None,
+    max_batch_tokens: int | None = 4096, model_name: str | None = None,
 ) -> "pd.DataFrame":
-    """One row per item: task, lang, correct(bool), pred, gold, output_script, output_lang, cond."""
+    """One row per item: model, task, lang, id, pred, gold, correct(bool), output_script, output_lang, cond."""
 ```
 
-- **Generative path (MGSM):** batch prompts, generate greedily under
-  `intervene.interventions(model, build_layer_hooks(spec))` (or no context for clean), then
-  `is_correct(extract_pred(out), gold)`; also record `scoring.script_dom` / `detlang` for the
-  **fidelity** axis (E5 §7).
-- **Likelihood path (M-MMLU, XWinograd):** for each item score its `choices` via
-  `score_continuations` (a teacher-forced forward per option under the same hooks + `edit_mask`),
-  argmax → correctness. No sampling.
-- **Aggregation:** helpers to reduce the per-item frame to per-(model, benchmark, language) mean
-  accuracy with `geometry.bootstrap_ci`, and **paired** Alg1-vs-DiffPCA deltas over shared item
-  ids. Emit **model-stamped** tidy CSVs (`results/E5_<phase>_<model>.csv`) and figures
-  (`figs/E5.*_<model>.png`), matching the E3/E4 convention.
+The `hooks` argument is the forward-compatible seam (see §5): `None` = clean baseline (P1); P2 will
+pass `build_layer_hooks(spec)`. It is applied via `intervene.interventions(model, hooks)`.
+
+- **Generative path (MGSM):** length-bucketed greedy `model.generate` (reusing the batching in
+  [`extract`](extract.md)) under the hook context, then
+  `is_correct(extract_mgsm_answer(out, lang), gold)`; also records `scoring.script_dom` / `detlang`
+  for the **fidelity** axis (E5 §7).
+- **Likelihood path (M-MMLU, XWinograd):** `score_continuations(model, tok, context, continuations)`
+  runs a teacher-forced forward per option and sums the continuation token log-probs (with
+  `char_norm` / `token_norm` toggles), argmax → correctness. No sampling. (`edit_mask` position
+  scoping is P2.)
+- **Aggregation:** `aggregate(df)` reduces the per-item frame to per-(model, task, language) mean
+  accuracy with `geometry.bootstrap_ci`; `write_results(...)` emits **model-stamped** tidy CSVs
+  (`results/E5_phase1_clean_<model>.csv` per item and `..._agg_<model>.csv`), matching the E3/E4
+  convention. Paired Alg1-vs-DiffPCA deltas and figures come with P2–P4.
 
 ## 7. Testing
 

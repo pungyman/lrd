@@ -3,8 +3,9 @@
 Source: [src/scoring.py](../../src/scoring.py)
 
 Answer extraction / matching and output-language detection for **behavioral** experiments
-(E10 and the cross-language validation E12). Promoted from `scripts/e10_behavioral.py` so all
-experiments share one tested implementation.
+(E10 and the cross-language validation E12), plus the **E5 benchmark scorers** (MGSM native
+numeric, MC, cloze — see [Benchmark scorers](#benchmark-scorers-e5)). Promoted from
+`scripts/e10_behavioral.py` so all experiments share one tested implementation.
 
 > Matching is intentionally **lenient but applied identically** across all conditions, so the
 > unbiased scorer noise cancels in paired comparisons (e.g. swap vs control).
@@ -47,6 +48,47 @@ from scoring import make_math_prompt, extract_pred, is_correct
 prompt = make_math_prompt(problem, instr_lang="ja")
 pred = extract_pred(model_output)
 ok = is_correct(pred, gold)
+```
+
+## Benchmark scorers (E5)
+
+The E5 benchmark harness ([`evaluate`](benchmarks.md#6-srcevaluatepy--the-reusable-harness)) needs
+multiple-choice and cloze scoring, plus a language-robust numeric path for MGSM. These live
+alongside the numeric path above.
+
+### `extract_mgsm_answer(text, lang) -> str` — the native MGSM route
+
+**Replaces the boxed-instruction approach for MGSM.** The native prompt scaffold
+([`prompts.build_mgsm_prompt`](benchmarks.md#4-prompt-builders-srcpromptspy)) cues the model to end
+with `<localized keyword>: <number>` using the vendored, cited `prompts.MGSM_ANSWER_PREFIX` table.
+`extract_mgsm_answer` splits on that **same** keyword and takes the number after its last
+occurrence (falling back to the last number anywhere). Crucially it first normalizes **native
+digits** (Bengali `০–৯`, Telugu `౦–౯`, Thai `๐–๙`, … via `unicodedata.decimal`) to ASCII, so
+`is_correct` compares numerically on non-Latin scripts (`bn te th`). `BOXED_INSTRUCTION` /
+`make_math_prompt` are untouched and still serve the MATH extraction elsewhere.
+
+### `extract_choice(text, n_choices=4) -> str` and `is_correct_mc(pred, gold) -> bool`
+
+`extract_choice` pulls the model's chosen MC letter: a letter immediately after a localized
+"Answer:" cue (`prompts.MMLU_ANSWER_CUE`, e.g. `答案: B`) wins; otherwise the last standalone
+`A`–`D` (range set by `n_choices`); `""` if none. `is_correct_mc` is a case-insensitive exact
+letter match (empty prediction is always wrong). MC is scored primarily by **log-likelihood** over
+the option letters (`evaluate.score_continuations`); `extract_choice` backs the cheaper generative
+secondary mode.
+
+### `score_cloze(option_logprobs) -> str`
+
+Argmax of the two XWinograd continuation log-probs → `"1"` / `"2"` (ties → `"1"`). XWinograd is
+inherently log-likelihood: build the two full sentences
+([`prompts.build_xwinograd_continuations`](benchmarks.md#4-prompt-builders-srcpromptspy)), score
+each with `evaluate.score_continuations` (optionally length-normalized via its `char_norm` /
+`token_norm` toggles), then `score_cloze`.
+
+```python
+from scoring import extract_mgsm_answer, extract_choice, is_correct_mc, score_cloze
+pred = extract_mgsm_answer(output, "bn")          # native-digit aware
+ok   = is_correct_mc(extract_choice(output), "B")
+win  = score_cloze((lp_opt1, lp_opt2))            # "1" / "2"
 ```
 
 ## Output-language detection
