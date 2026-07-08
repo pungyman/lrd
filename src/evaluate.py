@@ -8,10 +8,11 @@
 - **Likelihood (M-MMLU, XWinograd):** `score_continuations` runs a teacher-forced forward per
   option, sums the continuation token log-probs, and argmaxes — no sampling.
 
-The `hooks` argument is the **forward-compatible seam** standing in for P2's `InterventionSpec`:
-`None` = clean baseline; P2 will pass `build_layer_hooks(spec)` and the same code path applies it
-via `intervene.interventions(model, hooks)`. `edit_mask`-style position scoping for the likelihood
-path is deferred to P2 as well.
+The `hooks` argument is the **P2 intervention seam**: `None` = clean baseline; P2 passes
+`build_layer_hooks(spec)` and the same code path applies it via `intervene.interventions(model,
+hooks)`. For the likelihood path, position scoping ("prompt-only" edits only context tokens) is
+carried by a shared `intervene.MaskHolder` the harness sets per teacher-forced forward from the
+context length; pass it alongside `hooks` (both are built from the same `InterventionSpec`).
 """
 from __future__ import annotations
 
@@ -54,23 +55,35 @@ def _model_tag(model, model_name: str | None) -> str:
 def score_continuations(
     model, tok, context: str, continuations, *,
     hooks=None, device=None, char_norm: bool = False, token_norm: bool = False,
+    mask_holder=None,
 ) -> list[float]:
     """Teacher-forced summed log-prob of each `continuation` given `context`.
 
     Runs one forward per `context + continuation`, gathers the log-probs of exactly the
     continuation tokens, and sums them (optionally length-normalized). `char_norm` divides by the
     continuation's character length, `token_norm` by its token count — the two lighteval toggles,
-    exposed because normalization changes the argmax. No sampling; hooks applied for P2.
+    exposed because normalization changes the argmax. No sampling.
+
+    When `mask_holder` (an `intervene.MaskHolder`) is given, its position mask is set from the
+    context length before each forward and cleared after, so a `prompt_only` intervention edits
+    only the `ctx_len` context tokens — the scored continuation tokens pass through untouched.
     """
     device = device or get_device()
     ctx_ids = tok(context, add_special_tokens=True)["input_ids"]
+    ctx_len = len(ctx_ids)
     scores: list[float] = []
     for cont in continuations:
         full_ids = tok(context + cont, add_special_tokens=True)["input_ids"]
-        start = max(len(ctx_ids), 1)                       # need a preceding token to predict from
+        start = max(ctx_len, 1)                             # need a preceding token to predict from
         input_ids = torch.tensor([full_ids], device=device)
-        with _hook_ctx(model, hooks):
-            logits = model(input_ids).logits[0].float()    # (T, V)
+        if mask_holder is not None:
+            mask_holder.set_from_ctx(len(full_ids), ctx_len)
+        try:
+            with _hook_ctx(model, hooks):
+                logits = model(input_ids).logits[0].float()    # (T, V)
+        finally:
+            if mask_holder is not None:
+                mask_holder.clear()
         logprobs = torch.log_softmax(logits, dim=-1)
         total = 0.0
         for t in range(start, len(full_ids)):
@@ -121,12 +134,14 @@ def _run_generative(
 
 
 @torch.no_grad()
-def _run_likelihood(model, tok, items, *, hooks, device) -> list[dict]:
+def _run_likelihood(model, tok, items, *, hooks, device, mask_holder=None) -> list[dict]:
     rows: list[dict] = []
     for it in items:
         # MC letters are scored with a leading space so they tokenize as their own token
         conts = [f" {c}" for c in it.choices] if it.task == "mmlu" else list(it.choices)
-        logprobs = score_continuations(model, tok, it.prompt, conts, hooks=hooks, device=device)
+        logprobs = score_continuations(
+            model, tok, it.prompt, conts, hooks=hooks, device=device, mask_holder=mask_holder
+        )
         best = int(np.argmax(logprobs))
         if it.task == "mmlu":
             pred = it.choices[best]                        # "A".."D"
@@ -146,16 +161,20 @@ def _run_likelihood(model, tok, items, *, hooks, device) -> list[dict]:
 def run_eval(
     model, tok, items, *, hooks=None, batch_size: int = 16, max_new_tokens: int = 512,
     device=None, max_batch_tokens: int | None = 4096, model_name: str | None = None,
+    mask_holder=None, cond: str | None = None,
 ) -> pd.DataFrame:
     """Evaluate `items` (any mix of tasks/languages) into one tidy per-item `DataFrame`.
 
-    `hooks` is the forward-compatible intervention seam: `None` = clean baseline (P1); P2 passes
-    `build_layer_hooks(spec)`. One row per item: `model, task, lang, id, pred, gold, correct,
-    output_script, output_lang, cond`.
+    `hooks` is the intervention seam: `None` = clean baseline (P1); P2 passes
+    `build_layer_hooks(spec)`. `mask_holder` (an `intervene.MaskHolder`, built from the same spec)
+    drives prompt-only position scoping on the likelihood path. `cond` overrides the condition
+    label stamped on every row (defaults to `"clean"` / `"intervention"`), so paired before/after
+    rows can be tagged e.g. `"alg1_tuned"` / `"alg1_paperfixed"`. One row per item: `model, task,
+    lang, id, pred, gold, correct, output_script, output_lang, cond`.
     """
     device = device or get_device()
     tag = _model_tag(model, model_name)
-    cond = "clean" if not hooks else "intervention"
+    cond = cond or ("clean" if not hooks else "intervention")
 
     gen_items = [it for it in items if it.task in _GENERATIVE]
     lik_items = [it for it in items if it.task in _LIKELIHOOD]
@@ -170,7 +189,9 @@ def run_eval(
             max_new_tokens=max_new_tokens, device=device, max_batch_tokens=max_batch_tokens,
         )
     if lik_items:
-        rows += _run_likelihood(model, tok, lik_items, hooks=hooks, device=device)
+        rows += _run_likelihood(
+            model, tok, lik_items, hooks=hooks, device=device, mask_holder=mask_holder
+        )
 
     df = pd.DataFrame(rows)
     df.insert(0, "model", tag)
@@ -190,6 +211,91 @@ def aggregate(df: pd.DataFrame, *, n_boot: int = 1000, seed: int = 0) -> pd.Data
             "cond": g["cond"].iloc[0],
         })
     return pd.DataFrame(out).sort_values(keys).reset_index(drop=True)
+
+
+# MGSM's low-resource eval languages (E5 §6 H3): the languages where the paper's DiffPCA edge is
+# hypothesized to concentrate. Membership is by `lang` code, so it applies to any task carrying
+# these languages.
+LOW_RESOURCE = frozenset({"sw", "te", "th", "bn"})
+
+
+def paired_delta(
+    df: pd.DataFrame, cond_b: str, cond_a: str, *, n_boot: int = 1000, seed: int = 0,
+    low_resource=LOW_RESOURCE,
+) -> pd.DataFrame:
+    """Per-(model, task, lang) paired mean-acc delta `cond_b − cond_a` on identical items.
+
+    The H2/H3 statistic: unlike `aggregate` (which forms *unpaired* per-condition CIs), this
+    inner-joins the two conditions on `["model", "task", "lang", "id"]`, forms the per-item
+    `correct_b − correct_a` difference vector, and bootstraps *that* vector — so the CI reflects
+    the paired comparison on the same problems (variance from item difficulty cancels).
+
+    Raises if any (model, task, lang) group doesn't pair 1:1 on `id` across the two conditions, so
+    a silent mis-pairing can't corrupt the headline delta. Emits tidy columns: `model, task, lang,
+    n, acc_a, acc_b, delta, delta_lo, delta_hi, low_resource`.
+    """
+    a = df[df["cond"] == cond_a]
+    b = df[df["cond"] == cond_b]
+    if len(a) == 0 or len(b) == 0:
+        raise ValueError(f"missing rows for cond_a={cond_a!r} ({len(a)}) or cond_b={cond_b!r} ({len(b)})")
+    keys = ["model", "task", "lang"]
+    out = []
+    for grp, ga in a.groupby(keys):
+        gb = b[(b[keys] == pd.Series(dict(zip(keys, grp)))).all(axis=1)]
+        ids_a = ga.set_index("id")["correct"].astype(float)
+        ids_b = gb.set_index("id")["correct"].astype(float)
+        if ids_a.index.has_duplicates or ids_b.index.has_duplicates:
+            raise ValueError(f"duplicate item ids within a condition for group {grp}")
+        if set(ids_a.index) != set(ids_b.index):
+            raise ValueError(
+                f"items do not pair 1:1 for group {grp}: "
+                f"{len(set(ids_a.index) ^ set(ids_b.index))} unmatched id(s)"
+            )
+        ids_b = ids_b.reindex(ids_a.index)                  # align on the shared item order
+        diff = (ids_b - ids_a).to_numpy()
+        delta, lo, hi = bootstrap_ci(diff, n_boot=n_boot, seed=seed)
+        model, task, lang = grp
+        out.append({
+            "model": model, "task": task, "lang": lang, "n": len(diff),
+            "acc_a": float(ids_a.mean()), "acc_b": float(ids_b.mean()),
+            "delta": delta, "delta_lo": lo, "delta_hi": hi,
+            "low_resource": lang in low_resource,
+        })
+    return pd.DataFrame(out).sort_values(keys).reset_index(drop=True)
+
+
+def low_resource_summary(
+    paired_df: pd.DataFrame, item_df: pd.DataFrame | None = None, *,
+    cond_b: str | None = None, cond_a: str | None = None, n_boot: int = 1000, seed: int = 0,
+    low_resource=LOW_RESOURCE,
+) -> pd.DataFrame:
+    """Collapse `paired_delta` output to one signed delta + CI per `low_resource` group (H3).
+
+    H3 ("the DiffPCA edge concentrates in low-resource languages") is a single signed number with
+    a CI per group. When the per-item `item_df` and the two `cond` labels are given, the CI pools
+    *items* across the group's languages (the statistically correct pooled paired bootstrap);
+    otherwise it falls back to bootstrapping the per-language `delta` values from `paired_df`.
+    Returns columns: `low_resource, n_langs, delta, delta_lo, delta_hi`.
+    """
+    out = []
+    for flag, g in paired_df.groupby("low_resource"):
+        if item_df is not None and cond_b is not None and cond_a is not None:
+            langs = set(g["lang"])
+            sub = item_df[item_df["lang"].isin(langs)]
+            # paired_delta validates 1:1 id-alignment per group before we pool items across langs
+            paired_delta(sub, cond_b, cond_a, n_boot=1, seed=seed, low_resource=low_resource)
+            join_keys = ["model", "task", "lang", "id"]
+            a = sub[sub["cond"] == cond_a].set_index(join_keys)["correct"].astype(float)
+            b = sub[sub["cond"] == cond_b].set_index(join_keys)["correct"].astype(float)
+            b = b.reindex(a.index)                          # pooled per-item diff across the group
+            delta, lo, hi = bootstrap_ci((b - a).to_numpy(), n_boot=n_boot, seed=seed)
+        else:
+            delta, lo, hi = bootstrap_ci(g["delta"].to_numpy(), n_boot=n_boot, seed=seed)
+        out.append({
+            "low_resource": bool(flag), "n_langs": len(g),
+            "delta": delta, "delta_lo": lo, "delta_hi": hi,
+        })
+    return pd.DataFrame(out).sort_values("low_resource").reset_index(drop=True)
 
 
 def write_results(

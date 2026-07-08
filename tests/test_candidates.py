@@ -9,7 +9,13 @@ import numpy as np
 import torch
 
 from geometry import projector_distance, subspace_overlap
-from candidates import pooled_long_form, build_candidate_subspaces, CANDIDATE_NAMES
+from candidates import (
+    CANDIDATE_NAMES,
+    build_candidate_subspaces,
+    build_layer_subspaces,
+    layer_slice,
+    pooled_long_form,
+)
 
 
 def _planted(d=24, r=3, L=4, n=30, with_content=True, seed=0):
@@ -74,3 +80,48 @@ def test_random_subspace_is_reproducible_and_generic():
     assert torch.allclose(s0["random"], s1["random"])
     # a generic random subspace should not align with the planted one
     assert subspace_overlap(s0["random"], G) < 0.5
+
+
+def _planted_layered(d=24, r=3, L=4, n=30, n_layers=5, seed=0):
+    """Stack the single-layer planted model into a `{lang: (n, n_layers, d)}` cache; each layer k
+    plants the SAME contrast subspace G rotated by a fixed per-layer generator, so every layer's
+    recovered `M_s` should still equal single-layer construction on that slice."""
+    g = torch.Generator().manual_seed(seed)
+    acts = {f"L{i}": torch.zeros(n, n_layers, d) for i in range(L)}
+    per_layer_G = []
+    for k in range(n_layers):
+        G, _ = torch.linalg.qr(torch.randn(d, r, generator=g))
+        G = G[:, :r]
+        per_layer_G.append(G)
+        gl = G @ torch.randn(r, L, generator=g)
+        content = torch.randn(n, d, generator=g)
+        for li in range(L):
+            acts[f"L{li}"][:, k, :] = content + gl[:, li]
+    return acts, per_layer_G, n_layers
+
+
+def test_layer_slice_matches_manual_index():
+    acts, _, n_layers = _planted_layered()
+    sl = layer_slice(acts, 2)
+    for lang, a in acts.items():
+        assert torch.equal(sl[lang], a[:, 2, :])
+
+
+def test_build_layer_subspaces_per_layer_orthonormal_and_matches_single_layer():
+    acts, _, n_layers = _planted_layered()
+    d = next(iter(acts.values())).shape[2]
+    r = 3
+    per_layer = build_layer_subspaces(acts, range(n_layers), name="alg1", rank=r)
+    assert set(per_layer) == set(range(n_layers))
+    for k, M in per_layer.items():
+        assert M.shape == (d, r), k
+        assert torch.allclose(M.T @ M, torch.eye(r), atol=1e-4), f"layer {k} not orthonormal"
+        # identical to building the single candidate on that layer's slice directly
+        ref, _ = build_candidate_subspaces(layer_slice(acts, k), rank=r, include=("alg1",))
+        assert projector_distance(M, ref["alg1"]) < 5e-3   # equal up to principal-angle noise
+
+
+def test_build_layer_subspaces_default_rank_is_L_minus_1():
+    acts, _, n_layers = _planted_layered(L=4)
+    per_layer = build_layer_subspaces(acts, [0], name="alg1")   # rank=None -> L-1
+    assert per_layer[0].shape[1] == len(acts) - 1

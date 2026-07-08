@@ -107,3 +107,40 @@ def build_candidate_subspaces(
     if "random" in include:
         subs["random"] = random_orthonormal_subspace(d, rank, seed)
     return subs, meta
+
+
+def layer_slice(acts: dict[str, Tensor], layer: int) -> dict[str, Tensor]:
+    """Slice a `{lang: (n, n_layers, d)}` activation cache to one layer's `{lang: (n, d)}`.
+
+    This is the single-layer view `build_candidate_subspaces` / `diffpca_subspace` consume, so
+    the per-layer builder below is just a loop over `build_candidate_subspaces(layer_slice(...))`.
+    """
+    return {l: a[:, layer, :] for l, a in acts.items()}
+
+
+def build_layer_subspaces(
+    acts: dict[str, Tensor],
+    layers,
+    *,
+    name: str = "alg1",
+    rank: int | None = None,
+    seed: int = 0,
+    diffpca_angular: bool = True,
+) -> dict[int, Tensor]:
+    """Per-layer rank-`rank` subspaces `{layer -> M_s (d, rank)}` for one candidate `name`.
+
+    Slices the `(n, n_layers, d)` cache one layer at a time (`layer_slice`) and reuses the
+    single-layer `build_candidate_subspaces`, so this is the *only* new construction step P2
+    needs — it stays one source of truth with E3/E4. `rank` defaults to `L-1` (the Alg1 / `none`
+    structural cap, `cfg.rank`); `diffpca_angular` / `rank` are forwarded unchanged so P3 reuses
+    this verbatim for DiffPCA (`name="diffpca"`, arbitrary `rank`).
+    """
+    rank = rank if rank is not None else len(acts) - 1
+    out: dict[int, Tensor] = {}
+    for layer in layers:
+        subs, _ = build_candidate_subspaces(
+            layer_slice(acts, layer), rank=rank, seed=seed,
+            include=(name,), diffpca_angular=diffpca_angular,
+        )
+        out[int(layer)] = subs[name]
+    return out

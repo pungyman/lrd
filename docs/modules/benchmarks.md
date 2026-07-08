@@ -1,15 +1,20 @@
 # `benchmarks` (design spec — E5)
 
-> **Status: P1 implemented (clean baseline path); intervention machinery deferred to P2.** The
-> loaders ([`src/benchmarks.py`](../../src/benchmarks.py)), the localized prompt builders
-> ([`src/prompts.py`](../../src/prompts.py)), the MC/cloze/native-MGSM scorers (extensions to
-> [`scoring.py`](../../src/scoring.py)), and the reusable eval harness
-> ([`src/evaluate.py`](../../src/evaluate.py)) now exist and are exercised by
-> `notebooks/06_E5_benchmarks.ipynb`. **`InterventionSpec` / `build_layer_hooks` / `edit_mask`
-> (§5) are P2** — the harness is built forward-compatible: `run_eval(..., hooks=...)` takes an
-> optional low-level `{layer: fn}` dict (the seam standing in for `InterventionSpec`), so P2 is a
-> drop-in, not a rewrite. This page is the implementation companion to the
-> [E5 spec](../experiments/E5_multibench_intervention.md).
+> **Status: P1 + P2 + P3 implemented.** The loaders ([`src/benchmarks.py`](../../src/benchmarks.py)),
+> the localized prompt builders ([`src/prompts.py`](../../src/prompts.py)), the MC/cloze/native-MGSM
+> scorers (extensions to [`scoring.py`](../../src/scoring.py)), and the reusable eval harness
+> ([`src/evaluate.py`](../../src/evaluate.py)) exist and are exercised by
+> `notebooks/06_E5_benchmarks.ipynb` (P1, clean baselines). **The intervention machinery of §5 —
+> `InterventionSpec` / `build_layer_hooks` / `edit_mask` ([`src/intervene.py`](../../src/intervene.py)),
+> the per-layer `M_s` builder ([`candidates.build_layer_subspaces`](../../src/candidates.py)), and
+> the λ-schedule search ([`src/tuning.py`](../../src/tuning.py)) — ship (P2)** and are driven by
+> `notebooks/07_E5_replication.ipynb`. Because P1 built the harness forward-compatible
+> (`run_eval(..., hooks=...)` takes a `{layer: fn}` dict), P2 was a drop-in, not a rewrite. **P3 now
+> ships the DiffPCA head-to-head:** the paired `DiffPCA − Alg1` per-language statistic
+> ([`evaluate.paired_delta`](../../src/evaluate.py) / `low_resource_summary`, H2/H3) and the
+> accuracy-vs-rank curve ([`tuning.rank_sweep`](../../src/tuning.py), H5) — both subspace-agnostic
+> drop-ins on the P2 machinery — driven by `notebooks/08_E5_diffpca_headtohead.ipynb`. This page
+> is the implementation companion to the [E5 spec](../experiments/E5_multibench_intervention.md).
 
 E5 needs three things the repo lacks: (1) loaders for the paper's three benchmarks, (2) scorers
 for multiple-choice and cloze tasks (today [`scoring`](scoring.md) is MATH/numeric only), and (3)
@@ -139,12 +144,13 @@ in the harness via the same `tokenizer.apply_chat_template(..., add_generation_p
 
 ## 5. Modular intervention machinery
 
-> **Deferred to P2.** `InterventionSpec`, `build_layer_hooks`, and `edit_mask` are **not yet
-> implemented**. P1 ships only the *seam*: [`evaluate.run_eval`](../../src/evaluate.py) accepts an
-> optional low-level `hooks: dict[int, callable] | None` that it applies via
-> [`intervene.interventions`](intervene.md) (`None` = clean baseline). P2 will build
-> `InterventionSpec` → `build_layer_hooks(spec) -> {layer: fn}` and pass that dict straight into
-> `run_eval(..., hooks=...)`, so the machinery below drops in without touching the harness.
+> **Implemented (P2).** `InterventionSpec`, `build_layer_hooks`, and `edit_mask` live in
+> [`src/intervene.py`](../../src/intervene.py) and wrap the unchanged `ablate` primitive.
+> [`evaluate.run_eval`](../../src/evaluate.py) applies `build_layer_hooks(spec)` via
+> [`intervene.interventions`](intervene.md) exactly as the P1 seam anticipated (`hooks=None` =
+> clean baseline); for the likelihood path a shared `intervene.MaskHolder` (passed as
+> `run_eval(..., mask_holder=...)`) carries the prompt-only position scope. Band placement + λ
+> strengths are chosen by [`tuning.coordinate_search`](../../src/tuning.py) on the dev split.
 
 The reported scope is **prompt-only, mid-ablate / high-reinject** (E5 §4); the machinery makes
 every axis a swappable parameter so all-steps and single-layer are one-line changes, not forks.
@@ -189,12 +195,16 @@ def run_eval(
     hooks: dict[int, callable] | None = None,   # None = clean baseline; P2 passes build_layer_hooks(spec)
     batch_size: int = 16, max_new_tokens: int = 512, device=None,
     max_batch_tokens: int | None = 4096, model_name: str | None = None,
+    mask_holder=None,                            # intervene.MaskHolder for likelihood prompt-only scope
+    cond: str | None = None,                     # row label, e.g. "alg1_tuned" / "alg1_paperfixed"
 ) -> "pd.DataFrame":
     """One row per item: model, task, lang, id, pred, gold, correct(bool), output_script, output_lang, cond."""
 ```
 
-The `hooks` argument is the forward-compatible seam (see §5): `None` = clean baseline (P1); P2 will
-pass `build_layer_hooks(spec)`. It is applied via `intervene.interventions(model, hooks)`.
+The `hooks` argument is the intervention seam (see §5): `None` = clean baseline (P1); P2 passes
+`build_layer_hooks(spec)`, applied via `intervene.interventions(model, hooks)`. `mask_holder` (built
+from the same spec) carries the likelihood prompt-only position scope; `cond` overrides the
+condition label so paired before/after rows are taggable.
 
 - **Generative path (MGSM):** length-bucketed greedy `model.generate` (reusing the batching in
   [`extract`](extract.md)) under the hook context, then
@@ -202,8 +212,9 @@ pass `build_layer_hooks(spec)`. It is applied via `intervene.interventions(model
   for the **fidelity** axis (E5 §7).
 - **Likelihood path (M-MMLU, XWinograd):** `score_continuations(model, tok, context, continuations)`
   runs a teacher-forced forward per option and sums the continuation token log-probs (with
-  `char_norm` / `token_norm` toggles), argmax → correctness. No sampling. (`edit_mask` position
-  scoping is P2.)
+  `char_norm` / `token_norm` toggles), argmax → correctness. No sampling. Prompt-only position
+  scoping (P2) is carried by a `mask_holder` set from the context length before each forward, so an
+  intervention edits only context tokens; the scored continuation tokens pass through untouched.
 - **Aggregation:** `aggregate(df)` reduces the per-item frame to per-(model, task, language) mean
   accuracy with `geometry.bootstrap_ci`; `write_results(...)` emits **model-stamped** tidy CSVs
   (`results/E5_phase1_clean_<model>.csv` per item and `..._agg_<model>.csv`), matching the E3/E4
