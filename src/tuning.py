@@ -12,6 +12,7 @@ fixed one" (H4) is a measurable claim.
 """
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 
 from intervene import InterventionSpec, MaskHolder, build_layer_hooks
@@ -70,6 +71,30 @@ def make_schedule(
     return sched
 
 
+def make_bands(
+    ablate: tuple[int, int, float], inject: tuple[int, int, float], n_layers: int
+) -> dict[int, float]:
+    """Two **independent** per-layer bands with an optional untouched gap between them.
+
+    `ablate=(start, end, lam)` sets `lam` on `[start, end)`; `inject=(start, end, lam)` likewise on
+    its own `[start, end)`. Unlike `make_schedule` — whose high band is *pinned* to start where the
+    mid band ends — the two bands here are placed independently, so `optuna_search` can relocate the
+    ablate and re-inject layers separately (and leave a gap of untouched layers between them) instead
+    of taking the E3 ρ trough for granted. Layers are clamped to `[0, n_layers)`; exactly-0 λ entries
+    are dropped; on any overlap the inject band wins (written last).
+    """
+    a_start, a_end, lam_a = ablate
+    i_start, i_end, lam_i = inject
+    sched: dict[int, float] = {}
+    for layer in range(max(0, a_start), min(n_layers, a_end)):
+        if lam_a != 0.0:
+            sched[layer] = lam_a
+    for layer in range(max(0, i_start), min(n_layers, i_end)):
+        if lam_i != 0.0:
+            sched[layer] = lam_i
+    return sched
+
+
 def place_bands(trough: int, n_layers: int, *, half_width: int | None = None) -> tuple[int, int, int]:
     """`(mid_start, mid_end, high_end)`: an ablate band centered on `trough`, re-inject above it
     to `L_max`.
@@ -111,6 +136,37 @@ def _fidelity(df: pd.DataFrame) -> float:
     if len(gen) == 0:
         return float("nan")
     return float((gen["output_lang"] == gen["lang"]).mean())
+
+
+def pareto_front(
+    df: pd.DataFrame,
+    objectives: tuple[str, ...] = ("acc", "fidelity"),
+    directions: tuple[str, ...] = ("max", "max"),
+) -> pd.Series:
+    """Boolean mask of the Pareto-**non-dominated** rows over `objectives` — the accuracy/fidelity
+    frontier behind Fig E5.4 (E5 §7).
+
+    A row is *dominated* iff another row is ≥ it on every objective and > it on at least one (after
+    flipping any objective whose direction is ``"min"`` so larger is always better). Identical
+    objective vectors do not dominate each other, so **ties are all kept**. NaN objective values are
+    treated as −∞ (a row with NaN fidelity — e.g. a likelihood-only dev set — can only reach the
+    front by leading on the other objective). Works on any search log (coordinate / grid / optuna),
+    keeping the multi-objective read-out independent of the sampler. Returns a boolean `Series`
+    aligned to `df.index`.
+    """
+    if len(df) == 0:
+        return pd.Series([], dtype=bool, index=df.index)
+    signs = [1.0 if d == "max" else -1.0 for d in directions]
+    cols = [df[o].to_numpy(dtype=float) * s for o, s in zip(objectives, signs)]
+    M = np.where(np.isnan(np.array(cols).T), -np.inf, np.array(cols).T)  # (n, k), higher = better
+    n = M.shape[0]
+    nondom = np.ones(n, dtype=bool)
+    for i in range(n):
+        for j in range(n):
+            if i != j and np.all(M[j] >= M[i]) and np.any(M[j] > M[i]):
+                nondom[i] = False
+                break
+    return pd.Series(nondom, index=df.index)
 
 
 def _score_schedule(eval_fn, model, tok, dev_items, subspaces, lam, *, scope, device,
@@ -182,6 +238,45 @@ def coordinate_search(
     return spec, log_df
 
 
+def grid_search(
+    model, tok, dev_items, subspaces: dict[int, "object"], n_layers: int, *,
+    model_tag: str, grids: dict | None = None, scope: str = "prompt_only",
+    device=None, model_name: str | None = None, half_width: int | None = None, eval_fn=None,
+) -> tuple[InterventionSpec, pd.DataFrame]:
+    """Joint `λ_mid × λ_high` grid search on the **dev** split; returns `(best spec, grid log)`.
+
+    The *ceteris-paribus* companion to `coordinate_search`: bands are held fixed (seeded from this
+    model's E3 ρ trough, exactly as there), and the **full** `LAM_MID_GRID × LAM_HIGH_GRID` product
+    is scored jointly — so a `λ_mid`/`λ_high` interaction that greedy coordinate descent would miss
+    (it sweeps them one at a time) is captured. Same seams as `coordinate_search` (`_score_schedule`
+    → `eval_fn`, default `evaluate.run_eval`), same dev-only data role (E5 §2); mean dev accuracy is
+    the argmax objective, output-language fidelity is logged alongside (E5 §7). `attrs["bands"]`
+    records the frozen band placement; `grids` may override `{"lam_mid": [...], "lam_high": [...]}`.
+    """
+    if eval_fn is None:
+        from evaluate import run_eval as eval_fn  # local import: keep tuning import-light + stubbable
+    grids = grids or {}
+    lam_mid_grid = tuple(grids.get("lam_mid", LAM_MID_GRID))
+    lam_high_grid = tuple(grids.get("lam_high", LAM_HIGH_GRID))
+
+    trough = trough_layer(model_tag, n_layers)
+    mid_start, mid_end, high_end = place_bands(trough, n_layers, half_width=half_width)
+    log: list[dict] = []
+    best_spec, best_acc = None, float("-inf")
+    for lam_mid in lam_mid_grid:
+        for lam_high in lam_high_grid:
+            lam = make_schedule(mid_start, mid_end, lam_mid, high_end, lam_high, n_layers)
+            spec, acc, fid = _score_schedule(eval_fn, model, tok, dev_items, subspaces, lam,
+                                             scope=scope, device=device, model_name=model_name)
+            log.append({"lam_mid": lam_mid, "lam_high": lam_high, "acc": acc, "fidelity": fid})
+            if acc > best_acc:
+                best_acc, best_spec = acc, spec
+    log_df = pd.DataFrame(log)
+    log_df.attrs["bands"] = {"trough": trough, "mid_start": mid_start, "mid_end": mid_end,
+                             "high_end": high_end}
+    return best_spec, log_df
+
+
 def rank_sweep(
     model, tok, dev_items, build_fn, lam: dict[int, float], n_layers: int, *,
     ranks=RANK_GRID, scope: str = "prompt_only", device=None,
@@ -213,3 +308,89 @@ def rank_sweep(
         if acc > best_acc:
             best_acc, best_rank = acc, int(r)
     return best_rank, pd.DataFrame(curve)
+
+
+def _lam_from_params(params: dict, n_layers: int, per_layer: bool) -> dict[int, float]:
+    """Rebuild a `{layer -> λ}` schedule from an Optuna trial's sampled params.
+
+    Band mode reads the two independent bands (`make_bands`); `per_layer` mode reads a free λ per
+    layer. Shared by the objective and the post-hoc Pareto-spec reconstruction so both see the exact
+    same schedule.
+    """
+    if per_layer:
+        return {l: params[f"lam_{l}"] for l in range(n_layers)
+                if abs(params[f"lam_{l}"]) > 1e-9}
+    return make_bands(
+        ablate=(params["a_start"], params["a_end"], params["lam_mid"]),
+        inject=(params["i_start"], params["i_end"], params["lam_high"]),
+        n_layers=n_layers,
+    )
+
+
+def optuna_search(
+    model, tok, dev_items, subspaces: dict[int, "object"], n_layers: int, *,
+    model_tag: str, n_trials: int = 40, sampler=None, per_layer: bool = False,
+    lam_mid_range: tuple[float, float] = (0.1, 0.5),
+    lam_high_range: tuple[float, float] = (-0.3, 0.0),
+    per_layer_range: tuple[float, float] = (-0.5, 0.5),
+    scope: str = "prompt_only", device=None, model_name: str | None = None,
+    seed: int = 0, eval_fn=None,
+) -> tuple["object", list[InterventionSpec]]:
+    """Multi-objective search that **searches the layers**, not just the λs (E5 lever 2, un-frozen).
+
+    Band mode (default) makes the ablate band `[a_start, a_end)` and the re-inject band
+    `[i_start, i_end)` genuine search variables (ordered `a_start < a_end ≤ i_start < i_end`, so a gap
+    of untouched layers is allowed) alongside `λ_mid ∈ lam_mid_range` and `λ_high ∈ lam_high_range` —
+    so the search can relocate the ablate/inject layers off the E3 ρ trough instead of taking geometry
+    for granted. The trough-centered `place_bands` schedule (+ paper-adjacent λ) is **enqueued as the
+    first trial**, so the geometry prior is a warm start the search may leave, not a fixed point.
+
+    Optimizes **two objectives jointly** — mean dev accuracy and output-language fidelity (E5 §7) — and
+    returns the Pareto-optimal `InterventionSpec`s (`study.best_trials`), exactly the data behind
+    Fig E5.4. `sampler` is injectable (any `optuna.samplers.BaseSampler`); default is multivariate TPE
+    (sample-efficient at E5's small dev-eval budget). `per_layer=True` searches a free λ per layer
+    instead (dimension ≈ `n_layers`) — the reparameterization-audit flavour, reachable by passing e.g.
+    a `CmaEsSampler`. Dev-only (E5 §2); `eval_fn` defaults to `evaluate.run_eval`.
+    """
+    import optuna  # core dep, but imported lazily so the coordinate/grid path stays import-light
+    if eval_fn is None:
+        from evaluate import run_eval as eval_fn  # local import: keep tuning import-light + stubbable
+    optuna.logging.set_verbosity(optuna.logging.WARNING)
+    if sampler is None:
+        sampler = optuna.samplers.TPESampler(multivariate=True, seed=seed)
+
+    def objective(trial):
+        if per_layer:
+            p = {f"lam_{l}": trial.suggest_float(f"lam_{l}", *per_layer_range)
+                 for l in range(n_layers)}
+        else:
+            a_start = trial.suggest_int("a_start", 0, n_layers - 2)
+            a_end = trial.suggest_int("a_end", a_start + 1, n_layers - 1)
+            i_start = trial.suggest_int("i_start", a_end, n_layers - 1)
+            i_end = trial.suggest_int("i_end", i_start + 1, n_layers)
+            p = {"a_start": a_start, "a_end": a_end, "i_start": i_start, "i_end": i_end,
+                 "lam_mid": trial.suggest_float("lam_mid", *lam_mid_range),
+                 "lam_high": trial.suggest_float("lam_high", *lam_high_range)}
+        lam = _lam_from_params(p, n_layers, per_layer)
+        _, acc, fid = _score_schedule(eval_fn, model, tok, dev_items, subspaces, lam,
+                                      scope=scope, device=device, model_name=model_name)
+        return acc, (0.0 if np.isnan(fid) else fid)
+
+    study = optuna.create_study(directions=["maximize", "maximize"], sampler=sampler)
+    if not per_layer:
+        mid_start, mid_end, high_end = place_bands(trough_layer(model_tag, n_layers), n_layers)
+        # clamp the geometry seed into the search ranges so the enqueued warm-start trial is valid
+        a_start = min(max(0, mid_start), n_layers - 2)
+        a_end = min(max(a_start + 1, mid_end), n_layers - 1)
+        i_start = min(max(a_end, mid_end), n_layers - 1)
+        i_end = min(max(i_start + 1, high_end), n_layers)
+        lam_mid0 = min(max(lam_mid_range[0], 0.4), lam_mid_range[1])
+        lam_high0 = min(max(lam_high_range[0], -0.3), lam_high_range[1])
+        study.enqueue_trial({"a_start": a_start, "a_end": a_end, "i_start": i_start,
+                             "i_end": i_end, "lam_mid": lam_mid0, "lam_high": lam_high0})
+    study.optimize(objective, n_trials=n_trials)
+
+    specs = [InterventionSpec(subspaces=subspaces,
+                              lam=_lam_from_params(t.params, n_layers, per_layer), scope=scope)
+             for t in study.best_trials]
+    return study, specs

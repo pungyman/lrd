@@ -4,8 +4,12 @@ import torch
 
 from tuning import (
     coordinate_search,
+    grid_search,
+    make_bands,
     make_schedule,
+    optuna_search,
     paper_fixed_schedule,
+    pareto_front,
     place_bands,
     rank_sweep,
     trough_layer,
@@ -166,3 +170,138 @@ def test_rank_sweep_argmax_full_curve_and_frozen_lam():
         pos = {round(v, 6) for v in lams.values() if v > 1e-9}
         neg = {round(v, 6) for v in lams.values() if v < -1e-9}
         assert pos == {0.3} and neg == {-0.2}
+
+
+# --- make_bands --------------------------------------------------------------------------------
+
+def test_make_bands_independent_bands_with_gap():
+    sched = make_bands(ablate=(2, 5, 0.3), inject=(7, 10, -0.2), n_layers=12)
+    assert all(sched[l] == 0.3 for l in (2, 3, 4))
+    assert all(sched[l] == -0.2 for l in (7, 8, 9))
+    assert all(l not in sched for l in (0, 1, 5, 6, 10, 11))   # gap (5,6) + tails untouched
+
+
+def test_make_bands_clamps_to_range():
+    sched = make_bands(ablate=(-2, 3, 0.4), inject=(10, 50, -0.1), n_layers=8)
+    assert min(sched) >= 0 and max(sched) < 8
+
+
+def test_make_bands_inject_wins_on_overlap():
+    sched = make_bands(ablate=(2, 6, 0.3), inject=(4, 8, -0.2), n_layers=10)
+    assert sched[4] == -0.2 and sched[5] == -0.2      # inject written last, wins
+    assert sched[2] == 0.3 and sched[3] == 0.3
+
+
+# --- pareto_front ------------------------------------------------------------------------------
+
+def test_pareto_front_keeps_nondominated_and_ties():
+    df = pd.DataFrame({
+        "acc":      [0.9, 0.8, 0.7, 0.9],   # A best-acc, B best-fid, C dominated, D == A (tie)
+        "fidelity": [0.2, 0.8, 0.1, 0.2],
+    })
+    mask = pareto_front(df)
+    assert list(mask) == [True, True, False, True]
+
+
+def test_pareto_front_nan_only_survives_by_leading_other_objective():
+    df = pd.DataFrame({
+        "acc":      [0.95, 0.80, 0.70],
+        "fidelity": [float("nan"), 0.5, float("nan")],   # X leads acc -> stays; Z dominated by Y
+    })
+    mask = pareto_front(df)
+    assert list(mask) == [True, True, False]
+
+
+def test_pareto_front_edge_cases():
+    assert list(pareto_front(pd.DataFrame({"acc": [0.5], "fidelity": [0.5]}))) == [True]
+    assert len(pareto_front(pd.DataFrame({"acc": [], "fidelity": []}))) == 0
+
+
+# --- grid_search: the joint λ argmax beats greedy on an interacting surface --------------------
+
+def _interacting_eval_factory(subspaces):
+    """Toy `run_eval` with a *deliberate* λ_mid×λ_high interaction: the accuracy-optimal λ_mid
+    depends on λ_high (target λ_mid = 0.3 − λ_high), plus a re-injection bonus (−0.5·λ_high). Greedy
+    coordinate descent fixes λ_mid at the λ_high=0 optimum (0.3) and never revisits it; the joint
+    grid finds (λ_mid=0.5, λ_high=−0.3)."""
+    def stub(model, tok, items, *, hooks=None, mask_holder=None, device=None, model_name=None, **kw):
+        lams = {l: _recover_lam(fn, subspaces[l]) for l, fn in hooks.items()}
+        pos = [v for v in lams.values() if v > 1e-9]
+        neg = [v for v in lams.values() if v < -1e-9]
+        lam_mid = max(pos) if pos else 0.0
+        lam_high = min(neg) if neg else 0.0
+        acc = 1.0 - (lam_mid - (0.3 - lam_high)) ** 2 - 0.5 * lam_high
+        return pd.DataFrame([{"model": "stub", "task": "mgsm", "lang": "en", "correct": acc}])
+    return stub
+
+
+def test_grid_search_joint_argmax_beats_greedy():
+    d, r, n_layers = 16, 4, 28
+    subspaces = {l: _orthonormal(d, r, seed=l) for l in range(n_layers)}
+    stub = _interacting_eval_factory(subspaces)
+    kw = dict(model=None, tok=None, dev_items=[object()], subspaces=subspaces,
+              n_layers=n_layers, model_tag="Qwen2.5-7B-Instruct", eval_fn=stub)
+
+    g_spec, g_log = grid_search(**kw)
+    c_spec, c_log = coordinate_search(**kw)
+
+    # greedy gets stuck at λ_mid=0.3 (its λ_high=0 optimum); the joint grid moves to 0.5 / −0.3
+    assert {v for v in c_spec.lam.values() if v > 0} == {0.3}
+    assert {v for v in g_spec.lam.values() if v > 0} == {0.5}
+    assert {v for v in g_spec.lam.values() if v < 0} == {-0.3}
+    # and the joint optimum is strictly better on the dev metric
+    assert g_log["acc"].max() > c_log["acc"].max()
+    assert len(g_log) == 20                               # full 5×4 product scored
+
+
+# --- optuna_search: searches layers, warm-starts from geometry, modular sampler ----------------
+
+def _optuna_eval_factory(subspaces, target_center=8.0):
+    """Toy two-objective `run_eval`: accuracy rewards an ablate band centered near `target_center`
+    (so the search has a reason to leave the ρ-trough seed), fidelity rises with re-injection
+    magnitude — a genuine accuracy/fidelity trade-off for the Pareto front."""
+    def stub(model, tok, items, *, hooks=None, mask_holder=None, device=None, model_name=None, **kw):
+        lams = {l: _recover_lam(fn, subspaces[l]) for l, fn in hooks.items()}
+        pos = [l for l, v in lams.items() if v > 1e-9]
+        neg_mag = max((abs(v) for v in lams.values() if v < -1e-9), default=0.0)
+        center = sum(pos) / len(pos) if pos else 0.0
+        acc = max(0.0, 1.0 - abs(center - target_center) / 12.0)
+        k = round(4 * min(1.0, neg_mag / 0.3))
+        rows = [{"model": "stub", "task": "mgsm", "lang": "en", "correct": acc,
+                 "output_lang": "en" if i < k else "xx"} for i in range(4)]
+        return pd.DataFrame(rows)
+    return stub
+
+
+def test_optuna_search_warmstart_explores_and_returns_pareto_specs():
+    from intervene import InterventionSpec
+    d, r, n_layers = 16, 3, 12
+    subspaces = {l: _orthonormal(d, r, seed=l) for l in range(n_layers)}
+    stub = _optuna_eval_factory(subspaces)
+
+    study, specs = optuna_search(
+        model=None, tok=None, dev_items=[object()], subspaces=subspaces, n_layers=n_layers,
+        model_tag="Test-Model", n_trials=12, eval_fn=stub, seed=0,   # unlisted -> trough=round(0.6*12)=7
+    )
+
+    # multi-objective, non-empty Pareto front of real specs
+    assert len(study.directions) == 2
+    assert len(specs) >= 1 and all(isinstance(s, InterventionSpec) for s in specs)
+    # geometry warm-start is trial 0 (place_bands(7,12) -> ablate [5,9), inject [9,12))
+    assert study.trials[0].params == {"a_start": 5, "a_end": 9, "i_start": 9, "i_end": 12,
+                                      "lam_mid": 0.4, "lam_high": -0.3}
+    # the layer axis is genuinely searched, not frozen at the trough seed
+    assert len({t.params["a_start"] for t in study.trials}) > 1
+
+
+def test_optuna_search_accepts_injected_sampler():
+    import optuna
+    d, r, n_layers = 16, 3, 12
+    subspaces = {l: _orthonormal(d, r, seed=l) for l in range(n_layers)}
+    stub = _optuna_eval_factory(subspaces)
+    study, specs = optuna_search(
+        model=None, tok=None, dev_items=[object()], subspaces=subspaces, n_layers=n_layers,
+        model_tag="Test-Model", n_trials=8, eval_fn=stub,
+        sampler=optuna.samplers.RandomSampler(seed=1),
+    )
+    assert len(specs) >= 1
