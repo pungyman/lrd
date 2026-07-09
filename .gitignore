@@ -30,6 +30,10 @@ data/benchmarks/
 /reference_repo
 /reference_vectors
 
+# --- E5 transient run logs (progress sidecars + ladder-driver per-model logs, not results) ---
+results/E5_phase*_progress_*.log
+results/scaleout_logs/
+
 # --- OS ---
 .DS_Store
 

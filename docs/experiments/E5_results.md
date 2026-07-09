@@ -149,11 +149,15 @@ curve is a **plumbing artifact** at 1.5B; the real H5 test is 7B on a non-floore
   cloze margin (Δ ≈ 0). Never fold it into an H3 claim.
 - **1.5B is the wrong operating point for DiffPCA.** E3/E4 put the Alg1→DiffPCA gap at 7B (massive
   activations), not small clean models.
-- **Fig E5.1 / Table E5.A pool across phases with uneven language coverage.** `clean` and
-  `alg1_paperfixed` come from P1/P2 (4 langs: `en zh sw te`) while `diffpca_tuned` is P3-only (2
-  langs: `en sw`), so the pooled per-benchmark bars are not a like-for-like language average. The
-  paired per-language deltas (P3 table above, Fig E5.2) are the honest comparison; the H100 re-run —
-  every condition over every language — makes the pooled figure like-for-like too.
+- **Fig E5.1 / Table E5.A have uneven language coverage across conditions.** To keep the conditions
+  on identical test items, the figure notebook draws `clean` / `alg1_tuned` / `diffpca_tuned` from the
+  P3 phase (the shared test split, `en sw`) and only `alg1_paperfixed` from P2 (`en zh sw te`) — so
+  the paper-fixed bar averages more languages than the other three. It is *not* a like-for-like
+  language average. The paired per-language deltas (P3 table above, Fig E5.2) are the honest
+  comparison; the H100 re-run — every condition over every language — makes the pooled figure
+  like-for-like too. (An earlier version pooled `clean` across all three phases, which mixed the P1
+  full set with the P2/P3 test split and silently broke Fig E5.2's right panel; nb09 now takes each
+  condition from a single consistent source.)
 
 ## What this hands to the H100 scale-out
 
