@@ -1,0 +1,16 @@
+model,task,lang,n,acc,acc_lo,acc_hi,cond
+Qwen2.5-1.5B-Instruct,mgsm,en,15,0.4666666666666667,0.2,0.7333333333333333,clean
+Qwen2.5-1.5B-Instruct,mgsm,sw,15,0.0,0.0,0.0,clean
+Qwen2.5-1.5B-Instruct,mmlu,en,75,0.6533333333333333,0.5466666666666666,0.76,clean
+Qwen2.5-1.5B-Instruct,mmlu,sw,75,0.25333333333333335,0.16,0.36,clean
+Qwen2.5-1.5B-Instruct,xwinograd,en,75,0.72,0.6133333333333333,0.8133333333333334,clean
+Qwen2.5-1.5B-Instruct,mgsm,en,15,0.6666666666666666,0.4666666666666667,0.9333333333333333,alg1_tuned
+Qwen2.5-1.5B-Instruct,mgsm,sw,15,0.0,0.0,0.0,alg1_tuned
+Qwen2.5-1.5B-Instruct,mmlu,en,75,0.64,0.5333333333333333,0.7466666666666667,alg1_tuned
+Qwen2.5-1.5B-Instruct,mmlu,sw,75,0.28,0.18666666666666668,0.38666666666666666,alg1_tuned
+Qwen2.5-1.5B-Instruct,xwinograd,en,75,0.72,0.6133333333333333,0.8133333333333334,alg1_tuned
+Qwen2.5-1.5B-Instruct,mgsm,en,15,0.6,0.3333333333333333,0.8666666666666667,diffpca_tuned
+Qwen2.5-1.5B-Instruct,mgsm,sw,15,0.0,0.0,0.0,diffpca_tuned
+Qwen2.5-1.5B-Instruct,mmlu,en,75,0.6,0.48,0.7066666666666667,diffpca_tuned
+Qwen2.5-1.5B-Instruct,mmlu,sw,75,0.25333333333333335,0.16,0.36,diffpca_tuned
+Qwen2.5-1.5B-Instruct,xwinograd,en,75,0.72,0.6133333333333333,0.8133333333333334,diffpca_tuned

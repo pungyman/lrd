@@ -1,0 +1,7 @@
+task,lang,rank,acc,fidelity
+mgsm,sw,10,0.125,0.75
+mgsm,sw,15,0.0,0.875
+mgsm,sw,20,0.125,0.875
+mgsm,sw,30,0.125,1.0
+mgsm,sw,50,0.0,1.0
+mgsm,sw,100,0.125,0.875

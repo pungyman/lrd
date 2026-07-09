@@ -136,7 +136,10 @@ def _run_generative(
 @torch.no_grad()
 def _run_likelihood(model, tok, items, *, hooks, device, mask_holder=None) -> list[dict]:
     rows: list[dict] = []
-    for it in items:
+    for i, it in enumerate(items):
+        if i and i % 16 == 0:
+            _mps_empty_cache()   # each item is a distinct [ctx+cand] shape; clear so the MPS
+                                 # shape cache can't balloon over a long likelihood dev sweep
         # MC letters are scored with a leading space so they tokenize as their own token
         conts = [f" {c}" for c in it.choices] if it.task == "mmlu" else list(it.choices)
         logprobs = score_continuations(
@@ -196,6 +199,8 @@ def run_eval(
     df = pd.DataFrame(rows)
     df.insert(0, "model", tag)
     df["cond"] = cond
+    _mps_empty_cache()   # release the MPS shape-keyed cache so reserved memory can't ratchet across
+                         # the many run_eval calls a dev-split lever search makes (tuning.py)
     return df
 
 
