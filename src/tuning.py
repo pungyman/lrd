@@ -9,13 +9,19 @@ Band *placement* is seeded from each model's E3 mid-network ρ trough (`TROUGH_L
 — turning the paper's fixed layer indices into a per-model, geometry-informed choice. The paper's
 own fixed schedule is exposed as `paper_fixed_schedule` so "our geometry-placed schedule beats the
 fixed one" (H4) is a measurable claim.
+
+E6 note: every search here also accepts a `{layer -> operators.AffineEdit}` mapping in place of
+`{layer -> M_s}` (detected by value type) and then freezes an `AffineSpec` / builds hooks via
+`build_affine_hooks` — the λ-schedule semantics (bands, signs, scope) are identical, so the
+Plan-B operators ride the same searches unchanged.
 """
 from __future__ import annotations
 
 import numpy as np
 import pandas as pd
 
-from intervene import InterventionSpec, MaskHolder, build_layer_hooks
+from intervene import (AffineEdit, AffineSpec, InterventionSpec, MaskHolder,
+                       build_affine_hooks, build_layer_hooks)
 
 # E3 mid-network ρ troughs (docs/experiments/E3_results.md, H2): the layer where language and
 # content are maximally entangled — the ablate band is centered here. Models not listed fall back
@@ -169,11 +175,24 @@ def pareto_front(
     return pd.Series(nondom, index=df.index)
 
 
+def _is_affine(mapping: dict) -> bool:
+    """True when the per-layer mapping holds E6 `AffineEdit`s rather than `(d, r)` subspaces."""
+    return bool(mapping) and isinstance(next(iter(mapping.values())), AffineEdit)
+
+
+def _final_spec(mapping: dict, lam: dict[int, float], scope: str):
+    """Freeze the right spec for the mapping type — every search is agnostic to which."""
+    if _is_affine(mapping):
+        return AffineSpec(edits=mapping, lam=lam, scope=scope)
+    return InterventionSpec(subspaces=mapping, lam=lam, scope=scope)
+
+
 def _score_schedule(eval_fn, model, tok, dev_items, subspaces, lam, *, scope, device,
-                    model_name) -> tuple[InterventionSpec, float, float]:
-    spec = InterventionSpec(subspaces=subspaces, lam=lam, scope=scope)
+                    model_name) -> tuple["InterventionSpec | AffineSpec", float, float]:
+    spec = _final_spec(subspaces, lam, scope)
     mh = MaskHolder(scope=scope)
-    hooks = build_layer_hooks(spec, mask_holder=mh)
+    build = build_affine_hooks if isinstance(spec, AffineSpec) else build_layer_hooks
+    hooks = build(spec, mask_holder=mh)
     df = eval_fn(model, tok, dev_items, hooks=hooks, mask_holder=mh,
                  device=device, model_name=model_name)
     acc = float(df["correct"].astype(float).mean())
@@ -231,7 +250,7 @@ def coordinate_search(
             best_high_acc, best_high = acc, lam_high
 
     final_lam = make_schedule(mid_start, mid_end, best_mid, high_end, best_high, n_layers)
-    spec = InterventionSpec(subspaces=subspaces, lam=final_lam, scope=scope)
+    spec = _final_spec(subspaces, final_lam, scope)
     log_df = pd.DataFrame(log)
     log_df.attrs["bands"] = {"trough": trough, "mid_start": mid_start, "mid_end": mid_end,
                              "high_end": high_end, "lam_mid": best_mid, "lam_high": best_high}
@@ -390,7 +409,6 @@ def optuna_search(
                              "i_end": i_end, "lam_mid": lam_mid0, "lam_high": lam_high0})
     study.optimize(objective, n_trials=n_trials)
 
-    specs = [InterventionSpec(subspaces=subspaces,
-                              lam=_lam_from_params(t.params, n_layers, per_layer), scope=scope)
+    specs = [_final_spec(subspaces, _lam_from_params(t.params, n_layers, per_layer), scope)
              for t in study.best_trials]
     return study, specs

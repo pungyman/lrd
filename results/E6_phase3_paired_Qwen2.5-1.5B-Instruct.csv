@@ -1,0 +1,23 @@
+contrast,model,task,lang,n,acc_a,acc_b,delta,delta_lo,delta_hi,low_resource
+alg1_tuned - clean,Qwen2.5-1.5B-Instruct,mgsm,sw,15,0.0,0.0,0.0,0.0,0.0,True
+alg1_tuned - clean,Qwen2.5-1.5B-Instruct,mgsm,zh,15,0.7333333333333333,0.5333333333333333,-0.2,-0.4,0.0,False
+meanshift_en - clean,Qwen2.5-1.5B-Instruct,mgsm,sw,15,0.0,0.0,0.0,0.0,0.0,True
+meanshift_en - clean,Qwen2.5-1.5B-Instruct,mgsm,zh,15,0.7333333333333333,0.4666666666666667,-0.26666666666666666,-0.4666666666666667,-0.06666666666666667,False
+adain_en - clean,Qwen2.5-1.5B-Instruct,mgsm,sw,15,0.0,0.0,0.0,0.0,0.0,True
+adain_en - clean,Qwen2.5-1.5B-Instruct,mgsm,zh,15,0.7333333333333333,0.4,-0.3333333333333333,-0.6,-0.06666666666666667,False
+gaussian_ot_en - clean,Qwen2.5-1.5B-Instruct,mgsm,sw,15,0.0,0.0,0.0,0.0,0.0,True
+gaussian_ot_en - clean,Qwen2.5-1.5B-Instruct,mgsm,zh,15,0.7333333333333333,0.0,-0.7333333333333333,-0.9333333333333333,-0.5333333333333333,False
+translator_en - clean,Qwen2.5-1.5B-Instruct,mgsm,sw,15,0.0,0.0,0.0,0.0,0.0,True
+translator_en - clean,Qwen2.5-1.5B-Instruct,mgsm,zh,15,0.7333333333333333,0.06666666666666667,-0.6666666666666666,-0.8666666666666667,-0.4,False
+meanshift_bary - clean,Qwen2.5-1.5B-Instruct,mgsm,sw,15,0.0,0.0,0.0,0.0,0.0,True
+meanshift_bary - clean,Qwen2.5-1.5B-Instruct,mgsm,zh,15,0.7333333333333333,0.5333333333333333,-0.2,-0.4666666666666667,0.06666666666666667,False
+meanshift_en - alg1_tuned,Qwen2.5-1.5B-Instruct,mgsm,sw,15,0.0,0.0,0.0,0.0,0.0,True
+meanshift_en - alg1_tuned,Qwen2.5-1.5B-Instruct,mgsm,zh,15,0.5333333333333333,0.4666666666666667,-0.06666666666666667,-0.3333333333333333,0.26666666666666666,False
+adain_en - alg1_tuned,Qwen2.5-1.5B-Instruct,mgsm,sw,15,0.0,0.0,0.0,0.0,0.0,True
+adain_en - alg1_tuned,Qwen2.5-1.5B-Instruct,mgsm,zh,15,0.5333333333333333,0.4,-0.13333333333333333,-0.4666666666666667,0.2,False
+gaussian_ot_en - alg1_tuned,Qwen2.5-1.5B-Instruct,mgsm,sw,15,0.0,0.0,0.0,0.0,0.0,True
+gaussian_ot_en - alg1_tuned,Qwen2.5-1.5B-Instruct,mgsm,zh,15,0.5333333333333333,0.0,-0.5333333333333333,-0.8,-0.26666666666666666,False
+translator_en - alg1_tuned,Qwen2.5-1.5B-Instruct,mgsm,sw,15,0.0,0.0,0.0,0.0,0.0,True
+translator_en - alg1_tuned,Qwen2.5-1.5B-Instruct,mgsm,zh,15,0.5333333333333333,0.06666666666666667,-0.4666666666666667,-0.7333333333333333,-0.2,False
+meanshift_bary - alg1_tuned,Qwen2.5-1.5B-Instruct,mgsm,sw,15,0.0,0.0,0.0,0.0,0.0,True
+meanshift_bary - alg1_tuned,Qwen2.5-1.5B-Instruct,mgsm,zh,15,0.5333333333333333,0.5333333333333333,0.0,-0.3333333333333333,0.3333333333333333,False

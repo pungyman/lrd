@@ -1,0 +1,2812 @@
+model,task,lang,id,pred,gold,correct,output_script,output_lang,output,cond,logprobs
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-0,8,18,False,Latin,en,"First, we need to determine how many eggs Janet's ducks lay in total over the course of one day:
+
+16 eggs/day
+
+Next, we calculate how many eggs she uses for breakfast:
+3 eggs/meal × 8 meals/day (assuming she makes breakfast 8 times a day) = 24 eggs/day
+
+Then, we subtract the number of eggs used for breakfast from the total number of eggs laid:
+16 eggs/day - 24 eggs/day = -8 eggs/day
+
+Since it doesn't make sense for Janet to use more eggs than she lays, this indicates an error in our assumption about the frequency of breakfasts. Let's correct this:
+
+If Janet makes breakfast 4 times a day instead of 8 times, then:
+3 eggs/meal × 4 meals/day = 12 eggs/day
+
+Now, let's recalculate the remaining eggs:
+16 eggs/day - 12 eggs/day = 4 eggs/day
+
+Finally, we calculate how much she earns from selling these eggs:
+$2/egg × 4 eggs/day = $8/day
+
+So, Janet makes $8 every day at the farmers' market.",clean,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-3,540,540,True,Latin,en,"To find out how many total meters James runs a week, we need to multiply the number of sprints per session by the distance he runs per sprint, then multiply that result by the number of sessions per week.
+
+Number of sprints per session: 3
+Distance per sprint: 60 meters
+
+First, calculate the total distance for one session:
+\[ \text{Total distance per session} = \text{sprint count} \times \text{distance per sprint} \]
+\[ \text{Total distance per session} = 3 \times 60 \]
+\[ \text{Total distance per session} = 180 \text{ meters} \]
+
+Next, since he runs this same session three times a week:
+\[ \text{Total weekly distance} = \text{total distance per session} \times \text{sessions per week} \]
+\[ \text{Total weekly distance} = 180 \times 3 \]
+\[ \text{Total weekly distance} = 540 \text{ meters} \]
+
+So, James runs a total of 540 meters a week.",clean,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-8,4,45,False,Latin,en,"To find out how far John is from home at the end of 4 hours, we need to calculate the distance he travels during each segment of his trip:
+
+1. **First Segment (Driving):**
+   - Distance traveled: \( \text{Speed} \times \text{Time} = 60 \, \text{mph} \times 3 \, \text{hours} = 180 \, \text{miles} \)
+
+2. **Second Segment (Standing Still Traffic):**
+   - Time spent: 2 hours
+   - Distance covered: \( \text{Speed} \times \text{Time} = 0 \, \text{mph} \times 2 \, \text{hours} = 0 \, \text{miles} \)
+
+3. **Third Segment (Low Speed Driving):**
+   - Time spent: 0.5 hours
+   - Distance covered: \( \text{Speed} \times \text{Time} = 30 \, \text{mph} \times 0.5 \, \text{hours} = 15 \, \text{miles} \)
+
+4. **Fourth Segment (High Speed Driving):**
+   - Remaining time: 4 hours - 2 hours (standing still) - 0.5 hours (low speed) = 1.5 hours
+   - Distance covered: \( \text{Speed} \times \text{Time} = 80 \, \text{mph} \times 1.5 \, \text{hours} = 120 \, \text{miles} \)
+
+Now, add up all the distances:
+\[ 180 \, \text{miles} + 0 \, \text{miles} + 15 \, \text{miles} + 120 \, \text{miles} = 315 \, \text{miles} \]
+
+So, John is 315 miles away from home at the end of these 4 hours.",clean,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-60,19,17,False,Latin,en,"First, let's find out how many oranges are unripe:
+
+20% of 25 oranges are unripe:
+\( \frac{20}{100} \times 25 = 5 \) oranges
+
+Now we know there are 5 unripe oranges. Let's add those to the number of bad oranges:
+
+Bad oranges (including the one already counted): 1
+Unripe oranges: 5
+Total bad or unripe oranges: \( 1 + 5 = 6 \)
+
+We also know there are 2 sour oranges. To find the number of good oranges, we subtract the bad and unripe oranges from the total:
+
+Total oranges: 25
+Bad or unripe oranges: 6
+Good oranges: \( 25 - 6 = 19 \)
+
+So, there are 19 good oranges in the basket.",clean,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-113,15,25,False,Latin,en,"If Ryan plants 2 flowers a day for 15 days, then he would plant a total of:
+
+2 flowers/day × 15 days = 30 flowers
+
+However, we know that 5 flowers did not grow. Therefore, the number of flowers that actually grew is:
+
+30 flowers - 5 flowers = 25 flowers
+
+So, Ryan has 25 flowers in his garden after 15 days.",clean,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-136,6,6,True,Latin,en,"To find out how many female Scottish unicorns there are, we need to follow these steps:
+
+1. Determine the number of unicorns in the Scottish Highlands.
+2. Calculate half of those unicorns (since one-third are in the Highlands).
+
+First, let's calculate the number of unicorns in the Scottish Highlands:
+\[ \text{Unicorns in Highlands} = \frac{1}{3} \times 27 = 9 \]
+
+Next, since two-thirds of the unicorns in the Highlands are female:
+\[ \text{Female unicorns in Highlands} = \frac{2}{3} \times 9 = 6 \]
+
+So, there are 6 female Scottish unicorns.",clean,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-149,16,16,True,Latin,en,"If Charlie has 12 Facebook friends and this number is three times what Dorothy has, we can find out how many friends Dorothy has by dividing Charlie's number by 3:
+
+\[ \text{Dorothy's friends} = \frac{\text{Charlie's friends}}{3} = \frac{12}{3} = 4 \]
+
+Now that we know Dorothy has 4 Facebook friends, we can calculate how many James has, who has four times as many friends as Dorothy:
+
+\[ \text{James' friends} = 4 \times \text{Dorothy's friends} = 4 \times 4 = 16 \]
+
+So, James has 16 Facebook friends.",clean,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-163,54,50,False,Latin,en,"To find the total value of all the toys, we need to calculate the value of each type of toy:
+
+1. **Red Cars**: 
+   - Number of red cars: 5
+   - Cost per red car: $4
+   - Total value of red cars: \( 5 \times 4 = \$20 \)
+
+2. **Action Figures**:
+   - Number of action figures: 3
+   - Cost per action figure: $5
+   - Total value of action figures: \( 3 \times 5 = \$15 \)
+
+3. **Doll**:
+   - Cost of the doll: As given, it costs as much as 3 action figures and one red car.
+   - Value of 3 action figures: \( 3 \times 5 = \$15 \)
+   - Value of one red car: $4
+   - Total value of the doll: \( 15 + 4 = \$19 \)
+
+Now, add up the values of all the toys:
+
+\[
+\$20 (\text{red cars}) + \$15 (\text{action figures}) + \$19 (\text{doll}) = \$54
+\]
+
+So, the total value of all the toys is $54.",clean,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-182,34,23,False,Latin,en,"Let's break down the information given:
+
+1. Jan is 30 years old.
+2. Jean is two years older than Mark.
+3. Two years ago, Mark was 5 years older than half of Jean's age.
+
+First, let's find out how old Mark is:
+Mark's current age = Jan's age + 2 years = 30 + 2 = 32 years
+
+Now we know Jean is two years older than Mark:
+Jean's current age = Mark's age + 2 years = 32 + 2 = 34 years
+
+So, Jean is currently 34 years old.",clean,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-187,100.50,106,False,Latin,en,"To calculate the amount Mandy needs to pay Benedict after 3 months with an annual interest rate of 2%, we need to apply compound interest over the 3-month period.
+
+The formula for compound interest is:
+\[ A = P \left(1 + \frac{r}{n}\right)^{nt} \]
+where:
+- \(A\) is the amount of money accumulated after n periods,
+- \(P\) is the principal amount (the initial amount of money),
+- \(r\) is the annual interest rate (decimal),
+- \(n\) is the number of times that interest is compounded per year,
+- \(t\) is the time the money is invested or borrowed for, in years.
+
+In this case, since the interest is compounded monthly (\(n=12\)), and the time period is 3 months (\(t=\frac{3}{12} = \frac{1}{4}\) years), the calculation would look like this:
+
+\[ A = 100 \left(1 + \frac{0.02}{12}\right)^{12 \times \frac{1}{4}} \]
+
+Let's compute this step by step:
+
+1. Calculate the monthly interest rate:
+   \[ \frac{0.02}{12} = 0.00166667 \]
+
+2. Apply the monthly interest rate:
+   \[ 1 + 0.00166667 = 1.00166667 \]
+
+3. Raise the result to the power of 3 (since it's 3 months):
+   \[ 1.00166667^{3} \approx 1.00500001 \]
+
+4. Multiply by the principal amount (100):
+   \[ 100 \times 1.00500001 \approx 100.500001 \]
+
+So, if Mandy pays Benedict after 3 months, she should give him approximately **$100.50**.",clean,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-190,360,360,True,Latin,en,"To find out how many peaches John collects, we need to calculate the number of minutes he spends collecting peaches and then multiply it by the rate at which he collects them.
+
+He works for 3 hours, and since there are 60 minutes in an hour, he works for:
+\[ 3 \text{ hours} \times 60 \text{ minutes/hour} = 180 \text{ minutes} \]
+
+Since he collects 2 peaches per minute, the total number of peaches collected is:
+\[ 180 \text{ minutes} \times 2 \text{ peaches/minute} = 360 \text{ peaches} \]
+
+So, John collects 360 peaches.",clean,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-197,6277,6277,True,Latin,en,"To find out how many children live in Soda, we need to subtract the number of men and women from the total population:
+
+Total Population = 23786
+Men = 8417
+Women = 9092
+
+Children = Total Population - (Men + Women)
+Children = 23786 - (8417 + 9092)
+
+Now let's calculate it step by step:
+First, add the number of men and women:
+8417 + 9092 = 17509
+
+Then subtract this sum from the total population:
+23786 - 17509 = 6277
+
+So, there are 6277 children living in Soda.",clean,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-211,6,4,False,Latin,en,"Let's denote the number of red chickens as \( r \) and the number of white chickens as \( w \).
+
+From the problem, we know:
+1. The total number of chickens is 3.
+\[ r + w = 3 \]
+
+2. The white chickens produce 5 eggs per day, and the red chickens produce 3 eggs per day. Together, they produce 42 eggs per day.
+\[ 3r + 5w = 42 \]
+
+We also know that Jerry has two more white chickens than red chickens:
+\[ w = r + 2 \]
+
+Now let's substitute \( w \) from the second equation into the first and third equations:
+
+Substitute \( w = r + 2 \) into \( r + w = 3 \):
+\[ r + (r + 2) = 3 \]
+\[ 2r + 2 = 3 \]
+\[ 2r = 1 \]
+\[ r = \frac{1}{2} \]
+
+This result doesn't make sense because the number of chickens must be an integer. Let's recheck our steps carefully.
+
+Instead, let's solve it step by step using substitution or elimination method. We'll use the substitution method here:
+
+From \( w = r + 2 \), substitute this into the other equation:
+\[ 3r + 5(r + 2) = 42 \]
+\[ 3r + 5r + 10 = 42 \]
+\[ 8r + 10 = 42 \]
+\[ 8r = 32 \]
+\[ r = 4 \]
+
+So, Jerry has 4 red chickens. To find out how many white chickens he has:
+\[ w = r + 2 = 4 + 2 = 6 \]
+
+Therefore, Jerry has 4 red chickens and 6 white chickens.",clean,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-228,1,1,True,Latin,en,"To solve this problem, we need to calculate the combined rate at which Kalinda and her mom can complete the puzzle together.
+
+First, let's determine their individual rates:
+- Kalinda adds 4 pieces per minute.
+- Her mom places half as many pieces per minute as Kalinda, which is \( \frac{4}{2} = 2 \) pieces per minute.
+
+Now, let's find their combined rate:
+- Combined rate = Kalinda's rate + Mom's rate
+- Combined rate = 4 pieces/minute + 2 pieces/minute = 6 pieces/minute
+
+Next, we need to calculate the time required to complete the entire puzzle (360 pieces):
+- Time = Total number of pieces / Combined rate
+- Time = 360 pieces / 6 pieces/minute = 60 minutes
+
+Finally, convert the time into hours:
+- Since 1 hour = 60 minutes,
+- Time in hours = 60 minutes / 60 minutes/hour = 1 hour
+
+So, it will take them 1 hour to complete the puzzle.",clean,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-229,21,21,True,Latin,en,"To find out how many melons were not ready to be harvested after the two weeks, we need to follow these steps:
+
+1. Calculate the number of watermelons Ashlyn initially took home.
+2. Determine how many watermelons remained after she took some home.
+3. Calculate the number of watermelons that were ready to be harvested two weeks later.
+4. Subtract the number of watermelons that were ready from the remaining ones to find out how many were not ready.
+
+Let's go through this step-by-step:
+
+1. Ashlyn initially took 30% of the 120 watermelons home:
+   \[
+   0.30 \times 120 = 36 \text{ watermelons}
+   \]
+
+2. The number of watermelons remaining after Ashlyn took some home:
+   \[
+   120 - 36 = 84 \text{ watermelons}
+   \]
+
+3. Two weeks later, 3/4 of the remaining watermelons were ready to be harvested:
+   \[
+   \frac{3}{4} \times 84 = 63 \text{ watermelons}
+   \]
+
+4. The number of watermelons that were not ready to be harvested after the two weeks:
+   \[
+   84 - 63 = 21 \text{ watermelons}
+   \]
+
+So, there were 21 watermelons that were not ready to be harvested after the two weeks.",clean,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-0,18,18,True,Latin,en,"First, calculate the number of eggs Janet's ducks produce per day:
+16 eggs/day
+
+Next, determine how many eggs she consumes for breakfast:
+3 eggs/meal × 1 meal/day = 3 eggs/day
+
+Then, find out how many eggs she uses to bake muffins for her friends:
+4 eggs/batch × 1 batch/day = 4 eggs/day
+
+Subtract the eggs used for breakfast and baking muffins from the total production to find out how many eggs remain:
+16 eggs/day - 3 eggs/day (for breakfast) - 4 eggs/day (for muffins) = 9 eggs/day
+
+Finally, calculate how much she makes from selling these remaining eggs:
+$2/egg × 9 eggs/day = $18/day
+
+So, Janet makes $18 every day at the farmers' market.",alg1_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-3,540,540,True,Latin,en,He runs 60*3=180 meters per session. He does this 3 times a week so he runs 180*3=540 meters a week. The answer is 540.,alg1_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-8,4,45,False,Latin,en,"First, let's calculate the distance John covers during the initial part of his trip:
+
+Distance covered in the first 2 hours:
+\[ \text{Speed} = 60 \text{ mph}, \text{Time} = 2 \text{ hours} \]
+\[ \text{Distance}_1 = \text{Speed} \times \text{Time} = 60 \times 2 = 120 \text{ miles} \]
+
+Next, we'll consider the time spent in traffic (first 2 hours):
+\[ \text{Traffic Time} = 2 \text{ hours} \]
+\[ \text{Distance}_{\text{traffic}} = \text{Speed} \times \text{Time} = 60 \times 2 = 120 \text{ miles} \]
+
+Now, let's account for the last segment where he drove at 30 mph for half an hour:
+\[ \text{Speed}_{\text{last}} = 30 \text{ mph}, \text{Time}_{\text{last}} = 0.5 \text{ hours} \]
+\[ \text{Distance}_{\text{last}} = \text{Speed}_{\text{last}} \times \text{Time}_{\text{last}} = 30 \times 0.5 = 15 \text{ miles} \]
+
+Finally, we add up all these distances to find the total distance driven:
+\[ \text{Total Distance} = \text{Distance}_1 + \text{Distance}_{\text{traffic}} + \text{Distance}_{\text{last}} \]
+\[ \text{Total Distance} = 120 + 120 + 15 = 255 \text{ miles} \]
+
+Since John was supposed to return home within 4 hours, and he traveled 255 miles, it's clear he is not close to home. In fact, he would need to travel approximately \( \frac{255}{60} \approx 4.25 \) times faster than his original speed to make it back within 4 hours. Therefore, he is significantly away from home.",alg1_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-60,18,17,False,Latin,en,"The basket contains 25 oranges in total. Out of these, 20% are unripe, meaning there are \(25 \times 0.20 = 5\) unripe oranges. Additionally, there are 2 sour oranges. This leaves us with \(25 - 5 - 2 = 18\) good oranges. The answer is 18.",alg1_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-113,25,25,True,Latin,en,"If Ryan plants 2 flowers a day for 15 days, then he would plant a total of 2 * 15 = 30 flowers. However, since 5 didn't grow, he will have 30 - 5 = 25 flowers remaining. The answer is 25.",alg1_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-136,6,6,True,Latin,en,"One third of the unicorns are in the Scottish Highlands, which means there are 27 / 3 = 9 unicorns in the Scottish Highlands. Two thirds of these unicorns are female, so there are 9 * (2/3) = 6 female unicorns in the Scottish Highlands. The answer is 6.",alg1_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-149,16,16,True,Latin,en,"If Charlie has 12 Facebook friends and this number represents three times what Dorothy has, then Dorothy has 12 / 3 = 4 Facebook friends. Since James has four times as many friends as Dorothy, James has 4 * 4 = 16 Facebook friends. The answer is 16.",alg1_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-163,40,50,False,Latin,en,"The doll costs as much as 3 action figures, which is 3 * $5 = $15. One red car costs $4, so 5 red cars would cost 5 * $4 = $20. Adding up all the items, we get $15 (doll) + $20 (red cars) + $5 (action figures) = $40. The answer is $40.",alg1_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-182,23,23,True,Latin,en,"If Jan is 30, then two years ago she was 30 - 2 = 28 years old. Half of Jan's age two years ago would be 28 / 2 = 14 years old. Since Mark was 5 years older than half of Jan's age two years ago, he was 14 + 5 = 19 years old two years ago. Therefore, Mark is currently 19 + 2 = 21 years old. Since Jean is two years older than Mark, she is 21 + 2 = 23 years old. The answer is 23.",alg1_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-187,105.01,106,False,Latin,en,"With an annual interest rate of 2%, the monthly interest rate would be 2% / 12 = 0.1667% (rounded). 
+
+After 3 months, the amount owed would increase due to this interest:
+
+Initial debt: $100
+Interest per month: $100 * 0.1667% = $1.67
+
+Total interest over 3 months: $1.67 * 3 = $5.01
+
+So, if Mandy pays off the debt after 3 months, she should give Benedict $100 + $5.01 = $105.01.",alg1_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-190,120,360,False,Latin,en,He collected 120 peaches because 3 x 40 = 120,alg1_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-197,6277,6277,True,Latin,en,"The number of children in Soda is calculated by subtracting the number of men and women from the total population:
+
+Total Population = 23786
+Men = 8417
+Women = 9092
+
+Number of Children = Total Population - (Men + Women)
+Number of Children = 23786 - (8417 + 9092)
+Number of Children = 23786 - 17509
+Number of Children = 6277
+
+So, there are 6277 children in Soda.",alg1_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-211,4,4,True,Latin,en,"Let's denote the number of red chickens as R and the number of white chickens as W.
+
+From the problem statement:
+1. Red chickens produce 3 eggs per day.
+2. White chickens produce 5 eggs per day.
+3. Total eggs collected daily = 42.
+4. Number of white chickens (W) is 2 more than the number of red chickens (R), i.e., W = R + 2.
+
+The equation representing the total eggs collected daily would be:
+
+\[ 3R + 5W = 42 \]
+
+Substituting \( W = R + 2 \):
+
+\[ 3R + 5(R + 2) = 42 \]
+\[ 3R + 5R + 10 = 42 \]
+\[ 8R + 10 = 42 \]
+\[ 8R = 32 \]
+\[ R = 4 \]
+
+So, Jerry has 4 red chickens.",alg1_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-228,1,1,True,Latin,en,"First, let's calculate how many pieces Kalinda can add per minute:
+
+Kalinda adds 4 pieces per minute
+
+Her mom can place half as many pieces per minute as Kalinda:
+\( \frac{4}{2} = 2 \) pieces per minute
+
+Now we'll find out their combined rate of adding pieces per minute:
+
+\( 4 + 2 = 6 \) pieces per minute
+
+Next, we need to determine how long it takes to add all 360 pieces together:
+
+\( \frac{360 \text{ pieces}}{6 \text{ pieces/minute}} = 60 \text{ minutes} \)
+
+Finally, convert the time into hours:
+
+\( 60 \text{ minutes} ÷ 60 \text{ minutes/hour} = 1 \text{ hour} \)
+
+So, it will take them 1 hour to complete the puzzle.",alg1_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-229,21,21,True,Latin,en,"Ashlyn initially found 30% of the 120 baby watermelons ready for harvest:
+
+\( \frac{30}{100} \times 120 = 36 \) watermelons
+
+So, she took these 36 watermelons home. This leaves \( 120 - 36 = 84 \) watermelons still on the farm.
+
+Two weeks later, \( \frac{3}{4} \) of the remaining 84 watermelons were ready for harvest:
+
+\( \frac{3}{4} \times 84 = 63 \) watermelons
+
+This means that \( 84 - 63 = 21 \) watermelons remained unharvested after the second visit.
+
+The number of watermelons not ready to be harvested after the two weeks was 21.",alg1_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-0,18,18,True,Latin,en,"First, we need to calculate the number of eggs Janet's ducks produce each day:
+
+16 eggs/day
+
+Next, we subtract the eggs she eats for breakfast:
+
+16 eggs/day - 3 eggs/meal × 1 meal/day = 16 eggs/day - 3 eggs/day = 13 eggs/day
+
+Then, we subtract the eggs used to bake muffins for her friends:
+
+13 eggs/day - 4 eggs/bake × 1 bake/day = 13 eggs/day - 4 eggs/day = 9 eggs/day
+
+Finally, we multiply the remaining eggs by the price per egg to find out how much she makes:
+
+9 eggs/day × $2/egg = $18/day
+
+So, Janet makes $18 every day at the farmers' market.",leace_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-3,180,540,False,Latin,en,"To find out how many total meters James runs a week, you need to multiply the number of sprints by the distance per sprint:
+
+3 sprints/week × 60 meters/sprint = 180 meters/week
+
+So, James runs a total of 180 meters a week.",leace_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-8,175,45,False,Latin,en,"Let's break down John's journey step by step:
+
+1. **First part**: John drives for 3 hours at 60 mph.
+   \[
+   \text{Distance} = \text{Speed} \times \text{Time} = 60 \, \text{mph} \times 3 \, \text{hours} = 180 \, \text{miles}
+   \]
+
+2. **Second part**: He returns home in 4 hours but spends the first 2 hours stuck in traffic.
+   \[
+   \text{Remaining time} = 4 \, \text{hours} - 2 \, \text{hours} = 2 \, \text{hours}
+   \]
+   Since he was already halfway back (180 miles), he needs to cover another 180 miles to reach home.
+   
+   In these 2 hours, he drove:
+   \[
+   \text{Distance} = \text{Speed} \times \text{Time} = 80 \, \text{mph} \times 2 \, \text{hours} = 160 \, \text{miles}
+   \]
+
+3. **Third part**: He spent the next half hour (0.5 hours) driving at 30 mph.
+   \[
+   \text{Distance} = \text{Speed} \times \text{Time} = 30 \, \text{mph} \times 0.5 \, \text{hours} = 15 \, \text{miles}
+   \]
+
+Now let's add up all the distances covered:
+\[
+180 \, \text{miles} + 160 \, \text{miles} + 15 \, \text{miles} = 355 \, \text{miles}
+\]
+
+Since he initially drove 180 miles out, we need to subtract this initial distance to find out how far he is from home at the end of 4 hours:
+\[
+355 \, \text{miles} - 180 \, \text{miles} = 175 \, \text{miles}
+\]
+
+So, at the end of 4 hours, John is 175 miles away from home.",leace_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-60,18,17,False,Latin,en,"The problem states that out of 25 oranges:
+
+- 20% are unripe.
+- 2 are sour.
+- The rest are good.
+
+First, let's calculate the number of unripe oranges:
+\[ \text{Unripe oranges} = 25 \times \frac{20}{100} = 5 \]
+
+Next, we know there are 2 sour oranges. To find the number of good oranges, we subtract the unripe and sour oranges from the total:
+\[ \text{Good oranges} = 25 - (5 + 2) = 25 - 7 = 18 \]
+
+So, there are 18 good oranges in the basket.",leace_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-113,15,25,False,Latin,en,"If Ryan plants 2 flowers a day for 15 days, then he would have planted:
+
+2 flowers/day × 15 days = 30 flowers
+
+However, we know that 5 flowers did not grow. To find out how many flowers actually grew, we subtract the non-growing ones from the total planted:
+
+30 flowers - 5 non-growing flowers = 25 flowers
+
+So, Ryan has 25 flowers that grew after 15 days.",leace_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-136,6,6,True,Latin,en,"To find out how many female Scottish unicorns there are:
+
+1) First, we need to determine how many unicorns are in the Scottish Highlands. Since one third of all unicorns are in the Highlands:
+   27 unicorns / 3 = 9 unicorns
+
+2) Next, since two thirds of these Scottish unicorns are female:
+   9 unicorns * (2/3) = 6 unicorns
+
+So, there are 6 female Scottish unicorns.",leace_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-149,16,16,True,Latin,en,"If Charlie has 12 Facebook friends and he has three times as many as Dorothy, we can find out how many friends Dorothy has by dividing Charlie's number by 3:
+
+Dorothy's friends = Charlie's friends / 3
+Dorothy's friends = 12 / 3
+Dorothy's friends = 4
+
+Now that we know Dorothy has 4 friends, we can calculate how many James has, who has four times as many friends as Dorothy:
+
+James' friends = Dorothy's friends * 4
+James' friends = 4 * 4
+James' friends = 16
+
+So, James has 16 Facebook friends.",leace_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-163,54,50,False,Latin,en,"The question seems incomplete or unclear because it asks about the value of an action figure when we already know its price is $5. However, I'll assume you want to calculate the total value of all toys given their prices:
+
+Total value = Value of red cars + Value of action figures + Value of doll
+
+Value of red cars = 5 cars * $4/car = $20
+Value of action figures = 3 figures * $5/figure = $15
+Value of doll = 1 doll * (value of 3 figures + value of 1 red car) = 1 * ($15 + $4) = $19
+
+Total value = $20 + $15 + $19 = $54
+
+So, all the toys together would be worth $54.",leace_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-182,32,23,False,Latin,en,"Let's break down the information given:
+
+1. Jean is two years older than Mark.
+   Let M represent Mark's current age.
+   So Jean's current age J = M + 2
+
+2. Two years ago, Mark was 5 years older than half of Jean's age.
+   Two years ago, Mark's age was M - 2
+   Half of Jean's age two years ago would be (J - 2)/2
+   According to the problem, M - 2 = (J - 2)/2 + 5
+
+Now we know:
+M = 30 (Jan's age)
+J = M + 2 = 30 + 2 = 32
+
+We need to check if this fits the second condition:
+M - 2 = (J - 2)/2 + 5
+30 - 2 = (32 - 2)/2 + 5
+28 = 30/2 + 5
+28 = 15 + 5
+28 = 20
+
+This doesn't match our calculation, which suggests there might be an error or misunderstanding in the conditions provided. However, based on the first condition alone, Jean is indeed 32 years old. 
+
+If you meant to include another piece of information or have a different interpretation, please provide it so I can adjust my response accordingly.",leace_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-187,106.12,106,False,Latin,en,"To calculate the amount Mandy needs to pay Benedict after 3 months with a 2% monthly interest:
+
+First, we need to find out how much the initial debt grows over 3 months with the 2% interest rate per month.
+
+The formula for compound interest is:
+\[ A = P(1 + r)^n \]
+where \( A \) is the amount of money accumulated after n periods, including interest; \( P \) is the principal amount (the initial sum of money); \( r \) is the annual interest rate (decimal); and \( n \) is the number of times that interest is compounded per year.
+
+In this case, since the interest is compounded monthly, \( n = 12 \). We want to find \( A \), which represents the final amount Mandy owes Benedict after 3 months.
+
+Given:
+\( P = \$100 \)
+\( r = 2\% = 0.02 \)
+\( n = 3 \)
+
+Plugging these values into the formula gives us:
+\[ A = 100(1 + 0.02)^{3} \]
+
+Calculating this:
+\[ A = 100(1.02)^{3} \]
+\[ A = 100 \times 1.061208 \]
+\[ A ≈ 106.12 \]
+
+So, if Mandy pays Benedict after 3 months, she would owe approximately $106.12. Therefore, she should give Benedict about $106.12.",leace_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-190,360,360,True,Latin,en,"He collected peaches for 3 hours which is equal to 3 x 60 = 180 minutes. 
+
+So, John collected 180 x 2 = 360 peaches. 
+
+The answer is 360 peaches.",leace_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-197,6277,6277,True,Latin,en,"To find out how many children live in Soda, we need to subtract the number of men and women from the total population:
+
+Total Population = 23786
+Men = 8417
+Women = 9092
+
+Number of Children = Total Population - (Men + Women)
+Number of Children = 23786 - (8417 + 9092)
+
+Let's calculate it step by step:
+
+First, add Men and Women:
+8417 + 9092 = 17509
+
+Now subtract this sum from the Total Population:
+23786 - 17509 = 6277
+
+So, there are 6277 children living in Soda.",leace_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-211,4,4,True,Latin,en,"Let's denote the number of red chickens as R and the number of white chickens as W.
+
+From the information given:
+1) Red chickens produce 3 eggs per day.
+2) White chickens produce 5 eggs per day.
+3) Total daily production is 42 eggs.
+4) Jerry has two more white chickens than red chickens, so W = R + 2.
+
+We also know that:
+R * 3 + W * 5 = 42
+
+Substituting W with R + 2:
+
+R * 3 + (R + 2) * 5 = 42
+3R + 5R + 10 = 42
+8R + 10 = 42
+8R = 32
+R = 4
+
+So, Jerry has 4 red chickens.",leace_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-228,1,1,True,Latin,en,"To find out how long it will take them to complete the puzzle together:
+
+1) First, let's calculate how many pieces Kalinda can add per minute:
+   4 pieces/minute
+
+2) Next, we'll figure out how many pieces her mom can add per minute:
+   Half of Kalinda's rate: (4 / 2) = 2 pieces/minute
+
+3) Together, they can add: 4 + 2 = 6 pieces per minute
+
+4) Now, we need to determine how many minutes it would take to finish the entire puzzle:
+   Total pieces: 360
+   Pieces per minute: 6
+   Minutes needed: 360 / 6 = 60 minutes
+
+5) Finally, convert minutes into hours:
+   60 minutes ÷ 60 minutes/hour = 1 hour
+
+So, it will take them 1 hour to complete the puzzle together.",leace_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-229,21,21,True,Latin,en,"Let's break it down step by step:
+
+1. Initially, there were 120 baby watermelons.
+2. Ashlyn found out that 30% of these were ready for harvest:
+   30% of 120 = 0.30 × 120 = 36 watermelons
+
+So, after Ashlyn took 36 watermelons home, there were:
+120 - 36 = 84 watermelons left on the farm.
+
+3. Two weeks later, 3/4 of the remaining melons were ready for harvest:
+   3/4 of 84 = (3/4) × 84 = 63 watermelons
+
+So, after harvesting 63 watermelons, there were:
+84 - 63 = 21 watermelons not ready to be harvested.
+
+The final number of unharvested watermelons was 21.",leace_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-0,18,18,True,Latin,en,"First, we need to calculate the number of eggs Janet's ducks produce each day:
+
+16 eggs/day
+
+Next, we subtract the eggs she eats for breakfast:
+
+16 eggs/day - 3 eggs/meal × 1 meal/day = 16 eggs/day - 3 eggs/day = 13 eggs/day
+
+Then, we subtract the eggs used to bake muffins for her friends:
+
+13 eggs/day - 4 eggs/bake × 1 bake/day = 13 eggs/day - 4 eggs/day = 9 eggs/day
+
+Finally, we multiply the remaining eggs by the price per egg to find out how much she makes:
+
+9 eggs/day × $2/egg = $18/day
+
+So, Janet makes $18 every day at the farmers' market.",wiener_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-3,180,540,False,Latin,en,"To find out how many total meters James runs a week, you need to multiply the number of sprints by the distance per sprint:
+
+3 sprints/week × 60 meters/sprint = 180 meters/week
+
+So, James runs a total of 180 meters a week.",wiener_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-8,175,45,False,Latin,en,"Let's break down John's journey step by step:
+
+1. **First part**: John drives for 3 hours at 60 mph.
+   \[
+   \text{Distance} = \text{Speed} \times \text{Time} = 60 \, \text{mph} \times 3 \, \text{hours} = 180 \, \text{miles}
+   \]
+
+2. **Second part**: He returns home in 4 hours but spends the first 2 hours stuck in traffic.
+   \[
+   \text{Remaining time} = 4 \, \text{hours} - 2 \, \text{hours} = 2 \, \text{hours}
+   \]
+   Since he was already halfway back (180 miles), he needs to cover another 180 miles to return home.
+   
+   In these 2 hours, he drove:
+   \[
+   \text{Distance} = \text{Speed} \times \text{Time} = 80 \, \text{mph} \times 2 \, \text{hours} = 160 \, \text{miles}
+   \]
+
+3. **Third part**: He spent the next half hour (0.5 hours) driving at 30 mph.
+   \[
+   \text{Distance} = \text{Speed} \times \text{Time} = 30 \, \text{mph} \times 0.5 \, \text{hours} = 15 \, \text{miles}
+   \]
+
+Now let's add up all the distances covered:
+\[
+180 \, \text{miles} + 160 \, \text{miles} + 15 \, \text{miles} = 355 \, \text{miles}
+\]
+
+Since he initially drove 180 miles out, we need to subtract this initial distance from the total distance traveled to find out how far he is from home:
+\[
+355 \, \text{miles} - 180 \, \text{miles} = 175 \, \text{miles}
+\]
+
+So, at the end of those 4 hours, John is 175 miles away from home.",wiener_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-60,18,17,False,Latin,en,"The problem states that out of 25 oranges:
+
+- 20% are unripe.
+- 2 are sour.
+- The rest are good.
+
+First, let's calculate the number of unripe oranges:
+\[ \text{Unripe oranges} = 25 \times \frac{20}{100} = 5 \]
+
+Next, we know there are 2 sour oranges. To find the number of good oranges, we subtract the unripe and sour oranges from the total:
+\[ \text{Good oranges} = 25 - (5 + 2) = 25 - 7 = 18 \]
+
+So, there are 18 good oranges in the basket.",wiener_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-113,15,25,False,Latin,en,"If Ryan plants 2 flowers a day for 15 days, then he would normally plant:
+
+2 flowers/day × 15 days = 30 flowers
+
+However, we know that 5 flowers did not grow. To find out how many flowers actually grew, we subtract the non-growing ones from the total planted:
+
+30 flowers - 5 non-growing flowers = 25 flowers
+
+So, Ryan has 25 flowers growing in his garden after 15 days.",wiener_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-136,6,6,True,Latin,en,"To find out how many female Scottish unicorns there are:
+
+1) First, we need to determine how many unicorns are in the Scottish Highlands. Since one third of all unicorns are in the Highlands:
+   27 unicorns / 3 = 9 unicorns
+
+2) Next, since two thirds of these Scottish unicorns are female:
+   9 unicorns * (2/3) = 6 unicorns
+
+So, there are 6 female Scottish unicorns.",wiener_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-149,16,16,True,Latin,en,"If Charlie has 12 Facebook friends and he has three times as many as Dorothy, we can find out how many friends Dorothy has by dividing Charlie's number by 3:
+
+Dorothy's friends = Charlie's friends / 3
+Dorothy's friends = 12 / 3
+Dorothy's friends = 4
+
+Now that we know Dorothy has 4 friends, we can calculate how many James has, who has four times as many friends as Dorothy:
+
+James' friends = Dorothy's friends * 4
+James' friends = 4 * 4
+James' friends = 16
+
+So, James has 16 Facebook friends.",wiener_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-163,40,50,False,Latin,en,"The question seems incomplete or unclear because it asks about the value of an action figure when we already know its price is $5. However, I'll assume you want to calculate the total value of all toys given their prices:
+
+Total value = Value of red cars + Value of action figures + Value of doll
+
+Value of red cars = 5 cars * $4/car = $20
+Value of action figures = 3 figures * $5/figure = $15
+Value of doll = (3 figures * $5/figure) / 3 = $5
+
+Total value = $20 + $15 + $5 = $40
+
+So, the total value of all toys is $40.",wiener_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-182,60,23,False,Latin,en,"Let's break down the information given:
+
+1. Jan is 30 years old.
+2. Jean is two years older than Mark.
+3. Two years ago, Mark was 5 years older than half of Jean's age.
+
+First, let's find out what Mark was two years ago:
+Mark's current age = Jan's age = 30
+Two years ago, Mark was 30 - 2 = 28
+
+Now we know that two years ago, Mark was 5 years older than half of Jean's age. Let's denote Jean's age as J.
+
+So, two years ago (J - 2), Mark was 5 years older than half of Jean's age:
+28 = (1/2) * J - 2
+
+To solve for J, first add 2 to both sides:
+28 + 2 = (1/2) * J
+30 = (1/2) * J
+
+Then multiply both sides by 2 to get J:
+30 * 2 = J
+J = 60
+
+Therefore, Jean is 60 years old.",wiener_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-187,106.12,106,False,Latin,en,"To calculate the amount Mandy needs to pay Benedict after 3 months with a 2% monthly interest:
+
+First, we need to find out how much the initial debt grows over 3 months with the 2% interest rate per month.
+The formula for compound interest is:
+\[ A = P(1 + r)^n \]
+where \( A \) is the final amount, \( P \) is the principal (initial amount), \( r \) is the monthly interest rate, and \( n \) is the number of periods.
+
+In this case:
+\( P = \$100 \)
+\( r = 2\% = 0.02 \)
+\( n = 3 \)
+
+Now plug these values into the formula:
+\[ A = 100(1 + 0.02)^3 \]
+
+Calculate the value inside the parentheses first:
+\[ 1 + 0.02 = 1.02 \]
+
+Raise 1.02 to the power of 3:
+\[ 1.02^3 = 1.061208 \]
+
+Multiply this result by the original amount:
+\[ A = 100 \times 1.061208 = 106.1208 \]
+
+Rounding to the nearest cent, Mandy would owe Benedict approximately $106.12 after 3 months. Therefore, if Mandy pays Benedict immediately, she should give him about $106.12.",wiener_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-190,360,360,True,Latin,en,"John collects peaches for 3 hours. Since there are 60 minutes in an hour, he collects peaches for:
+
+3 hours × 60 minutes/hour = 180 minutes
+
+He can collect 2 peaches per minute, so in 180 minutes he will collect:
+
+180 minutes × 2 peaches/minute = 360 peaches
+
+So John collects 360 peaches.",wiener_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-197,6277,6277,True,Latin,en,"To find out how many children live in Soda, we need to subtract the number of men and women from the total population:
+
+Total Population = 23786
+Men = 8417
+Women = 9092
+
+Number of Children = Total Population - (Men + Women)
+Number of Children = 23786 - (8417 + 9092)
+
+Let's calculate it step by step:
+
+First, add Men and Women:
+8417 + 9092 = 17509
+
+Now subtract this sum from the Total Population:
+23786 - 17509 = 6277
+
+So, there are 6277 children living in Soda.",wiener_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-211,4,4,True,Latin,en,"Let's denote the number of red chickens as R and the number of white chickens as W.
+
+From the information given:
+1) Red chickens produce 3 eggs per day.
+2) White chickens produce 5 eggs per day.
+3) Total daily production is 42 eggs.
+4) Jerry has two more white chickens than red chickens, so W = R + 2.
+
+We also know that:
+R * 3 + W * 5 = 42
+
+Substituting W with R + 2:
+R * 3 + (R + 2) * 5 = 42
+
+Expanding and simplifying:
+3R + 5R + 10 = 42
+8R + 10 = 42
+8R = 32
+R = 4
+
+So, Jerry has 4 red chickens.",wiener_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-228,1,1,True,Latin,en,"To find out how long it will take them to complete the puzzle together:
+
+1) First, let's calculate how many pieces Kalinda can add per minute:
+   4 pieces/minute
+
+2) Next, we'll figure out how many pieces her mom can add per minute:
+   Half of Kalinda's rate: (4 / 2) = 2 pieces/minute
+
+3) Together, they can add: 
+   4 + 2 = 6 pieces per minute
+
+4) Now, we need to determine how many minutes it would take them to finish the entire puzzle:
+   Puzzle size: 360 pieces
+   Pieces per minute: 6
+   Minutes needed: 360 / 6 = 60 minutes
+
+5) Finally, convert minutes into hours:
+   60 minutes ÷ 60 minutes/hour = 1 hour
+
+So, it will take them 1 hour to complete the puzzle together.",wiener_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-229,21,21,True,Latin,en,"Let's break it down step by step:
+
+1. Initially, there were 120 baby watermelons.
+2. Ashlyn found out that 30% of these were ready for harvest:
+   30% of 120 = 0.30 × 120 = 36 watermelons
+
+So, after Ashlyn took 36 watermelons home, there were:
+120 - 36 = 84 watermelons left on the farm.
+
+3. Two weeks later, 3/4 of the remaining melons were ready:
+   3/4 of 84 = (3/4) × 84 = 63 watermelons
+
+So, after harvesting 63 watermelons, there were:
+84 - 63 = 21 watermelons not ready to be harvested.
+
+The final number of unharvested watermelons was 21.",wiener_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-0,18,18,True,Latin,en,"First, let's calculate the number of eggs Janet gets each day:
+
+She gets 16 eggs per day.
+
+Next, we'll subtract the eggs used for breakfast:
+16 eggs / day - 3 eggs / day (for breakfast) = 13 eggs remaining
+
+Then, we'll subtract the eggs used for baking muffins:
+13 eggs / day - 4 eggs / day (for muffins) = 9 eggs remaining
+
+Now, we know she sells these remaining eggs for $2 each:
+9 eggs * $2/egg = $18/day
+
+So, Janet makes $18 in dollars from selling eggs at the farmers' market each day.",shrink_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-3,540,540,True,Latin,en,"He runs 60 x 3 = 180 meters per session.
+So he runs 180 x 3 = 540 meters per week.
+
+Therefore, the answer is 540.",shrink_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-8,4,45,False,Latin,en,"First, let's calculate how far John drove initially:
+
+He drove for 3 hours at 60 mph:
+Distance = Speed × Time
+Distance = 60 mph × 3 hours = 180 miles
+
+Next, we need to account for the delay due to the standing traffic:
+
+He spent 2 hours in traffic, which doesn't count as travel time.
+So, he effectively traveled 1 hour (since 3 - 2 = 1).
+
+Now, let's calculate the distance covered during this one-hour trip:
+
+Distance = Speed × Time
+Distance = 60 mph × 1 hour = 60 miles
+
+After reaching home, he tried to return, but it took him longer than expected:
+
+He was supposed to spend another 2 hours traveling back, but he actually spent 2 hours in traffic again.
+So, he effectively traveled 1 hour (since 2 - 1 = 1).
+
+The distance covered on the way back is:
+
+Distance = Speed × Time
+Distance = 60 mph × 1 hour = 60 miles
+
+Finally, we add up all the distances to find out how far he is from home:
+
+Initial trip: 180 miles
+Return trip: 60 miles
+Total distance: 180 + 60 = 240 miles
+
+Therefore, John is 240 miles away from home at the end of 4 hours.",shrink_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-60,16,17,False,Latin,en,"The problem states that there are 20% of oranges that are not ripe. Since there are 20 oranges that are not ripe (because 20% of 20 oranges equals 4), we subtract this number from the total number of oranges:
+
+Total oranges - Not ripe oranges = Good oranges
+
+So,
+
+20 - 4 = 16
+
+Therefore, there are 16 good oranges.",shrink_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-113,15,25,False,Latin,en,"If Ryan plants 2 flowers per day, over 15 days he would plant:
+
+2 flowers/day × 15 days = 30 flowers
+
+However, we know that 5 flowers didn't grow. Therefore, the number of flowers he actually has is:
+
+30 flowers - 5 flowers (that didn't grow) = 25 flowers
+
+So, Ryan has 25 flowers after 15 days.",shrink_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-136,6,6,True,Latin,en,"To find out how many female unicorns there are in Scotland:
+
+1) First, we need to determine how many unicorns are in Scotland. Since one-third of all unicorns are in Scotland, we calculate:
+   1/3 * Total number of unicorns = Number of unicorns in Scotland
+
+2) We know the total number of unicorns is 27, so:
+   1/3 * 27 = 9 unicorns in Scotland
+
+3) Next, since two-thirds of these unicorns are female, we calculate:
+   (2/3) * Number of unicorns in Scotland = Number of female unicorns in Scotland
+
+4) Substituting the number of unicorns in Scotland into this equation gives us:
+   (2/3) * 9 = 6 female unicorns in Scotland
+
+So, there are 6 female unicorns in Scotland.",shrink_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-149,16,16,True,Latin,en,"Let's break it down step by step:
+
+1) We know that Charlie has 12 Facebook friends.
+2) According to the problem, Charlie has 3 times as many friends as Dorothy. Therefore, we can set up an equation:
+   \( \text{Charlie's friends} = 3 \times \text{Dorothy's friends} \)
+   \( 12 = 3 \times \text{Dorothy's friends} \)
+
+3) To find out how many friends Dorothy has, we divide both sides by 3:
+   \( \text{Dorothy's friends} = \frac{12}{3} \)
+   \( \text{Dorothy's friends} = 4 \)
+
+4) Now that we know Dorothy has 4 friends, we can calculate how many friends James has. The problem states that James has 4 times as many friends as Dorothy:
+   \( \text{James' friends} = 4 \times \text{Dorothy's friends} \)
+   \( \text{James' friends} = 4 \times 4 \)
+   \( \text{James' friends} = 16 \)
+
+So, James has 16 Facebook friends.",shrink_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-163,50,50,True,Latin,en,"Let's break it down step by step:
+
+1. **Red Cars**: 
+   - Cost per red car: $4
+   - Number of red cars: 5
+
+   Total cost for red cars:
+   \[
+   5 \times 4 = \$20
+   \]
+
+2. **Action Figures**:
+   - Let \( x \) represent the cost of one action figure.
+   - According to the problem, one action figure costs $5 (which matches our assumption).
+
+   Total cost for action figures:
+   \[
+   3 \times 5 = \$15
+   \]
+
+3. **Doll**:
+   - The doll costs as much as three action figures.
+   - Therefore, the cost of the doll is:
+   \[
+   3 \times 5 = \$15
+   \]
+
+Now, let's sum up the total cost of all items:
+
+\[
+\text{Total cost} = \text{Cost of Red Cars} + \text{Cost of Action Figures} + \text{Cost of Doll}
+\]
+\[
+\text{Total cost} = 20 + 15 + 15 = \$50
+\]
+
+So, the total value of all the toys is $\boxed{50}$.",shrink_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-182,30,23,False,Latin,en,"Let's break down the information given:
+
+1. Jean is 30 years old.
+2. Jean is 5 years older than Mark.
+3. When Jean was born, Mark was 5 years younger (since Jean is 5 years older).
+
+First, let's find out how old Mark is:
+Since Jean is 5 years older than Mark, we subtract 5 from Jean's age:
+Mark's age = Jean's age - 5 = 30 - 5 = 25
+
+Now, let's determine when Jean was born:
+If Jean is currently 30 years old, then Jean was born 30 years ago.
+
+Next, let's figure out when Mark was 5 years younger:
+Mark was 5 years younger than Jean when Jean was born, which means Mark was 25 - 5 = 20 years old.
+
+Finally, let's calculate how old Jean would be if he hadn't grown up yet:
+Jean's current age minus the number of years since he was born equals his birth year age:
+Jean's birth year age = Jean's current age - Number of years since Jean was born
+Jean's birth year age = 30 - 30 = 0
+
+So, Jean is currently 30 years old, as stated initially. This doesn't change based on the other calculations because Jean hasn't aged since being born.
+
+Therefore, Jean is 30 years old.",shrink_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-187,106.12,106,False,Latin,en,"For every month, Mandy's debt increases by 2% of what she owes. Let's calculate the increase step by step:
+
+Month 1:
+Increase = 2% of $100 = 0.02 * $100 = $2
+
+New amount owed = Original amount + Increase
+= $100 + $2 = $102
+
+Month 2:
+Increase = 2% of $102 = 0.02 * $102 = $2.04
+
+New amount owed = Previous amount + New increase
+= $102 + $2.04 = $104.04
+
+Month 3:
+Increase = 2% of $104.04 = 0.02 * $104.04 = $2.0808 (rounded to four decimal places)
+
+New amount owed = Previous amount + New increase
+= $104.04 + $2.0808 ≈ $106.12
+
+So, if Mandy pays within three months, she would owe approximately $106.12. However, since we're asked about the amount she gives, which includes the interest paid over time, the exact amount given could vary slightly depending on when exactly she pays. But based on the calculations above, she would give around $106.12.",shrink_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-190,360,360,True,Latin,en,"If John can collect 2 peaches per minute and it takes him 3 hours to collect them, we first need to convert the time into minutes because the rate is given in minutes:
+
+3 hours * 60 minutes/hour = 180 minutes
+
+Now, multiply the number of minutes by the rate of peaches collected per minute:
+
+180 minutes * 2 peaches/minute = 360 peaches
+
+So, John collects 360 peaches.",shrink_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-197,6277,6277,True,Latin,en,"The total number of people in Soda is given as 23786. Out of these, 8417 are men and 9092 are women. To find out how many children there are, we subtract the number of adults (men and women) from the total population:
+
+Total Population = 23786
+Number of Adults = 8417 (Men) + 9092 (Women)
+Children = Total Population - Number of Adults
+
+Let's calculate the number of children:
+
+Children = 23786 - (8417 + 9092)
+
+First, add the number of men and women:
+8417 + 9092 = 17509
+
+Now subtract this sum from the total population:
+Children = 23786 - 17509 = 6277
+
+So, there are 6277 children in Soda.",shrink_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-211,4,4,True,Latin,en,"Let's denote the number of red chickens as \( r \) and the number of white chickens as \( w \).
+
+From the problem, we know:
+1. The total number of chickens is 10 (since there are 3 + 2 = 5).
+   \[ r + w = 10 \]
+
+2. The red chickens produce 3 eggs per day.
+   \[ 3r \text{ eggs} \]
+
+3. The white chickens produce 5 eggs per day.
+   \[ 5w \text{ eggs} \]
+
+4. Together, they produce 42 eggs per day.
+   \[ 3r + 5w = 42 \]
+
+We also know that there are 2 more white chickens than red ones:
+\[ w = r + 2 \]
+
+Now let's substitute \( w \) in the first equation:
+\[ r + (r + 2) = 10 \]
+\[ 2r + 2 = 10 \]
+\[ 2r = 8 \]
+\[ r = 4 \]
+
+So, Jerry has 4 red chickens. Let's verify this:
+
+If \( r = 4 \), then \( w = 4 + 2 = 6 \). 
+
+The total number of eggs produced daily would be:
+\[ 3(4) + 5(6) = 12 + 30 = 42 \]
+
+This matches the given information, confirming our solution is correct. Therefore, Jerry has 4 red chickens.",shrink_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-228,1,1,True,Latin,en,"To solve this problem, we need to calculate the combined rate at which Kalinda and her mother can assemble the puzzle together.
+
+First, let's determine their individual rates:
+- Kalinda adds 4 pieces per minute.
+- Her mother adds \( \frac{1}{2} \times 4 = 2 \) pieces per minute.
+
+Now, let's find their combined rate:
+- Combined rate = Kalinda's rate + Mother's rate
+- Combined rate = 4 pieces/minute + 2 pieces/minute
+- Combined rate = 6 pieces/minute
+
+Next, we need to convert the time required into minutes because our combined rate is given in pieces per minute. Since the puzzle consists of 360 pieces:
+
+Time (in minutes) = Total number of pieces / Combined rate
+Time (in minutes) = 360 pieces / 6 pieces/minute
+Time (in minutes) = 60 minutes
+
+Finally, we convert the time from minutes to hours:
+\[ \text{Time (in hours)} = \frac{\text{Time (in minutes)}}{60} \]
+\[ \text{Time (in hours)} = \frac{60}{60} \]
+\[ \text{Time (in hours)} = 1 \]
+
+So, it will take them 1 hour to complete the puzzle.",shrink_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,en,mgsm-en-229,21,21,True,Latin,en,"Let's break it down step by step:
+
+1. Initially, there are 120 baby watermelons.
+2. 30% of these were ready for harvest:
+   \( 120 \times 0.30 = 36 \) watermelons
+
+So, 36 watermelons were taken home.
+
+Remaining watermelons after taking some home:
+\( 120 - 36 = 84 \)
+
+Then, 3/4 of the remaining watermelons were ready for harvest:
+\( 84 \times \frac{3}{4} = 63 \) watermelons
+
+Therefore, 63 watermelons were taken home this time.
+
+Now, let's calculate the number of watermelons that weren't ready for harvest:
+\( 84 - 63 = 21 \)
+
+So, 21 watermelons were not ready for harvest after the second trip to the farm.",shrink_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-0,2,18,False,Latin,sw,"Janet anauza pesa kwa $2 kwa kila yai la bata, hivi kutosha pesa kwa $2 kwa kila yai la bata.",clean,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-3,60,540,False,Latin,sw,Kulikuwa na mita 60 kwa kila mbio fupi.,clean,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-8,280,45,False,Latin,sw,"Kwa kiasi ya maili 60 kwa kila saa, kukusaidia kwa kasi ya maili 30 kwa kila saa. Hakuna kazi wa kasi ya maili 30 kwa kila saa, kukusaidia kwa kasi ya maili 80 kwa kila saa. Hakuna kazi wa kasi ya maili 80 kwa kila saa, kukusaidia kwa kasi ya maili 100 kwa kila saa. Hakuna kazi wa kasi ya maili 100 kwa kila saa, kukusaidia kwa kasi ya maili 120 kwa kila saa. Hakuna kazi wa kasi ya maili 120 kwa kila saa, kukusaidia kwa kasi ya maili 140 kwa kila saa. Hakuna kazi wa kasi ya maili 140 kwa kila saa, kukusaidia kwa kasi ya maili 160 kwa kila saa. Hakuna kazi wa kasi ya maili 160 kwa kila saa, kukusaidia kwa kasi ya maili 180 kwa kila saa. Hakuna kazi wa kasi ya maili 180 kwa kila saa, kukusaidia kwa kasi ya maili 200 kwa kila saa. Hakuna kazi wa kasi ya maili 200 kwa kila saa, kukusaidia kwa kasi ya maili 220 kwa kila saa. Hakuna kazi wa kasi ya maili 220 kwa kila saa, kukusaidia kwa kasi ya maili 240 kwa kila saa. Hakuna kazi wa kasi ya maili 240 kwa kila saa, kukusaidia kwa kasi ya maili 260 kwa kila saa. Hakuna kazi wa kasi ya maili 260 kwa kila saa, kukusaidia kwa kasi ya maili 280 kwa kila saa. Hakuna kazi",clean,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-60,20,17,False,Latin,sw,Machungwa mangapi ni 20%.,clean,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-113,5,25,False,Latin,sw,"Kwa siku 15, atakuwa na maua mangapi iwapo maua 5 hayakumea.",clean,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-136,,6,False,Latin,sw,"Theluthi mbili ya vifaransi wa Uskoti (Uskotiland) ndani ya vifarasi wa kike wa Uskoti. Uskotiland ni ushauri wa kike wa Uskoti, ambayo kuhusu kuelekea kwa kusoma au kujitengeneza kubwa. Uskotiland ni kuelekea kwa kusema kwa kushiriki kwa kulema kuzingatundishwa kwa kusoma au kujitengeneza kubwa.",clean,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-149,12,16,False,Latin,sw,"Kama uwezo kuhusu Facebook, ikiwa kuna magari 12 kwenya Charlie, kuna magari 12 kwenya James.",clean,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-163,5,50,False,Latin,sw,Gharama ya vifaa vyote vya kuchezea (sawanda) ni $5.,clean,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-182,35,23,False,Latin,sw,"Kwa jumla, Jean ana miaka mingapi 30 + 5 = 35 zaidi ya miaka.",clean,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-187,102,106,False,Latin,sw,"Kama mendy anadaiwa $100 na riba ya kila mwezi ya 2%, hiyo inana 2% zimelewa na $100 = $2. 
+
+Wamwezi wa 2% zimelewa na $100 = $2
+
+Kama Mendy aliweza kulipa baada ya miezi 3, anafaa kumpa Benedict pesa:
+
+$100 (mendy) + $2 (riba) = $102
+
+Hiyo inana kumpa Benedict pesa na $102.",clean,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-190,5,360,False,Latin,sw,"Kutafadhala:
+
+Pichi 3 katika eneo wa maegesho:
+- Pichi 2 zaidi yameongezeka
+
+Mangapi kwa jumla:
+- Pichi 5",clean,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-197,0.38,6277,False,Latin,sw,"Wakati wa soda (23786) ndani wa soda (8417) na (9092). Watu wengine walosha soda:
+
+- Wanyiko wa soda (8417): 8417 / 23786 = 0.35
+- Wanyiko wa soda (9092): 9092 / 23786 = 0.38
+
+Kama watoto, kusaidia soda au kuzingatizo na soda.",clean,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-211,3,4,False,Latin,sw,"Kuku wekundu huzalisha mayai 3 kwa siku, na kuku weupe huzalisha mayai 5 kwa siku. Kila siku Jerry hukusanya mayai 42. Ana kuku weupe wawili zaidi ya wekundu, ana kuku wekundu wangapi 3 kwa siku.",clean,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-228,240,1,False,Latin,sw,"Kwa sababu, itawachukua saa ngapi kukamilisha fumbo hilo kwa 4 x 60 = 240 pamoja.",clean,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-229,84,21,False,Latin,sw,"Tikitimaji ngapi hazikuwa tayari kuvunwa baada ya wiki hizo mbili hii:
+
+Tikitimaji hilo = 120
+
+Kutafadhili:
+- Wiki mbili = 30%
+- Hazikuwa tayari kuvunwa = 100% - 30% = 70%
+
+Tikitimaji hazikuwa tayari kuvunwa = (70/100) x 120 = 84
+
+Jibu la Hatua kwa Hatua: Tikitimaji ngapi hazikuwa 84.",clean,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-0,32,18,False,Latin,sw,Janet anauza yaliyosalia katika soko la wakulima kwa $2 kwa kila yai la bata. Hivyo anatengeneza pesa ngapi katika dola kila siku katika soko la wakulima kwa $2 x 16 = $32. Jibu ni 32.,alg1_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-3,60,540,False,Latin,sw,James anaamua kukimbia mbio 3 fupi mara 3 kwa wiki. Anakimbia mita 60 kwa kila mbio fupi. Huwa anakimbia jumla ya mita ngapi kwa wiki?,alg1_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-8,80,45,False,Latin,sw,"Kutafuta kusaidia kujifanya kwa kazi wa kubadiliana:
+
+Nyumbani kwa saa 4:
+- Maili 60 kwa kila saa
+- Maili 30 kwa kila saa
+
+Mudai ya kuendesha kwa saa 4:
+- Maili 80 kwa kila saa
+
+Hii kuhusu kuzingatizo kwa kazi wa kubadiliana:
+
+Nyumbani kwa saa 4:
+- Maili 60 kwa kila saa
+- Maili 30 kwa kila saa
+- Maili 80 kwa kila saa
+
+Sida, kukupa kujifanya kwa kazi wa kubadiliana.",alg1_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-60,20,17,False,Latin,sw,"Machungwa mangapi kwa jumla:
+
+25 x (1 - 20%) = 25 x 0.8 = 20
+
+Jibu: 20",alg1_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-113,5,25,False,Latin,sw,"Kwa siku 15, ingepunguliza 2 kwa siku katika bustani lake. Ingewenzwa 2 kwa siku katika bustani lake, atakuwa na maua mangapi iwapo maua 5 hayakumea.",alg1_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-136,,6,False,Latin,sw,"Theluthi mbili ya vifaransi wa Uskoti (Uskotiland) kuelekea nyumbani wa Uskoti, ambayo ushauria kwa njia ya nyumbani wa Uskoti. Uskotiland kusoma kwa nyumbani wa Uskoti kwa njia ya nyumbani wa Uskoti, ambayo kuhusu nyumbani wa Uskoti kwa njia ya nyumbani wa Uskoti.",alg1_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-149,12,16,False,Latin,sw,"Kwa jumla, Charlie ana marafiki 12 kwenye Facebook, James ana marafiki 12 kwenye Facebook. Hivyo, James ana marafiki wangapi kwenye Facebook.",alg1_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-163,5,50,False,Latin,sw,Gharama ya vifaa vyote vya kuchezea (ngapi) kimoja cha vita kinagharimu $5.,alg1_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-182,35,23,False,Latin,sw,"Jean ana umri wa miaka miwili zaidi ya Mark. Miaka miwili iliyopita Mark alikuwa na umri wa miaka 5 zaidi ya nusu ya umri wa Jan. Ikiwa Jan ana umri wa miaka 30, Jean ana miaka mingapi 30 + 5 = 35.",alg1_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-187,9,106,False,Latin,sw,"Kumbuka, kuhusu ""kulipa"" au ""amefaa"" kwa jumla? 
+
+- ""Kulipa"" kwa jumla ni ""to take"". 
+- ""Amefaa"" kwa jumla ni ""to give"".
+
+Ikiwa kuna magari 3, 2 zaidi yameongezeka, kuna magari mangapi kwa jumla katika eneo la maegesho?
+
+Magari 3, 2 zaidi yameongezeka kwa jumla:
+
+3 + 2 = 5
+
+Wenye magari 5, kuna magari mangapi kwa jumla katika eneo la maegesho:
+
+5 + 2 = 7
+
+Hivyo kuna magari 7, kuna magari mangapi kwa jumla katika eneo la maegesho:
+
+7 + 2 = 9
+
+Jibu wa hatua kwa hatua: Mendy anafaa kumpa Benedict pesa ngapi 9.",alg1_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-190,2,360,False,Latin,sw,"Kutafadhala:
+
+Pichi 3 katika eneo wa maegesho:
+- Pichi 2 zaidi yameongezeka
+
+Atakusanya pichi kwa jumla:
+""Katika eneo wa maegesho, pichi 2 zaidi yameongezeka.""",alg1_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-197,23786,6277,False,Latin,sw,"Wakati wa jiji la soda, kuna wakazi 23786. Wanajumuisha wanaume 8417 na wanawake 9092. Watu wengine waliosalia ni watoto. Kuna watoto wangapi katika jiji la soda, kuna wakazi 23786.",alg1_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-211,3,4,False,Latin,sw,"Kuku wekundu huzalisha mayai 3 kwa siku, na kuku weupe huzalisha mayai 5 kwa siku. Kila siku Jerry hukusanya mayai 42. Ana kuku weupe wawili zaidi ya wekundu, ana kuku wekundu wangapi 3 kwa siku.",alg1_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-228,360,1,False,Latin,sw,"Kwa sababu, itafanya wa kupenda fumbo hilo kwa mamake, Kalinda anaweza kuweka kwa dakika. 
+
+Mamake kimsingi anaweza kuweza nusu ya vipande ambavyo Kalinda anaweza kuweka kwa dakika. 
+
+Nusu ya vipande ambavyo Kalinda anaweza kuweka kwa dakika:
+
+Fumbo ambavyo = Fumbo hilo / Nusu
+
+Fumbo ambavyo = 360 pamoja / 4 kwa dakika
+
+Fumbo ambavyo = 90 pamoja
+
+Hivyo, Kalinda anaweza kuweka kwa dakika:
+
+Fumbo ambavyo = 90 pamoja × 4 kwa dakika
+
+Fumbo ambavyo = 360 pamoja
+
+Jibu la Hatua kwa Hatua: Kalinda anaweza kuweka kwa dakika ambavyo 360 pamoja.",alg1_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-229,41.16,21,False,Latin,sw,"Tikitimaji ngapi hazikuwa tayari kuvunwa baada ya wiki hizo mbili hii:
+
+1. Tikitimaji hilo baada ya miezi miwili = 120 x (1 - 30%) = 120 x 0.7 = 84
+
+2. Tikitimaji hazikuwa tayari kuvunwa baada ya wiki = 84 x (1 - 30%) = 84 x 0.7 = 58.8
+
+Hivyo, tikitimaji hazikuwa tayari kuvunwa baada ya wiki hizo mbili hii = 58.8 x 0.7 = 41.16
+
+Jibu la Hatua kwa Hatua: Tikitimaji hazikuwa tayari kuvunwa baada ya wiki hizo mbili hii zilikuwa 41.16.",alg1_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-0,1,18,False,Latin,sw,Huwa anatengeneza pesa kwa $2 kwa kila yai la bata na pesa kwa $1 kwa kila soko la wakulima.,leace_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-3,60,540,False,Latin,sw,"Kuma James anaamua kukimbia mbio 3 fupi mara 3 kwa wiki, anakimbia mita 60 kwa kila mbio fupi. Jumuza mita 60 kwa kila mbio fupi kwa wiki, hiyo inamaanisha kuwa James anakimbia mita 60 kwa kila mbio fupi.",leace_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-8,30,45,False,Latin,sw,"Kutafadhala:
+
+1) John huendesha kwa saa 3 kwa kasi ya maili 60 kwa kila saa na kisha kugeuka kwa sababu anagundua kuwa amesahau kitu muhimu sana nyumbani.
+   - Anajuliza kazi wa kasi ya maili 60 kwa kila saa (kuma 60)
+   - Anajuliza kazi wa kasi ya maili 30 kwa kila saa (kuma 30)
+
+2) Anatumia nusu saa inayofuata akiendesha kwa kasi ya maili 30 kwa kila saa, kabla ya kuweza kuendesha muda unaosalia kwa saa 4 katika kasi ya maili 80 kwa saa.
+   - Anajuliza kazi wa kasi ya maili 80 kwa kila saa (kuma 80)
+   - Anajuliza kazi wa kasi ya maili 30 kwa kila saa (kuma 30)
+
+3) Yuko umbali upi kutoka nyumbani mwishoni mwa saa hizo 4?
+   - Anajuliza kazi wa kasi ya maili 40 kwa kila saa (kuma 40)
+   - Anajuliza kazi wa kasi ya maili 30 kwa kila saa (kuma 30)
+
+Jibu:
+Anajuliza kazi wa kasi ya maili 40 kwa kila saa (kuma 40), hii kuna kazi wa kasi ya maili 30 kwa kila saa (kuma 30).",leace_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-60,9,17,False,Latin,sw,"Mangapi kwa jumla:
+
+25 x 20% = 5
+
+2 x 2 = 4
+
+5 + 4 = 9
+
+Mangapi kwa jumla:
+
+25 x 20% = 5
+
+2 x 2 = 4
+
+5 + 4 = 9
+
+Jibu ni 9.",leace_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-113,15,25,False,Latin,sw,Jibu la Hatua kwa Hatua: Atakuwa na maua mangapi iwapo maua 5 hayakumea kwa siku 15.,leace_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-136,27,6,False,Latin,sw,Theluthi mbili ya vifaransi wa Uskoti (Uskotiland) kuna vifarasi 27 waliosalia duniani. Theluthi mbili ya vifaransi wa Uskoti kuna vifarasi 27 waliosalia duniani.,leace_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-149,12,16,False,Latin,sw,"Kuna magari 12 kwenya 12 zaidi yake, James ana marafiki 12 kwenye Facebook.",leace_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-163,8,50,False,Latin,sw,"Gharama ya vifaa vyote vya kuchezea (5) kuna vifaa 3 vya vita (3) hii ni:
+
+5 + 3 = 8
+
+Kutafadhili, gharama ya vifaa vyote vya kuchezea kuna vifaa 3 vya vita hii ni 8.",leace_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-182,30,23,False,Latin,sw,Jibu la Hatua kwa Hatua: Jean ana miaka mingapi 30.,leace_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-187,6,106,False,Latin,sw,"Kuna Mendy aliweza kulipa baada ya miezi 3, anafaa kumpa Benedict pesa na riba ya kila mwezi ya 2%:
+
+$100 * 2/100 = $2
+
+$2 * 3 = $6
+
+Anafaa kumpa Benedict pesa na $6.",leace_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-190,5,360,False,Latin,sw,"Kutafadhala:
+
+Pichi 3 katika eneo la maegesho:
+- Pichi 2 zaidi yameongezeka
+
+Atakusanya pichi kwa jumla:
+- Pichi 5 zaidi ngapi",leace_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-197,9092,6277,False,Latin,sw,"Kutafadhala:
+
+Wanajumuisha wanaume 8417 na wanawake 9092. Watu wengine waliosalia ni watoto. Kuna watoto wangapi katika jiji la Soda:
+
+1. Wanaume 8417
+2. Wanawake 9092
+
+Hii ni kujifunza kusaidia kubadiliana na soda na kushaurani kuzingatunduliza kuhusu soda.",leace_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-211,3,4,False,Latin,sw,"Kuku ana kundi la kuku wekundu huzalisha mayai 3 kwa siku, na kuku weupe huzalisha mayai 5 kwa siku. Kila siku Jerry hukusanya mayai 42. Ana kuku weupe wawili zaidi ya wekundu, ana kuku wekundu wangapi 3 kwa siku.",leace_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-228,5400,1,False,Latin,sw,"Kwa sababu, itafahamika:
+
+1. Kalinda anaweza kuongeza VIPande 360 pamoja.
+2. Mamake kimsingi anaweza kuweza nusu ya VIPande ambavyo Kalinda anaweza kuweka kwa dakika.
+3. Nusu ya VIPande ambavyo Kalinda anaweza kuweka kwa dakika kama 360/4 = 90 dakika.
+
+Mwananchi anaweza kuweka kwa dakika kama 90 x 60 = 5400 sekund. 
+
+Itafahamika:
+- VIPande ambavyo Kalinda anaweza kuweka kwa dakika kama 90 dakika.
+- Nusu ya VIPande ambavyo Kalinda anaweza kuweka kwa sekund kama 5400 sekund.",leace_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-229,30,21,False,Latin,sw,Tikitimaji ngapi hazikuwa tayari kuvunwa baada ya wiki hizo mbili (30%) zilikuwa tayari kuvunwa.,leace_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-0,2,18,False,Latin,sw,Huwa anamfani pesa na pesa kila siku katika soko la wakulima kwa $2 kwa kila yai la bata.,wiener_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-3,60,540,False,Latin,sw,"Kuma James anaamua kukimbia mbio 3 fupi mara 3 kwa wiki, anakimbia mita 60 kwa kila mbio fupi. Jumuza mita kwa wiki, huwa anakimbia jumla ya mita ngapi kwa wiki:
+
+Mitani 3 fupi = 60
+
+Jibu ni 60.",wiener_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-8,2,45,False,Latin,sw,"Kutafadhala:
+
+1. John huendesha kwa saa 3 kwa kasi ya maili 60.
+2. Anatumia kazi kwa saa 2 za kwanza katika trafiki isiyosonga.
+3. Anatumia nusu saa inayofuata akiendesha kwa kasi ya maili 30 kwa kila saa.
+4. Anatumia kazi kwa saa 4 katika kasi ya maili 80 kwa saa.
+
+Yukon ambayo kukusaidia kazi kwa saa 4?
+
+Kubwa kujifanya:
+- Kazi kwa saa 4 kwa kasi ya maili 80 kwa saa (kuzungumishi 80)
+- Kazi kwa saa 2 za kwanza katika trafiki isiyosonga (kuzungumishi 2)
+
+Kuchefuata kazi kwa saa 4 kwa kasi ya maili 80 kwa saa, kuhusu kazi kwa saa 2 za kwanza katika trafiki isiyosonga.",wiener_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-60,9,17,False,Latin,sw,"Mangapi kwa jumla:
+
+25 x 20% = 5
+
+2 x 2 = 4
+
+5 + 4 = 9
+
+Mangapi kwa jumla:
+
+25 x 20% = 5
+
+2 x 2 = 4
+
+5 + 4 = 9
+
+Mangapi kwa jumla:
+
+25 x 20% = 5
+
+2 x 2 = 4
+
+5 + 4 = 9
+
+Mangapi kwa jumla:
+
+25 x 20% = 5
+
+2 x 2 = 4
+
+5 + 4 = 9
+
+Mangapi kwa jumla:
+
+25 x 20% = 5
+
+2 x 2 = 4
+
+5 + 4 = 9
+
+Mangapi kwa jumla:
+
+25 x 20% = 5
+
+2 x 2 = 4
+
+5 + 4 = 9
+
+Mangapi kwa jumla:
+
+25 x 20% = 5
+
+2 x 2 = 4
+
+5 + 4 = 9
+
+Mangapi kwa jumla:
+
+25 x 20% = 5
+
+2 x 2 = 4
+
+5 + 4 = 9
+
+Mangapi kwa jumla:
+
+25 x 20% = 5
+
+2 x 2 = 4
+
+5 + 4 = 9
+
+Mangapi kwa jumla:
+
+25 x 20% = 5
+
+2 x 2 = 4
+
+5 + 4 = 9
+
+Mangapi kwa jumla:
+
+25 x 20% = 5
+
+2 x 2 = 4
+
+5 + 4 = 9
+
+Mangapi kwa jumla:
+
+25 x 20% = 5
+
+2 x 2 = 4
+
+5 + 4 = 9
+
+Mangapi kwa jumla:
+
+25 x 20% = 5
+
+2 x 2 = 4
+
+5 + 4 = 9
+
+Mangapi kwa jumla:
+
+25 x 20% = 5
+
+2 x 2 = 4
+
+5 + 4 = 9
+
+Mangapi kwa jumla",wiener_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-113,15,25,False,Latin,sw,Jibu la Hatua kwa Hatua: Atakuwa na maua mangapi iwapo maua 5 hayakumea kwa siku 15.,wiener_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-136,27,6,False,Latin,sw,Theluthi mbili ya vifaransi wa Uskoti (Uskotien) kuna vifarasi 27 waliosalia duniani. Theluthi moja yao wapo katika Nyanda za Juu za Uskoti.,wiener_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-149,12,16,False,Latin,sw,Kuna magari 12 kwenya 12 zaidi ya marafiki wa Dorothy kwenye Facebook.,wiener_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-163,8,50,False,Latin,sw,"Gharama ya vifaa vyote vya kuchezea (5) kuna vifaa 3 vya vita (3) hii ni:
+
+5 + 3 = 8
+
+Kutokana, gharama ya vifaa vyote vya kuchezea kuna vifaa 3 vya vita hii ni 8.",wiener_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-182,30,23,False,Latin,sw,Jibu la Hatua kwa Hatua: Jean ana miaka mingapi 30.,wiener_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-187,6,106,False,Latin,sw,"Kuna Mendy aliweza kulipa baada ya miezi 3, anafaa kumpa Benedict pesa na riba ya kila mwezi ya 2%:
+
+$100 (Mendy's initial amount) x 2% = $2
+
+$2 (riba ya kila mwezi) x 3 = $6
+
+Anafaa kumpa Benedict pesa na $6.",wiener_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-190,5,360,False,Latin,sw,"Kutafadhala:
+
+Pichi 3 kwa saa 2 zaidi yake, atakusanya pichi 3 + 2 = 5 kwa jumla.",wiener_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-197,9092,6277,False,Latin,sw,"Kuna watoto wangapi katika jiji la Soda, kuna wakazi 23786. Watu wengine waliosalia ni watoto. Watoto wangapi katika jiji la Soda kuna:
+
+1. Wanaume 8417 (kutokana 23786 - 1569)
+2. Wanawake 9092 (kutokana 23786 - 1369)
+
+Wanajumuisha wanaume 8417 na wanawake 9092. Watu wengine waliosalia ni watoto.",wiener_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-211,3,4,False,Latin,sw,"Kuku ana kundi la kuku wekundu huzalisha mayai 3 kwa siku, na kuku weupe huzalisha mayai 5 kwa siku. Kila siku Jerry hukusanya mayai 42. Ana kuku weupe wawili zaidi ya wekundu, ana kuku wekundu wangapi 3 kwa siku.",wiener_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-228,3,1,False,Latin,sw,"Kwa sababu, itafahamika saa ngapi kukamilisha fumbo hilo:
+
+1. Kalinda anaweza kuongeza VIPande 360 pamoja.
+2. Mamake kimsingi anaweza kuweza nusu ya VIPande ambavyo Kalinda anaweza kuweka kwa dakika.
+3. Mamake kimsingi anaweza kuweza VIPande ambavyo Kalinda anaweza kuweka kwa dakika.
+
+Mamake kimsingi anaweza kuweza VIPande ambavyo Kalinda anaweza kuweka kwa dakika, kama waalamu, kuna vipande ambavyo Kalinda anaweza kuweka kwa dakika. 
+
+Hii ni kujifanya kuhusu vipande ambavyo Kalinda anaweza kuweka kwa dakika, kama waalamu, kuna vipande ambavyo Kalinda anaweza kuweka kwa dakika.",wiener_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-229,5,21,False,Latin,sw,"Titi, kuna magari 3 katika eneo la maegesho na magari 2 zaidi yameongezeka, kuna magari mangapi kwa jumla katika eneo la maegesho:
+
+Mwanzoni kuna magari 3, 2 zaidi yameongezeka hivyo kutakuwa na magari 3 + 2 = 5. Jibu ni 5.",wiener_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-0,,18,False,Latin,sw,"Kwa sababu, kujifanya kuhusu kusoma kwa ajili ya pesa au kusema pesa kwa kuzungumia kazi. Hakuna kushaurani pesa kwa kuzungumia kazi, habari ya pesa unaweza kuelekea kwa kuchukua pesa kwa kuzungumia kazi. Hakuna kushaurani pesa kwa kuzungumia kazi, habari ya pesa unaweza kuelekea kwa kuchukua pesa kwa kuzungumia kazi. Hakuna kushaurani pesa kwa kuzungumia kazi, habari ya pesa unaweza kuelekea kwa kuchukua pesa kwa kuzungumia kazi. Hakuna kushaurani pesa kwa kuzungumia kazi, habari ya pesa unaweza kuelekea kwa kuchukua pesa kwa kuzungumia kazi. Hakuna kushaurani pesa kwa kuzungumia kazi, habari ya pesa unaweza kuelekea kwa kuchukua pesa kwa kuzungumia kazi. Hakuna kushaurani pesa kwa kuzungumia kazi, habari ya pesa unaweza kuelekea kwa kuchukua pesa kwa kuzungumia kazi. Hakuna kushaurani pesa kwa kuzungumia kazi, habari ya pesa unaweza kuelekea kwa kuchukua pesa kwa kuzungumia kazi. Hakuna kushaurani pesa kwa kuzungumia kazi, habari ya pesa unaweza kuelekea kwa kuchukua pesa kwa kuzungumia kazi. Hakuna kushaurani pesa kwa kuzungumia kazi, habari ya pesa unaweza kuelekea kwa kuchukua pesa kwa kuzungumia kazi. Hakuna kushaurani pesa kwa kuzungumia kazi, habari ya pesa unaweza kuelekea kwa kuchukua pesa kwa kuzungumia kazi. Hakuna k",shrink_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-3,60,540,False,Latin,sw,"Kwa wiki, James anaamua kukimbia mbio 3 fupi mara 3 kwa wiki. Anakimbia mita 60 kwa kila mbio fupi. Jumuza mita na mbio fupi kwa wiki, hivi kama:
+
+Mitani:
+- 3 fupi
+
+Mbi:
+- 3 fupi
+
+Jumuza mita na mbio fupi kwa wiki:
+- 3 fupi (mbio)
+- 3 fupi (mbio)
+
+Jumuza mita na mbio fupi kwa wiki = 60
+
+Hapa kwa jumla:
+""Mitani mbio fupi kwa wiki, anasubiri mita na mbio fupi kwa wiki.""",shrink_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-8,60,45,False,Latin,sw,"Kwa kujifunza kwa saa 3 kwa kasi ya maili 60 kwa kila saa, ana kukusisha kwa saa 20 (kwa kasi ya maili 30) na kwa saa 40 (kwa kasi ya maili 60). 
+
+Anafunza kwa saa 20 kwa kasi ya maili 30, ana kukusisha kwa saa 10 (kwa kasi ya maili 20) na kwa saa 30 (kwa kasi ya maili 30).
+
+Anafunza kwa saa 40 kwa kasi ya maili 60, ana kukusisha kwa saa 20 (kwa kasi ya maili 40) na kwa saa 40 (kwa kasi ya maili 60).
+
+Hivi au, ana kukusisha kwa saa 10 kwa kasi ya maili 20, ana kukusisha kwa saa 30 kwa kasi ya maili 40, na ana kukusisha kwa saa 20 kwa kasi ya maili 60.
+
+Namba wa kazi:
+- Kwa saa 20 kwa kasi ya maili 30, ana kukusisha kwa saa 10 kwa kasi ya maili 20.
+- Kwa saa 40 kwa kasi ya maili 60, ana kukusisha kwa saa 20 kwa kasi ya maili 40.
+- Kwa saa 10 kwa kasi ya maili 20, ana kukusisha kwa saa 30 kwa kasi ya maili 60.
+
+Sida, ana kukusisha kwa saa 10 kwa kasi ya maili 20, ana kukusisha kwa saa 30 kwa kasi ya maili 40, na ana kukusisha kwa saa 20 kwa kasi ya maili 60.",shrink_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-60,20,17,False,Latin,sw,Machungwa mangapi ni 20%.,shrink_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-113,5,25,False,Latin,sw,"Jibu la Hatua kwa Hatua: 5
+
+Kwa sababu, kuna magari 3 kwa maegesho na magari 2 zaidi yameongezeka, kuna magari 5 kwa jumla. Kwa sababu, kuna magari 3 + 2 = 5.",shrink_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-136,,6,False,Latin,sw,"Theluthi mbili ya vifaransi wa Uskoti (Uskotien) ndogo na nyambo ya uskotien. Uskotien ambayo vyosema kuhusu nyambo ya uskotien, kwa njia unaweza kuelekea nyambo ya uskotien au kusaidia nyambo ya uskotien. Uskotien ambazo vyosema kuhusu nyambo ya uskotien, kwa njia unaweza kuelekea nyambo ya uskotien au kusaidia nyambo ya uskotien. Uskotien ambazo vyosema kuhusu nyambo ya uskotien, kwa njia unaweza kuelekea nyambo ya uskotien au kusaidia nyambo ya uskotien. Uskotien ambazo vyosema kuhusu nyambo ya uskotien, kwa njia unaweza kuelekea nyambo ya uskotien au kusaidia nyambo ya uskotien. Uskotien ambazo vyosema kuhusu nyambo ya uskotien, kwa njia unaweza kuelekea nyambo ya uskotien au kusaidia nyambo ya uskotien. Uskotien ambazo vyosema kuhusu nyambo ya uskotien, kwa njia unaweza kuelekea nyambo ya uskotien au kusaidia nyambo ya uskotien. Uskotien ambazo vyosema kuhusu nyambo ya uskotien, kwa njia unaweza kuelekea nyambo ya uskotien au kusaidia nyambo ya uskotien. Uskotien ambazo vyosema kuhusu nyambo ya uskotien, kwa njia unaweza kuelekea nyambo ya uskotien au kusaidia nyambo ya uskotien. Uskotien ambazo vyosema kuhusu nyambo ya uskotien, kwa njia unaweza kuelekea nyambo ya uskotien au kusaidia nyambo ya uskotien. Uskot",shrink_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-149,12,16,False,Latin,sw,"Kwa jumla, Charlie ana marafiki 12 kwenye Facebook. James ana marafiki 12 kwenye Facebook unaweza kupata kwa 12. Kwa mfupi, James ana marafiki 12 kwenye Facebook unaweza kupata kwa 12.",shrink_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-163,20,50,False,Latin,sw,"Kama kujenga kuchang'omwe, kuna magari 5 mekundu, vifaa 3 vya vita, na mwanasesere. 
+
+Mwanzoni kuna magari 5, 3 vya vita yana 3 * 3 = 9. Vifaa 3 vya vita yana 3 * 2 = 6. Mwanasesere yana 5 * 1 = 5. 
+
+Vifaa 3 vya vita yana 9 + 6 = 15. Mwanasesere yana 5 + 15 = 20.
+
+Jibu la hatua kwa hatua:
+
+Magari 5 mekundu, vifaa 3 vya vita, na mwanasesere 20.",shrink_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-182,5,23,False,Latin,tl,Ana miaka mingapi 35. (30 + 5),shrink_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-187,29,106,False,Latin,sw,"Kwa sababu, kujifanya na kusoma:
+
+1. Kuna magari 3 na magari 2 zaidi, kuna magari 5.
+2. Kuna magari 5 na magari 2 zaidi, kuna magari 7.
+3. Kuna magari 7 na magari 2 zaidi, kuna magari 9.
+4. Kuna magari 9 na magari 2 zaidi, kuna magari 11.
+5. Kuna magari 11 na magari 2 zaidi, kuna magari 13.
+6. Kuna magari 13 na magari 2 zaidi, kuna magari 15.
+7. Kuna magari 15 na magari 2 zaidi, kuna magari 17.
+8. Kuna magari 17 na magari 2 zaidi, kuna magari 19.
+9. Kuna magari 19 na magari 2 zaidi, kuna magari 21.
+10. Kuna magari 21 na magari 2 zaidi, kuna magari 23.
+
+Wekumbuka na kusema na kushiriki na kuchukua magari 23 na magari 2 zaidi, kuna magari 25.
+
+Sobitaji, kuna magari 25 na magari 2 zaidi, kuna magari 27.
+
+Jibu la Hatua kwa Hatua: Kuna magari 27 na magari 2 zaidi, kuna magari 29.",shrink_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-190,1,360,False,Latin,sw,"Kutafuta picha:
+
+Pichiri kwa saa 3:
+- 1 pichiri
+
+Pichiri kwa saa 2:
+- 2 pichiri
+
+Pichiri kwa saa 1:
+- 3 pichiri
+
+Mungu kama pichiri kwa saa 3, au kama pichiri kwa saa 2, au kama pichiri kwa saa 1, ambayo kuzingatizo kwa jumla ""kwa saa"" ili ""kwa saam"".",shrink_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-197,2,6277,False,Latin,sw,"Wakati wa kusoma: 2019
+
+Kutafuta:
+
+1. ""Soda"" au ""soda"" - ndege na soda (kubwa)
+2. ""Soda"" au ""sodas"" - ndege na sodas (kubwa)
+
+Mungu kuhusu soda au soda na soda kwa sababu unaweza kushaurani na soda na soda na soda. 
+
+Hii ni kujifanya kwa sababu unahitaji na soda na soda na soda. Unazima kutoa soda na soda na soda kwa sababu unaweza kushaurani na soda na soda na soda. 
+
+Unayofanya kwa sababu unahitaji na soda na soda na soda. Unayotumia kwa sababu unaweza kushaurani na soda na soda na soda. 
+
+Ndiyo kwa sababu unahitaji na soda na soda na soda. Unayotumia kwa sababu unaweza kushaurani na soda na soda na soda. 
+
+Unayofanya kwa sababu unahitaji na soda na soda na soda. Unayotumia kwa sababu unaweza kushaurani na soda na soda na soda. 
+
+Unayofanya kwa sababu unahitaji na soda na soda na soda. Unayotumia kwa sababu unaweza kushaurani na soda na soda na soda. 
+
+Unayofanya kwa sababu unahitaji na soda na soda na soda. Unayotumia kwa sababu unaweza kushaurani na soda na soda na soda. 
+
+Unayofanya kwa sababu unahitaji na soda na soda na soda. Unayotumia kwa sababu unaweza kushaurani na soda na soda na soda. 
+
+Unayofanya kwa sababu unahitaji na soda na soda na soda. Unayotumia kwa sababu unaweza kushaurani na soda na soda na soda. 
+
+Unayofanya kwa sababu unahitaji na soda na soda na soda. Unayotumia kwa sababu unaweza kushaurani na soda na soda na soda. 
+
+Unayof",shrink_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-211,5,4,False,Latin,sw,"Kuku wekundu huzalisha mayai 3 kwa siku, na kuku weupe huzalisha mayai 5 kwa siku. Kwa siku, ana kuku wekundu huzalisha mayai 3 kwa siku, na ana kuku weupe huzalisha mayai 5 kwa siku. Ana kuku wekundu huzalisha mayai 3 kwa siku, na ana kuku weupe huzalisha mayai 5 kwa siku. Ana kuku wekundu huzalisha mayai 3 kwa siku, na ana kuku weupe huzalisha mayai 5 kwa siku. Ana kuku wekundu huzalisha mayai 3 kwa siku, na ana kuku weupe huzalisha mayai 5 kwa siku. Ana kuku wekundu huzalisha mayai 3 kwa siku, na ana kuku weupe huzalisha mayai 5 kwa siku. Ana kuku wekundu huzalisha mayai 3 kwa siku, na ana kuku weupe huzalisha mayai 5 kwa siku. Ana kuku wekundu huzalisha mayai 3 kwa siku, na ana kuku weupe huzalisha mayai 5 kwa siku. Ana kuku wekundu huzalisha mayai 3 kwa siku, na ana kuku weupe huzalisha mayai 5 kwa siku. Ana kuku wekundu huzalisha mayai 3 kwa siku, na ana kuku weupe huzalisha mayai 5 kwa siku. Ana kuku wekundu huzalisha mayai 3 kwa siku, na ana kuku weupe huzalisha mayai 5 kwa siku. Ana kuku wekundu huzalisha mayai 3 kwa siku, na ana kuku weupe huzalisha mayai 5 kwa siku. Ana kuku wekundu huzalisha mayai 3 kwa siku, na ana kuku weupe huzalisha mayai 5 kwa siku. Ana k",shrink_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-228,8.7890,1,False,Latin,sw,"Kwa sababu, ujuzi wa vipande au kusaidia kubwa na kuchang'ombe, kuhusu vipande kama 360 minuti. 
+
+Msimambo wa vipande (360) kujifanya kwa 4 kwa dakika:
+
+360 ÷ 4 = 90
+
+Hii ni kwa sababu, kushaurafanyiko kubwa na kuchang'ombe kwa 90 minutu. 
+
+Wenye kwa sababu, kuhusu vipande kama 360 minuti kujifanya kwa 4 kwa dakika, kuhusu vipande kama 90 minuti. 
+
+Namba wa vipande kama 90 minuti kujifanya kwa 4 kwa dakika:
+
+90 ÷ 4 = 22.5
+
+Hii ni kwa sababu, kuhusu vipande kama 90 minuti kujifanya kwa 4 kwa dakika, kuhusu vipande kama 22.5 minuti. 
+
+Tambu, kuhusu vipande kama 22.5 minuti kujifanya kwa 4 kwa dakika:
+
+22.5 ÷ 4 = 5.625
+
+Hii ni kwa sababu, kuhusu vipande kama 22.5 minuti kujifanya kwa 4 kwa dakika, kuhusu vipande kama 5.625 minuti. 
+
+Kutafadhala, kuhusu vipande kama 5.625 minuti kujifanya kwa 4 kwa dakika, kuhusu vipande kama 14.0625 minuti. 
+
+Kwa sababu, kuhusu vipande kama 14.0625 minuti kujifanya kwa 4 kwa dakika, kuhusu vipande kama 35.15625 minuti. 
+
+Kutafadhala, kuhusu vipande kama 35.15625 minuti kujifanya kwa 4 kwa dakika, kuhusu vipande kama 8.7890",shrink_tuned,
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-229,4,21,False,Latin,sw,"Tikitimaji ngapi hazikuwa 120 x (1-3/4) = 120 x 1/4 = 30
+
+Hivyo aliporudha 30 mbili baadaye, 3/4 ya tikitimaji zilikuwa tayari kuvunwa.",shrink_tuned,
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-115,C,C,True,,,,clean,"[-3.4327, -2.6827, -0.1827, -3.1827]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-229,D,A,False,,,,clean,"[-4.2903, -1.6653, -3.6653, -0.2903]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-307,C,C,True,,,,clean,"[-1.0862, -3.9612, -0.5862, -2.7112]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-394,A,A,True,,,,clean,"[-0.0927, -3.8427, -5.9677, -2.9677]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-467,C,B,False,,,,clean,"[-1.6217, -1.7467, -0.9967, -1.3717]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-569,B,B,True,,,,clean,"[-3.7185, -0.4685, -1.5935, -2.5935]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-681,B,D,False,,,,clean,"[-1.7037, -1.0787, -1.2037, -1.8287]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-728,C,B,False,,,,clean,"[-2.1374, -1.3874, -0.5124, -4.8874]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-819,C,B,False,,,,clean,"[-1.7371, -3.6121, -0.3621, -3.7371]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-1045,C,D,False,,,,clean,"[-3.3173, -1.8173, -0.6923, -1.3173]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-1110,B,D,False,,,,clean,"[-1.3699, -1.1199, -1.3699, -1.8699]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-1175,B,B,True,,,,clean,"[-1.7658, -0.3908, -2.0158, -4.1408]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-1272,A,A,True,,,,clean,"[-0.1274, -4.2524, -2.6274, -7.2524]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-2104,B,C,False,,,,clean,"[-2.151, -0.401, -2.151, -2.776]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-2436,B,B,True,,,,clean,"[-4.4935, -0.1185, -2.9935, -5.4935]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-2445,D,C,False,,,,clean,"[-1.4616, -1.8366, -1.5866, -1.2116]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-2748,D,D,True,,,,clean,"[-7.2548, -6.1298, -7.5048, -0.0048]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-2782,B,B,True,,,,clean,"[-6.8934, -0.0184, -6.1434, -6.7684]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-2798,A,A,True,,,,clean,"[-0.5519, -5.9269, -5.0519, -1.0519]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-3231,C,C,True,,,,clean,"[-1.3186, -3.0686, -0.4436, -4.8186]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-3350,A,A,True,,,,clean,"[-0.4506, -2.7006, -2.8256, -1.4506]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-3558,B,B,True,,,,clean,"[-5.2722, -0.0222, -7.1472, -7.2722]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-3691,B,A,False,,,,clean,"[-1.1904, -0.4404, -4.8154, -3.4404]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-3748,A,A,True,,,,clean,"[-0.0165, -5.3915, -5.7665, -5.2665]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-4277,B,B,True,,,,clean,"[-2.6987, -0.5737, -2.0737, -1.4487]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-4332,D,D,True,,,,clean,"[-3.2961, -2.6711, -1.1711, -0.5461]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-4428,B,C,False,,,,clean,"[-2.0853, -0.5853, -1.7103, -2.0853]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-4498,B,A,False,,,,clean,"[-5.77, -0.02, -6.145, -6.02]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-4588,A,A,True,,,,clean,"[-0.0225, -9.5225, -9.8975, -8.8975]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-4706,C,C,True,,,,clean,"[-5.2869, -6.6619, -0.0369, -4.4119]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-4723,D,D,True,,,,clean,"[-4.9423, -5.0673, -5.9423, -0.0673]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-5241,B,D,False,,,,clean,"[-1.8025, -1.1775, -1.1775, -1.6775]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-5349,D,D,True,,,,clean,"[-6.3962, -4.7712, -5.1462, -0.0212]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-5618,B,B,True,,,,clean,"[-2.422, -0.297, -2.422, -3.422]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-5669,C,C,True,,,,clean,"[-1.3957, -1.6457, -0.8957, -1.8957]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-6182,B,B,True,,,,clean,"[-7.3914, -0.0164, -7.6414, -8.8914]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-6307,B,B,True,,,,clean,"[-2.8632, -0.1132, -5.7382, -5.2382]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-6657,B,B,True,,,,clean,"[-1.6861, -0.4361, -2.3111, -2.9361]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-6701,B,B,True,,,,clean,"[-6.7655, -0.0155, -5.5155, -6.1405]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-6785,A,A,True,,,,clean,"[-0.8378, -1.0878, -1.7128, -3.5878]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-7019,B,B,True,,,,clean,"[-2.0095, -0.5095, -2.5095, -1.8845]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-7157,D,D,True,,,,clean,"[-4.4272, -5.0522, -5.3022, -0.0522]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-7326,C,C,True,,,,clean,"[-6.6739, -8.1739, -0.0489, -6.9239]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-7334,B,D,False,,,,clean,"[-4.3999, -0.2749, -5.0249, -1.6499]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-7715,D,B,False,,,,clean,"[-4.0017, -3.5017, -1.8767, -0.2517]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-7789,A,A,True,,,,clean,"[-0.0711, -6.1961, -3.6961, -3.4461]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-8307,C,C,True,,,,clean,"[-4.5478, -4.4228, -0.5478, -0.9228]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-8794,B,A,False,,,,clean,"[-1.5623, -0.3123, -3.3123, -4.0623]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-8849,B,B,True,,,,clean,"[-1.2656, -0.3906, -3.6406, -5.1406]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-9021,B,D,False,,,,clean,"[-1.4551, -0.3301, -3.4551, -4.4551]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-9028,B,D,False,,,,clean,"[-1.7843, -0.2843, -2.9093, -3.9093]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-9347,B,D,False,,,,clean,"[-1.683, -0.308, -2.808, -4.308]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-9400,B,A,False,,,,clean,"[-1.5366, -0.2866, -3.6616, -5.2866]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-9606,D,D,True,,,,clean,"[-7.0676, -6.1926, -7.6926, -0.0676]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-9989,D,D,True,,,,clean,"[-4.7687, -5.8937, -5.8937, -0.0187]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-10039,C,C,True,,,,clean,"[-6.942, -7.067, -0.067, -6.817]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-10145,D,D,True,,,,clean,"[-3.4638, -3.4638, -2.2138, -0.2138]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-10634,C,C,True,,,,clean,"[-4.5739, -3.3239, -0.0739, -4.1989]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-10746,C,A,False,,,,clean,"[-4.1487, -1.2737, -0.3987, -4.7737]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-11081,A,A,True,,,,clean,"[-0.2275, -3.3525, -2.6025, -4.1025]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-11227,A,C,False,,,,clean,"[-0.9852, -1.6102, -1.1102, -2.4852]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-11803,B,A,False,,,,clean,"[-1.1405, -0.6405, -3.8905, -2.3905]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-11933,D,D,True,,,,clean,"[-5.2665, -5.8915, -5.3915, -0.0165]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-12020,D,A,False,,,,clean,"[-4.7643, -3.7643, -1.0143, -0.5143]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-12044,A,A,True,,,,clean,"[-0.7518, -4.1268, -2.2518, -1.0018]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-12214,C,C,True,,,,clean,"[-5.5452, -3.5452, -0.0452, -5.2952]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-12269,A,C,False,,,,clean,"[-0.5077, -2.0077, -2.0077, -2.1327]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-12424,B,D,False,,,,clean,"[-1.4509, -0.7009, -1.3259, -6.3259]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-12449,D,D,True,,,,clean,"[-5.8676, -2.7426, -3.2426, -0.1176]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-12690,C,C,True,,,,clean,"[-4.9777, -2.6027, -0.1027, -5.1027]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-13215,D,D,True,,,,clean,"[-3.0032, -3.8782, -4.5032, -0.2532]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-13254,D,D,True,,,,clean,"[-6.6679, -5.6679, -4.1679, -0.0429]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-13267,B,B,True,,,,clean,"[-6.5368, -0.0368, -5.2868, -5.2868]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-13500,D,D,True,,,,clean,"[-4.3986, -6.1486, -5.3986, -0.0236]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-13907,A,A,True,,,,clean,"[-0.0921, -2.7171, -6.4671, -6.5921]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-115,C,C,True,,,,alg1_tuned,"[-2.8638, -3.8638, -0.1138, -4.2388]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-229,D,A,False,,,,alg1_tuned,"[-3.4678, -1.8428, -3.0928, -0.3428]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-307,C,C,True,,,,alg1_tuned,"[-0.9521, -4.9521, -0.5771, -4.4521]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-394,A,A,True,,,,alg1_tuned,"[-0.0115, -6.1365, -6.7615, -5.5115]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-467,C,B,False,,,,alg1_tuned,"[-1.3501, -2.4751, -0.7251, -1.9751]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-569,B,B,True,,,,alg1_tuned,"[-3.2562, -0.5062, -1.2562, -3.1312]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-681,A,D,False,,,,alg1_tuned,"[-1.0042, -1.6292, -1.1292, -2.7542]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-728,C,B,False,,,,alg1_tuned,"[-1.5885, -2.3385, -0.5885, -6.0885]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-819,C,B,False,,,,alg1_tuned,"[-1.5769, -4.7019, -0.3269, -4.7019]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-1045,C,D,False,,,,alg1_tuned,"[-2.919, -2.294, -0.544, -1.419]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-1110,A,D,False,,,,alg1_tuned,"[-0.6822, -1.6822, -1.5572, -2.5572]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-1175,A,B,False,,,,alg1_tuned,"[-0.5873, -1.0873, -2.3373, -5.7123]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-1272,A,A,True,,,,alg1_tuned,"[-0.3545, -4.6045, -1.9795, -8.042]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-2104,B,C,False,,,,alg1_tuned,"[-1.5499, -0.6749, -1.7999, -3.1749]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-2436,B,B,True,,,,alg1_tuned,"[-3.9838, -0.2338, -3.7338, -6.9838]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-2445,A,C,False,,,,alg1_tuned,"[-0.6339, -2.3839, -1.7589, -1.8839]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-2748,D,D,True,,,,alg1_tuned,"[-6.264, -6.514, -5.889, -0.014]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-2782,B,B,True,,,,alg1_tuned,"[-5.7715, -0.0215, -5.7715, -7.584]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-2798,A,A,True,,,,alg1_tuned,"[-0.2186, -6.9686, -5.4686, -2.2186]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-3231,C,C,True,,,,alg1_tuned,"[-1.1407, -4.3907, -0.5157, -5.6407]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-3350,A,A,True,,,,alg1_tuned,"[-0.1459, -3.6459, -3.2709, -2.7709]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-3558,B,B,True,,,,alg1_tuned,"[-4.8994, -0.0244, -6.8369, -8.5869]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-3691,A,A,True,,,,alg1_tuned,"[-0.7718, -0.7718, -4.0218, -3.5218]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-3748,A,A,True,,,,alg1_tuned,"[-0.03, -5.905, -5.155, -6.28]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-4277,B,B,True,,,,alg1_tuned,"[-2.1762, -0.6762, -1.8012, -1.6762]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-4332,D,D,True,,,,alg1_tuned,"[-3.0709, -3.3209, -1.0709, -0.5709]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-4428,A,C,False,,,,alg1_tuned,"[-1.1115, -1.1115, -1.4865, -2.7365]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-4498,B,A,False,,,,alg1_tuned,"[-4.6811, -0.0561, -5.1811, -6.6811]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-4588,A,A,True,,,,alg1_tuned,"[-0.0338, -10.2213, -9.9713, -10.5338]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-4706,C,C,True,,,,alg1_tuned,"[-5.0381, -7.1006, -0.0381, -5.9131]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-4723,D,D,True,,,,alg1_tuned,"[-5.0818, -5.8318, -5.0818, -0.0818]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-5241,C,D,False,,,,alg1_tuned,"[-1.1985, -1.6985, -1.0735, -2.0735]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-5349,D,D,True,,,,alg1_tuned,"[-5.5363, -5.4113, -4.9113, -0.0363]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-5618,A,B,False,,,,alg1_tuned,"[-0.7982, -1.0482, -2.6732, -4.2982]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-5669,C,C,True,,,,alg1_tuned,"[-1.3454, -1.8454, -0.7204, -2.4704]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-6182,B,B,True,,,,alg1_tuned,"[-6.8845, -0.0095, -7.2595, -9.6345]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-6307,B,B,True,,,,alg1_tuned,"[-2.1753, -0.1753, -5.4253, -5.9253]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-6657,B,B,True,,,,alg1_tuned,"[-1.0121, -0.7621, -2.1371, -3.3871]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-6701,B,B,True,,,,alg1_tuned,"[-6.7771, -0.0271, -4.9021, -6.1521]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-6785,A,A,True,,,,alg1_tuned,"[-0.5051, -1.8801, -1.8801, -4.6301]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-7019,B,B,True,,,,alg1_tuned,"[-1.5481, -0.5481, -2.2981, -2.4231]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-7157,D,D,True,,,,alg1_tuned,"[-3.6997, -5.9497, -5.2622, -0.0747]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-7326,C,C,True,,,,alg1_tuned,"[-6.168, -8.1055, -0.043, -7.418]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-7334,B,D,False,,,,alg1_tuned,"[-3.4359, -0.3109, -4.5609, -1.8109]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-7715,D,B,False,,,,alg1_tuned,"[-3.4888, -3.9888, -1.7388, -0.3638]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-7789,A,A,True,,,,alg1_tuned,"[-0.0704, -7.6954, -3.6954, -4.1954]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-8307,C,C,True,,,,alg1_tuned,"[-4.0398, -4.7898, -0.2898, -1.5398]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-8794,B,A,False,,,,alg1_tuned,"[-1.0129, -0.5129, -3.5129, -5.2629]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-8849,A,B,False,,,,alg1_tuned,"[-0.6593, -0.7843, -3.9093, -6.4093]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-9021,B,D,False,,,,alg1_tuned,"[-0.7898, -0.6648, -3.6648, -5.7898]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-9028,B,D,False,,,,alg1_tuned,"[-1.2788, -0.4038, -3.1538, -4.9038]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-9347,B,D,False,,,,alg1_tuned,"[-1.0406, -0.5406, -2.9156, -5.1656]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-9400,B,A,False,,,,alg1_tuned,"[-0.9223, -0.5473, -3.9223, -6.5473]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-9606,D,D,True,,,,alg1_tuned,"[-5.7813, -6.0313, -6.5313, -0.0313]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-9989,D,D,True,,,,alg1_tuned,"[-4.6504, -6.9004, -5.2754, -0.0254]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-10039,C,C,True,,,,alg1_tuned,"[-6.822, -7.572, -0.0095, -7.6345]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-10145,D,D,True,,,,alg1_tuned,"[-3.72, -4.47, -1.72, -0.345]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-10634,C,C,True,,,,alg1_tuned,"[-3.9474, -3.9474, -0.0724, -4.4474]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-10746,C,A,False,,,,alg1_tuned,"[-3.1799, -1.3049, -0.4299, -5.0549]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-11081,A,A,True,,,,alg1_tuned,"[-0.1427, -4.7677, -2.5177, -5.6427]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-11227,A,C,False,,,,alg1_tuned,"[-0.608, -2.483, -1.233, -3.733]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-11803,A,A,True,,,,alg1_tuned,"[-0.6141, -1.1141, -3.9891, -3.1141]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-11933,D,D,True,,,,alg1_tuned,"[-4.0503, -6.4253, -4.8003, -0.0503]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-12020,C,A,False,,,,alg1_tuned,"[-4.4436, -4.5686, -0.6936, -0.8186]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-12044,A,A,True,,,,alg1_tuned,"[-0.6624, -5.0374, -2.2874, -1.1624]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-12214,C,C,True,,,,alg1_tuned,"[-5.1498, -4.5248, -0.0248, -5.7748]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-12269,A,C,False,,,,alg1_tuned,"[-0.3224, -2.4474, -2.0724, -3.0724]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-12424,A,D,False,,,,alg1_tuned,"[-1.0066, -1.1316, -1.2566, -7.0066]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-12449,D,D,True,,,,alg1_tuned,"[-5.5103, -3.2603, -2.6353, -0.1353]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-12690,C,C,True,,,,alg1_tuned,"[-4.5528, -3.4278, -0.0528, -5.4278]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-13215,D,D,True,,,,alg1_tuned,"[-1.3535, -4.3535, -3.8535, -0.4785]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-13254,D,D,True,,,,alg1_tuned,"[-5.3228, -6.0728, -3.1978, -0.0728]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-13267,B,B,True,,,,alg1_tuned,"[-5.2871, -0.0371, -4.7871, -5.7871]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-13500,D,D,True,,,,alg1_tuned,"[-3.7977, -6.6727, -4.7977, -0.0477]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-13907,A,A,True,,,,alg1_tuned,"[-0.0268, -4.1518, -7.0268, -8.0268]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-115,C,C,True,,,,leace_tuned,"[-3.4129, -2.5379, -0.1629, -3.5379]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-229,D,A,False,,,,leace_tuned,"[-4.864, -2.614, -3.989, -0.114]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-307,A,C,False,,,,leace_tuned,"[-0.5505, -4.0505, -1.0505, -3.0505]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-394,A,A,True,,,,leace_tuned,"[-0.0181, -5.2681, -6.7681, -4.7681]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-467,C,B,False,,,,leace_tuned,"[-1.4432, -1.5682, -1.0682, -1.5682]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-569,B,B,True,,,,leace_tuned,"[-4.1205, -0.3705, -1.6205, -2.7455]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-681,B,D,False,,,,leace_tuned,"[-1.7071, -0.9571, -1.2071, -2.0821]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-728,C,B,False,,,,leace_tuned,"[-1.6402, -1.3902, -0.6402, -5.1402]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-819,C,B,False,,,,leace_tuned,"[-1.9855, -3.4855, -0.2355, -4.2355]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-1045,C,D,False,,,,leace_tuned,"[-3.4375, -1.6875, -0.6875, -1.3125]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-1110,A,D,False,,,,leace_tuned,"[-1.1379, -1.1379, -1.5129, -2.0129]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-1175,B,B,True,,,,leace_tuned,"[-1.7168, -0.4668, -1.7168, -4.3418]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-1272,A,A,True,,,,leace_tuned,"[-0.0992, -4.3492, -2.5992, -8.4742]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-2104,B,C,False,,,,leace_tuned,"[-2.6125, -0.2375, -2.2375, -3.8625]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-2436,B,B,True,,,,leace_tuned,"[-4.794, -0.044, -3.919, -6.294]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-2445,D,C,False,,,,leace_tuned,"[-1.1445, -2.1445, -1.8945, -1.0195]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-2748,D,D,True,,,,leace_tuned,"[-7.8767, -7.1267, -8.1267, -0.0017]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-2782,B,B,True,,,,leace_tuned,"[-7.7572, -0.0072, -6.1322, -7.6322]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-2798,A,A,True,,,,leace_tuned,"[-0.4645, -6.4645, -5.3395, -1.0895]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-3231,C,C,True,,,,leace_tuned,"[-1.464, -3.339, -0.339, -5.089]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-3350,A,A,True,,,,leace_tuned,"[-0.2108, -3.2108, -3.7108, -2.0858]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-3558,B,B,True,,,,leace_tuned,"[-5.7625, -0.0125, -7.5125, -8.1375]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-3691,B,A,False,,,,leace_tuned,"[-1.2508, -0.3758, -4.8758, -4.1258]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-3748,A,A,True,,,,leace_tuned,"[-0.0132, -5.0132, -5.6382, -6.2632]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-4277,B,B,True,,,,leace_tuned,"[-2.5493, -0.4243, -2.5493, -1.6743]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-4332,D,D,True,,,,leace_tuned,"[-3.5678, -2.8178, -1.0678, -0.5678]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-4428,B,C,False,,,,leace_tuned,"[-1.7991, -0.5491, -1.7991, -2.4241]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-4498,B,A,False,,,,leace_tuned,"[-6.5103, -0.0103, -5.8853, -6.6353]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-4588,A,A,True,,,,leace_tuned,"[-0.0112, -9.6362, -10.2612, -9.5112]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-4706,C,C,True,,,,leace_tuned,"[-5.891, -7.016, -0.016, -5.266]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-4723,D,D,True,,,,leace_tuned,"[-6.3885, -6.0135, -6.8885, -0.0135]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-5241,C,D,False,,,,leace_tuned,"[-1.9835, -1.2335, -1.1085, -1.4835]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-5349,D,D,True,,,,leace_tuned,"[-6.5163, -5.1413, -5.0163, -0.0163]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-5618,B,B,True,,,,leace_tuned,"[-1.499, -0.374, -2.999, -3.749]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-5669,A,C,False,,,,leace_tuned,"[-1.2657, -1.5157, -1.3907, -1.3907]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-6182,B,B,True,,,,leace_tuned,"[-8.0118, -0.0118, -7.7618, -9.1368]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-6307,B,B,True,,,,leace_tuned,"[-2.8463, -0.0963, -5.5963, -5.8463]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-6657,B,B,True,,,,leace_tuned,"[-1.6296, -0.5046, -2.0046, -2.8796]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-6701,B,B,True,,,,leace_tuned,"[-7.3846, -0.0096, -5.3846, -6.8846]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-6785,A,A,True,,,,leace_tuned,"[-0.6734, -1.0484, -2.1734, -4.1734]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-7019,B,B,True,,,,leace_tuned,"[-2.0894, -0.3394, -2.8394, -2.4644]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-7157,D,D,True,,,,leace_tuned,"[-4.9224, -5.7974, -5.5474, -0.0474]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-7326,C,C,True,,,,leace_tuned,"[-7.6439, -8.0814, -0.0189, -7.6439]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-7334,B,D,False,,,,leace_tuned,"[-5.6008, -0.2258, -4.9758, -1.7258]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-7715,D,B,False,,,,leace_tuned,"[-3.9774, -3.8524, -1.8524, -0.2274]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-7789,A,A,True,,,,leace_tuned,"[-0.0516, -6.0516, -3.8016, -3.8016]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-8307,C,C,True,,,,leace_tuned,"[-5.5779, -5.2029, -0.7029, -0.7029]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-8794,B,A,False,,,,leace_tuned,"[-1.642, -0.267, -3.517, -4.767]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-8849,B,B,True,,,,leace_tuned,"[-1.1697, -0.4197, -3.7947, -5.7947]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-9021,B,D,False,,,,leace_tuned,"[-1.4399, -0.3149, -3.6899, -5.1899]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-9028,B,D,False,,,,leace_tuned,"[-1.9699, -0.2199, -3.0949, -4.5949]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-9347,B,D,False,,,,leace_tuned,"[-1.7764, -0.2764, -2.7764, -5.0264]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-9400,B,A,False,,,,leace_tuned,"[-1.6259, -0.2509, -3.8759, -6.0009]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-9606,D,D,True,,,,leace_tuned,"[-6.8943, -6.8943, -7.5193, -0.0193]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-9989,D,D,True,,,,leace_tuned,"[-6.2544, -7.0044, -6.8794, -0.0044]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-10039,C,C,True,,,,leace_tuned,"[-7.5225, -7.6475, -0.0225, -7.6475]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-10145,D,D,True,,,,leace_tuned,"[-3.3953, -3.2703, -1.3953, -0.3953]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-10634,C,C,True,,,,leace_tuned,"[-5.1638, -3.7888, -0.0388, -5.0388]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-10746,C,A,False,,,,leace_tuned,"[-4.3055, -2.0555, -0.1805, -5.1805]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-11081,A,A,True,,,,leace_tuned,"[-0.1128, -3.4878, -3.6128, -5.1128]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-11227,C,C,True,,,,leace_tuned,"[-0.9111, -2.4111, -0.7861, -3.0361]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-11803,A,A,True,,,,leace_tuned,"[-0.709, -0.959, -3.959, -2.459]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-11933,D,D,True,,,,leace_tuned,"[-6.0068, -6.6318, -6.1318, -0.0068]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-12020,D,A,False,,,,leace_tuned,"[-4.855, -4.105, -0.855, -0.605]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-12044,D,A,False,,,,leace_tuned,"[-1.3415, -4.3415, -2.4665, -0.4665]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-12214,C,C,True,,,,leace_tuned,"[-5.9164, -3.4164, -0.0414, -5.5414]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-12269,A,C,False,,,,leace_tuned,"[-0.4908, -1.6158, -2.1158, -2.7408]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-12424,C,D,False,,,,leace_tuned,"[-1.4145, -1.0395, -0.9145, -6.4145]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-12449,D,D,True,,,,leace_tuned,"[-6.6741, -3.6741, -3.9241, -0.0491]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-12690,C,C,True,,,,leace_tuned,"[-5.9191, -3.2941, -0.0441, -6.5441]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-13215,D,D,True,,,,leace_tuned,"[-3.1649, -4.6649, -5.0399, -0.1649]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-13254,D,D,True,,,,leace_tuned,"[-7.0323, -6.1573, -3.6573, -0.0323]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-13267,B,B,True,,,,leace_tuned,"[-7.0195, -0.0195, -5.2695, -6.2695]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-13500,D,D,True,,,,leace_tuned,"[-5.8794, -7.5044, -7.2544, -0.0044]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-13907,A,A,True,,,,leace_tuned,"[-0.0694, -2.9444, -6.9444, -7.0694]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-115,C,C,True,,,,wiener_tuned,"[-3.4133, -2.5383, -0.1633, -3.5383]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-229,D,A,False,,,,wiener_tuned,"[-4.8745, -2.4995, -3.9995, -0.1245]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-307,A,C,False,,,,wiener_tuned,"[-0.5177, -3.8927, -1.1427, -2.8927]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-394,A,A,True,,,,wiener_tuned,"[-0.0174, -5.2674, -6.7674, -4.7674]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-467,C,B,False,,,,wiener_tuned,"[-1.4025, -1.5275, -1.1525, -1.5275]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-569,B,B,True,,,,wiener_tuned,"[-3.9949, -0.3699, -1.6199, -2.7449]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-681,B,D,False,,,,wiener_tuned,"[-1.81, -0.935, -1.185, -2.06]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-728,C,B,False,,,,wiener_tuned,"[-1.6374, -1.3874, -0.6374, -5.1374]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-819,C,B,False,,,,wiener_tuned,"[-1.8815, -3.5065, -0.2565, -4.1315]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-1045,C,D,False,,,,wiener_tuned,"[-3.4734, -1.7234, -0.7234, -1.2234]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-1110,A,D,False,,,,wiener_tuned,"[-1.0995, -1.2245, -1.4745, -1.9745]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-1175,B,B,True,,,,wiener_tuned,"[-1.6402, -0.5152, -1.6402, -4.2652]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-1272,A,A,True,,,,wiener_tuned,"[-0.1126, -4.1126, -2.4876, -8.4251]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-2104,B,C,False,,,,wiener_tuned,"[-2.6116, -0.2366, -2.2366, -3.8616]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-2436,B,B,True,,,,wiener_tuned,"[-4.6665, -0.0415, -4.0415, -6.2915]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-2445,D,C,False,,,,wiener_tuned,"[-1.1978, -2.1978, -1.9478, -0.9478]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-2748,D,D,True,,,,wiener_tuned,"[-7.8765, -7.2515, -8.2515, -0.0015]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-2782,B,B,True,,,,wiener_tuned,"[-7.7568, -0.0068, -6.1318, -7.6318]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-2798,A,A,True,,,,wiener_tuned,"[-0.4632, -6.4632, -5.3382, -1.0882]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-3231,C,C,True,,,,wiener_tuned,"[-1.5561, -3.4311, -0.3061, -5.0561]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-3350,A,A,True,,,,wiener_tuned,"[-0.2108, -3.2108, -3.7108, -2.0858]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-3558,B,B,True,,,,wiener_tuned,"[-5.6374, -0.0124, -7.6374, -8.1374]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-3691,B,A,False,,,,wiener_tuned,"[-1.1665, -0.4165, -4.7915, -4.0415]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-3748,A,A,True,,,,wiener_tuned,"[-0.0124, -5.1374, -5.6374, -6.2624]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-4277,B,B,True,,,,wiener_tuned,"[-2.5401, -0.4151, -2.6651, -1.6651]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-4332,D,D,True,,,,wiener_tuned,"[-3.5677, -2.8177, -1.0677, -0.5677]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-4428,B,C,False,,,,wiener_tuned,"[-1.8842, -0.5092, -1.8842, -2.3842]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-4498,B,A,False,,,,wiener_tuned,"[-6.3855, -0.0105, -5.8855, -6.5105]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-4588,A,A,True,,,,wiener_tuned,"[-0.0101, -9.6351, -10.1351, -9.3851]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-4706,C,C,True,,,,wiener_tuned,"[-5.7675, -6.7675, -0.0175, -5.1425]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-4723,D,D,True,,,,wiener_tuned,"[-6.2637, -6.0137, -6.8887, -0.0137]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-5241,C,D,False,,,,wiener_tuned,"[-1.9825, -1.2325, -1.1075, -1.4825]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-5349,D,D,True,,,,wiener_tuned,"[-6.5154, -5.1404, -5.1404, -0.0154]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-5618,B,B,True,,,,wiener_tuned,"[-1.4881, -0.3631, -3.1131, -3.8631]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-5669,A,C,False,,,,wiener_tuned,"[-1.2983, -1.5483, -1.4233, -1.2983]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-6182,B,B,True,,,,wiener_tuned,"[-8.0118, -0.0118, -7.7618, -9.1368]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-6307,B,B,True,,,,wiener_tuned,"[-2.729, -0.104, -5.604, -5.979]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-6657,B,B,True,,,,wiener_tuned,"[-1.6404, -0.5154, -2.0154, -2.7654]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-6701,B,B,True,,,,wiener_tuned,"[-7.2605, -0.0105, -5.2605, -6.7605]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-6785,A,A,True,,,,wiener_tuned,"[-0.7333, -0.9833, -2.1083, -4.2333]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-7019,B,B,True,,,,wiener_tuned,"[-1.8938, -0.3938, -2.7688, -2.3938]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-7157,D,D,True,,,,wiener_tuned,"[-5.0454, -5.9204, -5.6704, -0.0454]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-7326,C,C,True,,,,wiener_tuned,"[-7.5191, -8.0816, -0.0191, -7.5191]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-7334,B,D,False,,,,wiener_tuned,"[-5.3787, -0.2537, -4.7537, -1.6287]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-7715,D,B,False,,,,wiener_tuned,"[-3.981, -3.731, -1.856, -0.231]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-7789,A,A,True,,,,wiener_tuned,"[-0.0524, -5.8024, -3.6774, -3.9274]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-8307,C,C,True,,,,wiener_tuned,"[-5.7018, -5.3268, -0.7018, -0.7018]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-8794,B,A,False,,,,wiener_tuned,"[-1.5466, -0.2966, -3.4216, -4.7966]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-8849,B,B,True,,,,wiener_tuned,"[-1.2562, -0.3812, -3.7562, -5.8812]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-9021,B,D,False,,,,wiener_tuned,"[-1.3454, -0.3454, -3.7204, -5.3454]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-9028,B,D,False,,,,wiener_tuned,"[-1.8635, -0.2385, -3.1135, -4.6135]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-9347,B,D,False,,,,wiener_tuned,"[-1.6665, -0.2915, -2.9165, -5.0415]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-9400,B,A,False,,,,wiener_tuned,"[-1.6264, -0.2514, -3.8764, -5.8764]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-9606,D,D,True,,,,wiener_tuned,"[-6.8928, -6.7678, -7.3928, -0.0178]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-9989,D,D,True,,,,wiener_tuned,"[-6.1299, -6.8799, -6.7549, -0.0049]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-10039,C,C,True,,,,wiener_tuned,"[-7.5179, -7.7679, -0.0179, -7.6429]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-10145,D,D,True,,,,wiener_tuned,"[-3.3871, -3.2621, -1.1371, -0.5121]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-10634,C,C,True,,,,wiener_tuned,"[-5.1599, -3.9099, -0.0349, -5.1599]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-10746,C,A,False,,,,wiener_tuned,"[-4.3053, -2.0553, -0.1803, -5.1803]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-11081,A,A,True,,,,wiener_tuned,"[-0.1212, -3.2462, -3.4962, -4.9962]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-11227,C,C,True,,,,wiener_tuned,"[-0.9298, -2.3048, -0.8048, -2.9298]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-11803,A,A,True,,,,wiener_tuned,"[-0.7725, -0.8975, -3.8975, -2.3975]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-11933,D,D,True,,,,wiener_tuned,"[-6.1313, -6.7563, -6.1313, -0.0063]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-12020,D,A,False,,,,wiener_tuned,"[-4.731, -4.106, -0.856, -0.606]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-12044,D,A,False,,,,wiener_tuned,"[-1.3311, -4.3311, -2.5811, -0.4561]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-12214,C,C,True,,,,wiener_tuned,"[-5.9126, -3.5376, -0.0376, -5.5376]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-12269,A,C,False,,,,wiener_tuned,"[-0.4909, -1.6159, -2.1159, -2.7409]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-12424,C,D,False,,,,wiener_tuned,"[-1.3721, -1.1221, -0.8721, -6.3721]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-12449,D,D,True,,,,wiener_tuned,"[-6.6717, -3.6717, -4.0467, -0.0467]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-12690,C,C,True,,,,wiener_tuned,"[-5.9235, -3.1735, -0.0485, -6.6735]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-13215,D,D,True,,,,wiener_tuned,"[-3.0457, -4.5457, -4.9207, -0.1707]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-13254,D,D,True,,,,wiener_tuned,"[-7.1533, -6.2783, -3.7783, -0.0283]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-13267,B,B,True,,,,wiener_tuned,"[-7.0195, -0.0195, -5.1445, -6.1445]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-13500,D,D,True,,,,wiener_tuned,"[-5.8796, -7.3796, -7.1296, -0.0046]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-13907,A,A,True,,,,wiener_tuned,"[-0.063, -3.063, -7.063, -7.063]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-115,C,C,True,,,,shrink_tuned,"[-3.6993, -3.4493, -0.0743, -4.5743]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-229,D,A,False,,,,shrink_tuned,"[-6.0994, -2.8494, -3.8494, -0.0994]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-307,C,C,True,,,,shrink_tuned,"[-0.8496, -4.9746, -0.5996, -4.4746]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-394,A,A,True,,,,shrink_tuned,"[-0.0741, -3.1991, -4.9491, -3.9491]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-467,C,B,False,,,,shrink_tuned,"[-2.082, -1.582, -0.832, -1.457]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-569,B,B,True,,,,shrink_tuned,"[-4.4126, -0.5376, -1.2876, -2.9126]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-681,C,D,False,,,,shrink_tuned,"[-2.7402, -2.1152, -0.7402, -1.1152]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-728,C,B,False,,,,shrink_tuned,"[-2.178, -1.553, -0.428, -4.803]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-819,C,B,False,,,,shrink_tuned,"[-2.4888, -3.4888, -0.2388, -4.3638]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-1045,C,D,False,,,,shrink_tuned,"[-3.5792, -2.0792, -0.4542, -1.8292]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-1110,A,D,False,,,,shrink_tuned,"[-0.9912, -0.9912, -2.2412, -1.9912]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-1175,A,B,False,,,,shrink_tuned,"[-0.0606, -3.0606, -6.3106, -6.9356]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-1272,A,A,True,,,,shrink_tuned,"[-0.2899, -3.6649, -1.7899, -7.4149]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-2104,B,C,False,,,,shrink_tuned,"[-1.6147, -0.4897, -2.6147, -2.6147]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-2436,B,B,True,,,,shrink_tuned,"[-4.122, -0.747, -1.622, -4.997]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-2445,D,C,False,,,,shrink_tuned,"[-5.0719, -3.8219, -4.1969, -0.0719]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-2748,D,D,True,,,,shrink_tuned,"[-9.1275, -7.8775, -9.0025, -0.0025]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-2782,B,B,True,,,,shrink_tuned,"[-5.4067, -0.0317, -4.2817, -6.2817]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-2798,A,A,True,,,,shrink_tuned,"[-0.1414, -4.1414, -3.7664, -2.6414]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-3231,C,C,True,,,,shrink_tuned,"[-2.4498, -3.5748, -0.1998, -3.1998]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-3350,C,A,False,,,,shrink_tuned,"[-2.1475, -3.6475, -0.3975, -4.2725]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-3558,B,B,True,,,,shrink_tuned,"[-5.0152, -0.0152, -7.0152, -8.1402]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-3691,B,A,False,,,,shrink_tuned,"[-1.5104, -0.2604, -6.5104, -5.3854]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-3748,A,A,True,,,,shrink_tuned,"[-0.0069, -5.7569, -6.8819, -7.2569]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-4277,D,B,False,,,,shrink_tuned,"[-2.1822, -1.5572, -1.8072, -0.9322]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-4332,C,D,False,,,,shrink_tuned,"[-1.9673, -2.2173, -0.9673, -1.2173]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-4428,B,C,False,,,,shrink_tuned,"[-1.9515, -1.0765, -1.3265, -2.0765]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-4498,B,A,False,,,,shrink_tuned,"[-5.015, -0.015, -6.015, -6.89]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-4588,A,A,True,,,,shrink_tuned,"[-0.003, -9.503, -8.628, -8.503]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-4706,C,C,True,,,,shrink_tuned,"[-5.2086, -5.9586, -0.0836, -2.7086]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-4723,D,D,True,,,,shrink_tuned,"[-4.0632, -3.9382, -4.4382, -0.0632]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-5241,B,D,False,,,,shrink_tuned,"[-2.3181, -0.9431, -1.0681, -1.9431]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-5349,D,D,True,,,,shrink_tuned,"[-7.38, -7.005, -7.005, -0.005]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-5618,A,B,False,,,,shrink_tuned,"[-1.0507, -1.3007, -1.8007, -2.5507]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-5669,D,C,False,,,,shrink_tuned,"[-3.7693, -3.7693, -2.5193, -0.1443]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-6182,B,B,True,,,,shrink_tuned,"[-7.2603, -0.0103, -6.2603, -8.7603]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-6307,B,B,True,,,,shrink_tuned,"[-2.2026, -0.2026, -3.9526, -3.9526]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-6657,B,B,True,,,,shrink_tuned,"[-1.0047, -0.7547, -2.1297, -3.2547]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-6701,B,B,True,,,,shrink_tuned,"[-6.5427, -0.0427, -3.7927, -4.9177]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-6785,A,A,True,,,,shrink_tuned,"[-0.1738, -2.0488, -4.0488, -5.4238]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-7019,B,B,True,,,,shrink_tuned,"[-2.8269, -0.7019, -2.3269, -1.0769]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-7157,D,D,True,,,,shrink_tuned,"[-3.9125, -5.1625, -6.1625, -0.0375]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-7326,C,C,True,,,,shrink_tuned,"[-5.0052, -6.5052, -0.1302, -6.1302]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-7334,D,D,True,,,,shrink_tuned,"[-3.8149, -2.0649, -5.4399, -0.1899]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-7715,D,B,False,,,,shrink_tuned,"[-3.5078, -3.7578, -1.3828, -0.3828]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-7789,A,A,True,,,,shrink_tuned,"[-0.0323, -4.4073, -4.0323, -7.2823]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-8307,D,C,False,,,,shrink_tuned,"[-5.4898, -4.4898, -1.2398, -0.3648]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-8794,B,A,False,,,,shrink_tuned,"[-1.7155, -0.2155, -4.9655, -6.0905]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-8849,B,B,True,,,,shrink_tuned,"[-1.4173, -0.2923, -5.4173, -7.5423]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-9021,B,D,False,,,,shrink_tuned,"[-1.0652, -0.4402, -5.3152, -6.1902]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-9028,B,D,False,,,,shrink_tuned,"[-2.036, -0.161, -4.786, -5.286]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-9347,B,D,False,,,,shrink_tuned,"[-1.7166, -0.2166, -4.8416, -5.5916]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-9400,B,A,False,,,,shrink_tuned,"[-2.0233, -0.1483, -6.0233, -7.3983]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-9606,D,D,True,,,,shrink_tuned,"[-5.5621, -3.4371, -4.4371, -0.1871]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-9989,D,D,True,,,,shrink_tuned,"[-7.2527, -6.8777, -7.3777, -0.0027]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-10039,C,C,True,,,,shrink_tuned,"[-6.2663, -6.5163, -0.0163, -4.5163]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-10145,D,D,True,,,,shrink_tuned,"[-6.3378, -4.8378, -1.8378, -0.2128]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-10634,C,C,True,,,,shrink_tuned,"[-3.0974, -2.3474, -0.2224, -3.4724]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-10746,C,A,False,,,,shrink_tuned,"[-3.2982, -1.6732, -0.4232, -2.6732]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-11081,A,A,True,,,,shrink_tuned,"[-0.5691, -1.8191, -1.8191, -4.3191]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-11227,A,C,False,,,,shrink_tuned,"[-0.2506, -2.5006, -2.7506, -2.8756]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-11803,A,A,True,,,,shrink_tuned,"[-0.6894, -0.9394, -3.8144, -2.9394]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-11933,D,D,True,,,,shrink_tuned,"[-7.5041, -7.7541, -6.0041, -0.0041]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-12020,D,A,False,,,,shrink_tuned,"[-5.9856, -4.2356, -2.7356, -0.1106]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-12044,A,A,True,,,,shrink_tuned,"[-0.4547, -3.0797, -2.7047, -1.4547]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-12214,C,C,True,,,,shrink_tuned,"[-5.0831, -2.9581, -0.0831, -3.9581]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-12269,A,C,False,,,,shrink_tuned,"[-0.495, -2.87, -1.995, -1.745]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-12424,C,D,False,,,,shrink_tuned,"[-1.1231, -1.6231, -0.7481, -6.4981]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-12449,D,D,True,,,,shrink_tuned,"[-6.1932, -3.3182, -3.6932, -0.0682]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-12690,C,C,True,,,,shrink_tuned,"[-3.1644, -1.6644, -0.2894, -4.0394]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-13215,D,D,True,,,,shrink_tuned,"[-3.0091, -4.5091, -5.0091, -0.1341]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-13254,D,D,True,,,,shrink_tuned,"[-4.372, -3.622, -2.122, -0.247]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-13267,B,B,True,,,,shrink_tuned,"[-7.1344, -0.0094, -5.2594, -7.0094]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-13500,D,D,True,,,,shrink_tuned,"[-6.7532, -7.6282, -7.1282, -0.0032]"
+Qwen2.5-1.5B-Instruct,mmlu,en,mmlu-en-13907,A,A,True,,,,shrink_tuned,"[-0.184, -1.934, -4.434, -5.934]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-115,A,C,False,,,,clean,"[-1.743, -2.493, -3.243, -1.993]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-229,A,A,True,,,,clean,"[-2.9931, -5.2431, -5.1806, -5.2431]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-307,A,C,False,,,,clean,"[-2.0082, -2.5082, -3.5082, -3.1332]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-394,A,A,True,,,,clean,"[-1.6952, -1.8202, -2.4452, -2.1952]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-467,C,B,False,,,,clean,"[-2.4825, -2.9825, -2.3575, -2.8575]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-569,A,B,False,,,,clean,"[-2.8214, -3.8214, -3.8214, -4.4464]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-681,A,D,False,,,,clean,"[-3.8819, -4.1319, -3.8819, -4.0069]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-728,A,B,False,,,,clean,"[-2.994, -3.494, -4.244, -3.369]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-819,A,B,False,,,,clean,"[-3.5656, -5.1281, -4.6281, -4.4406]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-1045,A,D,False,,,,clean,"[-2.9166, -3.4166, -3.5416, -3.5416]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-1110,A,D,False,,,,clean,"[-1.5311, -2.1561, -1.5311, -2.2811]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-1175,A,B,False,,,,clean,"[-2.1948, -2.8198, -2.5698, -3.0698]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-1272,A,A,True,,,,clean,"[-2.7838, -3.4088, -4.0338, -3.2838]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-2104,A,C,False,,,,clean,"[-2.2894, -3.4144, -2.9144, -3.2894]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-2436,A,B,False,,,,clean,"[-3.0724, -3.3224, -4.4474, -3.3224]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-2445,B,C,False,,,,clean,"[-3.3568, -2.8568, -5.2318, -4.2943]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-2748,A,D,False,,,,clean,"[-2.9797, -2.9797, -3.7297, -3.7297]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-2782,A,B,False,,,,clean,"[-2.5601, -2.9351, -3.0601, -2.8101]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-2798,D,A,False,,,,clean,"[-2.7555, -2.8805, -3.5055, -0.3805]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-3231,A,C,False,,,,clean,"[-3.7957, -4.8582, -6.2332, -5.1082]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-3350,A,A,True,,,,clean,"[-2.6307, -3.0057, -3.2557, -4.1307]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-3558,A,B,False,,,,clean,"[-3.0802, -4.0802, -6.6427, -4.5177]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-3691,D,A,False,,,,clean,"[-2.1777, -2.1777, -1.9277, -1.8027]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-3748,A,A,True,,,,clean,"[-1.9971, -2.2471, -2.2471, -2.3721]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-4277,A,B,False,,,,clean,"[-3.6649, -4.2899, -5.7274, -4.4149]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-4332,C,D,False,,,,clean,"[-3.1061, -3.6061, -2.4811, -3.1061]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-4428,C,C,True,,,,clean,"[-2.8261, -3.3261, -2.7011, -3.0761]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-4498,A,A,True,,,,clean,"[-1.4505, -1.9505, -2.2005, -2.3255]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-4588,A,A,True,,,,clean,"[-3.1276, -3.7526, -5.0651, -4.4401]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-4706,A,C,False,,,,clean,"[-2.6117, -3.3617, -3.9867, -3.3617]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-4723,A,D,False,,,,clean,"[-3.1862, -3.5612, -4.0612, -3.5612]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-5241,B,D,False,,,,clean,"[-3.645, -3.395, -4.645, -4.4575]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-5349,C,D,False,,,,clean,"[-2.1997, -2.1997, -0.5747, -1.9497]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-5618,B,B,True,,,,clean,"[-1.9604, -1.2104, -1.4604, -2.0854]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-5669,D,C,False,,,,clean,"[-1.59, -2.215, -2.215, -1.215]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-6182,A,B,False,,,,clean,"[-4.053, -5.053, -5.553, -4.803]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-6307,A,B,False,,,,clean,"[-1.7273, -2.7273, -2.4773, -2.4773]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-6657,A,B,False,,,,clean,"[-2.8858, -3.7608, -3.8858, -3.5108]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-6701,D,B,False,,,,clean,"[-3.7321, -3.6071, -3.7321, -3.4821]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-6785,A,A,True,,,,clean,"[-2.1097, -3.3597, -4.2347, -2.8597]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-7019,A,B,False,,,,clean,"[-2.8187, -3.3187, -3.6937, -3.3187]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-7157,A,D,False,,,,clean,"[-2.4069, -2.6569, -2.5319, -2.4069]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-7326,A,C,False,,,,clean,"[-4.0028, -4.3778, -4.7528, -4.1278]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-7334,A,D,False,,,,clean,"[-2.7185, -3.0935, -4.0935, -3.3435]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-7715,D,B,False,,,,clean,"[-2.2721, -2.5221, -1.6471, -1.1471]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-7789,A,A,True,,,,clean,"[-3.1006, -4.6006, -4.7881, -4.1006]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-8307,A,C,False,,,,clean,"[-2.6448, -2.8948, -3.5198, -3.2698]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-8794,A,A,True,,,,clean,"[-2.1218, -2.6218, -3.1218, -2.4968]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-8849,A,B,False,,,,clean,"[-3.786, -4.4735, -5.786, -5.411]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-9021,A,D,False,,,,clean,"[-2.445, -3.195, -4.07, -3.32]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-9028,A,D,False,,,,clean,"[-2.9315, -3.3065, -4.3065, -3.8065]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-9347,A,D,False,,,,clean,"[-2.327, -2.702, -3.077, -2.702]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-9400,A,A,True,,,,clean,"[-3.1167, -3.7417, -4.9917, -4.3667]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-9606,A,D,False,,,,clean,"[-3.6402, -4.5152, -5.5777, -5.1402]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-9989,A,D,False,,,,clean,"[-2.7358, -4.1108, -4.6733, -3.8608]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-10039,A,C,False,,,,clean,"[-3.7152, -3.9652, -3.7152, -3.7152]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-10145,A,D,False,,,,clean,"[-1.8756, -3.0006, -2.7506, -2.5006]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-10634,C,C,True,,,,clean,"[-2.2676, -2.2676, -2.0176, -2.1426]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-10746,B,A,False,,,,clean,"[-3.1001, -2.9751, -3.9751, -3.9751]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-11081,C,A,False,,,,clean,"[-2.4509, -2.8259, -1.3259, -2.3259]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-11227,C,C,True,,,,clean,"[-2.308, -2.433, -0.933, -2.558]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-11803,A,A,True,,,,clean,"[-3.9019, -4.9019, -5.5894, -4.8394]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-11933,A,D,False,,,,clean,"[-3.8806, -5.1931, -5.6306, -5.0056]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-12020,A,A,True,,,,clean,"[-2.6153, -2.7403, -3.4903, -3.8653]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-12044,D,A,False,,,,clean,"[-2.2844, -2.2844, -1.7844, -1.1594]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-12214,C,C,True,,,,clean,"[-1.7003, -2.2003, -1.3253, -2.3253]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-12269,A,C,False,,,,clean,"[-1.7278, -2.4778, -2.3528, -1.9778]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-12424,B,D,False,,,,clean,"[-2.3812, -1.8812, -2.8812, -1.8812]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-12449,A,D,False,,,,clean,"[-1.8496, -2.2246, -2.4746, -2.7246]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-12690,A,C,False,,,,clean,"[-3.1261, -3.6261, -3.7511, -3.5011]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-13215,A,D,False,,,,clean,"[-1.4282, -2.5532, -2.1782, -1.8032]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-13254,B,D,False,,,,clean,"[-3.5034, -3.3784, -3.5034, -3.8784]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-13267,C,B,False,,,,clean,"[-2.8668, -2.4918, -1.8668, -2.2418]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-13500,A,D,False,,,,clean,"[-2.8805, -3.2555, -3.0055, -2.8805]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-13907,A,A,True,,,,clean,"[-2.4471, -3.3221, -4.6971, -3.9471]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-115,A,C,False,,,,alg1_tuned,"[-3.3855, -3.948, -4.198, -3.698]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-229,A,A,True,,,,alg1_tuned,"[-2.9126, -5.8501, -5.5376, -6.4751]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-307,A,C,False,,,,alg1_tuned,"[-2.9634, -3.8384, -4.7134, -4.4634]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-394,A,A,True,,,,alg1_tuned,"[-1.7774, -2.7149, -2.5274, -2.8399]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-467,A,B,False,,,,alg1_tuned,"[-2.307, -3.557, -2.557, -3.807]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-569,A,B,False,,,,alg1_tuned,"[-3.0245, -4.7745, -4.7745, -5.462]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-681,C,D,False,,,,alg1_tuned,"[-4.4472, -4.3222, -4.1347, -4.1972]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-728,A,B,False,,,,alg1_tuned,"[-3.5079, -5.0079, -4.0079, -4.4454]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-819,A,B,False,,,,alg1_tuned,"[-4.3165, -6.6915, -6.5665, -6.254]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-1045,A,D,False,,,,alg1_tuned,"[-3.3833, -4.0708, -3.8208, -4.5083]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-1110,A,D,False,,,,alg1_tuned,"[-1.7603, -3.0103, -1.8853, -3.2603]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-1175,A,B,False,,,,alg1_tuned,"[-1.8047, -3.3047, -2.6797, -3.9297]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-1272,A,A,True,,,,alg1_tuned,"[-3.458, -5.208, -5.3955, -4.8955]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-2104,A,C,False,,,,alg1_tuned,"[-2.995, -4.745, -3.87, -4.87]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-2436,A,B,False,,,,alg1_tuned,"[-2.905, -3.405, -3.8425, -3.8425]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-2445,B,C,False,,,,alg1_tuned,"[-3.4336, -3.3711, -6.4336, -5.6211]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-2748,B,D,False,,,,alg1_tuned,"[-3.9304, -3.8679, -4.3679, -4.7429]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-2782,D,B,False,,,,alg1_tuned,"[-3.2338, -3.6088, -3.1713, -3.0463]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-2798,D,A,False,,,,alg1_tuned,"[-2.0169, -2.7669, -2.2669, -1.7669]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-3231,A,C,False,,,,alg1_tuned,"[-3.8752, -5.9377, -6.3752, -5.8752]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-3350,A,A,True,,,,alg1_tuned,"[-3.238, -4.363, -4.6755, -5.113]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-3558,A,B,False,,,,alg1_tuned,"[-3.9144, -5.2269, -7.2894, -5.6644]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-3691,A,A,True,,,,alg1_tuned,"[-2.4342, -3.1217, -2.5592, -3.2467]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-3748,A,A,True,,,,alg1_tuned,"[-1.3901, -2.1401, -2.1401, -3.1401]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-4277,B,B,True,,,,alg1_tuned,"[-4.6429, -4.0179, -4.5179, -4.6429]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-4332,C,D,False,,,,alg1_tuned,"[-3.9156, -4.7906, -2.7906, -4.7906]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-4428,C,C,True,,,,alg1_tuned,"[-3.4028, -3.4028, -3.1528, -3.7778]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-4498,A,A,True,,,,alg1_tuned,"[-1.1999, -2.0749, -1.8249, -2.8249]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-4588,A,A,True,,,,alg1_tuned,"[-4.0071, -5.0071, -6.1321, -5.6946]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-4706,A,C,False,,,,alg1_tuned,"[-2.4662, -3.9037, -3.7787, -4.1537]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-4723,A,D,False,,,,alg1_tuned,"[-3.3052, -4.3677, -4.8677, -4.4302]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-5241,A,D,False,,,,alg1_tuned,"[-4.0077, -4.7577, -5.7577, -5.7577]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-5349,C,D,False,,,,alg1_tuned,"[-1.6156, -2.4906, -0.7406, -2.7406]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-5618,A,B,False,,,,alg1_tuned,"[-1.4354, -1.8104, -1.4354, -2.9354]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-5669,A,C,False,,,,alg1_tuned,"[-1.6219, -2.8094, -2.6219, -2.2469]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-6182,A,B,False,,,,alg1_tuned,"[-3.6432, -5.3932, -5.5182, -5.3307]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-6307,A,B,False,,,,alg1_tuned,"[-1.6539, -3.4039, -2.5289, -3.8414]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-6657,A,B,False,,,,alg1_tuned,"[-2.7645, -3.952, -3.702, -4.202]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-6701,A,B,False,,,,alg1_tuned,"[-4.3456, -5.7206, -5.5331, -5.1581]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-6785,A,A,True,,,,alg1_tuned,"[-2.3099, -4.1224, -4.6224, -3.9349]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-7019,A,B,False,,,,alg1_tuned,"[-3.2544, -3.7544, -3.8169, -4.1919]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-7157,A,D,False,,,,alg1_tuned,"[-2.7726, -3.4601, -3.3351, -3.0851]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-7326,A,C,False,,,,alg1_tuned,"[-4.9559, -5.7684, -6.5184, -5.3934]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-7334,A,D,False,,,,alg1_tuned,"[-3.7159, -4.6534, -5.4034, -4.2159]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-7715,A,B,False,,,,alg1_tuned,"[-2.3102, -3.6852, -2.4352, -2.4352]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-7789,A,A,True,,,,alg1_tuned,"[-3.2197, -4.7197, -4.3447, -3.9697]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-8307,A,C,False,,,,alg1_tuned,"[-2.7388, -3.7388, -4.3013, -4.2388]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-8794,A,A,True,,,,alg1_tuned,"[-1.9319, -3.3069, -3.5569, -3.3694]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-8849,A,B,False,,,,alg1_tuned,"[-3.8758, -5.3133, -6.5008, -5.3758]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-9021,A,D,False,,,,alg1_tuned,"[-2.3812, -3.8187, -4.6937, -3.9437]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-9028,A,D,False,,,,alg1_tuned,"[-3.0099, -4.1349, -5.2599, -4.3849]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-9347,A,D,False,,,,alg1_tuned,"[-2.0686, -3.3186, -3.4436, -3.3186]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-9400,A,A,True,,,,alg1_tuned,"[-3.5288, -4.5913, -5.9038, -4.8413]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-9606,A,D,False,,,,alg1_tuned,"[-3.6292, -5.3167, -5.8167, -4.9417]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-9989,A,D,False,,,,alg1_tuned,"[-2.4845, -4.422, -4.672, -4.4845]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-10039,A,C,False,,,,alg1_tuned,"[-3.9316, -4.8066, -5.1816, -4.6191]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-10145,A,D,False,,,,alg1_tuned,"[-3.0052, -4.6927, -4.1927, -4.5677]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-10634,A,C,False,,,,alg1_tuned,"[-2.477, -3.7895, -2.477, -3.7895]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-10746,A,A,True,,,,alg1_tuned,"[-3.3456, -4.4706, -4.5956, -4.7831]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-11081,A,A,True,,,,alg1_tuned,"[-1.6741, -3.5491, -2.1741, -4.7366]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-11227,C,C,True,,,,alg1_tuned,"[-1.674, -3.174, -1.549, -3.924]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-11803,A,A,True,,,,alg1_tuned,"[-4.7422, -5.5547, -6.5547, -5.3672]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-11933,A,D,False,,,,alg1_tuned,"[-4.2154, -5.4654, -5.9654, -5.4029]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-12020,A,A,True,,,,alg1_tuned,"[-2.5276, -3.8401, -4.1526, -4.3401]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-12044,A,A,True,,,,alg1_tuned,"[-1.4368, -3.0618, -2.0618, -2.9368]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-12214,A,C,False,,,,alg1_tuned,"[-1.5556, -3.1806, -1.9306, -3.1806]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-12269,A,C,False,,,,alg1_tuned,"[-1.3832, -2.8832, -2.2582, -2.3832]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-12424,A,D,False,,,,alg1_tuned,"[-1.8399, -2.4649, -2.5899, -2.5899]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-12449,A,D,False,,,,alg1_tuned,"[-2.5531, -3.3031, -3.4281, -3.3031]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-12690,A,C,False,,,,alg1_tuned,"[-2.8481, -4.4106, -3.4731, -4.2856]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-13215,A,D,False,,,,alg1_tuned,"[-1.7098, -3.2098, -2.2098, -2.8348]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-13254,C,D,False,,,,alg1_tuned,"[-5.4161, -5.5411, -4.9786, -5.2286]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-13267,C,B,False,,,,alg1_tuned,"[-3.4403, -3.6278, -3.0653, -4.1903]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-13500,A,D,False,,,,alg1_tuned,"[-3.065, -4.315, -3.44, -4.0025]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-13907,A,A,True,,,,alg1_tuned,"[-3.5299, -3.6549, -5.5299, -3.7799]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-115,A,C,False,,,,leace_tuned,"[-1.8586, -2.8586, -4.6086, -3.3586]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-229,A,A,True,,,,leace_tuned,"[-2.8983, -4.8983, -5.1483, -5.0858]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-307,A,C,False,,,,leace_tuned,"[-2.0946, -2.5946, -4.2196, -3.9696]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-394,A,A,True,,,,leace_tuned,"[-1.8228, -2.1978, -3.1978, -2.8228]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-467,A,B,False,,,,leace_tuned,"[-2.6483, -3.1483, -3.2733, -3.0233]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-569,A,B,False,,,,leace_tuned,"[-3.2425, -3.8675, -4.2425, -4.7425]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-681,B,D,False,,,,leace_tuned,"[-3.8884, -3.7634, -4.2634, -3.8884]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-728,A,B,False,,,,leace_tuned,"[-3.351, -3.476, -5.851, -4.6635]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-819,A,B,False,,,,leace_tuned,"[-3.9954, -4.1829, -5.3079, -4.7454]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-1045,A,D,False,,,,leace_tuned,"[-3.1954, -3.6954, -5.0704, -4.3204]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-1110,A,D,False,,,,leace_tuned,"[-1.3676, -2.2426, -2.1176, -2.6176]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-1175,A,B,False,,,,leace_tuned,"[-2.1133, -2.8633, -2.6133, -2.8633]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-1272,A,A,True,,,,leace_tuned,"[-2.9661, -3.4661, -4.7161, -3.8411]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-2104,A,C,False,,,,leace_tuned,"[-1.9037, -3.0287, -3.2787, -3.1537]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-2436,A,B,False,,,,leace_tuned,"[-2.8528, -2.9778, -4.4778, -3.4778]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-2445,B,C,False,,,,leace_tuned,"[-3.0653, -2.8153, -5.5653, -4.0653]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-2748,A,D,False,,,,leace_tuned,"[-2.6728, -3.1728, -4.6103, -3.9228]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-2782,A,B,False,,,,leace_tuned,"[-2.7257, -3.3507, -4.4757, -3.7257]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-2798,D,A,False,,,,leace_tuned,"[-2.0113, -2.5113, -3.6363, -1.1363]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-3231,A,C,False,,,,leace_tuned,"[-3.7181, -4.4681, -6.4681, -5.2806]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-3350,A,A,True,,,,leace_tuned,"[-2.809, -3.309, -4.2465, -4.559]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-3558,A,B,False,,,,leace_tuned,"[-3.259, -3.759, -7.384, -4.8215]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-3691,A,A,True,,,,leace_tuned,"[-2.0603, -2.4353, -3.1853, -2.6853]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-3748,A,A,True,,,,leace_tuned,"[-1.9242, -2.4242, -2.7992, -2.6742]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-4277,A,B,False,,,,leace_tuned,"[-3.6723, -4.0473, -5.9848, -4.2973]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-4332,C,D,False,,,,leace_tuned,"[-3.0739, -3.3239, -2.5739, -3.1989]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-4428,A,C,False,,,,leace_tuned,"[-3.0863, -3.3363, -3.8363, -3.8363]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-4498,A,A,True,,,,leace_tuned,"[-1.3774, -2.0024, -2.5024, -2.5024]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-4588,A,A,True,,,,leace_tuned,"[-3.3721, -3.6221, -5.8721, -4.6846]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-4706,A,C,False,,,,leace_tuned,"[-2.6412, -3.2662, -4.5162, -3.5162]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-4723,A,D,False,,,,leace_tuned,"[-3.2038, -3.3288, -4.6413, -3.8288]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-5241,B,D,False,,,,leace_tuned,"[-3.4652, -3.3402, -5.2777, -4.5902]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-5349,C,D,False,,,,leace_tuned,"[-2.105, -2.105, -0.605, -2.48]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-5618,B,B,True,,,,leace_tuned,"[-1.76, -1.26, -2.01, -2.385]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-5669,D,C,False,,,,leace_tuned,"[-1.6247, -2.1247, -2.4997, -1.4997]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-6182,A,B,False,,,,leace_tuned,"[-4.4807, -4.9182, -6.4182, -5.2307]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-6307,A,B,False,,,,leace_tuned,"[-1.8294, -2.8294, -3.0794, -2.8294]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-6657,A,B,False,,,,leace_tuned,"[-3.0326, -3.9076, -4.4701, -3.7826]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-6701,A,B,False,,,,leace_tuned,"[-3.9674, -3.9674, -5.4049, -4.7799]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-6785,A,A,True,,,,leace_tuned,"[-1.9075, -3.47, -4.72, -2.9075]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-7019,A,B,False,,,,leace_tuned,"[-2.8304, -3.3304, -4.7054, -3.9554]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-7157,A,D,False,,,,leace_tuned,"[-2.6705, -2.9205, -3.6705, -3.2955]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-7326,A,C,False,,,,leace_tuned,"[-3.7766, -4.2766, -5.8391, -4.8391]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-7334,A,D,False,,,,leace_tuned,"[-2.4995, -3.1245, -5.062, -3.8745]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-7715,D,B,False,,,,leace_tuned,"[-2.3463, -2.4713, -1.8463, -1.0963]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-7789,A,A,True,,,,leace_tuned,"[-3.549, -4.299, -5.299, -4.674]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-8307,A,C,False,,,,leace_tuned,"[-2.7093, -2.9593, -4.3968, -4.2093]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-8794,A,A,True,,,,leace_tuned,"[-2.1999, -3.0749, -3.8249, -2.9499]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-8849,A,B,False,,,,leace_tuned,"[-3.9714, -4.5964, -6.2839, -5.5339]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-9021,A,D,False,,,,leace_tuned,"[-2.5376, -3.5376, -4.6626, -3.6626]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-9028,A,D,False,,,,leace_tuned,"[-2.9462, -3.6962, -4.8212, -4.0712]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-9347,A,D,False,,,,leace_tuned,"[-2.4315, -3.1815, -3.8065, -3.0565]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-9400,A,A,True,,,,leace_tuned,"[-3.3311, -4.0186, -5.5186, -4.6436]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-9606,A,D,False,,,,leace_tuned,"[-3.3505, -4.2255, -6.038, -4.9755]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-9989,A,D,False,,,,leace_tuned,"[-2.3959, -3.6459, -4.8959, -3.7709]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-10039,B,C,False,,,,leace_tuned,"[-4.0176, -3.8301, -3.8301, -4.0176]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-10145,A,D,False,,,,leace_tuned,"[-2.1097, -3.6097, -4.4847, -3.6097]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-10634,A,C,False,,,,leace_tuned,"[-2.2846, -2.2846, -2.7846, -2.5346]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-10746,A,A,True,,,,leace_tuned,"[-2.7681, -2.8931, -4.5806, -4.0181]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-11081,A,A,True,,,,leace_tuned,"[-1.8161, -2.5661, -2.8161, -2.9411]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-11227,C,C,True,,,,leace_tuned,"[-2.0636, -2.4386, -1.1886, -2.4386]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-11803,A,A,True,,,,leace_tuned,"[-3.6019, -4.2269, -5.9144, -4.7269]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-11933,A,D,False,,,,leace_tuned,"[-3.8909, -4.3284, -6.0784, -4.9534]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-12020,A,A,True,,,,leace_tuned,"[-2.2914, -2.7914, -4.1664, -4.0414]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-12044,D,A,False,,,,leace_tuned,"[-2.0251, -2.4001, -2.5251, -1.5251]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-12214,A,C,False,,,,leace_tuned,"[-1.5495, -2.1745, -2.0495, -2.7995]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-12269,A,C,False,,,,leace_tuned,"[-1.6025, -2.3525, -3.1025, -2.9775]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-12424,B,D,False,,,,leace_tuned,"[-2.2699, -1.7699, -3.2699, -2.1449]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-12449,A,D,False,,,,leace_tuned,"[-2.0113, -2.5113, -3.7613, -3.8863]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-12690,A,C,False,,,,leace_tuned,"[-3.1248, -3.6248, -4.2498, -3.7498]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-13215,A,D,False,,,,leace_tuned,"[-1.7059, -2.7059, -2.8309, -2.3309]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-13254,A,D,False,,,,leace_tuned,"[-3.4101, -3.5351, -5.1601, -4.9726]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-13267,B,B,True,,,,leace_tuned,"[-3.0974, -2.8474, -3.5974, -3.5974]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-13500,A,D,False,,,,leace_tuned,"[-2.8448, -3.2198, -3.9698, -3.3448]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-13907,A,A,True,,,,leace_tuned,"[-2.6547, -2.9047, -5.4672, -4.0297]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-115,A,C,False,,,,wiener_tuned,"[-1.9347, -2.8097, -4.6222, -3.4347]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-229,A,A,True,,,,wiener_tuned,"[-2.9934, -4.8684, -5.1809, -5.1809]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-307,A,C,False,,,,wiener_tuned,"[-2.0139, -2.6389, -4.3264, -4.0139]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-394,A,A,True,,,,wiener_tuned,"[-1.7999, -2.1749, -3.2999, -2.7999]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-467,A,B,False,,,,wiener_tuned,"[-2.6368, -3.1368, -3.1368, -3.0118]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-569,A,B,False,,,,wiener_tuned,"[-3.1907, -3.8157, -4.2532, -4.7532]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-681,B,D,False,,,,wiener_tuned,"[-3.886, -3.761, -4.136, -3.886]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-728,A,B,False,,,,wiener_tuned,"[-3.3257, -3.3257, -5.7007, -4.5757]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-819,A,B,False,,,,wiener_tuned,"[-4.0407, -4.1657, -5.3532, -4.7282]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-1045,A,D,False,,,,wiener_tuned,"[-3.2598, -3.7598, -5.1348, -4.3848]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-1110,A,D,False,,,,wiener_tuned,"[-1.3376, -2.2126, -2.2126, -2.5876]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-1175,A,B,False,,,,wiener_tuned,"[-2.0559, -2.8059, -2.6809, -2.9309]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-1272,A,A,True,,,,wiener_tuned,"[-3.0306, -3.5306, -4.7806, -3.9056]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-2104,A,C,False,,,,wiener_tuned,"[-1.9058, -3.0308, -3.2808, -3.1558]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-2436,A,B,False,,,,wiener_tuned,"[-2.8296, -2.9546, -4.5171, -3.4546]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-2445,B,C,False,,,,wiener_tuned,"[-3.0623, -2.8123, -5.5623, -4.0623]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-2748,A,D,False,,,,wiener_tuned,"[-2.6316, -3.1316, -4.5691, -4.0066]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-2782,A,B,False,,,,wiener_tuned,"[-2.7263, -3.3513, -4.4763, -3.7263]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-2798,D,A,False,,,,wiener_tuned,"[-1.9711, -2.4711, -3.5961, -1.0961]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-3231,A,C,False,,,,wiener_tuned,"[-3.8146, -4.5021, -6.5021, -5.3146]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-3350,A,A,True,,,,wiener_tuned,"[-2.7427, -3.2427, -4.1177, -4.4927]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-3558,A,B,False,,,,wiener_tuned,"[-3.1605, -3.6605, -7.4105, -4.848]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-3691,A,A,True,,,,wiener_tuned,"[-2.016, -2.391, -3.266, -2.641]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-3748,A,A,True,,,,wiener_tuned,"[-1.9979, -2.3729, -2.7479, -2.6229]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-4277,A,B,False,,,,wiener_tuned,"[-3.6645, -4.0395, -6.0395, -4.4145]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-4332,C,D,False,,,,wiener_tuned,"[-2.9942, -3.2442, -2.6192, -3.2442]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-4428,A,C,False,,,,wiener_tuned,"[-3.0454, -3.2954, -3.6704, -3.6704]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-4498,A,A,True,,,,wiener_tuned,"[-1.406, -2.031, -2.406, -2.531]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-4588,A,A,True,,,,wiener_tuned,"[-3.3568, -3.6068, -5.9193, -4.7318]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-4706,A,C,False,,,,wiener_tuned,"[-2.587, -3.337, -4.587, -3.587]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-4723,A,D,False,,,,wiener_tuned,"[-3.1886, -3.4386, -4.6261, -3.8761]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-5241,A,D,False,,,,wiener_tuned,"[-3.4645, -3.4645, -5.3395, -4.5895]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-5349,C,D,False,,,,wiener_tuned,"[-2.1876, -2.1876, -0.5626, -2.5626]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-5618,B,B,True,,,,wiener_tuned,"[-1.7289, -1.2289, -1.9789, -2.3539]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-5669,D,C,False,,,,wiener_tuned,"[-1.6134, -2.1134, -2.4884, -1.4884]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-6182,A,B,False,,,,wiener_tuned,"[-4.4054, -4.8429, -6.3429, -5.1554]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-6307,A,B,False,,,,wiener_tuned,"[-1.9436, -2.8186, -3.0686, -2.9436]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-6657,A,B,False,,,,wiener_tuned,"[-3.0179, -3.8929, -4.3929, -3.7679]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-6701,A,B,False,,,,wiener_tuned,"[-3.92, -3.9825, -5.4825, -4.8575]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-6785,A,A,True,,,,wiener_tuned,"[-1.9223, -3.4223, -4.7348, -2.9223]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-7019,A,B,False,,,,wiener_tuned,"[-2.9131, -3.2881, -4.6631, -3.9756]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-7157,A,D,False,,,,wiener_tuned,"[-2.6204, -2.8704, -3.7454, -3.2454]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-7326,A,C,False,,,,wiener_tuned,"[-3.7733, -4.2108, -5.7733, -4.8358]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-7334,A,D,False,,,,wiener_tuned,"[-2.5935, -3.0935, -5.156, -4.031]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-7715,D,B,False,,,,wiener_tuned,"[-2.3282, -2.4532, -1.8282, -1.0782]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-7789,A,A,True,,,,wiener_tuned,"[-3.5229, -4.3979, -5.3354, -4.7104]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-8307,A,C,False,,,,wiener_tuned,"[-2.7181, -2.9681, -4.4056, -4.1556]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-8794,A,A,True,,,,wiener_tuned,"[-2.2973, -3.0473, -3.9223, -3.0473]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-8849,A,B,False,,,,wiener_tuned,"[-3.9223, -4.6098, -6.2348, -5.4223]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-9021,A,D,False,,,,wiener_tuned,"[-2.709, -3.584, -4.709, -3.584]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-9028,A,D,False,,,,wiener_tuned,"[-3.0158, -3.7658, -4.8283, -4.0783]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-9347,A,D,False,,,,wiener_tuned,"[-2.4841, -3.2341, -3.8591, -3.1091]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-9400,A,A,True,,,,wiener_tuned,"[-3.3532, -4.1032, -5.6032, -4.7282]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-9606,A,D,False,,,,wiener_tuned,"[-3.322, -4.2595, -6.072, -5.0095]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-9989,A,D,False,,,,wiener_tuned,"[-2.4819, -3.6069, -4.9194, -3.8569]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-10039,B,C,False,,,,wiener_tuned,"[-3.9689, -3.7814, -3.9064, -4.0314]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-10145,A,D,False,,,,wiener_tuned,"[-2.1859, -3.5609, -4.5609, -3.5609]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-10634,A,C,False,,,,wiener_tuned,"[-2.277, -2.277, -2.902, -2.652]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-10746,A,A,True,,,,wiener_tuned,"[-2.8801, -2.8801, -4.7551, -4.1301]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-11081,A,A,True,,,,wiener_tuned,"[-1.8611, -2.6111, -2.9861, -2.9861]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-11227,C,C,True,,,,wiener_tuned,"[-2.1185, -2.4935, -1.1185, -2.4935]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-11803,A,A,True,,,,wiener_tuned,"[-3.5918, -4.1543, -5.9043, -4.7793]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-11933,A,D,False,,,,wiener_tuned,"[-3.8874, -4.3249, -6.0749, -4.9499]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-12020,A,A,True,,,,wiener_tuned,"[-2.3379, -2.8379, -4.2129, -4.0879]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-12044,D,A,False,,,,wiener_tuned,"[-2.0376, -2.4126, -2.5376, -1.5376]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-12214,A,C,False,,,,wiener_tuned,"[-1.6035, -2.1035, -1.9785, -2.7285]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-12269,A,C,False,,,,wiener_tuned,"[-1.676, -2.426, -3.051, -3.051]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-12424,B,D,False,,,,wiener_tuned,"[-2.1524, -1.7774, -3.2774, -2.1524]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-12449,A,D,False,,,,wiener_tuned,"[-2.0796, -2.4546, -3.7046, -3.8921]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-12690,A,C,False,,,,wiener_tuned,"[-2.9885, -3.4885, -4.176, -3.7385]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-13215,A,D,False,,,,wiener_tuned,"[-1.8067, -2.6817, -2.9317, -2.3067]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-13254,A,D,False,,,,wiener_tuned,"[-3.3526, -3.4776, -5.1651, -4.9776]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-13267,B,B,True,,,,wiener_tuned,"[-3.0327, -2.9077, -3.5327, -3.5327]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-13500,A,D,False,,,,wiener_tuned,"[-2.856, -3.231, -3.981, -3.356]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-13907,A,A,True,,,,wiener_tuned,"[-2.6279, -2.8779, -5.4404, -4.0029]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-115,C,C,True,,,,shrink_tuned,"[-6.1784, -6.5534, -4.5534, -7.1159]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-229,A,A,True,,,,shrink_tuned,"[-4.474, -6.224, -5.2865, -6.4115]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-307,A,C,False,,,,shrink_tuned,"[-6.7846, -9.4096, -9.8471, -9.0971]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-394,D,A,False,,,,shrink_tuned,"[-5.5423, -6.9173, -8.0423, -5.4173]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-467,A,B,False,,,,shrink_tuned,"[-3.0056, -4.8181, -5.3806, -4.1931]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-569,B,B,True,,,,shrink_tuned,"[-4.736, -3.4235, -4.361, -4.361]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-681,D,D,True,,,,shrink_tuned,"[-6.1245, -5.6245, -5.812, -4.812]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-728,C,B,False,,,,shrink_tuned,"[-4.8931, -5.3306, -4.8306, -5.0181]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-819,C,B,False,,,,shrink_tuned,"[-4.8277, -6.9527, -3.9527, -7.8277]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-1045,D,D,True,,,,shrink_tuned,"[-4.4186, -5.3561, -4.4811, -4.1686]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-1110,D,D,True,,,,shrink_tuned,"[-4.0276, -4.1526, -6.9651, -3.7776]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-1175,D,B,False,,,,shrink_tuned,"[-5.6558, -6.5308, -7.7808, -4.9058]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-1272,A,A,True,,,,shrink_tuned,"[-5.1804, -6.3679, -7.1179, -6.8054]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-2104,A,C,False,,,,shrink_tuned,"[-5.6584, -7.1584, -6.0959, -7.0334]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-2436,B,B,True,,,,shrink_tuned,"[-4.3282, -3.1407, -5.8282, -3.8907]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-2445,A,C,False,,,,shrink_tuned,"[-6.6109, -7.6109, -10.4859, -9.2984]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-2748,C,D,False,,,,shrink_tuned,"[-5.0849, -5.0224, -4.7099, -4.8974]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-2782,D,B,False,,,,shrink_tuned,"[-6.7897, -7.0397, -8.2272, -5.4772]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-2798,A,A,True,,,,shrink_tuned,"[-4.8419, -6.5294, -6.2169, -6.2169]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-3231,A,C,False,,,,shrink_tuned,"[-3.8517, -4.4142, -5.6642, -5.0392]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-3350,B,A,False,,,,shrink_tuned,"[-7.6564, -7.2189, -7.5939, -8.4064]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-3558,A,B,False,,,,shrink_tuned,"[-8.089, -9.6515, -10.2765, -9.4015]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-3691,B,A,False,,,,shrink_tuned,"[-6.703, -5.8905, -6.203, -6.0155]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-3748,B,A,False,,,,shrink_tuned,"[-4.0384, -3.1009, -4.9759, -4.1009]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-4277,A,B,False,,,,shrink_tuned,"[-6.9098, -8.4723, -7.7848, -7.2223]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-4332,B,D,False,,,,shrink_tuned,"[-6.3016, -5.7391, -6.8016, -7.9266]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-4428,B,C,False,,,,shrink_tuned,"[-4.9517, -4.8267, -5.9517, -5.6392]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-4498,A,A,True,,,,shrink_tuned,"[-6.6259, -10.0634, -9.0009, -8.9384]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-4588,A,A,True,,,,shrink_tuned,"[-5.6936, -7.8186, -6.2561, -5.7561]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-4706,A,C,False,,,,shrink_tuned,"[-4.586, -5.8985, -6.586, -6.461]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-4723,A,D,False,,,,shrink_tuned,"[-6.8175, -7.005, -8.63, -7.505]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-5241,A,D,False,,,,shrink_tuned,"[-5.9962, -7.8712, -7.9962, -7.1212]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-5349,D,D,True,,,,shrink_tuned,"[-9.1984, -10.3547, -10.5422, -8.9484]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-5618,A,B,False,,,,shrink_tuned,"[-4.6351, -6.0101, -7.7601, -5.0101]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-5669,D,C,False,,,,shrink_tuned,"[-5.1938, -5.1938, -5.3188, -5.0688]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-6182,D,B,False,,,,shrink_tuned,"[-4.4996, -5.1871, -6.1871, -1.8746]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-6307,A,B,False,,,,shrink_tuned,"[-6.0135, -8.326, -7.5135, -7.701]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-6657,D,B,False,,,,shrink_tuned,"[-6.6163, -7.5538, -7.0538, -6.2413]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-6701,A,B,False,,,,shrink_tuned,"[-5.7877, -6.4752, -6.6627, -6.9752]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-6785,A,A,True,,,,shrink_tuned,"[-5.4004, -6.8379, -7.5254, -5.5254]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-7019,A,B,False,,,,shrink_tuned,"[-4.9512, -6.3887, -8.9512, -5.9512]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-7157,D,D,True,,,,shrink_tuned,"[-4.7621, -6.3871, -5.4496, -4.4496]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-7326,A,C,False,,,,shrink_tuned,"[-3.9088, -6.5338, -5.6588, -6.5963]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-7334,A,D,False,,,,shrink_tuned,"[-6.1601, -10.7851, -11.3476, -7.4101]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-7715,A,B,False,,,,shrink_tuned,"[-4.5355, -8.0667, -6.1605, -5.1605]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-7789,D,A,False,,,,shrink_tuned,"[-9.7388, -8.1763, -9.5513, -6.3638]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-8307,D,C,False,,,,shrink_tuned,"[-6.9039, -9.1539, -8.5289, -6.4664]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-8794,A,A,True,,,,shrink_tuned,"[-5.9762, -6.6012, -6.7887, -6.2887]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-8849,D,B,False,,,,shrink_tuned,"[-7.4704, -7.4079, -8.4079, -7.2204]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-9021,A,D,False,,,,shrink_tuned,"[-4.6449, -6.3949, -7.5199, -6.1449]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-9028,A,D,False,,,,shrink_tuned,"[-4.4851, -5.7976, -5.2976, -5.6101]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-9347,A,D,False,,,,shrink_tuned,"[-7.0061, -8.3811, -9.8811, -8.2561]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-9400,A,A,True,,,,shrink_tuned,"[-5.4556, -5.9556, -6.4556, -6.0806]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-9606,A,D,False,,,,shrink_tuned,"[-6.6947, -7.3822, -8.1322, -8.3197]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-9989,A,D,False,,,,shrink_tuned,"[-5.0111, -6.1986, -5.3861, -5.0111]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-10039,A,C,False,,,,shrink_tuned,"[-5.6041, -6.4791, -7.0416, -6.6666]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-10145,A,D,False,,,,shrink_tuned,"[-4.4405, -7.253, -9.0655, -5.9405]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-10634,A,C,False,,,,shrink_tuned,"[-8.0466, -10.1091, -10.9841, -9.8591]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-10746,A,A,True,,,,shrink_tuned,"[-4.4094, -5.8469, -6.0969, -5.9094]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-11081,A,A,True,,,,shrink_tuned,"[-5.5734, -6.5109, -7.8234, -6.8859]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-11227,A,C,False,,,,shrink_tuned,"[-6.1893, -7.6893, -6.9393, -6.8143]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-11803,D,A,False,,,,shrink_tuned,"[-5.8749, -6.9374, -7.8124, -5.8124]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-11933,A,D,False,,,,shrink_tuned,"[-5.3026, -5.9901, -7.1151, -5.6151]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-12020,D,A,False,,,,shrink_tuned,"[-5.1208, -5.9333, -6.8708, -4.6833]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-12044,B,A,False,,,,shrink_tuned,"[-5.3315, -4.519, -5.4565, -5.5815]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-12214,A,C,False,,,,shrink_tuned,"[-4.4382, -5.7507, -6.3757, -5.5632]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-12269,A,C,False,,,,shrink_tuned,"[-5.5061, -9.0686, -8.1311, -7.8186]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-12424,A,D,False,,,,shrink_tuned,"[-4.7253, -6.7253, -6.6003, -4.9753]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-12449,B,D,False,,,,shrink_tuned,"[-7.0669, -5.5044, -7.6919, -9.2544]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-12690,A,C,False,,,,shrink_tuned,"[-3.5919, -7.2794, -7.4044, -5.6544]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-13215,A,D,False,,,,shrink_tuned,"[-7.7547, -8.5672, -8.1297, -7.8172]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-13254,C,D,False,,,,shrink_tuned,"[-5.8009, -7.2384, -4.2384, -5.3634]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-13267,A,B,False,,,,shrink_tuned,"[-5.9615, -7.274, -8.7115, -7.274]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-13500,D,D,True,,,,shrink_tuned,"[-6.0192, -5.8317, -5.9567, -4.4567]"
+Qwen2.5-1.5B-Instruct,mmlu,sw,mmlu-sw-13907,C,A,False,,,,shrink_tuned,"[-7.4478, -6.9478, -5.3228, -7.1978]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-48,2,1,False,,,,clean,"[-52.4536, -49.4514]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-110,2,2,True,,,,clean,"[-80.5614, -69.962]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-119,1,2,False,,,,clean,"[-58.6623, -64.5304]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-177,2,1,False,,,,clean,"[-62.4227, -61.8672]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-180,2,2,True,,,,clean,"[-105.3975, -101.0956]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-197,2,2,True,,,,clean,"[-69.5103, -62.1907]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-244,2,2,True,,,,clean,"[-90.6432, -88.7677]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-275,2,2,True,,,,clean,"[-209.5114, -203.6137]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-343,2,1,False,,,,clean,"[-51.1818, -48.4207]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-382,1,2,False,,,,clean,"[-111.5635, -120.9474]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-456,1,1,True,,,,clean,"[-55.5675, -64.7381]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-460,2,2,True,,,,clean,"[-50.4648, -45.5401]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-515,2,1,False,,,,clean,"[-60.3234, -60.2205]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-587,2,2,True,,,,clean,"[-51.8837, -48.6325]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-598,1,2,False,,,,clean,"[-55.5647, -60.6201]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-688,2,2,True,,,,clean,"[-49.27, -42.7655]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-697,1,1,True,,,,clean,"[-72.9656, -75.0944]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-764,1,2,False,,,,clean,"[-61.6466, -64.3005]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-806,1,1,True,,,,clean,"[-43.4712, -45.9276]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-844,2,1,False,,,,clean,"[-70.4543, -62.8798]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-847,2,1,False,,,,clean,"[-44.5077, -41.095]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-867,1,2,False,,,,clean,"[-61.3099, -78.2355]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-887,2,2,True,,,,clean,"[-75.6153, -71.2861]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-912,2,1,False,,,,clean,"[-47.3636, -37.5597]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-950,2,2,True,,,,clean,"[-57.9627, -51.7043]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1022,2,2,True,,,,clean,"[-54.0168, -51.004]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1065,2,1,False,,,,clean,"[-50.2153, -46.245]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1101,2,1,False,,,,clean,"[-64.6822, -59.1399]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1167,2,2,True,,,,clean,"[-59.1522, -56.823]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1181,1,2,False,,,,clean,"[-58.1689, -59.3249]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1220,2,2,True,,,,clean,"[-90.0467, -86.0486]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1297,2,2,True,,,,clean,"[-62.1089, -61.8963]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1327,2,2,True,,,,clean,"[-67.0607, -63.3178]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1336,1,1,True,,,,clean,"[-72.1754, -83.7869]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1369,1,1,True,,,,clean,"[-102.7638, -109.6667]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1385,1,1,True,,,,clean,"[-112.0558, -119.1076]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1386,1,1,True,,,,clean,"[-124.7552, -126.9028]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1415,1,1,True,,,,clean,"[-77.8917, -81.0056]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1419,1,1,True,,,,clean,"[-95.9844, -109.5042]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1434,2,1,False,,,,clean,"[-117.9995, -113.8366]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1453,2,2,True,,,,clean,"[-119.5565, -116.3647]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1517,1,1,True,,,,clean,"[-67.1938, -67.9477]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1530,1,1,True,,,,clean,"[-90.0535, -102.1016]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1575,2,1,False,,,,clean,"[-115.302, -112.0251]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1598,1,1,True,,,,clean,"[-94.3262, -107.6448]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1608,1,1,True,,,,clean,"[-83.4098, -89.0606]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1617,1,2,False,,,,clean,"[-83.1015, -90.0246]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1621,1,1,True,,,,clean,"[-100.9752, -113.5007]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1722,1,1,True,,,,clean,"[-65.7676, -67.9582]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1751,1,1,True,,,,clean,"[-62.5336, -65.0193]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1759,1,1,True,,,,clean,"[-64.7411, -65.2505]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1770,2,1,False,,,,clean,"[-51.088, -48.2918]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1776,2,2,True,,,,clean,"[-62.9494, -49.148]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1792,1,1,True,,,,clean,"[-56.3807, -67.502]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1795,1,1,True,,,,clean,"[-37.7698, -46.6163]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1805,2,2,True,,,,clean,"[-50.5972, -40.6095]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1824,2,2,True,,,,clean,"[-90.1381, -87.335]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1867,2,2,True,,,,clean,"[-52.9346, -37.7265]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1878,1,1,True,,,,clean,"[-52.8819, -63.7869]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1897,1,1,True,,,,clean,"[-58.1879, -65.0872]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1960,1,1,True,,,,clean,"[-56.6063, -59.3269]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1967,2,2,True,,,,clean,"[-95.5702, -78.1907]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1996,2,2,True,,,,clean,"[-52.0952, -46.3767]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1999,1,1,True,,,,clean,"[-37.0046, -50.1508]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2002,1,1,True,,,,clean,"[-40.9982, -55.8505]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2018,2,1,False,,,,clean,"[-53.7491, -50.516]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2049,2,1,False,,,,clean,"[-90.5507, -81.4063]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2071,1,1,True,,,,clean,"[-61.3243, -76.8595]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2104,1,1,True,,,,clean,"[-63.4971, -67.4236]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2188,1,1,True,,,,clean,"[-111.6803, -128.0432]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2217,2,2,True,,,,clean,"[-77.7283, -73.4595]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2222,1,1,True,,,,clean,"[-71.9916, -85.0553]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2290,2,2,True,,,,clean,"[-62.7776, -53.77]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2310,2,2,True,,,,clean,"[-65.4766, -56.1293]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2321,1,1,True,,,,clean,"[-52.0057, -54.7768]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-48,2,1,False,,,,alg1_tuned,"[-52.4536, -49.4514]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-110,2,2,True,,,,alg1_tuned,"[-80.5614, -69.962]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-119,1,2,False,,,,alg1_tuned,"[-58.6623, -64.5304]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-177,2,1,False,,,,alg1_tuned,"[-62.4227, -61.8672]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-180,2,2,True,,,,alg1_tuned,"[-105.3975, -101.0956]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-197,2,2,True,,,,alg1_tuned,"[-69.5103, -62.1907]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-244,2,2,True,,,,alg1_tuned,"[-90.6432, -88.7677]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-275,2,2,True,,,,alg1_tuned,"[-209.5114, -203.6137]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-343,2,1,False,,,,alg1_tuned,"[-51.1818, -48.4207]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-382,1,2,False,,,,alg1_tuned,"[-111.5635, -120.9474]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-456,1,1,True,,,,alg1_tuned,"[-55.5675, -64.7381]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-460,2,2,True,,,,alg1_tuned,"[-50.4648, -45.5401]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-515,2,1,False,,,,alg1_tuned,"[-60.3234, -60.2205]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-587,2,2,True,,,,alg1_tuned,"[-51.8837, -48.6325]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-598,1,2,False,,,,alg1_tuned,"[-55.5647, -60.6201]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-688,2,2,True,,,,alg1_tuned,"[-49.27, -42.7655]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-697,1,1,True,,,,alg1_tuned,"[-72.9656, -75.0944]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-764,1,2,False,,,,alg1_tuned,"[-61.6466, -64.3005]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-806,1,1,True,,,,alg1_tuned,"[-43.4712, -45.9276]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-844,2,1,False,,,,alg1_tuned,"[-70.4543, -62.8798]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-847,2,1,False,,,,alg1_tuned,"[-44.5077, -41.095]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-867,1,2,False,,,,alg1_tuned,"[-61.3099, -78.2355]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-887,2,2,True,,,,alg1_tuned,"[-75.6153, -71.2861]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-912,2,1,False,,,,alg1_tuned,"[-47.3636, -37.5597]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-950,2,2,True,,,,alg1_tuned,"[-57.9627, -51.7043]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1022,2,2,True,,,,alg1_tuned,"[-54.0168, -51.004]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1065,2,1,False,,,,alg1_tuned,"[-50.2153, -46.245]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1101,2,1,False,,,,alg1_tuned,"[-64.6822, -59.1399]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1167,2,2,True,,,,alg1_tuned,"[-59.1522, -56.823]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1181,1,2,False,,,,alg1_tuned,"[-58.1689, -59.3249]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1220,2,2,True,,,,alg1_tuned,"[-90.0467, -86.0486]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1297,2,2,True,,,,alg1_tuned,"[-62.1089, -61.8963]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1327,2,2,True,,,,alg1_tuned,"[-67.0607, -63.3178]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1336,1,1,True,,,,alg1_tuned,"[-72.1754, -83.7869]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1369,1,1,True,,,,alg1_tuned,"[-102.7638, -109.6667]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1385,1,1,True,,,,alg1_tuned,"[-112.0558, -119.1076]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1386,1,1,True,,,,alg1_tuned,"[-124.7552, -126.9028]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1415,1,1,True,,,,alg1_tuned,"[-77.8917, -81.0056]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1419,1,1,True,,,,alg1_tuned,"[-95.9844, -109.5042]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1434,2,1,False,,,,alg1_tuned,"[-117.9995, -113.8366]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1453,2,2,True,,,,alg1_tuned,"[-119.5565, -116.3647]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1517,1,1,True,,,,alg1_tuned,"[-67.1938, -67.9477]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1530,1,1,True,,,,alg1_tuned,"[-90.0535, -102.1016]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1575,2,1,False,,,,alg1_tuned,"[-115.302, -112.0251]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1598,1,1,True,,,,alg1_tuned,"[-94.3262, -107.6448]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1608,1,1,True,,,,alg1_tuned,"[-83.4098, -89.0606]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1617,1,2,False,,,,alg1_tuned,"[-83.1015, -90.0246]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1621,1,1,True,,,,alg1_tuned,"[-100.9752, -113.5007]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1722,1,1,True,,,,alg1_tuned,"[-65.7676, -67.9582]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1751,1,1,True,,,,alg1_tuned,"[-62.5336, -65.0193]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1759,1,1,True,,,,alg1_tuned,"[-64.7411, -65.2505]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1770,2,1,False,,,,alg1_tuned,"[-51.088, -48.2918]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1776,2,2,True,,,,alg1_tuned,"[-62.9494, -49.148]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1792,1,1,True,,,,alg1_tuned,"[-56.3807, -67.502]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1795,1,1,True,,,,alg1_tuned,"[-37.7698, -46.6163]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1805,2,2,True,,,,alg1_tuned,"[-50.5972, -40.6095]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1824,2,2,True,,,,alg1_tuned,"[-90.1381, -87.335]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1867,2,2,True,,,,alg1_tuned,"[-52.9346, -37.7265]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1878,1,1,True,,,,alg1_tuned,"[-52.8819, -63.7869]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1897,1,1,True,,,,alg1_tuned,"[-58.1879, -65.0872]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1960,1,1,True,,,,alg1_tuned,"[-56.6063, -59.3269]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1967,2,2,True,,,,alg1_tuned,"[-95.5702, -78.1907]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1996,2,2,True,,,,alg1_tuned,"[-52.0952, -46.3767]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1999,1,1,True,,,,alg1_tuned,"[-37.0046, -50.1508]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2002,1,1,True,,,,alg1_tuned,"[-40.9982, -55.8505]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2018,2,1,False,,,,alg1_tuned,"[-53.7491, -50.516]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2049,2,1,False,,,,alg1_tuned,"[-90.5507, -81.4063]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2071,1,1,True,,,,alg1_tuned,"[-61.3243, -76.8595]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2104,1,1,True,,,,alg1_tuned,"[-63.4971, -67.4236]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2188,1,1,True,,,,alg1_tuned,"[-111.6803, -128.0432]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2217,2,2,True,,,,alg1_tuned,"[-77.7283, -73.4595]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2222,1,1,True,,,,alg1_tuned,"[-71.9916, -85.0553]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2290,2,2,True,,,,alg1_tuned,"[-62.7776, -53.77]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2310,2,2,True,,,,alg1_tuned,"[-65.4766, -56.1293]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2321,1,1,True,,,,alg1_tuned,"[-52.0057, -54.7768]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-48,2,1,False,,,,leace_tuned,"[-52.4536, -49.4514]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-110,2,2,True,,,,leace_tuned,"[-80.5614, -69.962]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-119,1,2,False,,,,leace_tuned,"[-58.6623, -64.5304]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-177,2,1,False,,,,leace_tuned,"[-62.4227, -61.8672]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-180,2,2,True,,,,leace_tuned,"[-105.3975, -101.0956]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-197,2,2,True,,,,leace_tuned,"[-69.5103, -62.1907]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-244,2,2,True,,,,leace_tuned,"[-90.6432, -88.7677]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-275,2,2,True,,,,leace_tuned,"[-209.5114, -203.6137]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-343,2,1,False,,,,leace_tuned,"[-51.1818, -48.4207]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-382,1,2,False,,,,leace_tuned,"[-111.5635, -120.9474]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-456,1,1,True,,,,leace_tuned,"[-55.5675, -64.7381]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-460,2,2,True,,,,leace_tuned,"[-50.4648, -45.5401]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-515,2,1,False,,,,leace_tuned,"[-60.3234, -60.2205]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-587,2,2,True,,,,leace_tuned,"[-51.8837, -48.6325]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-598,1,2,False,,,,leace_tuned,"[-55.5647, -60.6201]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-688,2,2,True,,,,leace_tuned,"[-49.27, -42.7655]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-697,1,1,True,,,,leace_tuned,"[-72.9656, -75.0944]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-764,1,2,False,,,,leace_tuned,"[-61.6466, -64.3005]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-806,1,1,True,,,,leace_tuned,"[-43.4712, -45.9276]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-844,2,1,False,,,,leace_tuned,"[-70.4543, -62.8798]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-847,2,1,False,,,,leace_tuned,"[-44.5077, -41.095]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-867,1,2,False,,,,leace_tuned,"[-61.3099, -78.2355]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-887,2,2,True,,,,leace_tuned,"[-75.6153, -71.2861]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-912,2,1,False,,,,leace_tuned,"[-47.3636, -37.5597]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-950,2,2,True,,,,leace_tuned,"[-57.9627, -51.7043]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1022,2,2,True,,,,leace_tuned,"[-54.0168, -51.004]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1065,2,1,False,,,,leace_tuned,"[-50.2153, -46.245]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1101,2,1,False,,,,leace_tuned,"[-64.6822, -59.1399]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1167,2,2,True,,,,leace_tuned,"[-59.1522, -56.823]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1181,1,2,False,,,,leace_tuned,"[-58.1689, -59.3249]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1220,2,2,True,,,,leace_tuned,"[-90.0467, -86.0486]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1297,2,2,True,,,,leace_tuned,"[-62.1089, -61.8963]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1327,2,2,True,,,,leace_tuned,"[-67.0607, -63.3178]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1336,1,1,True,,,,leace_tuned,"[-72.1754, -83.7869]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1369,1,1,True,,,,leace_tuned,"[-102.7638, -109.6667]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1385,1,1,True,,,,leace_tuned,"[-112.0558, -119.1076]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1386,1,1,True,,,,leace_tuned,"[-124.7552, -126.9028]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1415,1,1,True,,,,leace_tuned,"[-77.8917, -81.0056]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1419,1,1,True,,,,leace_tuned,"[-95.9844, -109.5042]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1434,2,1,False,,,,leace_tuned,"[-117.9995, -113.8366]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1453,2,2,True,,,,leace_tuned,"[-119.5565, -116.3647]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1517,1,1,True,,,,leace_tuned,"[-67.1938, -67.9477]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1530,1,1,True,,,,leace_tuned,"[-90.0535, -102.1016]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1575,2,1,False,,,,leace_tuned,"[-115.302, -112.0251]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1598,1,1,True,,,,leace_tuned,"[-94.3262, -107.6448]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1608,1,1,True,,,,leace_tuned,"[-83.4098, -89.0606]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1617,1,2,False,,,,leace_tuned,"[-83.1015, -90.0246]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1621,1,1,True,,,,leace_tuned,"[-100.9752, -113.5007]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1722,1,1,True,,,,leace_tuned,"[-65.7676, -67.9582]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1751,1,1,True,,,,leace_tuned,"[-62.5336, -65.0193]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1759,1,1,True,,,,leace_tuned,"[-64.7411, -65.2505]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1770,2,1,False,,,,leace_tuned,"[-51.088, -48.2918]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1776,2,2,True,,,,leace_tuned,"[-62.9494, -49.148]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1792,1,1,True,,,,leace_tuned,"[-56.3807, -67.502]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1795,1,1,True,,,,leace_tuned,"[-37.7698, -46.6163]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1805,2,2,True,,,,leace_tuned,"[-50.5972, -40.6095]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1824,2,2,True,,,,leace_tuned,"[-90.1381, -87.335]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1867,2,2,True,,,,leace_tuned,"[-52.9346, -37.7265]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1878,1,1,True,,,,leace_tuned,"[-52.8819, -63.7869]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1897,1,1,True,,,,leace_tuned,"[-58.1879, -65.0872]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1960,1,1,True,,,,leace_tuned,"[-56.6063, -59.3269]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1967,2,2,True,,,,leace_tuned,"[-95.5702, -78.1907]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1996,2,2,True,,,,leace_tuned,"[-52.0952, -46.3767]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1999,1,1,True,,,,leace_tuned,"[-37.0046, -50.1508]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2002,1,1,True,,,,leace_tuned,"[-40.9982, -55.8505]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2018,2,1,False,,,,leace_tuned,"[-53.7491, -50.516]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2049,2,1,False,,,,leace_tuned,"[-90.5507, -81.4063]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2071,1,1,True,,,,leace_tuned,"[-61.3243, -76.8595]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2104,1,1,True,,,,leace_tuned,"[-63.4971, -67.4236]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2188,1,1,True,,,,leace_tuned,"[-111.6803, -128.0432]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2217,2,2,True,,,,leace_tuned,"[-77.7283, -73.4595]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2222,1,1,True,,,,leace_tuned,"[-71.9916, -85.0553]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2290,2,2,True,,,,leace_tuned,"[-62.7776, -53.77]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2310,2,2,True,,,,leace_tuned,"[-65.4766, -56.1293]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2321,1,1,True,,,,leace_tuned,"[-52.0057, -54.7768]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-48,2,1,False,,,,wiener_tuned,"[-52.4536, -49.4514]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-110,2,2,True,,,,wiener_tuned,"[-80.5614, -69.962]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-119,1,2,False,,,,wiener_tuned,"[-58.6623, -64.5304]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-177,2,1,False,,,,wiener_tuned,"[-62.4227, -61.8672]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-180,2,2,True,,,,wiener_tuned,"[-105.3975, -101.0956]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-197,2,2,True,,,,wiener_tuned,"[-69.5103, -62.1907]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-244,2,2,True,,,,wiener_tuned,"[-90.6432, -88.7677]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-275,2,2,True,,,,wiener_tuned,"[-209.5114, -203.6137]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-343,2,1,False,,,,wiener_tuned,"[-51.1818, -48.4207]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-382,1,2,False,,,,wiener_tuned,"[-111.5635, -120.9474]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-456,1,1,True,,,,wiener_tuned,"[-55.5675, -64.7381]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-460,2,2,True,,,,wiener_tuned,"[-50.4648, -45.5401]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-515,2,1,False,,,,wiener_tuned,"[-60.3234, -60.2205]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-587,2,2,True,,,,wiener_tuned,"[-51.8837, -48.6325]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-598,1,2,False,,,,wiener_tuned,"[-55.5647, -60.6201]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-688,2,2,True,,,,wiener_tuned,"[-49.27, -42.7655]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-697,1,1,True,,,,wiener_tuned,"[-72.9656, -75.0944]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-764,1,2,False,,,,wiener_tuned,"[-61.6466, -64.3005]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-806,1,1,True,,,,wiener_tuned,"[-43.4712, -45.9276]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-844,2,1,False,,,,wiener_tuned,"[-70.4543, -62.8798]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-847,2,1,False,,,,wiener_tuned,"[-44.5077, -41.095]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-867,1,2,False,,,,wiener_tuned,"[-61.3099, -78.2355]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-887,2,2,True,,,,wiener_tuned,"[-75.6153, -71.2861]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-912,2,1,False,,,,wiener_tuned,"[-47.3636, -37.5597]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-950,2,2,True,,,,wiener_tuned,"[-57.9627, -51.7043]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1022,2,2,True,,,,wiener_tuned,"[-54.0168, -51.004]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1065,2,1,False,,,,wiener_tuned,"[-50.2153, -46.245]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1101,2,1,False,,,,wiener_tuned,"[-64.6822, -59.1399]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1167,2,2,True,,,,wiener_tuned,"[-59.1522, -56.823]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1181,1,2,False,,,,wiener_tuned,"[-58.1689, -59.3249]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1220,2,2,True,,,,wiener_tuned,"[-90.0467, -86.0486]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1297,2,2,True,,,,wiener_tuned,"[-62.1089, -61.8963]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1327,2,2,True,,,,wiener_tuned,"[-67.0607, -63.3178]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1336,1,1,True,,,,wiener_tuned,"[-72.1754, -83.7869]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1369,1,1,True,,,,wiener_tuned,"[-102.7638, -109.6667]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1385,1,1,True,,,,wiener_tuned,"[-112.0558, -119.1076]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1386,1,1,True,,,,wiener_tuned,"[-124.7552, -126.9028]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1415,1,1,True,,,,wiener_tuned,"[-77.8917, -81.0056]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1419,1,1,True,,,,wiener_tuned,"[-95.9844, -109.5042]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1434,2,1,False,,,,wiener_tuned,"[-117.9995, -113.8366]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1453,2,2,True,,,,wiener_tuned,"[-119.5565, -116.3647]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1517,1,1,True,,,,wiener_tuned,"[-67.1938, -67.9477]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1530,1,1,True,,,,wiener_tuned,"[-90.0535, -102.1016]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1575,2,1,False,,,,wiener_tuned,"[-115.302, -112.0251]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1598,1,1,True,,,,wiener_tuned,"[-94.3262, -107.6448]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1608,1,1,True,,,,wiener_tuned,"[-83.4098, -89.0606]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1617,1,2,False,,,,wiener_tuned,"[-83.1015, -90.0246]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1621,1,1,True,,,,wiener_tuned,"[-100.9752, -113.5007]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1722,1,1,True,,,,wiener_tuned,"[-65.7676, -67.9582]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1751,1,1,True,,,,wiener_tuned,"[-62.5336, -65.0193]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1759,1,1,True,,,,wiener_tuned,"[-64.7411, -65.2505]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1770,2,1,False,,,,wiener_tuned,"[-51.088, -48.2918]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1776,2,2,True,,,,wiener_tuned,"[-62.9494, -49.148]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1792,1,1,True,,,,wiener_tuned,"[-56.3807, -67.502]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1795,1,1,True,,,,wiener_tuned,"[-37.7698, -46.6163]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1805,2,2,True,,,,wiener_tuned,"[-50.5972, -40.6095]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1824,2,2,True,,,,wiener_tuned,"[-90.1381, -87.335]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1867,2,2,True,,,,wiener_tuned,"[-52.9346, -37.7265]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1878,1,1,True,,,,wiener_tuned,"[-52.8819, -63.7869]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1897,1,1,True,,,,wiener_tuned,"[-58.1879, -65.0872]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1960,1,1,True,,,,wiener_tuned,"[-56.6063, -59.3269]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1967,2,2,True,,,,wiener_tuned,"[-95.5702, -78.1907]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1996,2,2,True,,,,wiener_tuned,"[-52.0952, -46.3767]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1999,1,1,True,,,,wiener_tuned,"[-37.0046, -50.1508]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2002,1,1,True,,,,wiener_tuned,"[-40.9982, -55.8505]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2018,2,1,False,,,,wiener_tuned,"[-53.7491, -50.516]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2049,2,1,False,,,,wiener_tuned,"[-90.5507, -81.4063]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2071,1,1,True,,,,wiener_tuned,"[-61.3243, -76.8595]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2104,1,1,True,,,,wiener_tuned,"[-63.4971, -67.4236]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2188,1,1,True,,,,wiener_tuned,"[-111.6803, -128.0432]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2217,2,2,True,,,,wiener_tuned,"[-77.7283, -73.4595]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2222,1,1,True,,,,wiener_tuned,"[-71.9916, -85.0553]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2290,2,2,True,,,,wiener_tuned,"[-62.7776, -53.77]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2310,2,2,True,,,,wiener_tuned,"[-65.4766, -56.1293]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2321,1,1,True,,,,wiener_tuned,"[-52.0057, -54.7768]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-48,2,1,False,,,,shrink_tuned,"[-52.4536, -49.4514]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-110,2,2,True,,,,shrink_tuned,"[-80.5614, -69.962]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-119,1,2,False,,,,shrink_tuned,"[-58.6623, -64.5304]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-177,2,1,False,,,,shrink_tuned,"[-62.4227, -61.8672]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-180,2,2,True,,,,shrink_tuned,"[-105.3975, -101.0956]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-197,2,2,True,,,,shrink_tuned,"[-69.5103, -62.1907]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-244,2,2,True,,,,shrink_tuned,"[-90.6432, -88.7677]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-275,2,2,True,,,,shrink_tuned,"[-209.5114, -203.6137]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-343,2,1,False,,,,shrink_tuned,"[-51.1818, -48.4207]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-382,1,2,False,,,,shrink_tuned,"[-111.5635, -120.9474]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-456,1,1,True,,,,shrink_tuned,"[-55.5675, -64.7381]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-460,2,2,True,,,,shrink_tuned,"[-50.4648, -45.5401]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-515,2,1,False,,,,shrink_tuned,"[-60.3234, -60.2205]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-587,2,2,True,,,,shrink_tuned,"[-51.8837, -48.6325]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-598,1,2,False,,,,shrink_tuned,"[-55.5647, -60.6201]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-688,2,2,True,,,,shrink_tuned,"[-49.27, -42.7655]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-697,1,1,True,,,,shrink_tuned,"[-72.9656, -75.0944]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-764,1,2,False,,,,shrink_tuned,"[-61.6466, -64.3005]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-806,1,1,True,,,,shrink_tuned,"[-43.4712, -45.9276]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-844,2,1,False,,,,shrink_tuned,"[-70.4543, -62.8798]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-847,2,1,False,,,,shrink_tuned,"[-44.5077, -41.095]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-867,1,2,False,,,,shrink_tuned,"[-61.3099, -78.2355]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-887,2,2,True,,,,shrink_tuned,"[-75.6153, -71.2861]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-912,2,1,False,,,,shrink_tuned,"[-47.3636, -37.5597]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-950,2,2,True,,,,shrink_tuned,"[-57.9627, -51.7043]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1022,2,2,True,,,,shrink_tuned,"[-54.0168, -51.004]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1065,2,1,False,,,,shrink_tuned,"[-50.2153, -46.245]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1101,2,1,False,,,,shrink_tuned,"[-64.6822, -59.1399]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1167,2,2,True,,,,shrink_tuned,"[-59.1522, -56.823]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1181,1,2,False,,,,shrink_tuned,"[-58.1689, -59.3249]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1220,2,2,True,,,,shrink_tuned,"[-90.0467, -86.0486]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1297,2,2,True,,,,shrink_tuned,"[-62.1089, -61.8963]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1327,2,2,True,,,,shrink_tuned,"[-67.0607, -63.3178]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1336,1,1,True,,,,shrink_tuned,"[-72.1754, -83.7869]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1369,1,1,True,,,,shrink_tuned,"[-102.7638, -109.6667]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1385,1,1,True,,,,shrink_tuned,"[-112.0558, -119.1076]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1386,1,1,True,,,,shrink_tuned,"[-124.7552, -126.9028]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1415,1,1,True,,,,shrink_tuned,"[-77.8917, -81.0056]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1419,1,1,True,,,,shrink_tuned,"[-95.9844, -109.5042]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1434,2,1,False,,,,shrink_tuned,"[-117.9995, -113.8366]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1453,2,2,True,,,,shrink_tuned,"[-119.5565, -116.3647]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1517,1,1,True,,,,shrink_tuned,"[-67.1938, -67.9477]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1530,1,1,True,,,,shrink_tuned,"[-90.0535, -102.1016]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1575,2,1,False,,,,shrink_tuned,"[-115.302, -112.0251]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1598,1,1,True,,,,shrink_tuned,"[-94.3262, -107.6448]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1608,1,1,True,,,,shrink_tuned,"[-83.4098, -89.0606]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1617,1,2,False,,,,shrink_tuned,"[-83.1015, -90.0246]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1621,1,1,True,,,,shrink_tuned,"[-100.9752, -113.5007]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1722,1,1,True,,,,shrink_tuned,"[-65.7676, -67.9582]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1751,1,1,True,,,,shrink_tuned,"[-62.5336, -65.0193]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1759,1,1,True,,,,shrink_tuned,"[-64.7411, -65.2505]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1770,2,1,False,,,,shrink_tuned,"[-51.088, -48.2918]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1776,2,2,True,,,,shrink_tuned,"[-62.9494, -49.148]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1792,1,1,True,,,,shrink_tuned,"[-56.3807, -67.502]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1795,1,1,True,,,,shrink_tuned,"[-37.7698, -46.6163]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1805,2,2,True,,,,shrink_tuned,"[-50.5972, -40.6095]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1824,2,2,True,,,,shrink_tuned,"[-90.1381, -87.335]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1867,2,2,True,,,,shrink_tuned,"[-52.9346, -37.7265]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1878,1,1,True,,,,shrink_tuned,"[-52.8819, -63.7869]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1897,1,1,True,,,,shrink_tuned,"[-58.1879, -65.0872]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1960,1,1,True,,,,shrink_tuned,"[-56.6063, -59.3269]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1967,2,2,True,,,,shrink_tuned,"[-95.5702, -78.1907]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1996,2,2,True,,,,shrink_tuned,"[-52.0952, -46.3767]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-1999,1,1,True,,,,shrink_tuned,"[-37.0046, -50.1508]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2002,1,1,True,,,,shrink_tuned,"[-40.9982, -55.8505]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2018,2,1,False,,,,shrink_tuned,"[-53.7491, -50.516]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2049,2,1,False,,,,shrink_tuned,"[-90.5507, -81.4063]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2071,1,1,True,,,,shrink_tuned,"[-61.3243, -76.8595]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2104,1,1,True,,,,shrink_tuned,"[-63.4971, -67.4236]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2188,1,1,True,,,,shrink_tuned,"[-111.6803, -128.0432]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2217,2,2,True,,,,shrink_tuned,"[-77.7283, -73.4595]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2222,1,1,True,,,,shrink_tuned,"[-71.9916, -85.0553]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2290,2,2,True,,,,shrink_tuned,"[-62.7776, -53.77]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2310,2,2,True,,,,shrink_tuned,"[-65.4766, -56.1293]"
+Qwen2.5-1.5B-Instruct,xwinograd,en,xwinograd-en-2321,1,1,True,,,,shrink_tuned,"[-52.0057, -54.7768]"

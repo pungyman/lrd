@@ -44,6 +44,15 @@ LADDER = [
 # Notebook execution order: P1 clean → P2 Alg1 → P3 DiffPCA head-to-head → P4 figures.
 NOTEBOOKS = ["06_E5_benchmarks", "07_E5_replication", "08_E5_diffpca_headtohead", "09_E5_figures"]
 
+# E6 Plan-B operator scripts (docs/experiments/E6_planb_operators.md), chained after the E5
+# notebooks per model: P0/P1 geometry + probe frontier (cache-only), P2 behavioral head-to-head
+# (clean/alg1/leace/wiener/shrink). They read the same E5_MODEL / E5_N_SAMPLES / E5_FULL env
+# this driver sets; phase01 takes the model as an argument. The P3 transport ladder failed its
+# 1.5B gate (G2: transports flip output language and underperform alg1 — E6_results.md) and is
+# opt-in via --with-transports.
+E6_SCRIPTS = ["e6_phase01_operators.py", "e6_phase2_behavioral.py"]
+E6_TRANSPORT_SCRIPT = "e6_phase3_transport.py"
+
 
 def _run(cmd: list[str], env: dict, log_path: Path, label: str) -> int:
     """Run a subprocess from the repo root, appending stdout+stderr to `log_path`. Returns rc."""
@@ -88,6 +97,12 @@ def run_notebook(nb: str, env: dict, log_path: Path, timeout: int) -> int:
     return _run(cmd, env, log_path, nb)
 
 
+def run_script(script: str, script_args: list[str], env: dict, log_path: Path) -> int:
+    """Run one scripts/<script> headless from the repo root (the E6 chain)."""
+    cmd = [sys.executable, "-B", str(REPO / "scripts" / script), *script_args]
+    return _run(cmd, env, log_path, script)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="E5 H100 ladder driver (extract + run 06→09 per model).")
     ap.add_argument("--models", nargs="*", default=LADDER, help="HF model ids to sweep (default: 7B-first ladder).")
@@ -98,6 +113,9 @@ def main() -> int:
     ap.add_argument("--extract-only", action="store_true", help="Only build the caches; don't run notebooks.")
     ap.add_argument("--subset", action="store_true", help="Run the local fast-subset profile (E5_FULL off).")
     ap.add_argument("--timeout", type=int, default=86400, help="Per-notebook cell timeout (seconds).")
+    ap.add_argument("--no-e6", action="store_true", help="Skip the E6 Plan-B operator scripts.")
+    ap.add_argument("--with-transports", action="store_true",
+                    help="Also run the E6 P3 transport ladder (failed its 1.5B gate; opt-in).")
     args = ap.parse_args()
 
     LOG_DIR.mkdir(parents=True, exist_ok=True)
@@ -128,6 +146,15 @@ def main() -> int:
                 if rc != 0:
                     ok = False
                     break  # stop this model's chain; a failed phase invalidates the downstream ones
+        if ok and not args.extract_only and not args.no_e6:
+            scripts = E6_SCRIPTS + ([E6_TRANSPORT_SCRIPT] if args.with_transports else [])
+            for script in scripts:
+                script_args = ["--models", model] if script == "e6_phase01_operators.py" else []
+                rc = run_script(script, script_args, env, log_path)
+                print(f"  {script}: rc={rc}", flush=True)
+                if rc != 0:
+                    ok = False
+                    break
         summary.append((tag, "ok" if ok else "FAILED (see log)"))
 
     print("\n=== summary ===")

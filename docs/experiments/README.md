@@ -51,7 +51,12 @@ estimate of the same language directions. That tension is the payoff of E4.
    [../modules/benchmarks.md](../modules/benchmarks.md) (loaders, scoring, eval harness, modular
    intervention machinery) and [hyperparameter_search.md](hyperparameter_search.md) (the
    rank / \(\lambda\)-schedule / angular tuning protocol and its dev/test discipline).
-5. [decisions.md](decisions.md) — resolved study-design choices (sample size `n`, models,
+5. [E6_planb_operators.md](E6_planb_operators.md) — the Plan-B **operator** axis: hold the
+   λ-schedule machinery fixed and swap the edit itself — LEACE-style whitened oblique erasure,
+   random-effects Wiener shrinkage, and a paired-transport ladder (all closed-form from the
+   same caches), plus the energy-matched nonspecific control. Executed results in
+   [E6_results.md](E6_results.md).
+6. [decisions.md](decisions.md) — resolved study-design choices (sample size `n`, models,
    dataset, train/test split, sampling/diversity) with rationale and open action items.
 
 ## Glossary

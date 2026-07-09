@@ -130,3 +130,107 @@ def build_layer_hooks(spec: InterventionSpec, mask_holder: "MaskHolder | None" =
             continue
         hooks[int(layer)] = _layer_fn(spec.subspaces[layer], lam, spec.scope, mask_holder)
     return hooks
+
+
+# --- E6: affine (non-projection) interventions --------------------------------------------------
+#
+# The E6 Plan-B operators (LEACE-style oblique erasure, Wiener shrinkage, moment-matching /
+# paired-translator transports — operators.py) are all *affine* edits of the residual stream, a
+# strict generalization of `ablate`'s hard orthogonal projection. `AffineEdit` stores one layer's
+# edit in factored form so full-rank d x d matrices are never materialized in the hook path;
+# `AffineSpec` / `build_affine_hooks` mirror `InterventionSpec` / `build_layer_hooks` exactly
+# (same lam-sign band convention, same scope semantics, same MaskHolder plumbing) so the E5
+# tuning/eval stack drives either spec unchanged.
+
+@dataclass(frozen=True)
+class AffineEdit:
+    """One layer's affine edit in factored form.
+
+    At strength `lam` the edit is `h <- h - lam * delta(h)` with
+
+        delta(h) = diag * z + (z @ V) @ U.T + z @ dense.T + b,     z = h - c
+
+    where every component is optional (`None` contributes nothing):
+
+    - `c` `(d,)` — center the edit is measured from (typically the pooled train mean; `None` = 0).
+    - `diag` `(d,)` — per-coordinate shrink (AdaIN moment matching, uniform-shrink control).
+    - `U`, `V` `(d, r)` — low-rank factor pair: `delta` gains `(z @ V) @ U.T`. This is the LEACE
+      oblique projection (`U = Sigma^{1/2} Q`, `V = Sigma^{-1/2} Q`), the Wiener gain, and the
+      paired-translator correction; a plain subspace ablation is the special case `U = V = M_s`.
+    - `dense` `(d, d)` — full matrix escape hatch (full-covariance transports at `rank=None`).
+    - `b` `(d,)` — constant shift (mean-shift transport, the `mu_s - mu_t` term of swaps).
+
+    `lam` keeps the `InterventionSpec` sign convention: 0 identity, 1 the full edit, negative
+    re-injects (adds the removed component back — the high-layer band). Factors are stored on
+    CPU/fp32 and cast to the activation's device/dtype per call, matching `ablate`.
+    """
+    c: Tensor | None = None
+    diag: Tensor | None = None
+    U: Tensor | None = None
+    V: Tensor | None = None
+    dense: Tensor | None = None
+    b: Tensor | None = None
+
+    def delta(self, h: Tensor) -> Tensor:
+        """The component removed at `lam = 1`, shaped like `h` (`(..., d)`)."""
+        z = h if self.c is None else h - self.c.to(device=h.device, dtype=h.dtype)
+        out = torch.zeros_like(h)
+        if self.diag is not None:
+            out = out + z * self.diag.to(device=h.device, dtype=h.dtype)
+        if self.U is not None:
+            U = self.U.to(device=h.device, dtype=h.dtype)
+            V = self.V.to(device=h.device, dtype=h.dtype)
+            out = out + (z @ V) @ U.T
+        if self.dense is not None:
+            out = out + z @ self.dense.to(device=h.device, dtype=h.dtype).T
+        if self.b is not None:
+            out = out + self.b.to(device=h.device, dtype=h.dtype)
+        return out
+
+    def apply(self, h: Tensor, lam: float = 1.0) -> Tensor:
+        return h - lam * self.delta(h)
+
+
+@dataclass(frozen=True)
+class AffineSpec:
+    """`InterventionSpec` analogue for affine edits: `{layer -> AffineEdit}` + per-layer `lam`.
+
+    Same band convention (`lam>0` remove at mid layers, `lam<0` re-inject at high layers, 0 or
+    absent = untouched) and the same `scope` semantics as `InterventionSpec`.
+    """
+    edits: dict[int, AffineEdit]
+    lam: dict[int, float]
+    scope: str = "prompt_only"
+
+
+def _apply_masked_affine(h: Tensor, edit: AffineEdit, lam: float, mask: Tensor) -> Tensor:
+    """Affine-edit only the `mask`-True positions of `h` (`(..., seq, d)`)."""
+    edited = edit.apply(h, lam)
+    m = mask.to(device=h.device).view(*([1] * (h.dim() - 2)), -1, 1)
+    return torch.where(m, edited, h)
+
+
+def _affine_layer_fn(edit: AffineEdit, lam: float, scope: str, mask_holder: "MaskHolder | None"):
+    def fn(h: Tensor) -> Tensor:
+        mask = mask_holder.mask if mask_holder is not None else None
+        if mask is not None:                       # likelihood path: scope lives in the mask
+            return _apply_masked_affine(h, edit, lam, mask)
+        if scope == "prompt_only" and h.shape[-2] == 1:
+            return h
+        return edit.apply(h, lam)
+    return fn
+
+
+def build_affine_hooks(spec: AffineSpec, mask_holder: "MaskHolder | None" = None
+                       ) -> dict[int, callable]:
+    """Turn an `AffineSpec` into `{layer: fn(h)->h}` — the affine twin of `build_layer_hooks`.
+
+    Identical drop-zero / scope / mask semantics, so the E5 harness (`run_eval(..., hooks=...)`,
+    `tuning` searches) is agnostic to which spec produced the hooks.
+    """
+    hooks: dict[int, callable] = {}
+    for layer, lam in spec.lam.items():
+        if lam == 0.0:
+            continue
+        hooks[int(layer)] = _affine_layer_fn(spec.edits[layer], lam, spec.scope, mask_holder)
+    return hooks

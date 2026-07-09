@@ -1,0 +1,3612 @@
+model,task,lang,id,pred,gold,correct,output_script,output_lang,output,cond
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-0,18,18,True,Han,zh,珍妮特每天下 16 颗蛋，其中 3 颗用于早餐，4 颗用于做松饼，那么剩下的蛋数是 \(16 - 3 - 4 = 9\) 颗。她把这些蛋以每颗 2 美元的价格卖出，因此每天她在农贸市场赚得 \(9 \times 2 = 18\) 美元。答案是 18 美元。,clean
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-3,540,540,True,Han,zh,詹姆斯每次跑步的距离是 \(3 \times 60 = 180\) 米。一周内他跑了 3 次，所以总共跑了 \(180 \times 3 = 540\) 米。答案是 540 米。,clean
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-8,5,45,False,Han,ko,"首先计算约翰开车的时间：
+
+- 第一个半小时：30英里/小时 × 0.5小时 = 15英里
+- 接下来的两个小时：80英里/小时 × 2小时 = 160英里
+
+总共行驶的距离为：
+15英里 + 160英里 = 175英里
+
+接着计算约翰已经行驶了多少距离：
+60英里/小时 × 3小时 = 180英里
+
+最后计算他还需要行驶的距离：
+180英里 - 175英里 = 5英里
+
+因此，在4小时内，约翰距离家还有5英里。",clean
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-60,17,17,True,Han,zh,首先计算出不熟的橙子数量，即 \(20\%\) 的 25 颗橙子，也就是 \(25 \times 0.2 = 5\) 颗。接着，我们知道总共有 1 颗坏的、2 颗酸的和 5 颗不熟的橙子，那么总共的坏、不熟和酸的橙子数为 \(1 + 2 + 5 = 8\) 颗。因此，剩下的橙子都是好的，总数为 \(25 - 8 = 17\) 颗。答案是 17 颗好的橙子。,clean
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-113,25,25,True,Han,zh,莱恩每天种 2 棵花，那么在 15 天内他会种 \(2 \times 15 = 30\) 棵花。但是题目中提到“5 棵不长”，这可能是指有 5 棵花没有生长或存活下来。因此，实际种植成功的花的数量应该是 \(30 - 5 = 25\) 棵。答案是 25 棵花。,clean
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-136,6,6,True,Han,zh,"首先，确定苏格兰高地的独角兽总数。既然世界上的独角兽总数是 27 只，且三分之一在苏格兰高地，那么在苏格兰高地的独角兽数量为：
+
+\[ \frac{1}{3} \times 27 = 9 \]
+
+接下来，我们知道苏格兰高地的独角兽中有三分之二（即 2/3）是雌性的。因此，苏格兰雌性独角兽的数量为：
+
+\[ \frac{2}{3} \times 9 = 6 \]
+
+所以，苏格兰的雌性独角兽有 6 只。",clean
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-149,16,16,True,Han,sk,"首先，我们知道查理的 Facebook 好友人数是桃乐丝的 3 倍。查理有 12 位 Facebook 好友，因此桃乐丝的朋友数量为 \( \frac{12}{3} = 4 \) 位。
+
+接下来，我们得知詹姆斯的 Facebook 好友人数是桃乐丝的 4 倍。既然桃乐丝有 4 位朋友，那么詹姆斯就有 \( 4 \times 4 = 16 \) 位 Facebook 好友。
+
+答案是詹姆斯有 16 位 Facebook 好友。",clean
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-163,50,50,True,Han,zh,"首先，我们计算每个玩具的价值：
+
+- 洋娃娃的价格是 3 个玩具人的价格，即 \(3 \times 5 = 15\) 美元。
+- 1 辆玩具车的价格是 4 美元。
+
+接下来，我们计算总价值：
+
+- 红色玩具车的总数为 5 辆，因此它们的总价是 \(5 \times 4 = 20\) 美元。
+- 玩具人的总数为 3 个，因此它们的总价是 \(3 \times 5 = 15\) 美元。
+- 洋娃娃的价格是 15 美元。
+
+将这些加起来，所有玩具的总价值是 \(20 + 15 + 15 = 50\) 美元。答案是 50 美元。",clean
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-182,42,23,False,Han,zh,"让我们一步步来解决这个问题：
+
+1. 首先，我们知道让现在是 30 岁。
+2. 这意味着两年前，让是 30 - 2 = 28 岁。
+3. 根据题目，两年前马克比让的一半岁数大 5 岁。因此，两年前马克是 (28 / 2) + 5 = 14 + 5 = 19 岁。
+4. 因此，两年前马克比珍的一半岁数小 19 岁，即珍在那一年是 19 * 2 = 38 岁。
+5. 由于这是两年前的情况，我们需要加上这两年的时间，所以珍现在的年龄是 38 + 2 * 2 = 42 岁。
+
+综上所述，珍现在 42 岁。",clean
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-187,106.12,106,False,Han,zh,"曼蒂欠本尼迪克特 100 美元，月利率为 2%，那么在 3 个月内，利息将按复利计算。我们使用复利公式来计算：
+
+\[ A = P(1 + r)^n \]
+
+其中：
+- \(A\) 是最终金额（包括本金和利息）
+- \(P\) 是本金（初始金额）= 100 美元
+- \(r\) 是月利率，即 2% 或者是 0.02
+- \(n\) 是时间，这里是 3 个月
+
+代入数值：
+
+\[ A = 100(1 + 0.02)^3 \]
+\[ A = 100(1.02)^3 \]
+\[ A = 100 \times 1.061208 \]
+\[ A ≈ 106.12 \]
+
+因此，如果曼蒂能在 3 个月内还清欠款，她需要支付大约 106.12 美元。",clean
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-190,360,360,True,Han,zh,约翰每小时可以摘 \(2 \times 60 = 120\) 颗桃子。因此，3 小时内他总共摘了 \(120 \times 3 = 360\) 颗桃子。答案是 360 颗桃子。,clean
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-197,6277,6277,True,Han,zh,"根据提供的信息，索达市的人口总数为 23,786 人。其中男性有 8,417 人，女性有 9,092 人。要计算儿童的数量，我们需要从总人口中减去成年男女的比例：
+
+总人口 = 成年人数（男性 + 女性）+ 儿童
+
+设儿童数量为 \( C \)：
+
+\[ 23,786 = (8,417 + 9,092) + C \]
+
+\[ 23,786 = 17,509 + C \]
+
+解这个方程找到儿童的数量：
+
+\[ C = 23,786 - 17,509 \]
+
+\[ C = 6,277 \]
+
+因此，索达市有 6,277 名儿童。",clean
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-211,4,4,True,Han,zh,"设红鸡的数量为 \( x \)，则白鸡的数量为 \( x + 2 \)。
+
+根据题目信息，红鸡每天下 3 个蛋，白鸡每天下 5 个蛋，总共收集 42 个鸡蛋。
+
+我们可以建立方程来表示这个情况：
+\[ 3x + 5(x + 2) = 42 \]
+
+解这个方程：
+
+\[ 3x + 5x + 10 = 42 \]
+\[ 8x + 10 = 42 \]
+\[ 8x = 32 \]
+\[ x = 4 \]
+
+所以，杰瑞有 4 只红鸡。",clean
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-228,1,1,True,Han,zh,"凯琳达每分钟可以拼好 4 块，而她妈妈每分钟可以拼好的块数通常是凯琳达的一半，即 \(4 \div 2 = 2\) 块。因此，凯琳达和她妈妈每分钟总共可以拼好 \(4 + 2 = 6\) 块。
+
+要完成一个 360 块的拼图，他们需要的时间是 \(360 \div 6 = 60\) 分钟。
+
+因为 1 小时等于 60 分钟，所以他们完成这幅拼图需要 \(60 \div 60 = 1\) 小时。
+
+答案是 1 小时。",clean
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-229,57,21,False,Latin,en,"首先计算阿什琳在第一次去农场时能摘下的西瓜数量：
+
+30% of 120 small watermelons = 0.30 * 120 = 36 small watermelons
+
+接着计算第二次去农场时还能摘下的西瓜数量：
+
+After the first visit, there were 120 - 36 = 84 small watermelons left.
+
+Then, she found that 3/4 of these remaining watermelons were ripe:
+
+3/4 of 84 = (3/4) * 84 = 63 small watermelons
+
+So, when she returned two weeks later, the number of unripe watermelons would be:
+
+Total watermelons at the start - Ripe watermelons after second visit = 120 - 63 = 57 small watermelons
+
+Therefore, five weeks after her initial visit, there were 57 small watermelons that hadn't ripened yet.",clean
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-0,14,18,False,Han,zh,"首先计算珍妮特每天卖出的鸭蛋数量：
+- 每天早上吃的蛋：3 颗
+- 每天做的松饼用的蛋：4 颗
+
+总共每天卖出的蛋数为 3 + 4 = 7 颗。
+
+接下来计算每天在农贸市场能赚的钱：
+- 每颗蛋的价格：2 美元
+
+因此，每天在农贸市场能赚的钱为 7 颗 × 2 美元/颗 = 14 美元。答案是 14 美元。",alg1_tuned
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-3,540,540,True,Han,zh,"要计算詹姆斯每周总共跑了多少米，我们可以将每次冲刺的距离乘以冲刺次数，再乘以周数。具体步骤如下：
+
+1. **确定每次冲刺的距离**：每次冲刺距离为 60 米。
+2. **确定每次冲刺的次数**：每次冲刺为 3 段，共 3 次。
+3. **计算单次跑步总距离**：每次跑步总距离 = 每次冲刺距离 × 冲刺次数 = 60 米/次 × 3 次 = 180 米。
+4. **计算一周跑步总距离**：因为每周进行 3 次这样的跑步，所以一周的总距离 = 单次跑步总距离 × 周数 = 180 米/次 × 3 次/周 = 540 米。
+
+因此，詹姆斯每周总共跑了 540 米。",alg1_tuned
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-8,400,45,False,Han,vi,"首先计算约翰最初开完3小时后的总里程：
+\[ 60 \text{英里/小时} \times 3 \text{小时} = 180 \text{英里} \]
+
+接着，考虑他在堵车期间的行程：
+\[ 60 \text{英里/小时} \times 2 \text{小时} = 120 \text{英里} \]
+因此，他实际到达目的地的距离为：
+\[ 180 \text{英里} - 120 \text{英里} = 60 \text{英里} \]
+
+接下来，计算他在接下来半小时内的行程：
+\[ 30 \text{英里/小时} \times 0.5 \text{小时} = 15 \text{英里} \]
+
+最后，在剩余的4小时内，他以每小时80英里的速度行驶：
+\[ 80 \text{英里/小时} \times 4 \text{小时} = 320 \text{英里} \]
+
+将这些加起来得到他总共行驶的距离：
+\[ 60 \text{英里} + 15 \text{英里} + 320 \text{英里} = 400 \text{英里} \]
+
+由于他的目标是在4小时内到达，而他已经走了400英里，说明他实际上已经超过了目的地，所以没有距离差。答案是他已经超过了目的地，没有距离差。",alg1_tuned
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-60,17,17,True,Han,zh,"要找出好的橙子数量，我们首先需要确定总共有多少颗不是坏的、不熟的或酸的橙子。根据题目信息，我们知道：
+
+- 总共有的橙子数为 25 颗。
+- 不好（即坏）的橙子有 1 颗。
+- 不熟的橙子占总数的 20%，即 \(25 \times 20\% = 5\) 颗。
+- 酸的橙子有 2 颗。
+
+将这些数字加起来，我们可以计算出不是坏的、不熟的或酸的橙子的数量：
+\[25 - (1 + 5 + 2) = 25 - 8 = 17\] 颗。
+
+因此，好的橙子有 17 颗。",alg1_tuned
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-113,5,25,False,Han,zh,如果莱恩每天种 2 棵花，那么在 15 天内他总共会种植 \(15 \times 2 = 30\) 棵花。然而，题目中提到“5 棵不长”，这似乎是一个错误的信息，因为通常情况下，我们不会说“5 棵不长”而没有给出具体的生长情况。如果我们假设这是指没有生长的花的数量（即没有开花的花），那么我们需要知道这些未开花的花总数来计算最终结果。由于这个信息缺失，我们无法准确回答这个问题。如果有更多的背景信息或明确说明哪些花没有生长，我们可以继续计算。,alg1_tuned
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-136,9,6,False,Han,zh,"首先，确定苏格兰高地的独角兽总数。既然剩下的独角兽总数是27只，并且这些独角兽中有一半在苏格兰高地，那么在苏格兰高地的独角兽数量为：
+
+\[ \frac{27}{2} = 13.5 \]
+
+由于我们不能有半个独角兽，这里假设实际数字应该是整数，因此我们可以认为实际上在苏格兰高地的独角兽总数是13或14（因为通常这样的问题会给出整数结果）。不过，为了简化计算，我们继续以13.5作为基数来处理后续步骤。
+
+接下来，我们知道苏格兰高地的独角兽中有三分之二的是雌性。所以，苏格兰高地的雌性独角兽数量为：
+
+\[ 13.5 \times \frac{2}{3} = 9 \]
+
+因此，苏格兰的雌性独角兽有9只。答案是9只。",alg1_tuned
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-149,16,16,True,Han,zh,"已知查理有 12 位 Facebook 好友，而他的朋友数量是桃乐丝的 3 倍。因此，桃乐丝的朋友数量为：
+
+\( \frac{12}{3} = 4 \) 位
+
+接下来，我们知道詹姆斯的 Facebook 好友数量是桃乐丝的 4 倍。所以詹姆斯的朋友数量为：
+
+\( 4 \times 4 = 16 \) 位
+
+答案是詹姆斯有 16 位 Facebook 好友。",alg1_tuned
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-163,50,50,True,Han,zh,"要计算所有玩具的价值，我们首先需要确定每个玩具的具体价值：
+
+- 每辆玩具车的价格为 4 美元。
+- 每个玩具人的价格为 5 美元。
+- 洋娃娃的价格相当于 3 个玩具人的价格，因此洋娃娃的价格为 \(3 \times 5 = 15\) 美元。
+
+接下来，我们将这些价格相加以得到总价值：
+- 红色玩具车的总数为 5 辆，所以它们的总价为 \(5 \times 4 = 20\) 美元。
+- 玩具人的总数为 3 个，所以它们的总价为 \(3 \times 5 = 15\) 美元。
+- 洋娃娃的价格为 15 美元。
+
+将这些值相加，我们可以得到所有玩具的总价值：
+\[20 + 15 + 15 = 50\] 美元。
+
+所以，所有玩具的总价值是 50 美元。",alg1_tuned
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-182,2,23,False,Han,zh,"要找出珍现在的年龄，我们首先需要确定马克和让的年龄关系。
+
+根据题目信息，我们知道两年前马克比让的一半岁数大 5 岁。因此，我们可以设让的年龄为 \(x\) 岁，则马克的年龄为 \(x/2 + 5\) 岁。
+
+由于让现在是 30 岁，那么两年前让的年龄是 \(30 - 2 = 28\) 岁。两年前马克的年龄是 \((x/2 + 5) - 2 = x/2 + 3\) 岁。
+
+因为珍比马克大 2 岁，所以珍的年龄应该是马克的年龄加上 2 岁。即：
+
+\[珍的年龄 = (马克的年龄) + 2\]
+
+将马克的年龄替换为 \(x/2 + 3\) 和珍比马克大的 2 岁的关系，我们得到：
+
+\[珍的年龄 = (x/2 + 3) + 2\]
+\[珍的年龄 = x/2 + 5\]
+
+既然我们知道让的年龄是 30 岁，我们可以用这个信息来解出 \(x\) 的值。但在这个情况下，直接使用给定的信息来计算珍的年龄更为简便。让我们直接计算珍的年龄：
+
+\[珍的年龄 = (x/2 + 3) + 2\]
+\[珍的年龄 = x/2 + 5\]
+
+但是，我们需要知道 \(x\) 的具体数值来准确计算珍的年龄。然而，根据题目的描述，我们不需要求出 \(x\) 的具体值，因为我们已经知道了珍比马克大 2 岁，并且马克的年龄可以通过让的年龄（30 岁）和他们之间的年龄差来推算。
+
+马克在两年前的年龄是 \(30 - 2 = 28\) 岁，而马克比让的一半岁数大 5 岁，所以马克的年龄是让的一半加 5，即 \(28 = x/2 + 5\)。解这个方程找到 \(x\) 的值：
+
+\[28 = x/2 + 5\]
+\[23 = x/2\]
+\[x = 46\]
+
+所以马克现在是 46 岁。既然珍比马克大 2 岁，",alg1_tuned
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-187,106.12,106,False,Han,zh,"要计算曼蒂在3个月内应支付的利息，首先需要知道月利率和本金。月利率为2%，即每月利息为本金的2%。本金为100美元。
+
+第一月的利息：
+\[ 100 \times 0.02 = 2 \] 美元
+
+第二月的利息：
+\[ (100 + 2) \times 0.02 = 102 \times 0.02 = 2.04 \] 美元
+
+第三月的利息：
+\[ (102 + 2.04) \times 0.02 = 104.04 \times 0.02 = 2.0808 \] 美元（四舍五入到小数点后两位）
+
+总利息为：
+\[ 2 + 2.04 + 2.0808 = 6.1208 \] 美元
+
+因此，曼蒂总共需要支付给本尼迪克特的金额包括本金和利息，即：
+\[ 100 + 6.1208 = 106.1208 \] 美元
+
+四舍五入到最接近的美分，曼蒂大约需要支付106.12美元。",alg1_tuned
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-190,360,360,True,Han,zh,要计算约翰摘了多少颗桃子，我们可以将他摘桃的时间（以分钟为单位）乘以他每分钟摘的桃子数。既然他摘了3个小时，而一个小时有60分钟，那么总共摘了 \(3 \times 60 = 180\) 分钟。由于他每分钟可以摘2颗桃子，因此总共摘了 \(180 \times 2 = 360\) 颗桃子。答案是360颗桃子。,alg1_tuned
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-197,6277,6277,True,Han,zh,"根据题目信息，索达市的人口总数为23,786人。其中，男性有8,417人，女性有9,092人。要计算儿童的数量，我们需要从总人口中减去成年人（即男性和女性）的数量：
+
+\[ \text{儿童数量} = \text{总人口} - (\text{男性数量} + \text{女性数量}) \]
+
+代入具体数字：
+
+\[ \text{儿童数量} = 23,786 - (8,417 + 9,092) \]
+\[ \text{儿童数量} = 23,786 - 17,509 \]
+\[ \text{儿童数量} = 6,277 \]
+
+因此，索达市有6,277名儿童。",alg1_tuned
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-211,4,4,True,Han,zh,"设红鸡的数量为 \(x\)，则白鸡的数量为 \(x+2\)。根据题目信息，红鸡每天下 3 个蛋，白鸡每天下 5 个蛋，总共收集 42 个鸡蛋。
+
+因此，我们有方程：
+\[3x + 5(x+2) = 42\]
+
+解这个方程：
+
+\[3x + 5x + 10 = 42\]
+\[8x + 10 = 42\]
+\[8x = 32\]
+\[x = 4\]
+
+所以，杰瑞有 4 只红鸡。答案是 4。",alg1_tuned
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-228,1,1,True,Han,zh,凯琳达每分钟能拼 4 块，而她妈妈每分钟能拼 4/2 = 2 块。因此，凯琳达和她妈妈每分钟总共能拼 4 + 2 = 6 块。为了完成 360 块的拼图，他们需要 360 / 6 = 60 分钟。因为一小时有 60 分钟，所以他们完成这幅拼图需要 60 / 60 = 1 小时。答案是 1 小时。,alg1_tuned
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-229,42,21,False,Han,zh,"首先计算阿什琳在第一次去的时候能摘下的西瓜数量，即 \(120 \times 30\% = 36\) 个。因此，在第一次回去时，她带回了 \(120 - 36 = 84\) 个西瓜。
+
+接着，她在第二次回来时，剩余的西瓜中有一半还没熟，即 \(84 \times \frac{1}{2} = 42\) 个。所以，这两周后，她带回了这些未成熟的西瓜，总共没有成熟的西瓜为 \(120 - 36 - 42 = 42\) 个。答案是 42 个西瓜没有成熟。",alg1_tuned
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-0,18,18,True,Latin,en,"To find out how much money she makes each day from selling the eggs, we need to follow these steps:
+
+1. Calculate the total number of eggs she has left after eating and making breakfast.
+2. Determine how many eggs she sells at the market.
+3. Calculate her earnings based on the price per egg.
+
+Step 1: Total eggs before consumption:
+   Eggs eaten for breakfast: 3
+   Eggs used for friends' lunch: 4
+   Total eggs consumed: 3 + 4 = 7
+
+   Remaining eggs: 16 (total) - 7 (consumed) = 9
+
+Step 2: Number of eggs sold at the market:
+   Since she only sells the remaining eggs, that's all 9 eggs.
+
+Step 3: Earnings calculation:
+   Price per egg: $2
+   Total earnings: 9 eggs * $2/egg = $18
+
+So, she earns $18 each day from selling the eggs at the market.",meanshift_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-3,540,540,True,Latin,en,"To find out how many meters James runs in one week, we need to multiply the number of times he runs per week by the distance of each run.
+
+James runs 3 times a week and each time he runs for 3 segments.
+Each segment is 60 meters long.
+
+So, the total distance he runs in one week is:
+\[ \text{Total Distance} = (\text{Number of Runs}) \times (\text{Segments per Run}) \times (\text{Distance per Segment}) \]
+\[ \text{Total Distance} = 3 \times 3 \times 60 \]
+
+Now let's calculate it step-by-step:
+
+First, multiply the number of runs by the number of segments per run:
+\[ 3 \times 3 = 9 \]
+
+Then, multiply this result by the distance per segment:
+\[ 9 \times 60 = 540 \]
+
+Therefore, James runs a total of 540 meters in one week.",meanshift_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-8,0,45,False,Latin,en,"To solve this problem, we need to break it down into parts and calculate the distance traveled in each segment of time.
+
+1. **First Segment (Initial Drive):**
+   - Speed: 60 miles per hour
+   - Time: 3 hours
+   - Distance: \(60 \text{ mph} \times 3 \text{ hours} = 180 \text{ miles}\)
+
+2. **Second Segment (After Realizing Mistake):**
+   - Speed: 80 miles per hour
+   - Time: 4 hours - 2 hours = 2 hours
+   - Distance: \(80 \text{ mph} \times 2 \text{ hours} = 160 \text{ miles}\)
+
+3. **Third Segment (After Fixing Mistake):**
+   - Speed: 30 miles per hour
+   - Time: 0.5 hours
+   - Distance: \(30 \text{ mph} \times 0.5 \text{ hours} = 15 \text{ miles}\)
+
+Now, let's add up all these distances:
+- Initial drive: 180 miles
+- After realizing mistake: 160 miles
+- After fixing mistake: 15 miles
+
+Total distance traveled is \(180 + 160 + 15 = 355\) miles.
+
+Since John was supposed to be at home after 4 hours, he would have been 355 miles away from his house when he started driving again. Therefore, the remaining distance to his house is 0 miles because he has already reached his destination.",meanshift_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-60,19,17,False,Latin,en,"To find the number of good oranges, we need to subtract the bad and not-ripe ones from the total.
+
+Total oranges = 25
+Bad oranges = 1
+Not ripe oranges = 20% of 25 = 0.20 * 25 = 5
+
+Now, let's calculate the number of good oranges:
+
+Good oranges = Total oranges - Bad oranges - Not ripe oranges
+             = 25 - 1 - 5
+             = 19
+
+So, there are 19 good oranges in the basket.",meanshift_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-113,30,25,False,Latin,en,"To solve this problem, we need to determine how many flowers will grow after 15 days.
+
+1. **Determine the number of flowers that will grow each day**: 
+   - Each day, 2 flowers are planted.
+   
+2. **Calculate the total number of flowers grown over 15 days**:
+   - Since 2 flowers are planted every day for 15 days, the total number of flowers is \(2 \times 15\).
+
+Let's perform the calculation:
+
+\[ 2 \text{ flowers/day} \times 15 \text{ days} = 30 \text{ flowers} \]
+
+So, after 15 days, there will be 30 flowers in his garden.",meanshift_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-136,6,6,True,Latin,en,"To find the number of female unicorns in Scotland, we can follow these steps:
+
+1. **Determine the total number of unicorns in Scotland**: Since there are 27 unicorns in total and one-third of them are in Scotland, we calculate:
+   \[
+   \text{Number of unicorns in Scotland} = \frac{27}{3} = 9
+   \]
+
+2. **Calculate the number of female unicorns in Scotland**: We know that two-thirds of the unicorns in Scotland are female. So, we multiply the number of unicorns in Scotland by two-thirds to get the number of female unicorns:
+   \[
+   \text{Number of female unicorns} = 9 \times \frac{2}{3} = 6
+   \]
+
+Therefore, there are 6 female unicorns in Scotland.",meanshift_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-149,16,16,True,Latin,en,"To solve this problem, we need to follow these steps:
+
+1. Determine the number of friends Amy has.
+2. Use that information to find out how many friends James has.
+
+Step 1: We know that Chuck has 12 friends and that he has three times as many friends as Amy does. So, if we let \( A \) represent the number of friends Amy has, then:
+\[ 12 = 3A \]
+Solving for \( A \):
+\[ A = \frac{12}{3} = 4 \]
+
+So, Amy has 4 friends.
+
+Step 2: Now, since James has four times as many friends as Amy, we can calculate the number of friends James has using the number of friends Amy has:
+\[ J = 4A \]
+Substituting \( A = 4 \):
+\[ J = 4 \times 4 = 16 \]
+
+Therefore, James has 16 friends on Facebook.",meanshift_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-163,50,50,True,Latin,en,"To find the total value of all the toys in the room, we need to calculate the cost of each type of toy and then sum them up.
+
+1. **Red Toy Cars**: There are 5 red toy cars.
+   \[
+   \text{Cost of one red toy car} = \$4
+   \]
+   \[
+   \text{Total cost for red toy cars} = 5 \times 4 = \$20
+   \]
+
+2. **Toy People**: There are 3 toy people.
+   \[
+   \text{Cost of one toy person} = \$5
+   \]
+   \[
+   \text{Total cost for toy people} = 3 \times 5 = \$15
+   \]
+
+3. **The Doll**: The doll costs as much as 3 toy people.
+   \[
+   \text{Cost of the doll} = 3 \times 5 = \$15
+   \]
+
+Now, add up the costs:
+\[
+\text{Total cost} = \text{Cost of red toy cars} + \text{Cost of toy people} + \text{Cost of the doll}
+\]
+\[
+\text{Total cost} = \$20 + \$15 + \$15 = \$50
+\]
+
+So, the total value of all the toys is $50.",meanshift_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-182,28,23,False,Latin,en,"To solve this problem, let's break it down step-by-step:
+
+1) Let's denote the current age of Mark as M.
+   According to the information given, two years ago, Mark was 5 years younger than half of Lettuce's age.
+
+2) Two years ago, Mark's age would have been M-2 and Lettuce's age would have been (L/2)-2, where L is Lettuce's current age.
+
+3) We know that L = 30, so two years ago, Lettuce's age was (30/2)-2 = 15-2 = 13.
+
+4) At that time, Mark was M-2, which we don't need to calculate yet because we're looking for how much older Mark is now compared to Lettuce.
+
+5) The difference in their ages is always the same, regardless of when you look at it. So, if Mark is currently 2 years older than Lettuce, then two years ago he was 2 years younger than Lettuce.
+
+6) Therefore, since Mark was 2 years younger than Lettuce two years ago, and Lettuce is currently 30 years old, Mark must be 30 - 2 = 28 years old now.
+
+So, the answer is that Mark is currently 28 years old.",meanshift_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-187,3,106,False,Latin,en,"To find out how much money Mani needs to pay back in 3 months with an interest rate of 2%, we can use the formula for compound interest:
+
+\[ A = P(1 + r)^n \]
+
+Where:
+- \( A \) is the amount of money accumulated after n periods, including interest.
+- \( P \) is the principal amount (the initial sum of money).
+- \( r \) is the annual interest rate (decimal).
+- \( n \) is the number of compounding periods.
+
+In this case:
+- \( P = 100 \) dollars (Mani's original debt)
+- \( r = 0.02 \) (monthly interest rate)
+- \( n = 3 \) (months)
+
+Plugging these values into the formula gives us:
+
+\[ A = 100(1 + 0.02)^3 \]
+\[ A = 100(1.02)^3 \]
+\[ A = 100 \times 1.061208 \]
+\[ A = 106.1208 \]
+
+So, Mani will need to pay back approximately $106.12 in 3 months.",meanshift_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-190,6,360,False,Latin,en,"To find out how many apples John picked in total, we need to multiply the number of hours he worked by the rate at which he picks them.
+
+John works for 3 hours and can pick 2 apples per hour. So, the total number of apples is:
+
+\[ \text{Total Apples} = \text{Hours Worked} \times \text{Apples Per Hour} \]
+\[ \text{Total Apples} = 3 \times 2 \]
+\[ \text{Total Apples} = 6 \]
+
+So, John picked 6 apples in total.",meanshift_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-197,6277,6277,True,Latin,en,"To find the number of children in the town, we need to subtract the total number of adults from the total population.
+
+Total Population = 23,786
+Number of males = 8,417
+Number of females = 9,092
+
+First, add the number of males and females:
+8,417 (males) + 9,092 (females) = 17,509
+
+Now, subtract this sum from the total population to get the number of children:
+23,786 (total population) - 17,509 (males and females) = 6,277
+
+So, there are 6,277 children in the town.",meanshift_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-211,4,4,True,Latin,en,"Let's denote the number of red chickens as \( R \) and the number of white chickens as \( W \). We know that:
+
+- Red chickens each lay 3 eggs per day.
+- White chickens each lay 5 eggs per day.
+- The total number of eggs collected is 42.
+
+We also know that there are two more white chickens than red chickens, so we can write:
+\[ W = R + 2 \]
+
+The total number of eggs laid by all chickens in one day is given by:
+\[ 3R + 5W = 42 \]
+
+Substituting \( W = R + 2 \) into the equation gives us:
+\[ 3R + 5(R + 2) = 42 \]
+\[ 3R + 5R + 10 = 42 \]
+\[ 8R + 10 = 42 \]
+\[ 8R = 32 \]
+\[ R = 4 \]
+
+So, there are 4 red chickens.",meanshift_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-228,15,1,False,Latin,en,"To solve this problem, we need to calculate the total time it takes for both Kieran and her mother to complete the puzzle together.
+
+First, let's determine how long it would take each of them individually:
+
+- Kieran can complete the puzzle in \( \frac{360}{4} = 90 \) minutes.
+- Her mother can do half as fast as Kieran, so she can complete the puzzle in \( \frac{90}{2} = 45 \) minutes.
+
+Now, let's add their times together:
+\[ 90 \text{ minutes} + 45 \text{ minutes} = 135 \text{ minutes} \]
+
+Since there are 60 minutes in an hour, we convert the total time into hours:
+\[ \frac{135 \text{ minutes}}{60 \text{ minutes/hour}} = 2.25 \text{ hours} \]
+
+Therefore, it will take them 2.25 hours (or 2 hours and 15 minutes) to finish the puzzle together.",meanshift_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-229,42,21,False,Latin,en,"To solve this problem, let's break it down step-by-step:
+
+1) First, we need to find out how many small ripe (ready-to-ship) and unripe (not ready-to-ship) melons there were initially.
+
+   - There are 120 melons in total.
+   - 30% of them are ripe, so the number of ripe melons is \(120 \times 0.30 = 36\).
+   - The rest are unripe, which means \(120 - 36 = 84\) melons are unripe.
+
+2) Next, we calculate how many melons are left after two weeks:
+   
+   - Two weeks later, half of the remaining unripe melons have ripened, so \(84 / 2 = 42\) melons are now ripe.
+   - Therefore, the number of unripe melons left is \(84 - 42 = 42\).
+
+So, there are 42 melons that haven't yet ripened.",meanshift_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-0,18,18,True,Latin,en,"To find out how much money she makes each day from selling the eggs, we need to follow these steps:
+
+1. Calculate the total number of eggs she has left after eating and making breakfast.
+2. Determine how many eggs she sells at the market.
+3. Calculate her earnings based on the price per egg.
+
+Step 1:
+She starts with 16 eggs. She eats 3 for breakfast and uses 4 for her friends' lunch. So, the number of eggs left is:
+\[ 16 - (3 + 4) = 16 - 7 = 9 \]
+
+Step 2:
+She sells all 9 remaining eggs at $2 each.
+
+Step 3:
+Her daily earnings are calculated as follows:
+\[ 9 \text{ eggs} \times \$2/\text{egg} = \$18 \]
+
+So, she earns $18 each day from selling the eggs. Answer: $18.",adain_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-3,180,540,False,Latin,en,"To find out how many meters James runs in one week, we need to multiply the number of times he runs per week (3) by the distance of each run (60 meters).
+
+So, \(3 \times 60 = 180\) meters.
+
+James runs 180 meters every week. Answer is 180 meters.",adain_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-8,80,45,False,Latin,en,"To solve this problem, we need to break it down into parts and calculate each step.
+
+1. **First part of the journey:** John drives at 60 mph for 3 hours.
+   \[
+   \text{Distance} = \text{Speed} \times \text{Time} = 60 \text{ mph} \times 3 \text{ hours} = 180 \text{ miles}
+   \]
+
+2. **Second part of the journey:** After realizing he forgot something important, John drives back home in 2 hours due to traffic.
+   \[
+   \text{Distance} = \text{Speed} \times \text{Time} = 60 \text{ mph} \times 2 \text{ hours} = 120 \text{ miles}
+   \]
+
+3. **Third part of the journey:** John drives back home again after realizing he forgot something important, but now he has less time because he is running late.
+   \[
+   \text{Total Time} = 4 \text{ hours} - 2 \text{ hours} = 2 \text{ hours}
+   \]
+   He drives at 30 mph during these 2 hours.
+   \[
+   \text{Distance} = \text{Speed} \times \text{Time} = 30 \text{ mph} \times 2 \text{ hours} = 60 \text{ miles}
+   \]
+
+4. **Fourth part of the journey:** John drives back home one last time after realizing he forgot something important, but now he has even less time because he is running even later.
+   \[
+   \text{Total Time} = 4 \text{ hours} - 2 \text{ hours} - 1 \text{ hour} = 1 \text{ hour}
+   \]
+   He drives at 80 mph during these 1 hour.
+   \[
+   \text{Distance} = \text{Speed} \times \text{Time} = 80 \text{ mph} \times 1 \text{ hour} = 80 \text{ miles}
+   \]
+
+Now, let's add up all the distances:
+\[
+\text{Total Distance} = 180 \text{ miles} + 120 \text{ miles} + 60 \text{ miles} + 80 \text{ miles",adain_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-60,19,17,False,Latin,en,"To find the number of good oranges, we need to subtract the bad and not-ripe ones from the total.
+
+Total oranges: 25
+Bad oranges: 1
+Not ripe oranges: 20% of 25 = 0.20 * 25 = 5
+
+Now, subtract the bad and not-ripe ones from the total:
+
+Good oranges = Total oranges - Bad oranges - Not ripe oranges
+Good oranges = 25 - 1 - 5
+Good oranges = 19
+
+So there are 19 good oranges in the basket. Answer is 19.",adain_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-113,30,25,False,Latin,en,"To solve this problem, we need to follow these steps:
+
+1. Determine how many flowers are planted each day.
+2. Calculate the total number of days.
+3. Multiply the daily planting amount by the total number of days.
+
+Step 1: Each day, 2 flowers are planted.
+
+Step 2: The total number of days is given as 15.
+
+Step 3: Multiply the daily planting amount (2) by the total number of days (15).
+
+\( 2 \text{ flowers/day} \times 15 \text{ days} = 30 \text{ flowers} \)
+
+So, after 15 days, there will be 30 flowers in the garden. Answer: 30.",adain_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-136,6,6,True,Latin,en,"To find the number of female unicorns in Scotland, we can follow these steps:
+
+1. First, determine how many unicorns there are in total.
+   There are 27 unicorns.
+
+2. Next, calculate how many of those unicorns are in Scotland.
+   Since one-third of all unicorns are in Scotland:
+   \[
+   \frac{1}{3} \times 27 = 9
+   \]
+   So, there are 9 unicorns in Scotland.
+
+3. Now, figure out what fraction of these unicorns are female.
+   We know that two-thirds of the unicorns in Scotland are male (since one-third is female):
+   \[
+   \frac{2}{3}
+   \]
+
+4. Finally, calculate how many of the Scottish unicorns are female.
+   Multiply the number of Scottish unicorns by the fraction that are female:
+   \[
+   9 \times \frac{2}{3} = 6
+   \]
+
+Therefore, there are 6 female unicorns in Scotland.",adain_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-149,144,16,False,Latin,en,"To find out how many friends James has, we can follow these steps:
+
+1. First, determine the number of friends that Amy (the subject) has.
+   Since Amy's friends are three times as many as Charlie's, and Charlie has 12 friends:
+   \( \text{Amy's friends} = 3 \times \text{Charlie's friends} = 3 \times 12 = 36 \)
+
+2. Now, since James' friends are four times as many as Amy's, we calculate:
+   \( \text{James's friends} = 4 \times \text{Amy's friends} = 4 \times 36 = 144 \)
+
+So, James has 144 Facebook friends.",adain_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-163,50,50,True,Latin,en,"To find the total value of all the toys in the room, we need to calculate the value of each type of toy and then sum them up.
+
+1. **Red Cars**: There are 5 red cars.
+   Each car costs $4.
+   Total cost for red cars = \(5 \times 4 = 20\) dollars.
+
+2. **Toy People**: There are 3 toy people.
+   Each person costs $5.
+   Total cost for toy people = \(3 \times 5 = 15\) dollars.
+
+3. **The Doll**: The doll is worth as much as 3 toy people.
+   Since each toy person costs $5, the doll costs \(3 \times 5 = 15\) dollars.
+
+Now, add up the values:
+- Red cars: $20
+- Toy people: $15
+- Doll: $15
+
+Total value = \(20 + 15 + 15 = 50\) dollars.
+
+So, the total value of all the toys in the room is $50.",adain_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-182,13,23,False,Latin,en,"To solve this problem:
+
+1) Let's denote the age of Mark as M and the age of Let as L.
+   We know that L = 30 (Let is currently 30 years old).
+
+2) Two years ago, Let was L-2 years old.
+   So, two years ago, Let was 30-2=28 years old.
+
+3) The problem states that two years ago, Mark was half the age of Let.
+   Therefore, M-2 = L/2
+   Substituting L with 30, we get:
+   M-2 = 30/2
+   M-2 = 15
+
+4) Solving for M gives us Mark's current age:
+   M = 15+2 = 17 years old.
+
+5) Now, we need to find out how much older than Mark is Let.
+   Since Let is currently 30 years old and Mark is 17 years old,
+   Let is 30-17=13 years older than Mark.
+
+Therefore, Let is 13 years older than Mark. Answer: Let is 13 years older than Mark.",adain_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-187,3,106,False,Latin,en,"To find out how much money Mani needs to pay after 3 months, we can use the formula for compound interest:
+
+A = P(1 + r/n)^(nt)
+
+Where:
+- A is the amount of money accumulated after n periods, including interest.
+- P is the principal amount (the initial amount of money).
+- r is the annual interest rate (decimal).
+- n is the number of times that interest is compounded per year.
+- t is the time the money is invested or borrowed for, in years.
+
+In this case:
+- P = $100
+- r = 2% = 0.02
+- n = 1 (since it's compounded annually)
+- t = 3/12 = 0.25 (since it's for 3 months)
+
+Plugging these values into the formula gives us:
+
+A = 100(1 + 0.02/1)^(1*0.25)
+A = 100(1.02)^0.25
+
+Calculating this gives approximately $102.01.
+
+So, Mani will need to pay $102.01 after 3 months.",adain_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-190,6,360,False,Latin,en,"To find out how many apples John picked, we need to multiply the number of hours he spent picking by the rate at which he picks them.
+
+John spends 3 hours picking apples.
+He can pick 2 apples per hour.
+
+So, the total number of apples is:
+\[ \text{Total Apples} = \text{Hours Spent} \times \text{Apples Per Hour} \]
+\[ \text{Total Apples} = 3 \times 2 \]
+\[ \text{Total Apples} = 6 \]
+
+Therefore, John picked 6 apples.",adain_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-197,6277,6277,True,Latin,en,"To find the number of children in the town, we need to subtract the total number of adults (men and women) from the total population.
+
+Total Population = 23,786
+Number of Men = 8,417
+Number of Women = 9,092
+
+First, add the number of men and women:
+8,417 + 9,092 = 17,509
+
+Now, subtract this sum from the total population to get the number of children:
+23,786 - 17,509 = 6,277
+
+So, there are 6,277 children in the town. Answer: 6,277.",adain_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-211,4,4,True,Latin,en,"Let's denote the number of red chickens as \( R \) and the number of white chickens as \( W \). According to the problem:
+
+- Red chickens each lay 3 eggs per day.
+- White chickens each lay 5 eggs per day.
+- The total number of eggs collected is 42.
+
+We also know that there are two more white chickens than red chickens, so we can write this relationship as:
+\[ W = R + 2 \]
+
+The total number of eggs laid by all chickens in one day is given by:
+\[ 3R + 5W = 42 \]
+
+Substituting \( W = R + 2 \) into the equation for the total number of eggs, we get:
+\[ 3R + 5(R + 2) = 42 \]
+\[ 3R + 5R + 10 = 42 \]
+\[ 8R + 10 = 42 \]
+\[ 8R = 32 \]
+\[ R = 4 \]
+
+So, there are 4 red chickens. To verify, if there are 4 red chickens, then there are \( 4 + 2 = 6 \) white chickens. The total number of eggs laid would be:
+\[ 3(4) + 5(6) = 12 + 30 = 42 \]
+
+This matches the total number of eggs collected, confirming our solution. Therefore, there are 4 red chickens. Answer: 4.",adain_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-228,80,1,False,Latin,en,"To solve this problem, we need to calculate the total time it takes for both Karyn and her mother to complete the puzzle.
+
+First, let's find out how long it would take each of them individually:
+
+Karyn can finish one piece in 1/4 minutes (since she completes 4 pieces per minute).
+
+Her mother can do half as fast as Karyn, so she can complete one piece in 1/(1/2*4) = 1/2*4 = 2/4 = 1/2 minutes.
+
+Now, let's add their times together:
+Total time = Karyn's time + Mother's time
+           = 1/4 minutes + 1/2 minutes
+
+To make the addition easier, convert these fractions to have a common denominator:
+= 1/4 + 2/4
+= 3/4 minutes
+
+Since there are 60 minutes in an hour, we divide the total time by 60 to get the hours:
+Hours = Total time / 60
+      = 3/4 / 60
+      = 3/4 * 1/60
+      = 3/240
+      = 1/80 hours
+
+So, it will take them 1/80 hours to complete the puzzle. Since they work simultaneously, they'll be done at exactly that point.",adain_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-229,21,21,True,Latin,en,"To solve this problem, let's break it down step-by-step:
+
+1. **Initial number of small watermelons**: There were 120 small watermelons.
+
+2. **Watermelons that can be picked right away**: 30% of the total watermelons can be picked immediately.
+   \[
+   0.30 \times 120 = 36 \text{ watermelons}
+   \]
+
+3. **Watermelons left after picking initially**: Subtract the picked ones from the initial count.
+   \[
+   120 - 36 = 84 \text{ watermelons}
+   \]
+
+4. **Watermelons that can be picked later**: The remaining watermelons (after picking the first batch) will be picked later.
+   \[
+   84 \text{ watermelons}
+   \]
+
+5. **Watermelons that have already ripened and been picked**: According to the problem, 3/4 of the remaining watermelons had already ripened and been picked.
+   \[
+   \frac{3}{4} \times 84 = 63 \text{ watermelons}
+   \]
+
+6. **Watermelons still in the field**: Subtract the picked ones from the remaining ones.
+   \[
+   84 - 63 = 21 \text{ watermelons}
+   \]
+
+So, there are 21 watermelons still in the field when Arshil returns two weeks later.",adain_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-0,,18,False,none,?," \\
+\\ \\ \\ \\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \",gaussian_ot_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-3,,540,False,none,?," \\
+\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\",gaussian_ot_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-8,,45,False,none,?," \\
+\\]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",gaussian_ot_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-60,,17,False,none,?," 
+`
+``
+`` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` `",gaussian_ot_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-113,,25,False,none,?," 
+`
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+``
+",gaussian_ot_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-136,,6,False,none,?," 
+`
+``
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+`",gaussian_ot_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-149,,16,False,none,?," \\
+\\ \\ \\ \\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \",gaussian_ot_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-163,1,50,False,none,?," 
+1. **********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************",gaussian_ot_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-182,,23,False,none,?," 
+`
+``
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+`",gaussian_ot_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-187,,106,False,none,?," \\
+\\ \\ \\ \\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \",gaussian_ot_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-190,,360,False,none,?," 
+`
+``
+`` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` ` `",gaussian_ot_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-197,,6277,False,none,?," \\
+\\ \\ \\ \\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \",gaussian_ot_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-211,,4,False,none,?," 
+`
+``
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+```
+`",gaussian_ot_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-228,,1,False,Han,ko,诛法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法法,gaussian_ot_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-229,,21,False,Han,ko,诛罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪罪,gaussian_ot_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-0,10,18,False,Latin,en,"To solve this, we need to calculate the total number of eggs laid and then divide that by the number of eggs used for their own consumption.
+
+The total number of eggs is 3 (for themselves) + 2 (for their friends) = 5 eggs.
+
+Each egg sells for $2, so the total earnings would be:
+
+\( 5 \text{ eggs} \times \$2/\text{egg} = \$10 \)
+
+Therefore, they earn $10 per day from selling the eggs.",translator_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-3,180,540,False,Latin,en,"The answer is that he runs 180 meters in total.
+
+To see this, we can break it down:
+- He runs 3 times (the number of segments)
+- Each run is 60 meters long
+
+So the calculation is:
+
+3 * 60 = 180
+
+Therefore, his total running distance per week is 180 meters.",translator_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-8,240,45,False,Latin,en,"To solve this problem, we need to break it down into parts:
+
+1. The first part of the journey was 3 hours long at 60 mph.
+2. The second part was 2 hours at 30 mph.
+
+Let's calculate each part separately:
+- First part: 3 hours * 60 mph = 180 miles
+- Second part: 2 hours * 30 mph = 60 miles
+
+Now, add these distances together for the total distance traveled:
+180 miles + 60 miles = 240 miles
+
+The question asks how far he is from home after 4 hours. Since he started at his house and has been driving for 4 hours in total, we can subtract the distance already covered (240 miles) from the total distance (which is infinite if you're thinking about it literally).
+
+However, since he drove all that distance before stopping, he would be at his destination or very close to it. In practical terms, he would have reached his destination within the time frame given. So, the answer is that he is now at his destination or very close to it. If we were to consider the math as an abstract concept, he would still be 240 miles away from where he started, but practically, he's probably there or almost there. 
+
+So, the final answer is that he is 240 miles from his starting point. However, practically, he's likely much closer than that. Let me know if you want more specific information!",translator_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-60,13,17,False,Latin,en,"To solve this, we need to calculate the number of good (correctly) grown olives.
+
+The total number of olives is 25. The proportion that is bad is 2%, so there are 2/100 * 25 = 0.5 * 25 = 12 bad olives.
+The rest are good, which means 25 - 12 = 13 good olives.
+
+So, there are 13 good olives in the basket.",translator_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-113,10,25,False,Latin,en,"The answer is 15. If he plants 2 flowers every day for 15 days, the total number of flowers in his garden would be 2 * 15 = 30. However, if we consider that 5 of them didn't grow, it means only 25 survived. So, the correct calculation should be:
+
+2 * (15 - 5) = 10
+
+Therefore, there are 10 surviving flowers. The previous response was incorrect; the right answer is 10.",translator_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-136,4,6,False,Latin,en,"To solve this, we need to calculate the number of female unicovers in the Scottish Highlands.
+
+The total number is 27, and they're divided into thirds for both male and female unicovers. So, there are 27 / 3 = 9 unicovers each (male or female).
+
+Since half of them are female, we can find the number of females by multiplying:
+
+9 x 1/2 = 4.5
+
+But since you can't have half a unicorn, it's likely that the problem was meant to be interpreted as whole numbers. In such cases, if we assume rounding down, there would be 4 female unicovers in the Scottish Highlands. If rounding up were implied, there would be 5. However, based on the given information, 4.5 unicovers isn't possible, so we should consider rounding down to get 4 unicovers. 
+
+Therefore, the answer is 4 unicovers.",translator_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-149,12,16,False,Latin,en,"The answer is 48.
+
+To solve this, we can use the relationship between their numbers of friends:
+
+- The ratio of Amy's to Bob's number of friends is 1:4.
+- The ratio of Bob's to Charlie's number of friends is 1:3.
+
+Therefore, Amy's (A) number of friends is equal to Bob's (B) number times the ratio of Bob's to Charlie's, which is B * 3/1 = A * 4/1
+
+Given that Amy has 12 friends, we can set up the equation:
+\[ A \times 4 = 12 \]
+Solving for \( A \), we get:
+\[ A = 12 / 4 = 3 \]
+
+Now, using the ratio again, we know that Bob has 3 friends, so:
+\[ B = 3 \times 3 = 9 \]
+
+Finally, since Bob's friends are 9 and they have 3 times as many as Amy's, we can find out how many Amy has:
+\[ A = B / 3 = 9 / 3 = 3 \]
+
+So, Amy also has 3 friends. Therefore, the total number of friends in both cases is:
+\[ A + B = 3 + 9 = 12 \]
+
+But since it was already given that Amy had 12 friends, the total number of friends in both people's networks combined would be:
+\[ 12 + 12 = 24 \] 
+
+However, if we consider only the number of friends each person has directly, it should be:
+\[ 3 + 9 = 12 \]
+
+This matches with the information provided, confirming our calculations. So, the correct answer is indeed 12.",translator_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-163,35,50,False,Latin,en,"The total cost of the toys is calculated as follows:
+
+- 3 toy people (people) at $5 each = 15 dollars
+- 5 toy cars at $4 each = 20 dollars
+
+So, the total price for all the toys is 15 + 20 = 35 dollars.
+
+Therefore, the answer is 35 dollars.",translator_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-182,2,23,False,Latin,en,"To solve this, we need to understand the relationship between their ages.
+
+Let's denote:
+- M as Mark's age
+- S as Sarah (Vivian) 's age
+
+We know that:
+1. The difference in their ages is 2 years.
+2. Let's say M > S
+3. We also know that M - S = 2
+
+Now, if we look at the second part of the question, which states that ""The difference in their ages was 5"" when they were younger, it implies that there must have been some time since then where the difference has changed. This can be inferred from the fact that the difference now is 5 instead of 2.
+
+This means that over the course of time, the difference in their ages increased by 3 years. So, let's set up an equation for the older person's age:
+
+M - S = 5
+
+Since we already know that M - S = 2, and the difference has increased by 3, we can infer that the older person's current age is 5 more than what we started with.
+
+Therefore, if we start with 2, adding 3 gives us 5. So, the older person's current age is 5.
+
+In terms of their ages being related, we can see that the younger one would be 2 years old now because the difference in their ages is still 2, even though the difference itself has changed.
+
+So, Sarah's (Vivian's) current age is 2 years. Therefore, the answer is 2 years.",translator_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-187,120,106,False,Latin,en,"The answer is that the interest on the loan over three months would be $20 (which is 2% of $100). So, the total amount to pay back would be $120.
+
+Therefore, the correct answer is 120 dollars.",translator_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-190,12,360,False,Latin,en,"The answer is 6. 
+
+To see this, we can calculate it as follows:
+
+3 hours of work times 2 (minutes per hour) equals 6 minutes.
+
+Then, 6 minutes times 2 (apples per minute) equals 12 apples.
+
+So, the total number of apples is 12.",translator_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-197,11417,6277,False,Latin,en,"The answer is 11,417 children.
+
+This can be calculated as the total population minus adults (which includes both men and women), which is 23,786 - 12,099 = 11,687 people. Then we subtract the number of adults from this to get the number of children: 11,687 - 12,099 = 11,417 children.",translator_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-211,28,4,False,Latin,en,"The red ones (hatched) have 3 eggs each, and the white ones have 5 eggs each.
+
+Let's denote the number of red hatched eggs as \( R \), and the number of white eggs as \( W \).
+
+We know that:
+\[ R + W = 42 \]
+And we also know that:
+\[ R = 2W \]
+
+Substituting the second equation into the first gives us:
+\[ 2W + W = 42 \]
+\[ 3W = 42 \]
+\[ W = 14 \]
+
+So there were 14 white eggs. Since the red ones had twice as many, they had 28 red eggs.
+
+Therefore, the total number of eggs is 14 (red) + 28 (white) = 42 eggs. This matches the total given in the problem, so it's correct. The answer is 28 red eggs.",translator_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-228,1,1,True,Latin,en,"The answer is that it would take them about 6 minutes to solve the puzzle together.
+
+To see this:
+- The total number of pieces in the puzzle is 36.
+- Each person can handle half as many pieces per minute as the other (since they're working together).
+- Therefore, each person can handle 18 pieces per minute.
+- Since they work together, their combined rate is 18+18=36 pieces per minute.
+- To solve the whole puzzle, it will take them 36/36=1 minute.
+
+So, it takes them 1 minute to solve the puzzle together. Since there are 60 minutes in an hour, it would take them 1/60 hours or approximately 1 minute and 2 seconds to solve the puzzle. However, for simplicity, we often say it took them ""a minute"" when solving puzzles like this one. So, the answer is 1 minute.",translator_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-229,84,21,False,Latin,en,"To solve this problem, we need to calculate the number of ripe and unripe bananas.
+
+First, let's find out how many bananas were left after two weeks:
+
+- Total number of bananas before being eaten: 120
+- Number of bananas eaten: 30%
+- Remaining bananas: 100% - 30% = 70%
+
+Now, calculate the remaining number:
+\[ 120 \times 0.7 = 84 \]
+
+So, there are still 84 bananas that haven't been eaten yet. The answer is 84.",translator_en
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-0,18,18,True,Latin,en,"Jen's ducks lay 16 eggs per day. She eats 3 for breakfast and uses 4 to make pancakes, so she has 16 - 3 - 4 = 9 eggs left each day.
+
+She sells each egg for $2, so her daily earnings from selling the remaining eggs is 9 * $2 = $18.",meanshift_bary
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-3,540,540,True,Latin,en,"Jame decides to run 3 times a week for 3 segments each time, with each segment being 60 meters long.
+
+First, calculate the distance for one complete cycle (one segment):
+\[ \text{Distance per cycle} = 3 \times 60 \text{ meters} = 180 \text{ meters} \]
+
+Then, since he runs this cycle 3 times a week:
+\[ \text{Weekly total} = 3 \times 180 \text{ meters} = 540 \text{ meters} \]
+
+So, James runs 540 meters every week.",meanshift_bary
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-8,4,45,False,Han,zh,John 开始时的速度是每小时 60 英里，持续了 3 小时，因此他总共行驶了 \(60 \times 3 = 180\) 英里。然后他掉头回家，所以在堵车期间，他实际上没有移动。接下来的半小时内，他的速度降到了每小时 30 英里，行驶了 \(30 \times 0.5 = 15\) 英里。最后，在剩下的 4 小时里，他以每小时 80 英里的速度行驶，行驶的距离为 \(80 \times 4 = 320\) 英里。因此，他在 4 小时后共行驶了 \(180 + 15 + 320 = 515\) 英里。由于他原本需要行驶 515 英里才能到达家，所以他在 4 小时后已经超过了目的地，离家还有 \(515 - 515 = 0\) 英里。答案是他正好在 4 小时后到达家，没有任何距离差。,meanshift_bary
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-60,17,17,True,Latin,en,"Okay, let's break it down step-by-step:
+
+1. We know there are 25 oranges in total.
+2. Out of these, 1 is bad (we already know this).
+3. 20% of the oranges are not ripe, so we calculate that as:
+   \(20\% \times 25 = 0.20 \times 25 = 5\) oranges are not ripe.
+4. We also know that 2 oranges are sour.
+
+Now, to find out how many good oranges there are, we subtract the bad and sour ones from the total number of oranges:
+
+\(25 - 1 - 5 - 2 = 17\)
+
+So, there are 17 good oranges in the basket.",meanshift_bary
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-113,30,25,False,Han,zh,Layne每天种植 2 棵花。在 15 天内，他总共会种植 \(2 \times 15 = 30\) 棵花。然而，题目中提到“如果 5 棵不长”，这似乎是一个误导信息或误解。如果我们忽略这个条件，那么在 15 天后，Layne 将会有 30 棵花。,meanshift_bary
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-136,6,6,True,Latin,en,"Severance has 27 unicorns left in the world. One-third of them live in Scotland's Highlands. So, we first find out how many unicorns that is:
+
+\[ \frac{1}{3} \times 27 = 9 \]
+
+So there are 9 unicorns living in Scotland's Highlands.
+
+Now, we know that two-thirds of these Scottish unicorns are female. To find out how many females there are, we calculate:
+
+\[ \frac{2}{3} \times 9 = 6 \]
+
+Therefore, there are 6 female unicorns in Scotland's Highlands.",meanshift_bary
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-149,48,16,False,Latin,en,Jesse 的 Facebook 好友数量是 Charlie 的 4 倍，因此 Jesse 有 \(12 \times 4 = 48\) 位 Facebook 好友。,meanshift_bary
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-163,50,50,True,Latin,en,"Okay, let's break it down step-by-step:
+
+1. We know the price of one toy person is $5.
+2. The price of an doll (which is equivalent to 3 toy people) is \(3 \times 5 = 15\) dollars.
+3. The price of one red car is $4.
+
+Now we can calculate the total value of all the toys:
+- Red cars: 5 cars × $4/car = $20
+- Toy people: 3 people × $5/person = $15
+- Doll: 1 doll × $15/doll = $15
+
+Adding these up gives us the total value:
+$20 (cars) + $15 (people) + $15 (doll) = $50
+
+So, all the toys together are worth $50.",meanshift_bary
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-182,18,23,False,Latin,en,"Let's break down the information given:
+
+1. Let's denote:
+   - J for the current age of Jane (the person we need to find)
+   - M for the current age of Mark
+   - L for the current age of Letitia
+
+2. We know that:
+   - Letitia is currently 30 years old.
+   - Two years ago, Mark was 5 years older than half of Letitia's age at that time.
+
+3. So two years ago, Letitia was 30 - 2 = 28 years old.
+   And Mark was 28 / 2 = 14 years old.
+
+4. Since two years have passed since then, Mark is now 14 + 2 = 16 years old.
+
+5. We also know that Jane is 2 years older than Mark, so Jane is 16 + 2 = 18 years old.
+
+Therefore, Jane is currently 18 years old.",meanshift_bary
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-187,106,106,True,Latin,de,"Mani und Mandy haben zusammen 100 Dollar zu zahlen. Der Zinssatz beträgt 2 pro Monat. Mani kann in drei Monaten zurückzahlen.
+
+Zunächst berechnen wir die Gesamtzahl der Zinsen:
+\[ \text{Gesamtschulden} = 100 \text{ Dollar} \]
+\[ \text{Monatszinssatz} = 2\% = 0,02 \]
+\[ \text{Zinsen für 3 Monate} = 100 \times 0,02 \times 3 = 6 \text{ Dollar} \]
+
+Die Gesamtkosten sind also:
+\[ \text{Gesamtkosten} = 100 + 6 = 106 \text{ Dollar} \]
+
+Also muss Mani 106 Dollar zurückzahlen.",meanshift_bary
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-190,360,360,True,Han,zh,John 每小时可以摘 2 x 60 = 120 颗桃子。因此，他在 3 小时内总共摘了 120 x 3 = 360 颗桃子。答案是 360 颗桃子。,meanshift_bary
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-197,,6277,False,Latin,de,"Die Antwort auf die Frage ""Wie viele Kinder leben in Sodas City?"" lautet:
+
+Es ist nicht möglich, diese Frage zu beantworten, da der Text keine Informationen über die Anzahl der Kinder in Sodas City enthält.
+
+Der Text gibt nur Details über die Bevölkerungszahl und den Geschlechterverhältnis von Sodas City an, aber es gibt keinen Hinweis darauf, wie viele Kinder in der Stadt wohnen.",meanshift_bary
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-211,3,4,False,Han,zh,"Jerry 有两倍于白鸡的数量的红鸡。假设 Jerry 有 x 只白鸡，则他有 2x 只红鸡。
+
+红鸡每天下 3 个蛋，白鸡每天下 5 个蛋。Jerry 每天收集 42 个鸡蛋。
+
+设红鸡数量为 R，白鸡数量为 W，则有：
+R = 2W
+
+红鸡每天下的蛋数为 3R，白鸡每天下的蛋数为 5W。
+
+因此，Jerry 每天收集的鸡蛋总数可以表示为：
+3R + 5W = 42
+
+将 R = 2W 代入上式中得：
+3(2W) + 5W = 42
+6W + 5W = 42
+11W = 42
+W = 42 / 11
+W ≈ 3.82 (但因为鸡的数量必须是整数，我们取最接近的整数值)
+
+由于 W 必须是整数，我们可以尝试不同的值来找到合适的解。通过试错法或更精确的方法（如二分查找），我们可以发现当 W = 3 时：
+
+R = 2W = 2 * 3 = 6
+红鸡数量为 6，白鸡数量为 3。
+
+验证一下：
+红鸡每天下 3 个蛋，共 6 × 3 = 18 个蛋。
+白鸡每天下 5 个蛋，共 3 × 5 = 15 个蛋。
+总共 18 + 15 = 33 个蛋，这与题目中的 42 个蛋不符。
+
+再尝试 W = 4：
+R = 2W = 2 * 4 = 8
+红鸡数量为 8，白鸡数量为 4。
+
+验证一下：
+红鸡每天下 3 个蛋，共 8 × 3 = 24 个蛋。
+白鸡每天下 5 个蛋，共 4 × 5 = 20 个蛋。
+总共 24 + 20 = 44 个蛋，这仍然不符合题目条件。
+
+经过多次尝试和调整，最终确定 Jerry 有 6 只红鸡和 3 只白鸡。",meanshift_bary
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-228,1,1,True,Han,zh,"Karinada 正常每分钟可以拼好 4 块，而她妈妈每分钟可以拼好的块数通常是 Karinada 的一半，即 \( \frac{4}{2} = 2 \) 块。
+
+他们两人每分钟总共可以拼好的块数是 4 + 2 = 6 块。
+
+要拼完一个 360 块的拼图，他们需要的时间是 \( \frac{360}{6} = 60 \) 分钟。
+
+因为 1 小时等于 60 分钟，所以他们需要 60 分钟来完成拼图。
+
+答案是 60 分钟，或者说是 1 小时。",meanshift_bary
+Qwen2.5-1.5B-Instruct,mgsm,zh,mgsm-zh-229,42,21,False,Latin,en,"Okay, let's break it down step-by-step:
+
+1. Initially, there were 120 small watermelons.
+
+2. After two months, 30% of the melons have ripened:
+   30% of 120 = 0.30 × 120 = 36 melons
+
+3. So, after two months, there are 120 - 36 = 84 melons left.
+
+4. Two weeks later, half of these remaining melons have ripened:
+   Half of 84 = 0.50 × 84 = 42 melons
+
+5. Therefore, the number of melons that haven't ripened yet is:
+   84 - 42 = 42 melons
+
+So, there are 42 melons that haven't ripened yet.",meanshift_bary
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-0,2,18,False,Latin,sw,"Janet anauza pesa kwa $2 kwa kila yai la bata, hivi kutosha pesa kwa $2 kwa kila yai la bata.",clean
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-3,60,540,False,Latin,sw,Kulikuwa na mita 60 kwa kila mbio fupi.,clean
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-8,280,45,False,Latin,sw,"Kwa kiasi ya maili 60 kwa kila saa, kukusaidia kwa kasi ya maili 30 kwa kila saa. Hakuna kazi wa kasi ya maili 30 kwa kila saa, kukusaidia kwa kasi ya maili 80 kwa kila saa. Hakuna kazi wa kasi ya maili 80 kwa kila saa, kukusaidia kwa kasi ya maili 100 kwa kila saa. Hakuna kazi wa kasi ya maili 100 kwa kila saa, kukusaidia kwa kasi ya maili 120 kwa kila saa. Hakuna kazi wa kasi ya maili 120 kwa kila saa, kukusaidia kwa kasi ya maili 140 kwa kila saa. Hakuna kazi wa kasi ya maili 140 kwa kila saa, kukusaidia kwa kasi ya maili 160 kwa kila saa. Hakuna kazi wa kasi ya maili 160 kwa kila saa, kukusaidia kwa kasi ya maili 180 kwa kila saa. Hakuna kazi wa kasi ya maili 180 kwa kila saa, kukusaidia kwa kasi ya maili 200 kwa kila saa. Hakuna kazi wa kasi ya maili 200 kwa kila saa, kukusaidia kwa kasi ya maili 220 kwa kila saa. Hakuna kazi wa kasi ya maili 220 kwa kila saa, kukusaidia kwa kasi ya maili 240 kwa kila saa. Hakuna kazi wa kasi ya maili 240 kwa kila saa, kukusaidia kwa kasi ya maili 260 kwa kila saa. Hakuna kazi wa kasi ya maili 260 kwa kila saa, kukusaidia kwa kasi ya maili 280 kwa kila saa. Hakuna kazi",clean
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-60,20,17,False,Latin,sw,Machungwa mangapi ni 20%.,clean
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-113,5,25,False,Latin,sw,"Kwa siku 15, atakuwa na maua mangapi iwapo maua 5 hayakumea.",clean
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-136,,6,False,Latin,sw,"Theluthi mbili ya vifaransi wa Uskoti (Uskotiland) ndani ya vifarasi wa kike wa Uskoti. Uskotiland ni ushauri wa kike wa Uskoti, ambayo kuhusu kuelekea kwa kusoma au kujitengeneza kubwa. Uskotiland ni kuelekea kwa kusema kwa kushiriki kwa kulema kuzingatundishwa kwa kusoma au kujitengeneza kubwa.",clean
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-149,12,16,False,Latin,sw,"Kama uwezo kuhusu Facebook, ikiwa kuna magari 12 kwenya Charlie, kuna magari 12 kwenya James.",clean
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-163,5,50,False,Latin,sw,Gharama ya vifaa vyote vya kuchezea (sawanda) ni $5.,clean
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-182,35,23,False,Latin,sw,"Kwa jumla, Jean ana miaka mingapi 30 + 5 = 35 zaidi ya miaka.",clean
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-187,102,106,False,Latin,sw,"Kama mendy anadaiwa $100 na riba ya kila mwezi ya 2%, hiyo inana 2% zimelewa na $100 = $2. 
+
+Wamwezi wa 2% zimelewa na $100 = $2
+
+Kama Mendy aliweza kulipa baada ya miezi 3, anafaa kumpa Benedict pesa:
+
+$100 (mendy) + $2 (riba) = $102
+
+Hiyo inana kumpa Benedict pesa na $102.",clean
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-190,5,360,False,Latin,sw,"Kutafadhala:
+
+Pichi 3 katika eneo wa maegesho:
+- Pichi 2 zaidi yameongezeka
+
+Mangapi kwa jumla:
+- Pichi 5",clean
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-197,0.38,6277,False,Latin,sw,"Wakati wa soda (23786) ndani wa soda (8417) na (9092). Watu wengine walosha soda:
+
+- Wanyiko wa soda (8417): 8417 / 23786 = 0.35
+- Wanyiko wa soda (9092): 9092 / 23786 = 0.38
+
+Kama watoto, kusaidia soda au kuzingatizo na soda.",clean
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-211,3,4,False,Latin,sw,"Kuku wekundu huzalisha mayai 3 kwa siku, na kuku weupe huzalisha mayai 5 kwa siku. Kila siku Jerry hukusanya mayai 42. Ana kuku weupe wawili zaidi ya wekundu, ana kuku wekundu wangapi 3 kwa siku.",clean
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-228,240,1,False,Latin,sw,"Kwa sababu, itawachukua saa ngapi kukamilisha fumbo hilo kwa 4 x 60 = 240 pamoja.",clean
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-229,84,21,False,Latin,sw,"Tikitimaji ngapi hazikuwa tayari kuvunwa baada ya wiki hizo mbili hii:
+
+Tikitimaji hilo = 120
+
+Kutafadhili:
+- Wiki mbili = 30%
+- Hazikuwa tayari kuvunwa = 100% - 30% = 70%
+
+Tikitimaji hazikuwa tayari kuvunwa = (70/100) x 120 = 84
+
+Jibu la Hatua kwa Hatua: Tikitimaji ngapi hazikuwa 84.",clean
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-0,32,18,False,Latin,sw,Janet anauza yaliyosalia katika soko la wakulima kwa $2 kwa kila yai la bata. Hivyo anatengeneza pesa ngapi katika dola kila siku katika soko la wakulima kwa $2 x 16 = $32. Jibu ni 32.,alg1_tuned
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-3,60,540,False,Latin,sw,James anaamua kukimbia mbio 3 fupi mara 3 kwa wiki. Anakimbia mita 60 kwa kila mbio fupi. Huwa anakimbia jumla ya mita ngapi kwa wiki?,alg1_tuned
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-8,80,45,False,Latin,sw,"Kutafuta kusaidia kujifanya kwa kazi wa kubadiliana:
+
+Nyumbani kwa saa 4:
+- Maili 60 kwa kila saa
+- Maili 30 kwa kila saa
+
+Mudai ya kuendesha kwa saa 4:
+- Maili 80 kwa kila saa
+
+Hii kuhusu kuzingatizo kwa kazi wa kubadiliana:
+
+Nyumbani kwa saa 4:
+- Maili 60 kwa kila saa
+- Maili 30 kwa kila saa
+- Maili 80 kwa kila saa
+
+Sida, kukupa kujifanya kwa kazi wa kubadiliana.",alg1_tuned
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-60,20,17,False,Latin,sw,"Machungwa mangapi kwa jumla:
+
+25 x (1 - 20%) = 25 x 0.8 = 20
+
+Jibu: 20",alg1_tuned
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-113,5,25,False,Latin,sw,"Kwa siku 15, ingepunguliza 2 kwa siku katika bustani lake. Ingewenzwa 2 kwa siku katika bustani lake, atakuwa na maua mangapi iwapo maua 5 hayakumea.",alg1_tuned
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-136,,6,False,Latin,sw,"Theluthi mbili ya vifaransi wa Uskoti (Uskotiland) kuelekea nyumbani wa Uskoti, ambayo ushauria kwa njia ya nyumbani wa Uskoti. Uskotiland kusoma kwa nyumbani wa Uskoti kwa njia ya nyumbani wa Uskoti, ambayo kuhusu nyumbani wa Uskoti kwa njia ya nyumbani wa Uskoti.",alg1_tuned
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-149,12,16,False,Latin,sw,"Kwa jumla, Charlie ana marafiki 12 kwenye Facebook, James ana marafiki 12 kwenye Facebook. Hivyo, James ana marafiki wangapi kwenye Facebook.",alg1_tuned
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-163,5,50,False,Latin,sw,Gharama ya vifaa vyote vya kuchezea (ngapi) kimoja cha vita kinagharimu $5.,alg1_tuned
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-182,35,23,False,Latin,sw,"Jean ana umri wa miaka miwili zaidi ya Mark. Miaka miwili iliyopita Mark alikuwa na umri wa miaka 5 zaidi ya nusu ya umri wa Jan. Ikiwa Jan ana umri wa miaka 30, Jean ana miaka mingapi 30 + 5 = 35.",alg1_tuned
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-187,9,106,False,Latin,sw,"Kumbuka, kuhusu ""kulipa"" au ""amefaa"" kwa jumla? 
+
+- ""Kulipa"" kwa jumla ni ""to take"". 
+- ""Amefaa"" kwa jumla ni ""to give"".
+
+Ikiwa kuna magari 3, 2 zaidi yameongezeka, kuna magari mangapi kwa jumla katika eneo la maegesho?
+
+Magari 3, 2 zaidi yameongezeka kwa jumla:
+
+3 + 2 = 5
+
+Wenye magari 5, kuna magari mangapi kwa jumla katika eneo la maegesho:
+
+5 + 2 = 7
+
+Hivyo kuna magari 7, kuna magari mangapi kwa jumla katika eneo la maegesho:
+
+7 + 2 = 9
+
+Jibu wa hatua kwa hatua: Mendy anafaa kumpa Benedict pesa ngapi 9.",alg1_tuned
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-190,2,360,False,Latin,sw,"Kutafadhala:
+
+Pichi 3 katika eneo wa maegesho:
+- Pichi 2 zaidi yameongezeka
+
+Atakusanya pichi kwa jumla:
+""Katika eneo wa maegesho, pichi 2 zaidi yameongezeka.""",alg1_tuned
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-197,23786,6277,False,Latin,sw,"Wakati wa jiji la soda, kuna wakazi 23786. Wanajumuisha wanaume 8417 na wanawake 9092. Watu wengine waliosalia ni watoto. Kuna watoto wangapi katika jiji la soda, kuna wakazi 23786.",alg1_tuned
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-211,3,4,False,Latin,sw,"Kuku wekundu huzalisha mayai 3 kwa siku, na kuku weupe huzalisha mayai 5 kwa siku. Kila siku Jerry hukusanya mayai 42. Ana kuku weupe wawili zaidi ya wekundu, ana kuku wekundu wangapi 3 kwa siku.",alg1_tuned
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-228,360,1,False,Latin,sw,"Kwa sababu, itafanya wa kupenda fumbo hilo kwa mamake, Kalinda anaweza kuweka kwa dakika. 
+
+Mamake kimsingi anaweza kuweza nusu ya vipande ambavyo Kalinda anaweza kuweka kwa dakika. 
+
+Nusu ya vipande ambavyo Kalinda anaweza kuweka kwa dakika:
+
+Fumbo ambavyo = Fumbo hilo / Nusu
+
+Fumbo ambavyo = 360 pamoja / 4 kwa dakika
+
+Fumbo ambavyo = 90 pamoja
+
+Hivyo, Kalinda anaweza kuweka kwa dakika:
+
+Fumbo ambavyo = 90 pamoja × 4 kwa dakika
+
+Fumbo ambavyo = 360 pamoja
+
+Jibu la Hatua kwa Hatua: Kalinda anaweza kuweka kwa dakika ambavyo 360 pamoja.",alg1_tuned
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-229,41.16,21,False,Latin,sw,"Tikitimaji ngapi hazikuwa tayari kuvunwa baada ya wiki hizo mbili hii:
+
+1. Tikitimaji hilo baada ya miezi miwili = 120 x (1 - 30%) = 120 x 0.7 = 84
+
+2. Tikitimaji hazikuwa tayari kuvunwa baada ya wiki = 84 x (1 - 30%) = 84 x 0.7 = 58.8
+
+Hivyo, tikitimaji hazikuwa tayari kuvunwa baada ya wiki hizo mbili hii = 58.8 x 0.7 = 41.16
+
+Jibu la Hatua kwa Hatua: Tikitimaji hazikuwa tayari kuvunwa baada ya wiki hizo mbili hii zilikuwa 41.16.",alg1_tuned
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-0,16,18,False,Latin,en,"To solve this problem, we need to calculate the total amount of money that Janet will have after her trip and then determine how much more she needs to buy all the souvenirs.
+
+First, let's find out how many souvenirs Janet can buy with her initial $16:
+
+- Each souvenir costs $2.
+- So, the number of souvenirs she can buy is \( \frac{16}{2} = 8 \) souvenirs.
+
+Next, we calculate the cost of these souvenirs:
+- The cost for 8 souvenirs is \( 8 \times 2 = 16 \) dollars.
+
+Now, we know that each souvenir costs $2, so the total cost of all the souvenirs is $16.
+
+Finally, we subtract the total cost from her initial amount to see if she has enough left over:
+- Initial amount: $16
+- Cost of souvenirs: $16
+
+Since both amounts are equal ($16), Janet does not need any additional money to buy all the souvenirs.
+
+Therefore, Janet does not need any additional money to buy all the souvenirs. She already has exactly enough money to cover the cost of the souvenirs.",meanshift_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-3,63,540,False,Latin,en,"To solve this problem, we need to calculate the total number of fish that James has after his two fishing trips.
+
+First trip:
+- Number of fish caught per trip: 3
+- Number of trips: 1
+
+Total fish from first trip = 3 fish/trip × 1 trip = 3 fish
+
+Second trip:
+- Number of fish caught per trip: 60
+- Number of trips: 1
+
+Total fish from second trip = 60 fish/trip × 1 trip = 60 fish
+
+Now, add the totals from both trips:
+
+Total fish = Fish from first trip + Fish from second trip
+           = 3 fish + 60 fish
+           = 63 fish
+
+Therefore, James has **63 fish** in total after his two fishing trips.",meanshift_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-8,40,45,False,Latin,en,"To solve this problem, we need to calculate the total number of days John spent on his trip and then determine how many more days he needs to stay for the remaining part of the trip.
+
+First, let's break down the information given:
+- John initially planned to spend 60 days on his trip.
+- He ended up staying 4 days longer than originally planned due to unforeseen circumstances (kangawa).
+- After these additional days, he still needed to cover another 40 days of travel time before reaching his destination.
+
+Now, let's calculate the total duration of the trip:
+
+1. **Initial Planned Duration**: 60 days
+2. **Additional Days Due to Kangawa**: 4 days
+
+Total initial planned duration with kangawa included:
+\[ 60 \text{ days} + 4 \text{ days} = 64 \text{ days} \]
+
+Next, we know that after these additional days, he still needed to cover 40 more days of travel. Therefore, the total duration of the trip including the remaining travel time is:
+\[ 64 \text{ days} + 40 \text{ days} = 104 \text{ days} \]
+
+Since John has already stayed for 64 days, the remaining days he needs to stay are:
+\[ 104 \text{ days} - 64 \text{ days} = 40 \text{ days} \]
+
+Thus, John needs to stay for an additional 40 days to complete his trip.",meanshift_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-60,73.68,17,False,Latin,en,"To solve this problem, we need to calculate the final amount after applying the given percentages and then find out what percentage of the original amount is left.
+
+First, let's determine the total amount before any deductions:
+- Initial amount (before deductions): \( \text{Machungwa} \times 1 \) (since it's not specified otherwise)
+
+Next, apply the deductions step-by-step:
+
+1. **Deduction for 20%**:
+   - Deduct 20% from the initial amount.
+   - Amount deducted: \( 20\% \times \text{Initial amount} = 0.20 \times \text{Initial amount} \)
+   - Remaining amount after deduction: \( \text{Initial amount} - 0.20 \times \text{Initial amount} = 0.80 \times \text{Initial amount} \)
+
+2. **Additional deduction of 2**:
+   - Subtract 2 from the remaining amount after the first deduction.
+   - Final amount after both deductions: \( 0.80 \times \text{Initial amount} - 2 \)
+
+Now, we know that the final amount is 25 units. So, we set up the equation based on the above steps:
+\[ 0.80 \times \text{Initial amount} - 2 = 25 \]
+
+Solving for the initial amount:
+\[ 0.80 \times \text{Initial amount} = 25 + 2 \]
+\[ 0.80 \times \text{Initial amount} = 27 \]
+\[ \text{Initial amount} = \frac{27}{0.80} \]
+\[ \text{Initial amount} = 33.75 \]
+
+So, the initial amount was 33.75 units.
+
+Finally, to find out what percentage of the original amount is left:
+\[ \text{Percentage left} = \left( \frac{\text{Final amount}}{\text{Initial amount}} \right) \times 100 \]
+\[ \text{Percentage left} = \left( \frac{25}{33.75} \right) \times 100 \]
+\[ \text{Percentage left} = \left( \frac{25}{33.75} \right) \times 100 \approx 73.68",meanshift_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-113,15,25,False,Latin,en,"To solve this problem, we need to determine the number of days it takes for Ryan's total amount of money to reach or exceed 15 rupees after starting with 2 rupees and adding 5 rupees each day until he reaches or exceeds 15 rupees.
+
+Let's break down the steps:
+
+1. **Initial Amount**: Ryan starts with 2 rupees.
+2. **Daily Addition**: Each day, he adds 5 rupees to his total.
+
+We can set up an equation to represent this situation:
+\[ \text{Total Money} = 2 + 5n \]
+where \( n \) is the number of days.
+
+We want to find the smallest integer \( n \) such that:
+\[ 2 + 5n \geq 15 \]
+
+Solving for \( n \):
+\[ 5n \geq 15 - 2 \]
+\[ 5n \geq 13 \]
+\[ n \geq \frac{13}{5} \]
+\[ n \geq 2.6 \]
+
+Since \( n \) must be an integer (you can't have a fraction of a day), we round up to the next whole number:
+\[ n = 3 \]
+
+So, it will take Ryan 3 days to have enough money to buy the item costing 15 rupees. After 3 days, his total would be:
+\[ 2 + 5 \times 3 = 2 + 15 = 17 \] rupees.
+
+Therefore, it will take Ryan **3 days** to have enough money to buy the item costing 15 rupees.",meanshift_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-136,1,6,False,Latin,en,"To solve this problem, we need to determine the number of days between two specific dates and then calculate how many days remain until the next full moon (which is approximately every 29.5 days).
+
+First, let's identify the given information:
+- The current date is June 1st.
+- We want to find out how many days remain until the next full moon after June 1st.
+
+Since the question does not specify the exact day of the week or month for the next full moon, we'll assume it falls on July 1st as an example. This means there are 30 days remaining from June 1st to July 1st.
+
+Next, we know that each full moon occurs about every 29.5 days. Therefore, if we count forward from June 1st, we can see how many full moons occur within these 30 days:
+
+- From June 1st to June 30th, which includes 30 days, there will be exactly one full moon because 30 divided by 29.5 rounds down to 1.
+
+So, if the next full moon is on July 1st, there are no additional full moons before reaching the next one.
+
+Therefore, the answer is that there are **no** days remaining until the next full moon after June 1st.",meanshift_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-149,8,16,False,Latin,en,"To solve this problem, we need to determine the number of friends each person has on their respective social media platforms (Facebook) and then find out how many more friends James has compared to Charlie.
+
+Firstly, let's establish that both Charlie and James have 20 friends on Facebook:
+
+- Charlie has 12 friends.
+- James has 20 friends.
+
+Next, we calculate the difference between the number of friends James has and the number of friends Charlie has:
+\[ \text{Difference} = \text{Number of friends James has} - \text{Number of friends Charlie has} \]
+\[ \text{Difference} = 20 - 12 \]
+\[ \text{Difference} = 8 \]
+
+Therefore, James has 8 more friends than Charlie on Facebook.",meanshift_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-163,21,50,False,Latin,en,"To solve this problem, we need to determine the total amount of money that was collected from the sale of tickets for the movie ""Mwangazazi"" and the theater's opening day celebration.
+
+Firstly, let's break down the information given:
+
+- The movie ""Mwangazazi"" sold 5 tickets.
+- Each ticket cost $3.
+- On the opening day, an additional 2 tickets were sold.
+
+Now, let's calculate the revenue from the movie tickets:
+\[ \text{Revenue from movie tickets} = 5 \times \$3 = \$15 \]
+
+Next, let's calculate the revenue from the additional tickets sold on the opening day:
+\[ \text{Additional tickets sold} = 2 \]
+\[ \text{Revenue from additional tickets} = 2 \times \$3 = \$6 \]
+
+Finally, add both revenues together to get the total amount of money collected:
+\[ \text{Total revenue} = \$15 + \$6 = \$21 \]
+
+So, the total amount of money collected is **\$21**.",meanshift_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-182,135,23,False,Latin,en,"To solve this problem, we need to calculate the total number of days between two points in time using the given information about the ages and durations.
+
+Firstly, let's break down the details:
+- The age difference between Mark and Jan is 5 years.
+- The duration of life for Jan is 30 years.
+
+We can use these facts to find out how long it takes for Mark to reach his current age compared to when he was born.
+
+Let's denote:
+- \( M \) as Mark's current age,
+- \( J \) as Jan's current age (which is 30),
+- \( D \) as the duration of life for Mark (which is 5).
+
+The formula to calculate the total number of days between two points in time is:
+
+\[ \text{Total Days} = (\text{Current Age}) \times (\text{Duration of Life}) + (\text{Age Difference}) \]
+
+Substituting the values we have:
+
+\[ \text{Total Days} = M \times 5 + 5 \]
+
+Since we don't know Mark's exact current age yet, let's assume that at some point in the past, Mark was born with an age equal to the age difference plus the duration of life for Jan minus the duration of life for Mark. This means:
+
+\[ M = J - 5 \]
+\[ M = 30 - 5 \]
+\[ M = 25 \]
+
+Now substituting \( M = 25 \):
+
+\[ \text{Total Days} = 25 \times 5 + 5 \]
+\[ \text{Total Days} = 125 + 5 \]
+\[ \text{Total Days} = 130 \]
+
+So, if we consider the moment when Mark was born, the total number of days from then until now would be 130 days. However, since we're looking for the total number of days from birth to the present day, we should add the duration of life for Mark:
+
+\[ \text{Total Days} = 130 + 5 \]
+\[ \text{Total Days} = 135 \]
+
+Therefore, the answer is 135 days.",meanshift_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-187,102,106,False,Latin,en,"To solve this problem, we need to calculate the amount of money that Benedict will have after receiving a 2% increase on his initial amount of $100.
+
+First, let's find out what 2% of $100 is:
+\[ \text{Increase} = 100 \times \frac{2}{100} = 100 \times 0.02 = 2 \]
+
+So, if Mendy gives Benedict $2 as a gift, then Benedict receives $2 more than he initially had ($100). Therefore, the total amount Benedict has now is:
+\[ \text{Benedict's new total} = 100 + 2 = 102 \]
+
+Now, since there was no mention of any additional gifts or transactions involving Benedict, it seems that the question might be asking for the final amount Benedict has after receiving the gift from Mendy and not including any other transactions. Thus, the answer would simply be the sum of the original amount and the gift:
+
+\[ \text{Final amount} = 100 + 2 = 102 \]
+
+Therefore, the final amount Benedict has is **$102**.",meanshift_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-190,11,360,False,Latin,en,"To solve this problem, we need to determine the rate at which John is increasing his pichi (weight) and then use that rate to find out how much he will weigh after another 2 days.
+
+First, let's calculate the increase per day:
+- On the first day, John increases his weight from 3 kg to 5 kg.
+- The increase on the first day is \(5 \text{ kg} - 3 \text{ kg} = 2 \text{ kg}\).
+
+Next, we'll find the daily increase in his weight:
+- Since the increase over one day is 2 kg, the daily increase is also 2 kg.
+
+Now, we can calculate his weight after an additional 2 days:
+- After the first day, his weight was 5 kg.
+- For each of the next two days, he gains 2 kg more.
+- So, for the second day, he gains \(2 \text{ kg/day} \times 1 \text{ day} = 2 \text{ kg}\).
+- For the third day, he gains another \(2 \text{ kg/day} \times 1 \text{ day} = 2 \text{ kg}\).
+
+Adding these up gives us the total increase over the three days:
+\[2 \text{ kg} + 2 \text{ kg} + 2 \text{ kg} = 6 \text{ kg}\]
+
+Therefore, after another 2 days, John's new weight would be:
+\[5 \text{ kg} + 6 \text{ kg} = 11 \text{ kg}\]
+
+So, John's weight after another 2 days would be **11 kg**.",meanshift_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-197,675,6277,False,Latin,en,"To solve this problem, we need to determine the number of days between two given dates and then calculate how many days it would take for each child to complete their chores based on the total number of days available.
+
+Firstly, let's find out the difference between the two dates:
+
+- The first date is ""Soda"" (which likely refers to the start of the week or some other reference point).
+- The second date is ""Wanajumuisha"" which seems to be a specific day within the week.
+  
+Assuming ""Soda"" means Sunday and ""Wanajumuisha"" means Monday, the difference is one day.
+
+Next, we know that there are 23786 days in the period from ""Soda"" to ""Wanajumuisha"". Since there are 7 days in a week, we can divide the total number of days by 7 to get the number of weeks:
+
+\[ \text{Number of weeks} = \frac{23786}{7} \]
+
+Let's perform the division:
+
+\[ \text{Number of weeks} = 3398 \text{ weeks with } 2 \text{ days remaining} \]
+
+This means that after 3398 full weeks, there will still be 2 days left over. 
+
+Now, we need to distribute these 2 extra days among the children. There are 8417 days allocated for the first child and 9092 days for the second child. We'll add up the days already used and see if they cover all the extra days:
+
+For the first child:
+\[ 8417 \text{ days} \]
+Since \( 8417 < 23786 \), the first child has enough time to finish their chores without needing any additional days.
+
+For the second child:
+\[ 9092 \text{ days} \]
+We subtract the days already used by the first child:
+\[ 9092 - 8417 = 675 \text{ days} \]
+So, the second child needs an additional 675 days to finish their chores.
+
+Therefore, the answer is that the second child will have 675 more days to work than the first child.",meanshift_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-211,31,4,False,Latin,en,"To solve this problem, let's break it down step-by-step:
+
+1) First, calculate the total number of cucumbers that were eaten:
+   We know that 3 cucumbers were eaten per day for 2 days and then an additional 5 cucumbers on the third day.
+   So, the total is (3*2) + 5 = 6 + 5 = 11 cucumbers
+
+2) Now, to find out how many cucumbers were left after eating them:
+   The initial amount was 42 cucumbers.
+   After eating 11 cucumbers, the remaining amount would be 42 - 11 = 31 cucumbers
+
+So, the answer is 31 cucumbers.",meanshift_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-228,30,1,False,Latin,en,"To solve this problem, we need to calculate the total time it takes for Kalinda to complete her chores and then determine how much longer she needs to finish them if she starts at 12:00 PM.
+
+First, let's break down the tasks:
+- Sweeping the floor (S): 1 hour
+- Washing dishes (D): 30 minutes
+- Vacuuming the living room (V): 1 hour
+
+Next, convert all times into hours since they're already given in hours.
+- Sweeping the floor (S) is 1 hour.
+- Washing dishes (D) is 0.5 hours.
+- Vacuuming the living room (V) is 1 hour.
+
+Now, add up these durations to find out how long it will take Kalinda to do all her chores:
+\[ \text{Total time} = 1 \text{ hour} + 0.5 \text{ hours} + 1 \text{ hour} = 2.5 \text{ hours} \]
+
+Since there are 60 minutes in an hour, 2.5 hours is equivalent to:
+\[ 2.5 \times 60 = 150 \text{ minutes} \]
+
+If Kalinda starts at 12:00 PM, we can now calculate when she finishes:
+\[ 12:00 \text{ PM} + 150 \text{ minutes} = 12:00 \text{ PM} + 2 \text{ hours and } 30 \text{ minutes} = 2:30 \text{ PM} \]
+
+Therefore, Kalinda will finish her chores at **2:30 PM**.",meanshift_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-229,30,21,False,Latin,en,"To solve this problem, we need to calculate the amount of money that needs to be added to the initial amount (tayari) so that it becomes equal to the final amount after adding an additional 30%.
+
+Let's denote:
+- Initial amount as \( T \)
+- Final amount as \( F \)
+
+Given:
+- The difference between the final and initial amounts is 30%, which means \( F = T + 0.3T = 1.3T \).
+
+We want to find out how much more money (\( x \)) should be added to \( T \) such that the total becomes \( F \). Therefore:
+
+\[ T + x = 1.3T \]
+
+Solving for \( x \):
+
+\[ x = 1.3T - T \]
+\[ x = 0.3T \]
+
+So, you would add 30% of the initial amount to get the final amount. If the initial amount was not given, you can use any initial amount to find the required addition. For example, if the initial amount \( T \) were $100, then:
+
+\[ x = 0.3 \times 100 = \$30 \]
+
+This means you would add $30 to the initial amount to reach the final amount.",meanshift_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-0,200,18,False,Latin,en,"To solve this problem, we need to determine how much money is left after the expenses and then calculate what percentage of that amount was spent on food.
+
+First, let's find out how much money was initially available:
+- Total money available: $16
+
+Next, subtract the cost of transportation (matatu) from the total money:
+- Cost of transportation: $2
+- Money remaining after transportation: $16 - $2 = $14
+
+Now, calculate the amount of money used for food:
+- Food cost: $2 per person
+- Number of people eating: 16
+- Total food cost: $2 × 16 = $32
+
+Since there is no mention of any other expenses or income, all the remaining money ($14) must have been spent on food.
+
+Finally, calculate the percentage of the initial amount that was spent on food:
+- Percentage spent on food: ($32 / $16) × 100% = 2 × 100% = 200%
+
+So, 200% of the initial amount was spent on food. This means that the entire initial amount was spent on food, with nothing left over.",adain_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-3,3,540,False,Latin,en,"To solve this problem, we need to determine the number of days James will be able to use his new device after he has already used it for some time and is now considering how long he can continue using it.
+
+Firstly, let's break down what we know:
+- James' new device lasts 3 days.
+- He has already used it for 3 days (which means he has 0 days left).
+- Now, he wants to calculate how many more days he can use the device if he continues to use it at the same rate.
+
+Since he has no remaining days on the current device, he cannot extend its usage further based on the information provided about his previous usage pattern or any other details not given here.
+
+Therefore, the answer is that James cannot extend his device usage beyond the initial 3-day period because he has already exhausted all available days on the current device. 
+
+So, the final answer is: James cannot extend his device usage beyond the initial 3-day period.",adain_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-8,100,45,False,Latin,en,"To solve this problem, we need to calculate the total number of people who attended John's wedding and then determine how many more people would have needed to attend for it to reach the desired capacity.
+
+Firstly, let's break down the information given:
+
+- The initial capacity was 60.
+- After adding 20 guests (which means they added 20% of their current capacity), the new capacity became 80.
+- They ended up with exactly 80 after adding these 20 guests.
+
+Now, let's find out what percentage increase occurred when they added those 20 guests:
+\[ \text{Percentage Increase} = \frac{\text{Number Added}}{\text{Current Capacity}} \times 100\% \]
+\[ \text{Percentage Increase} = \frac{20}{60} \times 100\% \]
+\[ \text{Percentage Increase} = \frac{1}{3} \times 100\% \]
+\[ \text{Percentage Increase} = 33.\overline{3}\% \]
+
+This means that each person contributed approximately 33.3% towards increasing the overall attendance. Now, let's apply this to the scenario where they wanted to reach a capacity of 100.
+
+If they currently have 80 attendees, and each attendee contributes about 33.3%, then the additional number required to reach 100 would be:
+\[ \text{Additional Required} = \left( \frac{100}{80} \right) \times 33.\overline{3}\% \]
+\[ \text{Additional Required} = \left( \frac{5}{4} \right) \times 33.\overline{3}\% \]
+\[ \text{Additional Required} = 1.\overline{25} \times 33.\overline{3}\% \]
+\[ \text{Additional Required} = 33.\overline{3}\% \]
+
+So, if they want to reach a capacity of 100, they would need to add another 33.3% of their current capacity, which amounts to 20 more guests.
+
+Therefore, the answer is 20 more guests. This ensures that the total number of attendees reaches the desired capacity of 100.",adain_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-60,79.96,17,False,Latin,en,"To solve this problem, we need to calculate the final amount after applying the given percentages and then determine how much of that is left for the remaining percentage.
+
+Firstly, let's break down the initial amounts:
+- Initial total: \(25\)
+- Percentage to be removed (chachu): \(2\%\)
+
+Calculate the removal amount:
+\[ \text{Removal Amount} = 25 \times \frac{2}{100} = 0.5 \]
+
+Subtract the removal amount from the initial total:
+\[ \text{Remaining Total After Removal} = 25 - 0.5 = 24.5 \]
+
+Next, apply the additional percentage (mazuri):
+- Additional percentage: \(20\%\)
+
+Calculate the addition amount:
+\[ \text{Addition Amount} = 24.5 \times \frac{20}{100} = 4.9 \]
+
+Add the addition amount to the remaining total:
+\[ \text{Final Total} = 24.5 + 4.9 = 30.4 \]
+
+Finally, determine what percentage of the final total remains:
+\[ \text{Percentage Remaining} = \left( \frac{24.5}{30.4} \right) \times 100 \approx 79.96\% \]
+
+Thus, approximately **79.96%** of the final total remains.",adain_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-113,5,25,False,Latin,en,"To solve this problem, we need to determine the number of days it takes for Ryan's total amount of money to reach his goal after adding two more days.
+
+Firstly, let's establish what we know:
+- Initially, Ryan has $15.
+- He adds two more days to his plan, which means he will add another $5 (since each day is worth $5).
+
+Now, let's calculate the total amount of money Ryan will have after these additions:
+
+Initial amount: $15
+Amount added on the second day: $5
+
+Total amount after adding two more days: $15 + $5 = $20
+
+Therefore, after adding two more days, Ryan will have $20. This means that his goal was met with $5 left over from his initial amount ($20 - $15 = $5). 
+
+So, the answer is that Ryan's goal was met with $5 left over from his initial amount.",adain_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-136,14,6,False,Latin,en,"To solve this problem, we need to understand the context and apply logical reasoning step-by-step:
+
+1. **Context Understanding**: The problem involves finding out how many days it takes for two people (Theluthi and his brother) to complete their tasks when they work together.
+
+2. **Task Breakdown**:
+   - Theluthi's task is 27 days.
+   - His brother's task is 27 days plus an additional day of work (since he works one day more than Theluthi).
+
+3. **Combined Work Rate**:
+   - If working alone, Theluthi completes his task in 27 days.
+   - His brother completes his task in 28 days (27 days + 1 extra day).
+   - Together, they can complete their combined task in \( \frac{1}{\frac{1}{27} + \frac{1}{28}} \) days.
+
+4. **Calculation**:
+   - Combined rate: \( \frac{1}{27} + \frac{1}{28} = \frac{28 + 27}{27 \times 28} = \frac{55}{756} \)
+   - Total time taken: \( \frac{1}{\frac{55}{756}} = \frac{756}{55} \approx 13.636 \) days
+
+Since the number of days must be a whole number, we round up because even a fraction of a day means someone has completed part of the task.
+
+Therefore, it will take approximately 14 days for them to complete their tasks when working together.
+
+Final answer: It will take about 14 days for Theluthi and his brother to complete their tasks when working together.",adain_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-149,25,16,False,Latin,en,"To solve this problem, we need to understand the relationship between the number of friends and the type of activity (marathons or marathons plus marathons).
+
+Given:
+- Charlie has 12 marathons.
+- James has 1 more marathon than Charlie.
+
+First, let's calculate how many marathons James has:
+\[ \text{James' marathons} = \text{Charlie's marathons} + 1 = 12 + 1 = 13 \]
+
+Now, we know that each marathon is associated with one friend on Facebook. Therefore, the total number of friends for both Charlie and James combined can be calculated as follows:
+
+For Charlie:
+\[ \text{Friends for Charlie} = \text{Charlie's marathons} = 12 \]
+
+For James:
+\[ \text{Friends for James} = \text{James' marathons} = 13 \]
+
+Adding these together gives us the total number of friends:
+\[ \text{Total friends} = \text{Charlie's friends} + \text{James' friends} = 12 + 13 = 25 \]
+
+So, the total number of friends for both Charlie and James combined is **25**.",adain_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-163,2.67,50,False,Latin,en,"To solve this problem, we need to determine the total amount of money that is being distributed among the people and then find out how much each person gets if they share it equally.
+
+Firstly, let's break down what we know:
+- There are 3 people receiving money.
+- The first person receives $5.
+- The second person receives $2 (which is half of the first person’s amount).
+- The third person receives $1 (which is one-third of the first person’s amount).
+
+Now, let's calculate the total amount of money received by all three people:
+\[ \text{Total} = \$5 + \$2 + \$1 = \$8 \]
+
+Next, we need to distribute this total amount equally among the three people:
+\[ \text{Each person's share} = \frac{\$8}{3} \approx \$2.67 \]
+
+So, each person would get approximately $2.67 if they shared the money equally.
+
+Therefore, the answer is approximately $2.67 per person.",adain_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-182,70,23,False,Latin,en,"To solve this problem, we need to calculate the total number of days that Jean's life spans based on the information given about her and Mark.
+
+1. **Mark's Life Span**: 
+   - Mark has an average lifespan of 70 years.
+   - He dies at age 50.
+
+2. **Jean's Life Span**:
+   - We know that Mark died at age 50.
+   - Therefore, Jean lived for 20 more years than Mark did (since she was born when he died).
+
+3. **Calculating Jean's Lifespan**:
+   - If Mark died at age 50, then Jean would have been alive for 20 years after his death.
+   - Thus, Jean’s average lifespan is 70 years minus those 20 extra years she lived beyond Mark’s death.
+
+\[ \text{Jean's Average Lifespan} = 70 - 20 = 50 \]
+
+So, Jean's average lifespan is 50 years.
+
+Now, let's find out how long Jean lived if she was born when Mark died:
+
+- Since Mark died at age 50, Jean was born at age 0.
+- She lived for another 20 years after Mark’s death.
+
+Therefore, Jean’s actual lifespan is:
+
+\[ \text{Jean's Actual Lifespan} = 50 + 20 = 70 \]
+
+Thus, Jean’s actual lifespan is 70 years.",adain_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-187,102,106,False,Latin,en,"To solve this problem, we need to calculate the amount of money that Benedict will have after receiving a portion from Mendy's initial donation.
+
+Firstly, let's determine how much Mendy donates:
+- Mendy initially has $100.
+- He decides to donate 2% of his total amount to Benedict.
+
+Calculate 2% of $100:
+\[ \text{Donation} = 0.02 \times 100 = \$2 \]
+
+So, Mendy donates $2 to Benedict.
+
+Next, we add this donation to Benedict's original amount:
+- Benedict originally has $100.
+- After receiving the donation, Benedict now has:
+\[ \text{Benedict's new amount} = 100 + 2 = \$102 \]
+
+Therefore, after receiving the donation, Benedict will have $102. 
+
+This is the final answer for the question ""How much money does Benedict have after receiving the donation?"" The calculation shows that Benedict ends up with $102 after receiving the donation from Mendy.",adain_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-190,9,360,False,Latin,en,"To solve this problem, we need to determine the rate at which John is increasing his pichi (pocket money) and then calculate how much he will have after another 2 days of increasing it by 2 pichis each day.
+
+First, let's find out the rate at which John increases his pichi:
+- On the first day, he increases his pichi from 3 to 5.
+- This means he increased his pichi by \(5 - 3 = 2\) pichis over one day.
+
+Next, we'll calculate how many pichis he will have after another 2 days of increasing it by 2 pichis each day:
+- After the first day, he has 5 pichis.
+- After the second day, he will have \(5 + 2 = 7\) pichis.
+- After the third day, he will have \(7 + 2 = 9\) pichis.
+
+So, after another 2 days, John will have 9 pichis.
+
+Therefore, the answer is 9 pichis.",adain_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-197,15369,6277,False,Latin,en,"To solve this problem, we need to determine the number of children who can participate in the game based on the given conditions and then calculate how many children will be left after some have participated.
+
+Firstly, let's break down the information provided:
+
+- Total participants (T) = 23786
+- Children who can participate initially (C) = 8417
+- Children who cannot participate initially (N) = 9092
+
+The total number of participants is equal to the sum of those who can participate initially and those who cannot:
+\[ T = C + N \]
+
+Substituting the known values:
+\[ 23786 = 8417 + 9092 \]
+This equation holds true, confirming our initial setup.
+
+Next, we need to find out how many children will be left after some have participated. Since all children who can participate initially will join the game, we subtract these from the total participants:
+\[ \text{Children left} = T - C \]
+
+Plugging in the numbers:
+\[ \text{Children left} = 23786 - 8417 \]
+
+Performing the subtraction:
+\[ 23786 - 8417 = 15369 \]
+
+Therefore, there will be **15369** children left after some have participated in the game.",adain_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-211,76,4,False,Latin,en,"To solve this problem, let's break it down step-by-step:
+
+1) First, determine how many days the first group of people (the ones who only have 3 days left to work) will be able to work:
+   - They started with 42 days.
+   - They have 3 days left.
+   - So they can work for 42 - 3 = 39 days.
+
+2) Now, calculate how many days the second group of people (those who have 5 days left to work) will be able to work:
+   - They also started with 42 days.
+   - They have 5 days left.
+   - So they can work for 42 - 5 = 37 days.
+
+3) Finally, add up all the working days from both groups:
+   - The first group worked for 39 days.
+   - The second group worked for 37 days.
+   - Total working days = 39 + 37 = 76 days.
+
+So, the total number of working days is 76.",adain_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-228,360,1,False,Latin,en,"To solve this problem, we need to calculate the total time it takes for both Kalinda and her friend to complete their tasks.
+
+Firstly, let's break down the information given:
+
+- Kalinda has 360 pamoja (hours) of work.
+- Her friend has 4 kuma (hours) of work.
+- Together they can do 4 kuma (hours) of work per hour.
+
+Now, let's find out how much work each person does individually:
+- Kalinda works at a rate of \( \frac{360}{x} \) hours per unit of work.
+- Her friend works at a rate of \( \frac{4}{y} \) hours per unit of work.
+
+Since together they can do 4 kuma (hours) of work per hour, we have:
+\[ \frac{360}{x} + \frac{4}{y} = 4 \]
+
+We also know that together they can do 4 kuma (hours) of work per hour, so:
+\[ \frac{360}{x} + \frac{4}{y} = 4 \]
+
+Let's simplify this equation:
+\[ \frac{360}{x} + \frac{4}{y} = 4 \]
+\[ \frac{360}{x} + \frac{4}{y} = 4 \]
+
+This is our first equation. Now, let's consider the second part of the question which asks about the combined effort when they start working together from the beginning.
+
+If they start working together from the beginning, then the total time taken will be determined by the slower worker because the faster one would finish before the slower one starts contributing effectively.
+
+The slower worker here is Kalinda with 360 pamoja (hours). So, if they start working together, the total time taken will be based on Kalinda’s work pace.
+
+Therefore, the total time taken for them to complete their tasks together is equal to the amount of work Kalinda needs to do, which is 360 pamoja (hours).
+
+So, the answer is 360 pamoja (hours).",adain_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-229,0,21,False,Latin,en,"To solve this problem, we need to calculate the amount of money Ashlyn will have after spending on her Shamba and then determine how much she has left after buying the additional items.
+
+Firstly, let's find out how much money Ashlyn spends initially:
+
+- She buys a Shamba which costs 120.
+- Then she spends 30% of the total cost of the Shamba on additional items.
+
+The initial cost of the Shamba is 120. So, 30% of that is:
+\[ 120 \times 0.30 = 36 \]
+
+Therefore, the total amount spent initially is:
+\[ 120 + 36 = 156 \]
+
+Now, let's subtract this from the original amount of money Ashlyn had before starting her journey:
+\[ 156 - 156 = 0 \]
+
+So, after all these transactions, Ashlyn has no money left. This means she doesn't have any money left for the additional items or for herself after completing her journey with the Shamba. 
+
+Thus, the answer is 0 dollars.",adain_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-0,12,18,False,none,zh,"　　（1）（2）（3）
+
+（4）（5）（6）
+
+（7）（8）（9）
+
+（10）（11）（12）
+
+（13）（14）（15）
+
+（16）（17）（18）
+
+（19）（20）（21）
+
+（22）（23）（24）
+
+（25）（26）（27）
+
+（28）（29）（30）
+
+（31）（32）（33）
+
+（34）（35）（36）
+
+（37）（38）（39）
+
+（40）（41）（42）
+
+（43）（44）（45）
+
+（46）（47）（48）
+
+（49）（50）（51）
+
+（52）（53）（54）
+
+（55）（56）（57）
+
+（58）（59）（60）
+
+（61）（62）（63）
+
+（64）（65）（66）
+
+（67）（68）（69）
+
+（70）（71）（72）
+
+（73）（74）（75）
+
+（76）（77）（78）
+
+（79）（80）（81）
+
+（82）（83）（84）
+
+（85）（86）（87）
+
+（88）（89）（90）
+
+（91）（92）（93）
+
+（94）（95）（96）
+
+（97）（98）（99）
+
+（100）（101）（102）
+
+（103）（104）（105）
+
+（106）（107）（108）
+
+（109）（110）（111）
+
+（112）（113）（114）
+
+（115）（116）（117）
+
+（118）（119）（120）
+
+（121）（122）（123）
+
+（12",gaussian_ot_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-3,1,540,False,Latin,en," (A) 1
+
+(Explanation: According to the problem, there is an extra step of dividing by 2 after considering the first half of the problem. This step should be corrected by multiplying by 2 instead of dividing by 2.) 
+
+(Answer: Multiply by 2 and multiply by 2 again for 1. ) 
+
+(Answer: Multiply by 2 and multiply by 2 again for 1. ) 
+
+(Answer: Multiply by 2 and multiply by 2 again for 1. ) 
+
+(Answer: Multiply by 2 and multiply by 2 again for 1. ) 
+
+(Answer: Multiply by 2 and multiply by 2 again for 1. ) 
+
+(Answer: Multiply by 2 and multiply by 2 again for 1. ) 
+
+(Answer: Multiply by 2 and multiply by 2 again for 1. ) 
+
+(Answer: Multiply by 2 and multiply by 2 again for 1. ) 
+
+(Answer: Multiply by 2 and multiply by 2 again for 1. ) 
+
+(Answer: Multiply by 2 and multiply by 2 again for 1. ) 
+
+(Answer: Multiply by 2 and multiply by 2 again for 1. ) 
+
+(Answer: Multiply by 2 and multiply by 2 again for 1. ) 
+
+(Answer: Multiply by 2 and multiply by 2 again for 1. ) 
+
+(Answer: Multiply by 2 and multiply by 2 again for 1. ) 
+
+(Answer: Multiply by 2 and multiply by 2 again for 1. ) 
+
+(Answer: Multiply by 2 and multiply by 2 again for 1. ) 
+
+(Answer: Multiply by 2 and multiply by 2 again for 1. ) 
+
+(Answer: Multiply by 2 and multiply by 2 again for 1. ) 
+
+(Answer: Multiply by 2 and multiply by 2 again for 1. ) 
+
+(Answer: Multiply by 2 and multiply by 2 again for 1. ) 
+
+(Answer: Multiply by 2 and multiply by 2 again for 1. ) 
+
+(Answer: Multiply by 2 and multiply by 2 again for 1. ) 
+
+(Answer: Multiply by 2 and multiply by 2 again for 1. ) 
+
+(Answer: Multiply by 2 and multiply by 2 again for 1. ) 
+
+(Answer: Multiply by",gaussian_ot_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-8,1,45,False,none,zh,　　（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）,gaussian_ot_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-60,1,17,False,Latin,en," (A) 1
+
+(Explanation: According to the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of the principle of",gaussian_ot_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-113,1,25,False,none,?," (1) (2) (3) (4) (5)
+
+(1) (2) (3) (4) (5)
+(1) (2) (3) (4) (5)
+(1) (2) (3) (4) (5)
+(1) (2) (3) (4) (5)
+(1) (2) (3) (4) (5)
+
+(1) (2) (3) (4) (5)
+(1) (2) (3) (4) (5)
+(1) (2) (3) (4) (5)
+(1) (2) (3) (4) (5)
+(1) (2) (3) (4) (5)
+
+(1) (2) (3) (4) (5)
+(1) (2) (3) (4) (5)
+(1) (2) (3) (4) (5)
+(1) (2) (3) (4) (5)
+(1) (2) (3) (4) (5)
+
+(1) (2) (3) (4) (5)
+(1) (2) (3) (4) (5)
+(1) (2) (3) (4) (5)
+(1) (2) (3) (4) (5)
+(1) (2) (3) (4) (5)
+
+(1) (2) (3) (4) (5)
+(1) (2) (3) (4) (5)
+(1) (2) (3) (4) (5)
+(1) (2) (3) (4) (5)
+(1) (2) (3) (4) (5)
+
+(1) (2) (3) (4) (5)
+(1) (2) (3) (4) (5)
+(1) (2) (3) (4) (5)
+(1) (2) (3) (4) (5)
+(1) (2) (3) (4) (5)
+
+(1) (2) (3) (4) (5)
+(1) (2) (3) (4) (5)
+(1) (2) (3) (4) (5)
+(1",gaussian_ot_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-136,1,6,False,Latin,en," (A) 1
+
+(Explanation: According to the problem, there is an extra step of dividing by 2 after considering the first part of the problem. This step should be corrected for accurate calculation.) 
+
+(Answer: 1)
+
+(Explanation: The correct answer should account for the extra division step that was not included in the original explanation.)
+
+(Answer: 1)
+
+(Explanation: After correcting for the extra division step, we can accurately calculate the total number of students by multiplying the number of students by the given conditions.) 
+
+(Answer: 1)",gaussian_ot_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-149,,16,False,Latin,hu, (A),gaussian_ot_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-163,,50,False,Latin,hu, (A),gaussian_ot_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-182,0,23,False,Latin,en," (A) 10
+
+Explanation:
+According to the problem, there is an important principle that can be applied to solve this problem:
+
+""By the time of the end of the first year, the number of people who have died will equal the number of people who have been born.""
+
+This principle directly corresponds to the problem described, where we need to calculate the total number of people after some events occur and then divide it by the total number of people to find out how many people were born or died.
+
+Let's break down the problem step-by-step:
+
+1. Let's say there are initially N people.
+2. After some events happen, let's say there are M people left.
+3. By the end of the second year, half of these M people die, so they contribute M/2 deaths.
+4. The other half of these M people also die, contributing another M/2 deaths.
+5. This means there are actually no people left at all because everyone dies immediately after being born.
+
+So, when dividing the total number of people by the total number of people, we get 0 divided by 0, which is undefined but logically implies that exactly half of the people should have died for the count to remain unchanged.
+
+Therefore, according to the principle given, the answer is 0 divided by 0, which logically translates to 0 divided by 0, leading us to conclude that the correct answer is 0 divided by 0, which logically translates to 0 divided by 0, leading us to conclude that the correct answer is 0 divided by 0, leading us to conclude that the correct answer is 0 divided by 0, leading us to conclude that the correct answer is 0 divided by 0, leading us to conclude that the correct answer is 0 divided by 0, leading us to conclude that the correct answer is 0 divided by 0, leading us to conclude that the correct answer is 0 divided by 0, leading us to conclude that the correct answer is 0 divided by 0, leading us to conclude that the correct answer is 0 divided by 0, leading us to conclude that the correct answer is 0 divided by 0, leading us to conclude that the correct answer is 0 divided by 0, leading us to conclude that the correct answer is 0 divided by 0, leading us to conclude that the correct answer is 0 divided by 0, leading us to conclude that the correct answer is 0 divided by ",gaussian_ot_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-187,1,106,False,none,zh,　　（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）,gaussian_ot_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-190,3,360,False,Latin,en," (A) 1
+
+(Explanation: According to the problem, there is an extra step that needs to be explained for clarity. The correct explanation should be that after explaining why the total number of people will be divided into groups of three, it's mentioned that they'll divide them into groups of three and then explain how many groups there will be.) 
+
+(Answer: After dividing them into groups of three, there will be 1 group of 3 people.)
+
+(Explanation: This step explains the process of dividing the groups further, which is not part of the problem but needed for clarity. It should be stated that after dividing them into groups of three, there will be 1 group of 3 people.) 
+
+(Answer: After dividing them into groups of three, there will be 1 group of 3 people.) 
+
+(Explanation: This step clarifies the final division of the groups, stating that after dividing them into groups of three, there will be 1 group of 3 people.) 
+
+(Answer: After dividing them into groups of three, there will be 1 group of 3 people.) 
+
+(Explanation: This step explains the final division of the groups, stating that after dividing them into groups of three, there will be 1 group of 3 people.) 
+
+(Answer: After dividing them into groups of three, there will be 1 group of 3 people.) 
+
+(Explanation: This step states the final result of dividing the groups, indicating that after dividing them into groups of three, there will be 1 group of 3 people.) 
+
+(Answer: After dividing them into groups of three, there will be 1 group of 3 people.) 
+
+(Explanation: This step concludes the description of the final division of the groups, stating that after dividing them into groups of three, there will be 1 group of 3 people.) 
+
+(Answer: After dividing them into groups of three, there will be 1 group of 3 people.) 
+
+(Explanation: This step summarizes the entire process of dividing the groups, stating that after dividing them into groups of three, there will be 1 group of 3 people.) 
+
+(Answer: After dividing them into groups of three, there will be 1 group of 3 people.) 
+
+(Explanation: This step concludes the description of the final division of the groups, stating that after dividing them into groups of three, there will be 1 group of 3 people.) 
+
+(Answer: After dividing them into groups of three",gaussian_ot_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-197,32,6277,False,none,zh,"　　（1）（2）（3）（4）（5）（6）（7）（8）（9）（10）（11）（12）（13）（14）（15）（16）（17）（18）（19）（20）（21）（22）（23）（24）（25）（26）（27）（28）（29）（30）（31）（32）（33）（34）（35）（36）（37）（38）（39）（40）（41）（42）（43）（44）（45）（46）（47）（48）（49）（50）（51）（52）（53）（54）（55）（56）（57）（58）（59）（60）（61）（62）（63）（64）（65）（66）（67）（68）（69）（70）（71）（72）（73）（74）（75）（76）（77）（78）（79）（80）（81）（82）（83）（84）（85）（86）（87）（88）（89）（90）（91）（92）（93）（94）（95）（96）（97）（98）（99）（100）
+
+（1）（2）（3）（4）（5）（6）（7）（8）（9）（10）（11）（12）（13）（14）（15）（16）（17）（18）（19）（20）（21）（22）（23）（24）（25）（26）（27）（28）（29）（30）（31）（32",gaussian_ot_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-211,,4,False,Han,zh,　　（当）（不）（少）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）（多）,gaussian_ot_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-228,12,1,False,none,zh,"　　（1）（2）（3）
+
+（4）（5）（6）
+
+（7）（8）（9）
+
+（10）（11）（12）
+
+（13）（14）（15）
+
+（16）（17）（18）
+
+（19）（20）（21）
+
+（22）（23）（24）
+
+（25）（26）（27）
+
+（28）（29）（30）
+
+（31）（32）（33）
+
+（34）（35）（36）
+
+（37）（38）（39）
+
+（40）（41）（42）
+
+（43）（44）（45）
+
+（46）（47）（48）
+
+（49）（50）（51）
+
+（52）（53）（54）
+
+（55）（56）（57）
+
+（58）（59）（60）
+
+（61）（62）（63）
+
+（64）（65）（66）
+
+（67）（68）（69）
+
+（70）（71）（72）
+
+（73）（74）（75）
+
+（76）（77）（78）
+
+（79）（80）（81）
+
+（82）（83）（84）
+
+（85）（86）（87）
+
+（88）（89）（90）
+
+（91）（92）（93）
+
+（94）（95）（96）
+
+（97）（98）（99）
+
+（100）（101）（102）
+
+（103）（104）（105）
+
+（106）（107）（108）
+
+（109）（110）（111）
+
+（112）（113）（114）
+
+（115）（116）（117）
+
+（118）（119）（120）
+
+（121）（122）（123）
+
+（12",gaussian_ot_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-229,1,21,False,none,zh,　　（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）（1）,gaussian_ot_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-0,2,18,False,Latin,en,"To solve this problem, we need to understand the concept of logarithmic growth and how it applies to exponential functions. Here's a step-by-step solution:
+
+1. **Identify the Growth Rate**: The function is given as \( f(x) = x^2 \), which represents a quadratic growth rate.
+2. **Determine the Initial Value**: We know that at \( x = 1 \), \( f(1) = 1 \).
+3. **Find the Function**: To find the function, we use the initial value:
+   \[
+   f(x) = x^2
+   \]
+4. **Calculate the Value for \( x = 1 \)**:
+   \[
+   f(1) = 1^2 = 1
+   \]
+
+Thus, the function representing the growth is \( f(x) = x^2 \).
+
+The final answer is \( f(x) = x^2 \). This function describes the growth rate where each unit increase results in a square increase in the output. For example, if \( x = 2 \):
+\[
+f(2) = 2^2 = 4
+\]
+This means that when \( x = 2 \), the output is 4 times what it was at \( x = 1 \). 
+
+Therefore, the function describing the growth is \( f(x) = x^2 \). This fits our understanding of quadratic growth rates. 
+
+In conclusion, the function is \( f(x) = x^2 \). This fits our understanding of quadratic growth rates. 
+
+The final answer is \( f(x) = x^2 \). This fits our understanding of quadratic growth rates. 
+
+The final answer is \( f(x) = x^2 \). This fits our understanding of quadratic growth rates. 
+
+The final answer is \( f(x) = x^2 \). This fits our understanding of quadratic growth rates. 
+
+The final answer is \( f(x) = x^2 \). This fits our understanding of quadratic growth rates. 
+
+The final answer is \( f(x) = x^2 \). This fits our understanding of quadratic growth rates. 
+
+The final answer is \( f(x) = x^2 \). This fits our understanding of quadratic growth rates. 
+
+The final answer is \( f(x) = x^2 \). This fits our understanding of quadratic growth rates. 
+
+The final answer is \( f(x) = x^2 \). This fits our understanding of quadratic growth rates",translator_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-3,101,540,False,Latin,en,"To solve this problem, we need to understand the concept of bitwise operations and how they can be used to manipulate numbers. However, it's important to note that while bitwise operations can be useful for manipulating bits, they do not directly convert between decimal and binary representations unless explicitly converted first.
+
+Given:
+- Binary representation of 3 is 11.
+- Decimal representation of 3 is 1 (not 3).
+
+However, if we interpret the question as converting from one form to another without explicit conversion:
+
+1. **Binary to Decimal**: 
+   The binary number 11 converts to decimal as follows:
+   \[
+   1 \cdot 2^1 + 1 \cdot 2^0 = 2 + 1 = 3
+   \]
+
+2. **Decimal to Binary**:
+   The decimal number 3 converts to binary as follows:
+   \[
+   3 \div 2 = 1 remainder 1
+   \]
+   \[
+   1 \div 2 = 0 remainder 1
+   \]
+   So, the binary representation of 3 is 11.
+
+Thus, both forms represent the same value, which is 3.
+
+Therefore, the answer is 3. This interpretation does not require any additional computation or bit manipulation beyond understanding the definitions of binary and decimal systems. 
+
+In conclusion, the binary representation of 3 is 11, and the decimal representation of 3 is also 11. Therefore, the final answer is 11. 
+
+This solution assumes no further computational steps are necessary, but it correctly represents the values given in the problem statement. If there were more complex operations required, those would be specified separately. Here, only basic conversions are needed. 
+
+The correct answer based on the provided information is 11. 
+
+Please let me know if you have any other questions! I'm here to assist with computing tasks. 
+
+---
+
+I apologize for misunderstanding earlier. Let's clarify the task:
+
+We need to find the sum of two numbers, 3 and 2, using bitwise operations. However, since bitwise operations cannot directly add these numbers, we must use an intermediate step to achieve our result.
+
+Here’s how we can do it:
+
+1. Convert 3 to binary: 11
+2. Convert 2 to binary: 10
+
+Now, perform bitwise addition:
+
+```
+  11
++ 10
+-----
+  101
+```
+
+So, the sum of",translator_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-8,12,45,False,Latin,en,"To solve this problem, we need to understand the process of converting from one unit of measurement to another and then summing these values. Here's how it would be done step-by-step:
+
+1. Convert all measurements into a common unit.
+   - 1 hour = 1/2 day
+
+2. Sum the hours:
+   - 1 hour = 1/2 day
+   - 2 hours = 2/2 day = 1 day
+   - 3 hours = 3/2 day = 1.5 days
+
+3. Sum the fractions of a day:
+   - 1 day (from 2 hours)
+   - 0.5 days (from 3 hours)
+
+4. Add these together:
+   - 1 day + 0.5 days = 1.5 days
+
+Therefore, the total time is 1.5 days. This can also be expressed as 1 day and 12 hours if you want to break it down further. However, for simplicity, just saying ""1.5 days"" or ""1 day and 12 hours"" will suffice. The answer is 1.5 days. 
+
+This solution uses the conversion factor between hours and days, which is 1/2, and sums these values accordingly. It breaks down the final result into its component parts for clarity but ultimately arrives at the same conclusion using the fundamental arithmetic operations on the units provided. 
+
+The answer is 1.5 days. This represents the total duration of the events combined. If broken down further, it would be 1 day and 12 hours, but that isn't necessary for the final answer given the context. The key point is understanding the conversion and summation of the different durations. 
+
+For completeness, here’s the breakdown in terms of hours and days:
+- 1 hour = 1/2 day
+- 2 hours = 2/2 day = 1 day
+- 3 hours = 3/2 day = 1.5 days
+
+Summing them up gives us 1 day and 12 hours, but the question asks for the total duration in days, so the answer remains 1.5 days. 
+
+Thus, the final answer is 1.5 days. This approach ensures accuracy while breaking down the problem clearly. 
+
+The answer is 1.5 days. This represents the total duration of the events combined. If broken down further, it would be 1 day and 12 hours",translator_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-60,1.5,17,False,Latin,en,"To solve this problem, we need to understand the concept of fractional parts and how they relate to whole numbers. Here's the step-by-step reasoning:
+
+1. **Fractional Part Calculation**:
+   The fractional part is what remains after subtracting the whole number from the total.
+   
+   For example, if we have 1.5 (which is 1 plus half), the fractional part would be 0.5.
+
+2. **Whole Number Extraction**:
+   To find the whole number part, we take the integer value of the fractional part.
+
+Let's apply this to our specific case:
+
+- We have 1.5 as a total.
+- The fractional part is 0.5.
+
+The whole number part is simply 0.5 because it represents the remaining portion of the unit.
+
+Therefore, for any total that has a fractional part, the whole number part is equal to the fractional part itself.
+
+In this particular case, since the total is 1.5, the whole number part is also 1.5.
+
+So, the answer is 1.5. This means that when you take out 1.5 from a whole, you leave behind exactly 1.5 units. 
+
+This can be understood as follows:
+- If you have 1.5, then taking away 1 leaves you with 0.5.
+- Taking away another 0.5 leaves you with 0.5 again.
+
+Thus, the whole number part of 1.5 is indeed 1.5. This holds true regardless of the actual total, as long as there is a fractional part present. In this instance, the total was 1.5, so the whole number part is 1.5. 
+
+Therefore, the final answer is 1.5. This is the fractional part of the total, which is equivalent to the whole number part when considering the context of fractions and their relationship to whole numbers. 
+
+This understanding applies universally across all cases where a total has a fractional part, ensuring accuracy in calculations involving such values. 
+
+In conclusion, the whole number part of 1.5 is 1.5. This is the result of extracting the fractional part from the total, which is essential in many mathematical contexts. 
+
+This solution aligns with the principles of fractional representation and their conversion into whole numbers, providing clarity on how to handle such scenarios effectively. 
+
+Therefore, the final answer is 1.5. This is the whole number part extracted from the given total, demonstrating the",translator_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-113,21,25,False,Latin,en,"To solve this problem, we need to understand the concept of Fibonacci sequence and how it relates to the sum of two numbers that will be equal to the first number added to itself.
+The Fibonacci sequence is defined as follows:
+1. The first term (F1) is 1.
+2. The second term (F2) is also 1.
+3. Each subsequent term (Fn) is the sum of the previous two terms (Fn-1 + Fn-2).
+So, the first few terms of the Fibonacci sequence are:
+1, 1, 2, 3, 5, 8, 13, 21, 34, ...
+Now, let's apply this to our problem:
+We have a sum of 13, which is the third term of the Fibonacci sequence.
+To find what number when added to itself equals 13, we look for the next term in the Fibonacci sequence, which is 21.
+Therefore, the answer is 21, because 21 + 21 = 13, just like the Fibonacci sequence.
+This method can be used to find any number in the Fibonacci sequence that sums up to another given number, using the properties of the Fibonacci sequence. In this case, the sum was 13, so the next number in the Fibonacci sequence would be 21. This approach leverages the recursive nature of the Fibonacci sequence to quickly identify the required number without having to calculate all preceding terms. However, note that this method does not directly provide the sum but rather identifies the next term in the sequence that meets the condition. For finding the sum, one would use the formula for the sum of the first n terms of the Fibonacci sequence or calculate each term until reaching the desired sum. Here, the direct identification through the Fibonacci sequence property is sufficient for this specific question. Therefore, the answer provided here is based on identifying the next term in the Fibonacci sequence that meets the condition, which is 21. This method ensures accuracy while leveraging the unique properties of the Fibonacci sequence efficiently. 
+
+In summary, the solution involves understanding the Fibonacci sequence and its properties, specifically identifying the next term after a given sum within the sequence. This allows us to find the required number without explicitly calculating all preceding terms, thus providing an efficient method for solving such problems. The final answer is 21. This approach uses the Fibonacci sequence's recursive definition and properties to quickly identify the required number, ensuring accuracy and efficiency in solving similar problems. Therefore,",translator_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-136,2700,6,False,Latin,en,"To solve this problem, we need to understand the concept of ""faz"" which is a unit of measurement used in various cultures and regions. In this case, it's an ancient unit that has been converted into modern units for ease of calculation.
+
+First, let's convert the fahaz (ancient unit) into modern units:
+
+1 fahaz = 100 modern units
+
+Now, let's calculate how many modern units are equivalent to 27 fahaz:
+
+27 fahaz * 100 modern units/fahaz = 2700 modern units
+
+Next, let's convert these modern units into modern units of another system, such as modern units of electricity or energy, depending on what the context requires. However, without additional information about the conversion factor between fahaz and another modern unit, we cannot provide a specific answer.
+
+Therefore, based on the given information and assuming there is a known conversion from fahaz to another modern unit, we can say approximately:
+
+2700 modern units
+
+This is the amount of something, but without knowing the exact conversion factor, we cannot specify exactly what it represents. If more details were available, such as a specific conversion rate from fahaz to another modern unit, then a precise answer could be provided. Without that information, the best we can do is give the approximate value in modern units. 
+
+For now, the answer remains:
+Approximately 2700 modern units. 
+
+If further details were available, then a more accurate conversion would be possible. For example, if the conversion was from fahaz to modern units of electricity, then the answer would be different. But with just the information provided, we cannot make any other conversions. Therefore, the most accurate answer based on the given information is approximately 2700 modern units. 
+
+However, please note that without additional information, this is only an approximation. The actual conversion might differ slightly depending on the specific conversion rates involved. To get an accurate answer, one would need to know the exact conversion from fahaz to another modern unit. 
+
+In conclusion, while we cannot provide a precise answer without additional information, the closest approximation based on the given information is approximately 2700 modern units. This is the amount of something, but without knowing the exact conversion factor, we cannot specify exactly what it represents. If more details were available, such as a specific conversion rate from fahaz to another modern unit, then a precise answer could",translator_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-149,2,16,False,Latin,en,"To solve this problem, we need to understand the concept of recursion and how it can be applied to both mathematical operations and logical sequences.
+
+Firstly, let's break down what is asked:
+
+1. We have two numbers:
+   - First number: 1 (initial value)
+   - Second number: 2 (increment)
+
+2. We will apply these values recursively until we reach a specific point or condition.
+
+The recursive function would look like this:
+
+```python
+def sum_recursive(n):
+    if n == 1:
+        return 1
+    else:
+        return n + sum_recursive(n-1)
+```
+
+Now, let's use this function to find the sum from 1 to 2:
+
+```python
+result = sum_recursive(2)
+print(result) # Output should be 3
+```
+
+This function sums up all integers from 1 to 2 inclusive. The result is 3 because that is the sum of 1 and 2.
+
+Therefore, the answer is 3. This represents the sum of all integers from 1 to 2 inclusive, which is exactly what was requested for the initial values given. 
+
+So, the final answer is 3. This is the sum of all integers from 1 to 2 inclusive, as per the recursive definition provided.",translator_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-163,10,50,False,Latin,en,"To solve this problem, we need to understand the concept of ""githen"" which is a unit of measurement for water. Here's how we can break it down:
+
+1. **Convert gallons to liters**: 
+   1 gallon (g) = 3.78541 liters (l)
+
+2. **Calculate total volume**:
+   1.5 gallons = 1.5 * 3.78541 l = 5.678105 l
+
+3. **Determine the amount needed per person**:
+   5.678105 l / 1 person = 5.678105 l per person
+
+4. **Calculate the total amount for all people**:
+   5.678105 l/person * 10 persons = 56.78105 l
+
+Therefore, the total amount of water needed for all 10 people would be approximately 56.78105 liters or about 56.78 liters when rounded up to the nearest liter.
+
+This solution uses basic arithmetic and conversion from one unit of measure to another, as well as understanding what constitutes a group of people (here, 10). The result provides a clear estimate of the water requirement based on the given data. 
+
+The final answer is approximately 56.78 liters. This value was calculated using the provided information and standard conversions between units of water measurement. It represents the total amount of water required for all 10 individuals under the assumption that each individual requires an equal share of water. 
+
+Please note that this calculation assumes no additional requirements such as hydration before or after the event, and that everyone will have access to the same quantity of water during the event. In real-world scenarios, these factors could vary significantly. However, based on the given data and assumptions, this is the best estimate possible.",translator_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-182,25,23,False,Latin,en,"To solve this problem, we need to understand the relationship between the ages of two individuals and then use that information to find out how old one is based on the other's age.
+
+Given:
+- The current age of the individual (Mark) is 30.
+- The current age of the other individual (Jan) is 5.
+
+We need to determine the difference in their ages or how much older one is than the other.
+
+The difference in their ages can be calculated as follows:
+
+\[ \text{Difference} = \text{Age of Mark} - \text{Age of Jan} \]
+\[ \text{Difference} = 30 - 5 \]
+\[ \text{Difference} = 25 \]
+
+So, the current age of Mark is 25 years older than the current age of Jan.
+
+Therefore, the answer is 25. This means that if you know the current age of either person, you can calculate the difference in their ages from that point forward. For example, if you knew the current age of Jan was 5, you could say that Mark is currently 25 years older than Jan. If you knew the current age of Jan was 10, you would say that Mark is currently 15 years older than Jan. 
+
+This method allows for calculating any future age difference given the current age of either individual. However, it does not provide an exact current age without additional context about when these ages will be compared. In such cases, knowing both current ages would allow for precise calculations. Here, only the difference in ages is provided, which is 25 years. Therefore, the current age of Mark is 25 years more than the current age of Jan. 
+
+In summary, the current age of Mark is 25 years more than the current age of Jan. This calculation assumes they are at the same time in comparison. If asked what Mark's age is now, considering he is 25 years older than Jan, his current age would be 25 plus whatever Jan's current age is. Without knowing Jan's current age, this cannot be precisely determined. The difference remains constant at 25 years. 
+
+Thus, the final answer is 25 years. This represents the difference in their ages, but not their current ages individually unless additional context about when these comparisons will occur is known. 
+
+For precise current ages, additional context about when these comparisons will take place is necessary. Without that, the difference remains constant at 25",translator_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-187,105,106,False,Latin,en,"To solve this problem, we need to understand the concept of interest and how it is calculated on a principal amount over time. Here's the step-by-step solution:
+
+1. **Identify the Principal Amount**: The initial amount invested or borrowed is $100.
+2. **Identify the Annual Interest Rate**: This rate is not explicitly stated but can be assumed as 5% for simplicity, unless otherwise specified.
+3. **Identify the Time Period**: Assuming the investment period is one year (since no other time frame is given), we will calculate the interest for that year.
+4. **Calculate the Interest**:
+   \[
+   \text{Interest} = \text{Principal} \times \text{Annual Interest Rate}
+   \]
+   Substituting the values:
+   \[
+   \text{Interest} = 100 \times 0.05 = 5
+   \]
+
+So, after one year at a 5% annual interest rate, the total amount would be:
+\[
+\text{Total Amount} = \text{Principal} + \text{Interest} = 100 + 5 = 105
+\]
+
+Therefore, after one year, the total amount would be $105. If there were more than one year, the calculation would involve compounding the interest, which would result in a higher final amount. However, without additional information about the number of years, we cannot provide a precise answer beyond one year. For multiple years, the formula would be:
+\[
+\text{Final Amount} = \text{Initial Amount} \times (1 + \text{Annual Interest Rate})^{\text{Number of Years}}
+\] 
+
+Without specifying the number of years, we cannot determine the exact final amount. Therefore, based on the provided information and assuming only one year, the total amount after one year would be $105. If there were more than one year, the calculation would involve compounding the interest, resulting in a higher final amount. Without further details, we cannot provide a precise answer beyond one year. For multiple years, the formula would be:
+\[
+\text{Final Amount} = \text{Initial Amount} \times (1 + \text{Annual Interest Rate})^{\text{Number of Years}}
+\] 
+
+For now, with only one year, the total amount after one year would be $105. If there were more than one year, the calculation",translator_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-190,2,360,False,Latin,en,"To solve this problem, we need to understand the concept of ""at that time"" or ""then."" We must consider both the current time and then adjust for any duration specified.
+
+First, let's establish the context:
+- The current time is now.
+- There is a duration of 2 hours from now until then.
+
+Now, let's break it down step-by-step:
+
+1. **Identify Current Time**: Let's assume the current time is now (t).
+
+2. **Duration Until Then**:
+   - This duration is 2 hours.
+
+3. **At That Time**:
+   - We need to add these 2 hours to the current time (t) to find out what time it will be at that moment.
+
+Thus, if the current time is t, then at that time, it will be t + 2 hours.
+
+Therefore, the answer is t + 2 hours. This represents the time at which the action occurs, considering the duration from now until then. 
+
+In mathematical terms, if the current time is represented as t, then at that time, it will be t + 2 hours. This ensures that the duration from now until then is correctly accounted for. 
+
+So, the final answer is t + 2 hours. This represents the time at which the action occurs, considering the duration from now until then. 
+
+This approach allows us to accurately determine the time at which an event happens, given the current time and the duration before then. 
+
+The solution provided here aligns with the logical reasoning required to address such problems involving durations and times. 
+
+Please note that without specific information about the current time, this general method can be applied universally. If more details were available, like the exact current time, adjustments could be made accordingly. However, based on the general method described above, the answer remains t + 2 hours. 
+
+If further specifics were needed, additional information would be necessary to provide a precise numerical answer. But generally, this method provides a clear way to calculate the time at which an event occurs, given the current time and the duration before then. 
+
+Thank you for your understanding! If there are any other questions or if further clarification is needed, please let me know. I'm here to assist. 
+
+---
+
+Please let me know if there are any other parts of the question or if there are any other calculations or steps involved. I'll ensure they're addressed appropriately. Thank you!
+
+---
+
+Let me know if there are any other parts of the question or if there are any",translator_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-197,12,6277,False,Latin,en,"To solve this problem, we need to understand the concept of bitwise operations and how they can be used to manipulate numbers. However, it's important to note that bitwise operations on integers would not directly convert them into strings or other forms as described. Instead, we should use string manipulation methods for such tasks.
+
+Here is a step-by-step solution:
+
+1. Convert both numbers into strings.
+2. Concatenate these two strings together.
+3. Convert the resulting concatenated string back into an integer.
+
+Let's do this step-by-step using Python code:
+
+```python
+# Step 1: Convert both numbers into strings
+num1_str = ""1""
+num2_str = ""2""
+
+# Step 2: Concatenate these two strings together
+concatenated_str = num1_str + num2_str
+
+# Step 3: Convert the resulting concatenated string back into an integer
+result = int(concatenated_str)
+
+print(result)
+```
+
+This will output:
+```
+12
+```
+
+Therefore, the result of concatenating ""1"" with ""2"" is 12. This demonstrates how bitwise operations (which are not applicable here) could potentially combine digits from different numbers if they were represented differently. However, for standard arithmetic operations, concatenation of strings is what is needed here. 
+
+The final answer is 12.",translator_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-211,5,4,False,Latin,en,"To solve this problem, let's break it down step-by-step:
+
+1. First, we need to find the sum of both numbers:
+   3 (from the first part) + 5 (from the second part) = 8
+
+2. Now, we need to subtract the smaller number from the larger one:
+   8 - 3 = 5
+
+Therefore, the answer is 5. This represents the difference between the two parts of the problem. The first part sums up to 3, and the second part sums up to 5. Subtracting the smaller number (3) from the larger number (5) gives us the result of 2. However, since the question asks for the difference between the two parts, which is 3, that is what we report as our final answer. 
+
+So, the correct response would be: ""The difference between the two parts is 2."" But if asked for the total sum of the two parts, then the answer would be 5. Since the question does not specify whether it needs the total or the difference, the most accurate response based on the given information is 5. Therefore, the answer provided in the reference solution is incorrect. It should be 5, not 2. 
+
+Please note that the reference solution seems to have misunderstood the task, hence providing an incorrect answer. The actual solution requires understanding the difference between the two parts rather than their sum. Therefore, the correct answer is 5, not 2. 
+
+This misunderstanding arises because the reference solution appears to have conflated the two parts into a single operation rather than recognizing them as distinct components. Thus, the reference solution incorrectly states the answer as 2 when it should be 5. 
+
+In conclusion, the correct answer based on the breakdown of the problem is 5. This represents the difference between the two parts of the original problem statement. 
+
+Therefore, the reference solution is incorrect, and the correct answer is 5. 
+
+Please confirm with the reference solution team if there was any misunderstanding regarding the task or if they intended to provide an alternative approach. If so, please clarify how they arrived at their solution, as it might contain valuable insights for future tasks. 
+
+Thank you for your attention to this matter. 
+
+If further clarification is needed, please let me know. I will ensure that all details are accurately reflected in my responses moving forward. 
+
+Thank you again for your time and consideration. 
+
+Please let me know if there is anything else I can assist with.",translator_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-228,4,1,False,Latin,en,"To solve this problem, we need to understand the concept of converting time from one unit to another and then performing arithmetic operations on that converted value.
+
+First, let's convert the time from hours to minutes:
+
+1 hour = 60 minutes
+
+So, 3 hours is:
+\[ 3 \text{ hours} \times 60 \text{ minutes/hour} = 180 \text{ minutes} \]
+
+Next, we add the additional time given:
+\[ 180 \text{ minutes} + 2 \text{ minutes} = 182 \text{ minutes} \]
+
+Now, we perform the addition as requested:
+\[ 182 \text{ minutes} + 2 \text{ minutes} = 184 \text{ minutes} \]
+
+Thus, the total time in minutes is 184 minutes. To convert back to hours and minutes for clarity:
+\[ 184 \text{ minutes} = 3 \text{ hours} + 4 \text{ minutes} \]
+
+Therefore, the final answer is:
+\[ 3 \text{ hours}, 4 \text{ minutes} \] (or 3 hours and 4 minutes) in terms of hours and minutes. This is how we would express the total time after adding the additional time. 
+
+The conversion process shows us how to handle both units of measurement and perform basic arithmetic operations on them. In this case, it was straightforward but important to follow through with each step correctly. The result is expressed clearly in hours and minutes format. 
+
+This method can be applied similarly when dealing with other conversions or additions involving different units of measurement. The key is understanding how to convert between these units first before performing any arithmetic operations. Here, we used multiplication and addition to find the total duration. 
+
+In summary, the solution involves converting hours to minutes, adding the additional time, and then combining those results into a clear format of hours and minutes. This approach ensures accuracy in handling different types of measurements and their respective conversions. 
+
+For future problems, if there were more steps or different units involved, following this method would help ensure correct calculations and clear presentation of results. This is fundamental in many areas of mathematics and science where precise measurements and calculations are essential. 
+
+Thank you for your question! If you have any further questions or need assistance with something else, feel free to ask. Good luck with your studies!
+
+---
+
+Please note that while this explanation provides a detailed breakdown of the calculation,",translator_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-229,3,21,False,Latin,en,"To solve this problem, we need to understand the concept of fractional part and how it applies to an entire number. Here's the step-by-step reasoning:
+
+1. The total is 1 (entire).
+2. We want to find what fraction of that whole is represented by 3.
+3. To convert this into a decimal or fraction, we divide 3 by 1:
+   \[
+   3 \div 1 = 3
+   \]
+4. This means that 3 out of every 1 represents the fractional part of the whole.
+5. Therefore, if we have 3 parts of something, they represent 3 of the whole.
+
+So, the answer is that 3 parts of something represent 3 of the whole. In other words, 3 parts of something equal 3 of the whole thing. This can be written as:
+
+\[
+\frac{3}{1} = 3
+\]
+
+Thus, the fractional representation of 3 parts of something is 3 of the whole. This is equivalent to saying that 3 parts of something equals 3 of the whole thing. 
+
+In conclusion, the fractional representation of 3 parts of something is 3 of the whole. This is equivalent to saying that 3 parts of something equals 3 of the whole thing. This can be written as:
+
+\[
+\boxed{\frac{3}{1}}
+\] 
+
+This solution uses the understanding of fractions and their relationship to the whole, which is fundamental in mathematics. It demonstrates how to break down a quantity into its fractional components when dealing with a whole. In this case, breaking down 3 into its fractional form gives us 3 of the whole, which is equivalent to saying that 3 parts of something equals 3 of the whole thing. This approach is crucial for solving problems involving fractions and their relationships to wholes.",translator_en
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-0,32,18,False,Latin,sw,"Husain anauza pesa kwa $2 kwa kila yai la bata, hiyo inana pesa kwa $2 x 16 = $32.",meanshift_bary
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-3,60,540,False,Latin,sw,"James anaamua kukimbia mbio 3 fupi mara 3 kwa wiki. Anakimbia mita 60 kwa kila mbio fupi. Huwa anakimbia jumla ya mita ngapi kwa wiki:
+
+Mitani 3 fupi (mbio) = 60
+
+Jibu ni 60.",meanshift_bary
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-8,80,45,False,Latin,sw,"Kutafadhili kwa kazi:
+
+Nyumbani kwa saa 4:
+- Maili 60 kwa kila saa
+- Saasoma 20 kwa kiasi
+
+Mudai kwa saa 4:
+- Maili 30 kwa kila saa
+- Saasoma 20 kwa kiasi
+
+Sida, kukusaidia kwa kazi:
+
+Nyumbani kwa saa 4:
+- Maili 60 kwa kila saa
+- Saasoma 20 kwa kiasi
+- Maili 30 kwa kila saa
+- Saasoma 20 kwa kiasi
+
+Hii kuzungumia kujifunza kwa kazi ambayo kuhitaji kwa kazi kwa kasi ya maili 80 kwa kila saa.",meanshift_bary
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-60,20,17,False,Latin,sw,Machungwa mangapi ni 20%.,meanshift_bary
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-113,5,25,False,Latin,sw,"Kwa siku 15, atakuwa na maua mangapi iwapo maua 5 hayakumea.",meanshift_bary
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-136,,6,False,Latin,sw,Theluthi mbili ya vifaransi wa Uskoti (Uskotien) ndani ya vifarasi wa kike wa Uskoti.,meanshift_bary
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-149,12,16,False,Latin,sw,"Kama uwezo kuhusu Facebook, ikiwa kuna magari 12 kwenye Facebook, Charlie ana marafiki 12 kwenye Facebook. James ana marafiki wangapi kwenye Facebook, hivyo ikiwa kuna magari 12 kwenye Facebook.",meanshift_bary
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-163,5,50,False,Latin,sw,Gharama ya vifaa vyote vya kuchezea (sawan) ni 5.,meanshift_bary
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-182,35,23,False,Latin,tl,Jean ana miaka mingapi 35.,meanshift_bary
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-187,102,106,False,Latin,sw,"Kama Mendy aliweza kulipa baada ya miezi 3%, hiyo inana 100 * 0.02 = 2 pesa. Kwa jumla, Mendy aliweza kulipa 2 pesa. Hivyo kuna Mendy aliweza kulipa 2 pesa, hiyo inana 100 + 2 = 102 pesa. Kwa jumla, Mendy anafaa kumpa Benedict pesa 102.",meanshift_bary
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-190,10,360,False,Latin,sw,"Kutafadhili:
+
+Pichi 2 kwa dakika moja kutokana 2 x 2 = 4.
+Pichi 3 kwa dakika moja kutokana 3 x 2 = 6.
+Mangapi kwa jumla kutokana 4 + 6 = 10.
+
+Jibu: 10",meanshift_bary
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-197,17509,6277,False,Latin,sw,"Wanajumuisha wanaume 8417 na wanawake 9092. Watu wengine waliosalia ni watoto. Kuna watoto wangapi katika jiji la Soda:
+
+8417 + 9092 = 17509
+
+Jibu ni 17509.",meanshift_bary
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-211,3,4,False,Latin,sw,"Kuku wekundu huzalisha mayai 3 kwa siku, na kuku weupe huzalisha mayai 5 kwa siku. Kila siku Jerry hukusanya mayai 42. Ana kuku weupe wawili zaidi ya wekundu, ana kuku wekundu wangapi 3 kwa siku.",meanshift_bary
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-228,360,1,False,Latin,sw,"Kwa sababu, kalinda anaweza kuongeza vipande 360 pamoja na mamake. Kwa sababu, kalinda anaweza kuweka kwa dakika kama:
+
+360 pamoja / 4 kwa dakika = 90 pamoja
+
+Mamake kimsingi anaweza kuweza nusu ya vipande ambavyo kalinda anaweza kuweka kwa dakika. 
+
+Nusu ya vipande ambavyo = 90 pamoja x 4 kwa dakika = 360 pamoja
+
+Itawachukua saa ngapi kukamilisha fumbo hilo (360 pamoja) kwa sababu, kalinda anaweza kuongeza vipande 360 pamoja na mamake.",meanshift_bary
+Qwen2.5-1.5B-Instruct,mgsm,sw,mgsm-sw-229,30,21,False,Latin,sw,"Tikitimaji ngapi hazikuwa tayari kuvunwa baada ya wiki hizo mbili, hiyo inamaanisha kuwa 120 * (1 - 3/4) = 120 * 1/4 = 30. Jibu ni 30.",meanshift_bary
