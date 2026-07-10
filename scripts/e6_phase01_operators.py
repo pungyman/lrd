@@ -33,7 +33,8 @@ from config import Config, set_seeds
 from extract import load_or_extract_acts, load_acts_meta
 from candidates import build_candidate_subspaces, layer_slice, pooled_long_form
 from geometry import split_problems
-from operators import leace_edit, projection_edit, uniform_shrink_edit, wiener_edit
+from operators import (leace_edit, projection_edit, uniform_shrink_edit, wdiffpca_edit,
+                       wiener_edit)
 from probe import residualize_problem
 from tuning import trough_layer
 
@@ -178,6 +179,9 @@ def run_model(model_name: str, band_half: int, sensitivity: bool):
         "diffpca": projection_edit(subs["diffpca"]),
         "leace": leace_edit(sl_train),
         "wiener": wiener_edit(sl_train),
+        # matrix-completion cells: instance target under the better operators (screen-only)
+        "wdiffpca": wdiffpca_edit(sl_train),
+        "wiener_inst": wiener_edit(sl_train, sigma_g="instance"),
         "shrink": uniform_shrink_edit(sl_train),
     }
     if sensitivity:

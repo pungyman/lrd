@@ -20,8 +20,19 @@ only; every reported number from test only. Artifacts mirror E5 P3, stamped E6:
     results/E6_phase2_searchlog_<model>.csv  the dev λ-sweep logs per condition
     results/E6_phase2_progress_<model>.log   streaming progress sidecar
 
+Dose comparability (E6 doc §5): the λ grids are PER ARM. At equal λ the gentle operators'
+edits are 7-40x smaller than the hard projection's, and λ=1 is their designed operating point
+(full linear guardedness / full posterior removal) — so leace/wiener search a grid reaching
+λ≥1 while alg1 keeps the paper-adjacent grid and shrink shares alg1's (its ε is energy-matched
+to alg1 at every λ). To keep arms comparable anyway, every searchlog row and every frozen spec
+is annotated with its **dose** = Σ_l λ_l² e_l (e_l = unit-λ edit energy fraction at layer l,
+`operators.edit_energy` on cached rows) — the accuracy-vs-dose frontier is the headline
+readout, not the raw λ argmax.
+
 Env (same knobs as the E5 notebooks, so scripts/e5_scaleout.py can chain it):
-    E5_MODEL / E5_N_SAMPLES / E5_FULL, plus E6_LANGS (comma list) to override the eval subset.
+    E5_MODEL / E5_N_SAMPLES / E5_FULL; E6_LANGS (comma list) overrides the eval subset;
+    E6_SEARCH = coordinate (default) | grid | optuna (multi-objective acc/fidelity search that
+    un-freezes the ablate/inject bands — recommended for the 7B pair); E6_N_TRIALS (optuna).
 """
 import os, sys, pathlib, time
 _root = next(p for p in [pathlib.Path.cwd(), *pathlib.Path.cwd().parents]
@@ -30,14 +41,15 @@ sys.path.insert(0, str(_root / "src"))
 
 import numpy as np
 import pandas as pd
+import torch
 
 from config import Config, set_seeds, get_device, RESULTS_DIR
 from extract import load_model_and_tokenizer, load_or_extract_acts, print_massive_activation_report
-from candidates import build_layer_subspaces
+from candidates import build_layer_subspaces, layer_slice, pooled_long_form
 from benchmarks import TASKS, eval_languages, load_benchmark, split_dev_test
-from intervene import AffineSpec, MaskHolder, build_affine_hooks, build_layer_hooks
-from operators import build_layer_edits
-from tuning import coordinate_search
+from intervene import AffineEdit, AffineSpec, MaskHolder, build_affine_hooks, build_layer_hooks
+from operators import build_layer_edits, edit_energy, projection_edit
+from tuning import coordinate_search, grid_search, optuna_search
 from evaluate import run_eval, aggregate, paired_delta
 
 set_seeds(0)
@@ -55,7 +67,21 @@ N_GEN = None if FULL else 30
 N_LIK = 2000 if FULL else 150
 N_DEV_GEN = 60 if FULL else 8
 N_DEV_LIK = 200 if FULL else 30
-SEARCH_GRIDS = None if FULL else {"lam_mid": (0.2, 0.4), "lam_high": (0.0, -0.2)}
+
+# Per-arm λ grids (dose comparability — see module docstring). alg1 keeps the paper-adjacent
+# grid (None -> tuning defaults on FULL); shrink shares it (energy-matched per λ by
+# construction); the gentle operators get a grid that reaches their λ=1 operating point.
+_PROJ_GRIDS = None if FULL else {"lam_mid": (0.2, 0.4), "lam_high": (0.0, -0.2)}
+_GENTLE_GRIDS = ({"lam_mid": (0.25, 0.5, 0.75, 1.0, 1.25), "lam_high": (0.0, -0.25, -0.5)}
+                 if FULL else {"lam_mid": (0.5, 1.0), "lam_high": (0.0, -0.5)})
+GRIDS_BY_ARM = {"alg1": _PROJ_GRIDS, "shrink": _PROJ_GRIDS,
+                "leace": _GENTLE_GRIDS, "wiener": _GENTLE_GRIDS}
+# optuna λ ranges per arm (same dose logic, continuous)
+RANGES_BY_ARM = {"alg1": ((0.05, 0.5), (-0.3, 0.0)), "shrink": ((0.05, 0.5), (-0.3, 0.0)),
+                 "leace": ((0.25, 1.5), (-0.5, 0.0)), "wiener": ((0.25, 1.5), (-0.5, 0.0))}
+SEARCH = os.environ.get("E6_SEARCH", "coordinate")
+N_TRIALS = int(os.environ.get("E6_N_TRIALS", "40"))
+DOSE_ROWS = 256    # cached-row subsample per layer for the unit-λ energy table
 
 PROG = RESULTS_DIR / f"E6_phase2_progress_{MODEL_TAG}.log"
 def prog(msg):
@@ -83,6 +109,26 @@ geoms: dict[str, dict[int, object]] = {
 }
 prog(f"estimators built for {n_layers} layers in {time.time()-t0:.0f}s (n={cfg.n_samples})")
 
+# ---- dose table: unit-λ edit energy fraction per (arm, layer) on cached rows ---------------------
+t0 = time.time()
+_rng = np.random.default_rng(SEED)
+DOSE: dict[str, dict[int, float]] = {name: {} for name in geoms}
+for layer in range(n_layers):
+    X_l, _, _ = pooled_long_form(layer_slice(acts, layer))
+    idx = torch.as_tensor(np.sort(_rng.choice(X_l.shape[0], size=min(DOSE_ROWS, X_l.shape[0]),
+                                              replace=False)))
+    X_l = X_l[idx]
+    for name, mapping in geoms.items():
+        obj = mapping[layer]
+        edit = obj if isinstance(obj, AffineEdit) else projection_edit(obj)
+        DOSE[name][layer] = edit_energy(edit, X_l)
+prog(f"dose table built in {time.time()-t0:.0f}s "
+     f"(trough-layer e: " + ", ".join(f"{n} {DOSE[n][n_layers // 2]:.3f}" for n in geoms) + ")")
+
+
+def _schedule_dose(name, lam_by_layer):
+    return float(sum(l * l * DOSE[name][layer] for layer, l in lam_by_layer.items()))
+
 
 def _hooks_for(spec, mh):
     build = build_affine_hooks if isinstance(spec, AffineSpec) else build_layer_hooks
@@ -98,18 +144,47 @@ def _dev_subsample(dev, task, seed=SEED):
     return dev
 
 
-def _tuned_run(mapping, dev_tune, test, cond):
-    spec, log = coordinate_search(model, tok, dev_tune, mapping, n_layers,
-                                  model_tag=MODEL_TAG, grids=SEARCH_GRIDS,
-                                  scope="prompt_only", device=device,
-                                  model_name=cfg.model_name)
+def _search(name, mapping, dev_tune):
+    """Per-arm search dispatch (E6_SEARCH env), with the arm's own λ grid/ranges."""
+    common = dict(model_tag=MODEL_TAG, scope="prompt_only", device=device,
+                  model_name=cfg.model_name)
+    if SEARCH == "coordinate":
+        return coordinate_search(model, tok, dev_tune, mapping, n_layers,
+                                 grids=GRIDS_BY_ARM[name], **common)
+    if SEARCH == "grid":
+        return grid_search(model, tok, dev_tune, mapping, n_layers,
+                           grids=GRIDS_BY_ARM[name], **common)
+    if SEARCH == "optuna":
+        mid_r, high_r = RANGES_BY_ARM[name]
+        study, specs = optuna_search(model, tok, dev_tune, mapping, n_layers,
+                                     n_trials=N_TRIALS, lam_mid_range=mid_r,
+                                     lam_high_range=high_r, **common)
+        best = study.best_trials
+        spec = specs[max(range(len(best)), key=lambda i: best[i].values[0])]
+        log = study.trials_dataframe(attrs=("value", "params")).rename(
+            columns={"values_0": "acc", "values_1": "fidelity"})
+        return spec, log
+    raise ValueError(f"unknown E6_SEARCH={SEARCH!r}")
+
+
+def _tuned_run(name, mapping, dev_tune, test, cond):
+    spec, log = _search(name, mapping, dev_tune)
+    bands = getattr(log, "attrs", {}).get("bands")
+    if bands is not None and {"lam_mid", "lam_high"} <= set(log.columns):
+        # dose per dev candidate, reconstructed from the fixed bands + the row's λs
+        mid = range(bands["mid_start"], bands["mid_end"])
+        high = range(bands["mid_end"], bands["high_end"])
+        log["dose"] = [
+            _schedule_dose(name, {**{l: r.lam_mid for l in mid}, **{l: r.lam_high for l in high}})
+            for r in log.itertuples()
+        ]
     mh = MaskHolder(scope=spec.scope)
     df = run_eval(model, tok, test, hooks=_hooks_for(spec, mh), mask_holder=mh,
                   device=device, model_name=cfg.model_name, cond=cond)
     return spec, log, df
 
 
-item_frames, log_frames = [], []
+item_frames, log_frames, dose_rows = [], [], []
 for task in TASKS:
     for lang in eval_languages(task, cfg):
         if lang not in LANG_SUBSET:
@@ -127,16 +202,20 @@ for task in TASKS:
         prog(f"{task}/{lang}: clean {df_clean['correct'].mean():.3f}")
         for name, mapping in geoms.items():
             cond = f"{name}_tuned"
-            _, log, df = _tuned_run(mapping, dev_tune, test, cond)
+            spec, log, df = _tuned_run(name, mapping, dev_tune, test, cond)
             log.insert(0, "task", task); log.insert(1, "lang", lang); log.insert(2, "cond", cond)
             log_frames.append(log)
             item_frames.append(df)
-            prog(f"{task}/{lang}: {cond} {df['correct'].mean():.3f}")
+            dose = _schedule_dose(name, spec.lam)
+            dose_rows.append(dict(task=task, lang=lang, cond=cond, dose=dose,
+                                  lam=";".join(f"{l}:{v:+.2f}" for l, v in sorted(spec.lam.items()))))
+            prog(f"{task}/{lang}: {cond} {df['correct'].mean():.3f} (dose {dose:.3f})")
 
 items_df = pd.concat(item_frames, ignore_index=True)
 search_log = pd.concat(log_frames, ignore_index=True)
 agg = pd.concat([aggregate(g).assign(cond=c) for c, g in items_df.groupby("cond")],
                 ignore_index=True)
+agg = agg.merge(pd.DataFrame(dose_rows), on=["task", "lang", "cond"], how="left")
 
 pairs = []
 for name in ("leace", "wiener", "shrink"):

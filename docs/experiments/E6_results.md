@@ -95,36 +95,61 @@ Reads (7B):
 4. G1 verdict at 7B: parity on removal (0.848–0.862 cluster, ~1 sd apart), dominance on edit
    size — **leace/wiener stay in P2**.
 
+## P1 addendum — the target × operator matrix, completed (all three models)
+
+The two cross cells (`wdiffpca` = instance × oblique, `wiener_inst` = instance × soft,
+`wiener_edit(sigma_g="instance")`) were added to the committed screen. Language probe at λ=1:
+
+| cell | 1.5B | 3B | 7B |
+|---|---|---|---|
+| mean × oblique (leace) | **0.386** | **0.415** | 0.859 |
+| instance × orthogonal (diffpca) | 0.782 | 0.865 | 0.853 |
+| instance × oblique (wdiffpca) | 0.715 | 0.779 | 0.901 |
+| instance × soft (wiener_inst) | 0.940 | 0.937 | 0.913 |
+
+**The instance target loses in every operator column.** Whitening helps it a little
+(wdiffpca < diffpca at 1.5B/3B) but never approaches the mean-span cells; the soft instance
+cell barely removes anything. Attribution is now airtight: **diffPCA's handicap is the
+population/target choice (instances vs means), not the raw metric and not the orthogonal
+operator.** The design matrix is fully screened on file for all three models.
+
 ## P2 — behavioral head-to-head (1.5B fast subset, en+sw, E5-P3 protocol)
 
-Test-split accuracy per condition (dev-tuned λ each, `prompt_only`, paired items):
+Run twice: first with a single λ grid (max 0.4, hard-projection-calibrated), then — after the
+dose-comparability fix — with **per-arm grids** (leace/wiener reach λ=1) and a `dose` column
+(`Σ_l λ_l² e_l`, `operators.edit_energy`) on every searchlog row and frozen spec. The
+per-arm-grid run supersedes; old-grid values in parentheses where they differ.
 
-| task/lang | clean | alg1 | leace | wiener | **shrink (control)** |
+| task/lang | clean | alg1 (dose) | leace (dose) | wiener (dose) | **shrink (dose)** |
 |---|---|---|---|---|---|
-| MGSM/en (n=15) | 0.467 | 0.667 | 0.533 | 0.533 | **0.667** |
+| MGSM/en (n=15) | 0.467 | 0.667 (.044) | **0.600** (.035) *(was 0.533)* | 0.467 (.157) *(was 0.533)* | **0.667** (.044) |
 | MGSM/sw | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 (floored) |
-| M-MMLU/en (n=75) | 0.653 | 0.640 | 0.640 | 0.640 | 0.587 |
-| M-MMLU/sw | 0.253 | 0.280 | 0.267 | 0.267 | 0.253 |
+| M-MMLU/en (n=75) | 0.653 | 0.640 (.121) | 0.640 (.141) | 0.627 (.157) | 0.587 (.121) |
+| M-MMLU/sw | 0.253 | 0.280 (.121) | **0.280** (.035) *(was 0.267)* | 0.267 (.039) | 0.253 (.176) |
 | XWinograd/en | 0.720 | 0.720 | 0.720 | 0.720 | 0.720 |
 
-**Headline — H3 (behavioral) REFUTED at 1.5B/MGSM-en: the energy-matched uniform shrink
-reproduces alg1's entire MGSM/en gain** (+0.200 vs clean, paired CI [0.00, +0.40]; identical
-0.667), despite removing *zero* language decodability at the probe level (P1: 0.984 ≈ raw).
-The minimal-edit operators (leace/wiener) gain only +0.067. On this cell the gain tracks
-**edit magnitude, not language specificity** — evidence that at 1.5B a substantial part of the
-"ablating language helps reasoning" effect is a nonspecific activation-scaling effect
-(plausibly RMSNorm-mediated), not disentanglement. Note shrink *hurts* M-MMLU/en (−0.067) where
-alg1 is flat, so it is not a free lift — the signature differs by task type
-(generative CoT vs likelihood).
+Reads (per-arm-grid run):
+1. **The under-dosing hypothesis was partly right:** with a grid reaching λ=1, leace rises
+   0.533→0.600 on MGSM/en (one item below alg1 at N=15) and matches alg1 on M-MMLU/sw at
+   3.5× less dose. Wiener's search picked λ=1 (dose .157) and still landed at clean level on
+   test — soft shrinkage shows no behavioral edge at 1.5B.
+2. **H3 (behavioral) stays REFUTED at 1.5B/MGSM-en, now in dose-resolved form.** The dev
+   dose–response curves (searchlog): at the matched dose 0.044, alg1 and the nonspecific
+   shrink are *identical* (both 0.875 dev acc); at 4× that dose shrink collapses (0.125)
+   while alg1 dips mildly (0.750). So at the operating dose the language-specific direction
+   adds nothing the pure scaling doesn't; direction only matters at doses past the optimum.
+   The oblique/centered leace never reaches 0.875 dev at any dose (flat 0.750) — at 1.5B,
+   whatever helps MGSM/en is carried by the *uncentered, energy-heavy* component that alg1
+   and shrink share and leace deliberately avoids.
+3. Re-anchoring hurts the gentle operators here: λ_high=−0.5 collapses both accuracy and
+   fidelity (leace 0.375/0.375) — the affine re-injection needs its own, smaller λ_high range.
 
-Caveats: N=15 MGSM test items (6.7 pp each), 8-item dev tuning, one model, en only with
-headroom. This is a directional result that **re-ranks the H100 questions**: (1) does alg1
-beat the energy-matched shrink at 7B where whitening matters? (2) do leace/wiener — same
-removal, ~40× less collateral — close the gap when the λ search can push them harder
-(their λ·edit is bounded by a much smaller base edit)? The shrink arm rides the H100 ladder in
-`scripts/e6_phase2_behavioral.py`.
+Same caveats as before (N=15/75, 8-item dev tuning, one model). The H100 questions stand,
+now precisely posed: does the alg1-vs-shrink identity persist at 7B (where alg1's edit is
+massive-coordinate-heavy), and does leace's dose-frontier cross alg1's anywhere on the ladder?
 
-Artifacts: `results/E6_phase2_{items,agg,paired,searchlog}_Qwen2.5-1.5B-Instruct.csv`.
+Artifacts: `results/E6_phase2_{items,agg,paired,searchlog}_Qwen2.5-1.5B-Instruct.csv`
+(searchlog + agg carry `dose`; agg carries the frozen λ schedule).
 
 ## P3 — transport ladder + patching oracle (1.5B, MGSM zh + sw)
 

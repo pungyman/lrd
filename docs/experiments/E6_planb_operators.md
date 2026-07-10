@@ -93,7 +93,22 @@ and its correction is input-dependent.
 
 ## 5. Pitfalls & controls
 
-- **Fairness:** identical band schedule, scope (`prompt_only`), dev/test split, and λ grids
+- **Dose comparability (the λ grids are per-arm, deliberately).** At equal λ the operators'
+  edit energies differ by 7–40×, and λ=1 is the gentle operators' *designed* operating point
+  (full linear guardedness / full posterior removal) while it is destructive for the hard
+  projection. A shared grid therefore under-doses leace/wiener and confounds the head-to-head.
+  Policy: alg1 keeps the paper-adjacent grid; **shrink shares alg1's grid** (its ε is
+  energy-matched to alg1 at every λ, so the control stays valid per dose); leace/wiener search
+  λ up to ≥1. Comparability is restored on a common scale: every searchlog row and frozen spec
+  carries its **dose** `Σ_l λ_l² e_l` (`operators.edit_energy` per layer on cached rows), and
+  the headline readout is the **accuracy-vs-dose frontier** (fidelity as the Pareto second
+  axis), not a raw-λ argmax.
+- **The target × operator matrix is fully screened.** P1 carries the two cross cells —
+  `wdiffpca` (instance target × oblique operator) and `wiener_inst` (instance target × soft
+  operator, `wiener_edit(sigma_g="instance")`) — so a diffPCA loss can never be blamed on the
+  raw metric or the orthogonal operator. They are screen-only unless they win there (gate G1
+  applies to them too).
+- **Fairness:** identical band schedule, scope (`prompt_only`), dev/test split, and data roles
   across every condition; all estimators fit on the train half of parallel MATH only.
 - **Shrinkage:** full-covariance estimators use `shrink=0.1` toward the scaled identity by
   default; sensitivity-check at {0.03, 0.3} in P0 before freezing.

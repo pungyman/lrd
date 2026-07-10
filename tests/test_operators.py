@@ -23,20 +23,23 @@ from operators import (
     TRANSPORT_NAMES,
     adain_edit,
     build_layer_edits,
+    edit_energy,
     gaussian_ot_edit,
     leace_edit,
     meanshift_edit,
     projection_edit,
     translator_edit,
     uniform_shrink_edit,
+    wdiffpca_edit,
     wiener_edit,
 )
 
 
-def _planted(d=24, r=3, L=4, n=60, noise=0.0, aniso=None, lang_scale=1.0, seed=0):
+def _planted(d=24, r=3, L=4, n=60, noise=0.0, aniso=None, lang_scale=1.0, inter=None, seed=0):
     """Additive planted model; `aniso` adds a high-variance nuisance direction to the content so
     the Euclidean and whitened geometries disagree; `lang_scale` sets the language-offset size
-    relative to the unit-variance content (the language SNR)."""
+    relative to the unit-variance content (the language SNR); `inter=(r_int, scale)` adds a
+    structured content x language interaction in its own span (returned third)."""
     g = torch.Generator().manual_seed(seed)
     G, _ = torch.linalg.qr(torch.randn(d, r, generator=g))
     G = G[:, :r]
@@ -46,11 +49,21 @@ def _planted(d=24, r=3, L=4, n=60, noise=0.0, aniso=None, lang_scale=1.0, seed=0
         u, scale = torch.randn(d, generator=g), aniso
         u = u / u.norm()
         content = content + scale * torch.randn(n, 1, generator=g) * u
+    Q = None
+    if inter is not None:
+        r_int, _ = inter
+        Q, _ = torch.linalg.qr(torch.randn(d, r_int, generator=g))
+        Q = Q[:, :r_int]
     langs = [f"L{i}" for i in range(L)]
     acts = {}
     for li, lang in enumerate(langs):
         eps = noise * torch.randn(n, d, generator=g)
-        acts[lang] = content + gl[:, li] + eps
+        row = content + gl[:, li] + eps
+        if inter is not None:
+            r_int, scale = inter
+            row = row + scale * torch.randn(n, r_int, generator=g) @ Q.T
+        acts[lang] = row
+    _planted.last_inter_span = Q     # interaction span for tests that need it
     return acts, G, langs
 
 
@@ -207,6 +220,67 @@ def test_translator_predicts_paired_counterfactual_in_sample():
     # rank-truncated correction stays close to the full solve
     trunc = translator_edit(acts, source="L0", target="L2", ridge=1e-3, rank=40)
     assert (trunc.apply(acts["L0"]) - moved).norm() < 0.2 * err + 1e-4
+
+
+# --- edit_energy (the dose unit) -------------------------------------------------------------------
+
+
+def test_edit_energy_matches_analytic():
+    acts, G, _ = _planted(noise=0.1)
+    X = _pooled(acts)
+    # hard projection: energy = captured fraction of the rows
+    direct = float(((X @ G) ** 2).sum() / (X ** 2).sum())
+    assert abs(edit_energy(projection_edit(G), X) - direct) < 1e-6
+    # uniform shrink by eps: energy = eps^2 exactly
+    from intervene import AffineEdit
+
+    shrink = AffineEdit(diag=torch.full((X.shape[1],), 0.3))
+    assert abs(edit_energy(shrink, X) - 0.09) < 1e-6
+
+
+# --- matrix-completion cells: instance target under the better operators --------------------------
+
+
+def test_wdiffpca_is_oblique_idempotent_and_ranked():
+    acts, _, _ = _planted(noise=0.3, inter=(4, 2.0), seed=11)
+    edit = wdiffpca_edit(acts, rank=3, shrink=1e-4)
+    assert edit.U.shape[1] == 3 and edit.V.shape[1] == 3
+    X = _pooled(acts)
+    once = edit.apply(X)
+    assert torch.allclose(edit.apply(once), once, atol=1e-3)   # E^2 = E (oblique projector)
+
+
+def test_wdiffpca_targets_interaction_over_means():
+    """With a strong structured interaction, the instance-target cell removes within-problem
+    residual energy better than leace (mean-span target), and vice versa on mean spread —
+    i.e. the two cells genuinely differ by TARGET, not by operator."""
+    acts, _, _ = _planted(noise=0.2, lang_scale=0.7, inter=(4, 3.0), n=120, seed=12)
+    wd = wdiffpca_edit(acts, rank=4, shrink=1e-4)
+    le = leace_edit(acts, rank=3, shrink=1e-4)
+
+    from candidates import pooled_long_form
+    from probe import residualize_problem
+
+    X_t, _, prob_t = pooled_long_form(acts)
+    X = X_t.numpy()
+
+    def resid_energy(edit):
+        Xe = edit.apply(torch.tensor(X, dtype=torch.float32)).numpy()
+        return (residualize_problem(Xe, prob_t.numpy()) ** 2).sum()
+
+    assert resid_energy(wd) < resid_energy(le)                       # instance cell kills residuals
+    assert (_lang_mean_spread(_apply_all(le, acts))
+            < _lang_mean_spread(_apply_all(wd, acts)))               # mean cell kills mean spread
+
+
+def test_wiener_instance_variant_runs_and_differs():
+    acts, _, _ = _planted(noise=0.2, inter=(4, 3.0), n=120, seed=13)
+    w_means = wiener_edit(acts, shrink=1e-4)
+    w_inst = wiener_edit(acts, shrink=1e-4, sigma_g="instance")
+    X = _pooled(acts)[:8]
+    assert not torch.allclose(w_means.delta(X), w_inst.delta(X), atol=1e-3)
+    with pytest.raises(ValueError):
+        wiener_edit(acts, sigma_g="nope")
 
 
 # --- uniform-shrink control ----------------------------------------------------------------------

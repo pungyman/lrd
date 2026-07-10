@@ -39,7 +39,7 @@ from probe import residualize_problem
 from intervene import AffineEdit
 
 #: language-agnostic edits (one edit serves every eval language)
-EDIT_NAMES: tuple[str, ...] = ("leace", "wiener", "shrink")
+EDIT_NAMES: tuple[str, ...] = ("leace", "wiener", "wdiffpca", "shrink")
 #: language-conditional transports (need `source=`, one edit per eval language)
 TRANSPORT_NAMES: tuple[str, ...] = ("meanshift", "adain", "gaussian_ot", "translator")
 
@@ -128,7 +128,8 @@ def leace_edit(acts_by_lang: dict[str, Tensor], rank: int | None = None,
     return AffineEdit(c=_t32(mu), U=_t32(W_sqrt @ Q), V=_t32(W_inv @ Q))
 
 
-def wiener_edit(acts_by_lang: dict[str, Tensor], shrink: float = 0.1) -> AffineEdit:
+def wiener_edit(acts_by_lang: dict[str, Tensor], shrink: float = 0.1,
+                sigma_g: str = "means", rank: int | None = None) -> AffineEdit:
     """Random-effects Wiener shrinkage: remove the posterior-mean language effect.
 
     Model `h_i^l = mu + c_i + g_l + q_il + eps` (content / language / interaction+noise).
@@ -136,30 +137,83 @@ def wiener_edit(acts_by_lang: dict[str, Tensor], shrink: float = 0.1) -> AffineE
 
         E[g|h] = Sigma_g (Sigma_g + Sigma_c + Sigma_eps)^{-1} (h - mu),
 
-    so `delta(h) = K (h - mu)` with the gain K estimated from the ANOVA scatters: Sigma_g from
-    the centered language means, Sigma_c from the per-problem means, Sigma_eps from the
-    doubly-centered residuals. K has rank <= L-1 exactly (Sigma_g does), so the edit is stored
-    as `U = F`, `V = Sigma_tot^{-1} F` with `F = Delta / sqrt(L)`.
+    so `delta(h) = K (h - mu)` with the gain K estimated from the ANOVA scatters. `sigma_g`
+    picks the language-covariance estimator — the TARGET knob of the E6 design matrix:
 
-    Unlike the hard projection (binary spectrum, one searched scalar lam), K attenuates each
-    mean-span direction by its language signal-to-noise ratio snr/(1+snr) — the profile the E5
-    lam grid approximates with a single number. Most different from `ablate` where SNRs are low
-    (7B trough layers: snr 20 -> 1.2 across the span).
+    - `"means"` (default): Sigma_g from the centered language means (`F = Delta / sqrt(L)`,
+      `Sigma_g = F F^T`, rank <= L-1 exactly); denominator Sigma_g + Sigma_c + Sigma_eps
+      (Sigma_c from per-problem means, Sigma_eps from doubly-centered residuals).
+    - `"instance"`: Sigma_L = the top-`rank` (default L-1) eigencomponent of the residual-row
+      covariance Sigma_R — language + interaction as the instances see it (the instance-target
+      x soft-operator matrix cell); denominator Sigma_c + Sigma_R (the marginal of h - mu
+      decomposes as Sigma_c + Sigma_R since residuals and problem means are uncorrelated).
+
+    Either way K is rank <= L-1 / `rank`, stored factored. Unlike the hard projection (binary
+    spectrum, one searched scalar lam), K attenuates each target direction by its
+    signal-to-noise ratio snr/(1+snr) — the profile the E5 lam grid approximates with a single
+    number. Most different from `ablate` where SNRs are low (7B trough: snr 20 -> 1.2).
     """
     X, lang_idx, problem_idx, langs = _pooled_np(acts_by_lang)
     L = len(langs)
     mu, Delta = _centered_mean_matrix(X, lang_idx)
-    F = Delta / np.sqrt(L)                                            # Sigma_g = F F^T
     pm = np.stack([X[problem_idx == p].mean(axis=0)
                    for p in range(int(problem_idx.max()) + 1)])       # (n, d) problem means
     Sigma_c = np.cov(pm.T)
     R = residualize_problem(X, problem_idx)                           # content removed
-    R = R - np.stack([R[lang_idx == l].mean(axis=0) for l in range(L)])[lang_idx]
-    Sigma_eps = np.cov(R.T)                                           # interaction + noise
-    S_tot = _shrunk(F @ F.T + Sigma_c + Sigma_eps, shrink)
+    if sigma_g == "means":
+        F = Delta / np.sqrt(L)                                        # Sigma_g = F F^T
+        Rl = R - np.stack([R[lang_idx == l].mean(axis=0) for l in range(L)])[lang_idx]
+        Sigma_eps = np.cov(Rl.T)                                      # interaction + noise
+        S_tot = F @ F.T + Sigma_c + Sigma_eps
+    elif sigma_g == "instance":
+        rank = rank if rank is not None else L - 1
+        Sigma_R = np.cov(R.T)                                         # language + interaction + noise
+        evals, evecs = np.linalg.eigh(Sigma_R)
+        top = np.argsort(evals)[::-1][:rank]
+        F = evecs[:, top] * np.sqrt(np.maximum(evals[top], 0.0))      # Sigma_L = F F^T
+        S_tot = Sigma_c + Sigma_R
+    else:
+        raise ValueError(f"unknown sigma_g: {sigma_g!r} (want 'means' or 'instance')")
+    S_tot = _shrunk(S_tot, shrink)
     evals, evecs = np.linalg.eigh(S_tot)
     S_inv = (evecs / np.maximum(evals, 1e-10)) @ evecs.T
     return AffineEdit(c=_t32(mu), U=_t32(F), V=_t32(S_inv @ F))
+
+
+def wdiffpca_edit(acts_by_lang: dict[str, Tensor], rank: int | None = None,
+                  shrink: float = 0.1) -> AffineEdit:
+    """Whitened-diffPCA oblique erasure — the (instance-target x oblique-operator) matrix cell.
+
+    diffPCA's span, but estimated in the whitened metric (PCA of `R @ Sigma^{-1/2}`, which
+    neutralizes the massive-coordinate leverage the angular hack only half-fixes) and removed
+    obliquely like `leace_edit` (`U = Sigma^{1/2} B`, `V = Sigma^{-1/2} B`). Screen-only
+    condition: it completes the target x operator design matrix so a diffPCA loss cannot be
+    blamed on the raw metric or the orthogonal operator. In the scratch pre-validation it
+    still lost to the mean-span cells at both 1.5B and 7B.
+    """
+    X, _, problem_idx, langs = _pooled_np(acts_by_lang)
+    rank = rank if rank is not None else len(langs) - 1
+    mu = X.mean(axis=0)
+    Sigma = _shrunk(np.cov(X.T), shrink)
+    W_sqrt, W_inv = _sqrt_invsqrt(Sigma)
+    R = residualize_problem(X, problem_idx)
+    _, _, Vt = np.linalg.svd(R @ W_inv, full_matrices=False)          # PCA in whitened coords
+    B = Vt[:rank].T
+    return AffineEdit(c=_t32(mu), U=_t32(W_sqrt @ B), V=_t32(W_inv @ B))
+
+
+def edit_energy(edit: AffineEdit, X: Tensor) -> float:
+    """Unit-lam edit energy fraction `E||delta(x)||^2 / E||x||^2` over the rows of `X`.
+
+    The dose unit for the accuracy-vs-edit-energy frontier (E6 "dose comparability"): a
+    schedule's total dose is `sum_l lam_l^2 * e_l` with `e_l` this fraction at layer `l`
+    (exact for the linear part; the bias term contributes at lam^2 as well). Operators differ
+    by 10-40x in `e_l` at equal lam, so raw lam values are NOT comparable across arms — this
+    is the common scale.
+    """
+    X = X.float()
+    d = edit.delta(X)
+    return float((d ** 2).sum() / (X ** 2).sum())
 
 
 def uniform_shrink_edit(acts_by_lang: dict[str, Tensor], eps: float | None = None,
@@ -281,6 +335,7 @@ def translator_edit(acts_by_lang: dict[str, Tensor], source: str, target: str = 
 _BUILDERS = {
     "leace": leace_edit,
     "wiener": wiener_edit,
+    "wdiffpca": wdiffpca_edit,
     "shrink": uniform_shrink_edit,
     "meanshift": meanshift_edit,
     "adain": adain_edit,
