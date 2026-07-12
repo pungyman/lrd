@@ -41,7 +41,14 @@ fit is the guardrail; keep `diffpca_subspace(angular=True)`).
   thinking — GLM-Z1, R1-distill — end at `<think>`; single pass = no reasoning, still valid.)
 - **MGSM eval = thinking ON for reasoning models** (Qwen3, GLM-Z1, R1-distill), **intervention on
   PROMPT tokens only.** Paper: "for the Qwen-3 series, we employ the Thinking mode."
-- Non-reasoning models (Qwen2.5, Llama, Mistral, Phi, Gemma): direct-answer eval, 256 tokens.
+- Non-reasoning models (Qwen2.5, Llama, Mistral, Phi, Gemma): direct-answer eval, **≥512 tokens**
+  (repo default). **Do NOT use 256** — it was a pilot speed hack and risks *differential*
+  truncation across arms: aggressive alg1 ablation makes output longer/ramblier → clipped before
+  the final answer more often than gentler diffpca → **biases the paired delta toward diffpca**
+  (i.e. toward the hypothesis). Use a cap high enough to never truncate a legitimate CoT; ~1024–2048
+  is "effectively unlimited" for MGSM and runaway-safe (a hard ceiling stops one non-terminating
+  ablated generation from running the whole batch to the 128k context). Same caution applies when
+  capping reasoning-model tokens for speed (§6 lever 2) — for the head-to-head, err high.
 
 ## 3. Code changes needed before the eval run
 1. **Prompt-only intervention on the generative path is ALREADY DONE** — `intervene.py`
