@@ -7,7 +7,7 @@ from torch import Tensor
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from config import ACTS_DIR, get_device
-from corpus import _load_records, load_parallel, select_problem_indices
+from corpus import _load_records, build_chat_inputs, load_parallel, select_problem_indices
 
 _HF_HTTP_CONFIGURED = False
 
@@ -160,11 +160,11 @@ def extract_last_token_per_layer(model, tok, prompts: list[str], device,
     Set `profile=True` to log per-batch seq_len, wall-time, and MPS memory (live + reserved).
     """
     import time
-    templated = [
-        tok.apply_chat_template([{"role": "user", "content": p}],
-                                tokenize=False, add_generation_prompt=True)
-        for p in prompts
-    ]
+    # Route through build_chat_inputs so extraction uses the SAME templating as eval,
+    # incl. enable_thinking=False for Qwen3-style reasoning models (else the last-token
+    # residual stream is captured at a different final token than eval sees). No-op for
+    # non-thinking templates (Qwen2.5), which ignore the flag.
+    templated = build_chat_inputs(tok, prompts)
     # token lengths via the same tokenization path used below (no padding) -> bucket ascending
     lengths = [len(ids) for ids in tok(templated)["input_ids"]]
     order = sorted(range(len(templated)), key=lambda j: lengths[j])
