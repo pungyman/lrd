@@ -1,0 +1,11 @@
+{
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "model_tag": "Qwen2.5-1.5B-Instruct",
+  "n": 64,
+  "trough_layer": 16,
+  "rho_min": 0.4614,
+  "subspace": "alg1",
+  "column": "rho_perprompt",
+  "source_csv": "E3_headline_by_layer_Qwen2.5-1.5B-Instruct_n64.csv",
+  "created": "2026-07-11T06:50:17+00:00"
+}

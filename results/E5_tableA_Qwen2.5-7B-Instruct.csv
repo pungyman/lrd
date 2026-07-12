@@ -1,0 +1,3 @@
+task,clean,alg1_tuned,diffpca_tuned,paper_clean,paper_intervention
+MGSM,0.461,0.527,0.577,,
+MGSM (low-resource),0.178,0.236,0.298,,

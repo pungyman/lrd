@@ -98,12 +98,30 @@ pytest -m "not slow" -q                  # expect ~105 passed in a few seconds
 tmux new -s ladder
 source .venv/bin/activate
 
+# S3 streaming (optional but recommended): pick a run prefix once…
+export LRD_S3_URI=s3://<bucket>/LRD/h100-<date>
+# …then give the results/figs watcher its own tmux window (decoupled: survives a driver crash)
+tmux new-window -t ladder -n s3 'LRD_S3_URI='"$LRD_S3_URI"' scripts/s3_watch.sh'
+# and (optional) a milestone ticker for the priority model:
+tmux new-window -t ladder -n ms 'scripts/run_milestones.sh Qwen2.5-7B-Instruct 7500'
+
 # Recommended: start with the priority model only; decide about the rest after reading it.
-python scripts/e5_scaleout.py --models Qwen/Qwen2.5-7B-Instruct --batch-size 128
+python scripts/e5_scaleout.py --models Qwen/Qwen2.5-7B-Instruct --batch-size 192 --s3-uri "$LRD_S3_URI"
 
 # Full ladder (7B first, then 3B, Qwen3 1.7B/4B/8B):
-python scripts/e5_scaleout.py --batch-size 128
+python scripts/e5_scaleout.py --batch-size 192 --s3-uri "$LRD_S3_URI"
 ```
+
+Per model the driver now runs, before the E5 notebooks: the **E3 ρ-trough measurement at the
+run's n** (nb04 + `scripts/extract_trough.py` → `results/trough_<model>.json`, consumed by all
+downstream phases via `E5_TROUGH_JSON` — so band placement is measured, not the n=512 dict or
+the 0.6·depth guess), and the **E4 phase-0 geometry gate** for `--e4-models` (default: the 7B).
+Both are non-fatal: on failure the chain proceeds with the historical dict/fraction seeding and
+says so loudly in the driver output. `--no-measure-trough` restores the old behavior exactly.
+
+Generation batching is env-driven now: the driver exports `E5_EVAL_BATCH=64` /
+`E5_EVAL_MAX_BATCH_TOKENS=32768` (flags `--eval-batch-size` / `--eval-max-batch-tokens`), sized
+for this box's 94 GB H100 NVL. Local runs without the env keep the old 16 / 4096 defaults.
 
 Per model this runs, in order: **extract** the n=7500 activation cache → **E5 notebooks
 06→09** (clean baselines, Alg1 replication, diffPCA head-to-head + rank sweep, figures) →
@@ -129,11 +147,21 @@ Useful flags:
 tail -f results/scaleout_logs/Qwen2.5-7B-Instruct.log        # per-model driver log
 tail -f results/E5_phase3_progress_Qwen2.5-7B-Instruct.log   # live per-language E5 progress
 tail -f results/E6_phase2_progress_Qwen2.5-7B-Instruct.log   # live E6 arms + doses
+scripts/run_milestones.sh Qwen2.5-7B-Instruct 7500           # blocking ticker: M1 cache → M2
+                                                             # trough → M3 first accs → M4 clean
+                                                             # → M5 alg1 → M6/M7 headline CSVs
+cat results/trough_Qwen2.5-7B-Instruct.json                  # the measured n=7500 trough
 ```
 
-Rough timing at batch 128: extraction ~1–2 h per model; the generative MGSM λ-searches
-dominate the rest — expect **roughly 1–2 days for the full 7B chain** (E5 + E6, all 11
-languages). Read the 7B results before deciding whether the whole ladder is worth the hours.
+With `LRD_S3_URI` set and `s3_watch.sh` running, everything under `results/` and `figs/` (plus
+the executed notebooks) mirrors to S3 every 5 min; the activation caches land under
+`$LRD_S3_URI/activations/` via the driver's background upload right after each extract.
+
+Rough timing at extract batch 192: extraction ~1–2 h per model; the trough measurement adds
+~15–45 min of CPU; the generative MGSM λ-searches dominate the rest. The original **1–2 day**
+7B-chain estimate assumed the old eval batch of 16 — at `E5_EVAL_BATCH=64` on the 94 GB NVL it
+should land meaningfully faster (plausibly ~1 day). Read the 7B results before deciding whether
+the whole ladder is worth the hours.
 
 Things the pipeline checks for you: the massive-activation screen runs per model (angular
 diffPCA is automatic); Qwen3 models have no pre-measured ρ-trough, so band placement falls

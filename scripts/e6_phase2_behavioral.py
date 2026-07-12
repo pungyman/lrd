@@ -62,11 +62,12 @@ SEED = 0
 
 LANG_SUBSET = (set(os.environ["E6_LANGS"].split(",")) if os.environ.get("E6_LANGS")
                else (set(cfg.langs) if FULL else {"en", "sw"}))
+TASKS = tuple(os.environ["E5_TASKS"].split(",")) if os.environ.get("E5_TASKS") else TASKS  # e.g. E5_TASKS=mgsm
 N_SHOT, DEV_FRAC = 8, 0.5
-N_GEN = None if FULL else 30
-N_LIK = 2000 if FULL else 150
-N_DEV_GEN = 60 if FULL else 8
-N_DEV_LIK = 200 if FULL else 30
+N_GEN = int(os.environ["E5_N_GEN"]) if os.environ.get("E5_N_GEN") else (None if FULL else 30)
+N_LIK = int(os.environ["E5_N_LIK"]) if os.environ.get("E5_N_LIK") else (2000 if FULL else 150)
+N_DEV_GEN = int(os.environ["E5_N_DEV_GEN"]) if os.environ.get("E5_N_DEV_GEN") else (60 if FULL else 8)
+N_DEV_LIK = int(os.environ["E5_N_DEV_LIK"]) if os.environ.get("E5_N_DEV_LIK") else (200 if FULL else 30)
 
 # Per-arm λ grids (dose comparability — see module docstring). alg1 keeps the paper-adjacent
 # grid (None -> tuning defaults on FULL); shrink shares it (energy-matched per λ by

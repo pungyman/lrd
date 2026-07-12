@@ -17,6 +17,7 @@ context length; pass it alongside `hooks` (both are built from the same `Interve
 from __future__ import annotations
 
 import contextlib
+import os
 
 import numpy as np
 import pandas as pd
@@ -161,9 +162,12 @@ def _run_likelihood(model, tok, items, *, hooks, device, mask_holder=None) -> li
     return rows
 
 
+_DEFAULT_MAX_NEW_TOKENS = int(os.environ.get("E5_MAX_NEW_TOKENS", "512"))
+
+
 def run_eval(
-    model, tok, items, *, hooks=None, batch_size: int = 16, max_new_tokens: int = 512,
-    device=None, max_batch_tokens: int | None = 4096, model_name: str | None = None,
+    model, tok, items, *, hooks=None, batch_size: int | None = None, max_new_tokens: int = _DEFAULT_MAX_NEW_TOKENS,
+    device=None, max_batch_tokens: int | None = None, model_name: str | None = None,
     mask_holder=None, cond: str | None = None,
 ) -> pd.DataFrame:
     """Evaluate `items` (any mix of tasks/languages) into one tidy per-item `DataFrame`.
@@ -174,7 +178,17 @@ def run_eval(
     label stamped on every row (defaults to `"clean"` / `"intervention"`), so paired before/after
     rows can be tagged e.g. `"alg1_tuned"` / `"alg1_paperfixed"`. One row per item: `model, task,
     lang, id, pred, gold, correct, output_script, output_lang, cond`.
+
+    Generation batching: explicit `batch_size`/`max_batch_tokens` args win; otherwise the
+    `E5_EVAL_BATCH` / `E5_EVAL_MAX_BATCH_TOKENS` env vars (set by scripts/e5_scaleout.py for the
+    big-VRAM boxes); otherwise the local-box defaults 16 / 4096. No call site in the repo passes
+    them, so the env is the single knob for every search/eval in a driver run.
     """
+    if batch_size is None:
+        batch_size = int(os.environ.get("E5_EVAL_BATCH", "16"))
+    if max_batch_tokens is None:
+        _mbt = int(os.environ.get("E5_EVAL_MAX_BATCH_TOKENS", "4096"))
+        max_batch_tokens = _mbt if _mbt > 0 else None            # 0 = uncapped (prompts-only cap)
     device = device or get_device()
     tag = _model_tag(model, model_name)
     cond = cond or ("clean" if not hooks else "intervention")

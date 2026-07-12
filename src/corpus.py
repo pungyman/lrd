@@ -134,10 +134,18 @@ def load_parallel(
 
 
 def build_chat_inputs(tokenizer, prompts: list[str]) -> list[str]:
-    """Apply the default chat template (add_generation_prompt=True), no system override."""
-    return [
-        tokenizer.apply_chat_template(
-            [{"role": "user", "content": p}], tokenize=False, add_generation_prompt=True
-        )
-        for p in prompts
-    ]
+    """Apply the default chat template (add_generation_prompt=True), no system override.
+
+    `enable_thinking=False` disables Qwen3-style `<think>` traces so reasoning models emit a
+    direct answer — comparable to non-thinking families (Qwen2.5) and not truncated mid-thought
+    by the generation cap. It is ignored by templates that don't use the flag.
+    """
+    def _tmpl(p: str) -> str:
+        msg = [{"role": "user", "content": p}]
+        try:
+            return tokenizer.apply_chat_template(
+                msg, tokenize=False, add_generation_prompt=True, enable_thinking=False
+            )
+        except TypeError:
+            return tokenizer.apply_chat_template(msg, tokenize=False, add_generation_prompt=True)
+    return [_tmpl(p) for p in prompts]

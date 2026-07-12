@@ -17,6 +17,10 @@ Plan-B operators ride the same searches unchanged.
 """
 from __future__ import annotations
 
+import json
+import os
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
@@ -52,9 +56,42 @@ _PAPER_LAM_MID = 0.3
 _PAPER_LAM_HIGH = -0.3
 
 
+_TROUGH_LOGGED: set[str] = set()
+
+
+def _resolve_trough(model_tag: str, n_layers: int) -> tuple[int, str]:
+    """Trough + provenance. Precedence: E5_TROUGH → E5_TROUGH_JSON → dict → 0.6·depth.
+
+    The env channels exist so a driver run can seed bands from a freshly *measured* trough
+    (scripts/extract_trough.py writes the JSON) without changing the behavior of any process
+    that doesn't set them — the dict/fallback path below is byte-identical to the historical
+    resolution, so prior runs stay reproducible.
+    """
+    if os.environ.get("E5_TROUGH"):
+        v = int(os.environ["E5_TROUGH"])
+        if not 0 <= v < n_layers:
+            raise ValueError(f"E5_TROUGH={v} out of range for {model_tag} (n_layers={n_layers})")
+        return v, "env E5_TROUGH"
+    jpath = os.environ.get("E5_TROUGH_JSON")
+    if jpath and Path(jpath).exists():
+        meta = json.loads(Path(jpath).read_text())
+        v = int(meta.get("trough_layer", -1))
+        if meta.get("model_tag") == model_tag and 0 <= v < n_layers:
+            return v, f"measured {Path(jpath).name} (n={meta.get('n')})"
+        print(f"[tuning] WARNING: E5_TROUGH_JSON={jpath} does not match {model_tag} "
+              f"(tag={meta.get('model_tag')}, trough={meta.get('trough_layer')}); ignoring")
+    if model_tag in TROUGH_LAYER:
+        return TROUGH_LAYER[model_tag], "TROUGH_LAYER dict (n=512)"
+    return round(0.6 * n_layers), "0.6*depth fallback"
+
+
 def trough_layer(model_tag: str, n_layers: int) -> int:
     """This model's E3 ρ trough (band seed); ~0.6·n_layers fallback for unlisted models."""
-    return TROUGH_LAYER.get(model_tag, round(0.6 * n_layers))
+    val, src = _resolve_trough(model_tag, n_layers)
+    if model_tag not in _TROUGH_LOGGED:  # searches call this per candidate; log once per tag
+        print(f"[tuning] trough({model_tag}, L={n_layers}) = {val}  [source: {src}]", flush=True)
+        _TROUGH_LOGGED.add(model_tag)
+    return val
 
 
 def make_schedule(

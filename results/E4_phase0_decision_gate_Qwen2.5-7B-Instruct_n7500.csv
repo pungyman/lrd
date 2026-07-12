@@ -1,0 +1,11 @@
+at,metric,value
+mid=14,subspace_overlap (1=same span),0.7346
+mid=14,projector_distance,2.3037
+mid=14,distance / sqrt(2*rank),0.5151
+mid=14,max principal angle (deg),77.11
+mid=14,min principal angle (deg),1.91
+trough=18,subspace_overlap (1=same span),0.6606
+trough=18,projector_distance,2.6052
+trough=18,distance / sqrt(2*rank),0.5825
+trough=18,max principal angle (deg),86.62
+trough=18,min principal angle (deg),2.02

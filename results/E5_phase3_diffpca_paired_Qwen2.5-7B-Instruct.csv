@@ -1,0 +1,12 @@
+model,task,lang,n,acc_a,acc_b,delta,delta_lo,delta_hi,low_resource
+Qwen2.5-7B-Instruct,mgsm,bn,125,0.152,0.288,0.136,0.056,0.216,True
+Qwen2.5-7B-Instruct,mgsm,de,125,0.64,0.704,0.064,-0.008,0.136,False
+Qwen2.5-7B-Instruct,mgsm,en,125,0.816,0.872,0.056,0.0,0.112,False
+Qwen2.5-7B-Instruct,mgsm,es,125,0.712,0.8,0.088,0.008,0.168,False
+Qwen2.5-7B-Instruct,mgsm,fr,125,0.664,0.648,-0.016,-0.088,0.056,False
+Qwen2.5-7B-Instruct,mgsm,ja,125,0.624,0.688,0.064,-0.016,0.152,False
+Qwen2.5-7B-Instruct,mgsm,ru,125,0.656,0.68,0.024,-0.064,0.112,False
+Qwen2.5-7B-Instruct,mgsm,sw,125,0.168,0.216,0.048,-0.024,0.128,True
+Qwen2.5-7B-Instruct,mgsm,te,125,0.056,0.096,0.04,-0.008,0.088,True
+Qwen2.5-7B-Instruct,mgsm,th,125,0.568,0.592,0.024,-0.072,0.12,True
+Qwen2.5-7B-Instruct,mgsm,zh,125,0.736,0.768,0.032,-0.048,0.112,False

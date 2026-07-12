@@ -167,8 +167,10 @@ def test_rank_sweep_argmax_full_curve_and_frozen_lam():
     assert set(curve.columns) >= {"rank", "acc", "fidelity"}
     # λ was frozen across every rank (same schedule recovered each call)
     for lams in seen_lams:
-        pos = {round(v, 6) for v in lams.values() if v > 1e-9}
-        neg = {round(v, 6) for v in lams.values() if v < -1e-9}
+        # round to 5 dp: _recover_lam back-solves λ from fp32 hook output, so ~1e-6 noise is
+        # BLAS-dependent (observed on torch 2.13 CUDA builds) while real λs differ by ≥0.1
+        pos = {round(v, 5) for v in lams.values() if v > 1e-9}
+        neg = {round(v, 5) for v in lams.values() if v < -1e-9}
         assert pos == {0.3} and neg == {-0.2}
 
 

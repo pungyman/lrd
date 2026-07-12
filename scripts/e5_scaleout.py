@@ -8,13 +8,21 @@ headless via nbconvert. Every artifact is stamped `..._<model>.csv/.png`, so run
 a partial sweep is safe to resume. Defaults follow the agreed plan: 7B first, then the rest, at
 n=7500 with the full-run profile (all eval langs, MGSM 250/lang, M-MMLU 2000/lang, finer λ grid).
 
+Per model the chain is: extract cache → (default) measure the E3 ρ trough at the same n
+(nb04 + scripts/extract_trough.py; band placement then seeds from the measurement via
+E5_TROUGH_JSON instead of the n=512 TROUGH_LAYER dict / 0.6·depth fallback) → E4 phase-0
+geometry gate for --e4-models → notebooks 06→09 → E6 scripts. With --s3-uri (or LRD_S3_URI),
+each extracted cache is uploaded to S3 in the background; live results streaming is
+scripts/s3_watch.sh, run separately.
+
 Usage (run with the project venv from the repo root):
     .venv/bin/python scripts/e5_scaleout.py                       # full ladder, 7B first
     .venv/bin/python scripts/e5_scaleout.py --models Qwen/Qwen2.5-7B-Instruct
     .venv/bin/python scripts/e5_scaleout.py --extract-only        # just build the M_s caches
     .venv/bin/python scripts/e5_scaleout.py --skip-extract        # caches already present
-    .venv/bin/python scripts/e5_scaleout.py --batch-size 128      # bump extraction/throughput
+    .venv/bin/python scripts/e5_scaleout.py --batch-size 192      # bump extraction/throughput
     .venv/bin/python scripts/e5_scaleout.py --subset              # E5_FULL off (local smoke profile)
+    .venv/bin/python scripts/e5_scaleout.py --no-measure-trough   # keep dict/0.6*depth seeding
 
 Per-model logs land in `results/scaleout_logs/<model>.log`; the long P2/P3 loops also stream to
 `results/E5_phase{1,2,3}_progress_<model>.log` (tail those for live per-language progress).
@@ -22,6 +30,7 @@ Per-model logs land in `results/scaleout_logs/<model>.log`; the long P2/P3 loops
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -50,7 +59,7 @@ NOTEBOOKS = ["06_E5_benchmarks", "07_E5_replication", "08_E5_diffpca_headtohead"
 # this driver sets; phase01 takes the model as an argument. The P3 transport ladder failed its
 # 1.5B gate (G2: transports flip output language and underperform alg1 — E6_results.md) and is
 # opt-in via --with-transports.
-E6_SCRIPTS = ["e6_phase01_operators.py", "e6_phase2_behavioral.py"]
+E6_SCRIPTS = ["e6_phase2_behavioral.py", "e6_phase01_operators.py"]
 E6_TRANSPORT_SCRIPT = "e6_phase3_transport.py"
 
 
@@ -103,6 +112,47 @@ def run_script(script: str, script_args: list[str], env: dict, log_path: Path) -
     return _run(cmd, env, log_path, script)
 
 
+def run_trough(model: str, n_samples: int, batch_size: int, env: dict, log_path: Path,
+               timeout: int) -> Path | None:
+    """Measure the E3 ρ trough at (model, n): nb04 headless, then extract_trough.py → JSON.
+
+    Returns the trough JSON path, or None if either step failed — the caller then leaves
+    `E5_TROUGH_JSON` unset and band seeding falls back to the TROUGH_LAYER dict / 0.6·depth
+    (exactly the pre-measurement behavior, so this phase is never worth aborting a model over).
+    """
+    env04 = {**env, "E3_MODEL": model, "E3_N_SAMPLES": str(n_samples), "E3_BATCH": str(batch_size)}
+    if run_notebook("04_E3_residuals", env04, log_path, timeout) != 0:
+        return None
+    if run_script("extract_trough.py", ["--model", model, "--n", str(n_samples)], env, log_path) != 0:
+        return None
+    return REPO / "results" / f"trough_{model.split('/')[-1]}.json"
+
+
+def s3_upload_cache(model: str, n_samples: int, s3_uri: str) -> None:
+    """Background-upload the freshly extracted cache (.pt + .meta.json) to S3.
+
+    Fire-and-forget `aws s3 cp` (multipart is automatic; one retry after 30 s), so the ~10–30 min
+    network transfer never stalls the GPU phases. Output goes to scaleout_logs/s3_upload_<tag>.log.
+    """
+    tag = model.split("/")[-1]
+    files = sorted((REPO / "data" / "activations").glob(f"acts_{tag}_n{n_samples}_*"))
+    if not files:
+        print(f"  s3: no cache files matched acts_{tag}_n{n_samples}_* — skipping upload", flush=True)
+        return
+    slog_path = LOG_DIR / f"s3_upload_{tag}.log"
+    base = s3_uri.rstrip("/")
+    for f in files:
+        dest = f"{base}/activations/{f.name}"
+        cmd = (f'aws s3 cp "{f}" "{dest}" --only-show-errors || '
+               f'{{ echo "retrying {f.name}"; sleep 30; aws s3 cp "{f}" "{dest}" --only-show-errors; }}')
+        with open(slog_path, "a") as slog:
+            slog.write(f"$ {cmd}\n")
+            slog.flush()
+            subprocess.Popen(["bash", "-c", cmd], stdout=slog, stderr=subprocess.STDOUT)
+    print(f"  s3: uploading {len(files)} cache file(s) -> {base}/activations/ "
+          f"(background; {slog_path.name})", flush=True)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="E5 H100 ladder driver (extract + run 06→09 per model).")
     ap.add_argument("--models", nargs="*", default=LADDER, help="HF model ids to sweep (default: 7B-first ladder).")
@@ -116,6 +166,21 @@ def main() -> int:
     ap.add_argument("--no-e6", action="store_true", help="Skip the E6 Plan-B operator scripts.")
     ap.add_argument("--with-transports", action="store_true",
                     help="Also run the E6 P3 transport ladder (failed its 1.5B gate; opt-in).")
+    ap.add_argument("--measure-trough", default=True, action=argparse.BooleanOptionalAction,
+                    help="Measure the E3 ρ trough at --n-samples (nb04 + extract_trough.py) and "
+                         "seed band placement from it via E5_TROUGH_JSON. Non-fatal on failure.")
+    ap.add_argument("--e4-models", nargs="*", default=["Qwen/Qwen2.5-7B-Instruct"],
+                    help="Models that also get the E4 phase-0 alg1-vs-diffpca geometry gate "
+                         "(cache-only CPU). Pass with no values to disable.")
+    ap.add_argument("--s3-uri", default=os.environ.get("LRD_S3_URI"),
+                    help="s3://bucket/prefix — upload each extracted cache there (background). "
+                         "Results/figs streaming is scripts/s3_watch.sh's job, not this flag's.")
+    ap.add_argument("--eval-batch-size", type=int, default=64,
+                    help="Generation batch size for every run_eval in the chain (E5_EVAL_BATCH). "
+                         "Default sized for an 80–95 GB card; local default without env is 16.")
+    ap.add_argument("--eval-max-batch-tokens", type=int, default=32768,
+                    help="Padded-token cap per generation batch (E5_EVAL_MAX_BATCH_TOKENS); "
+                         "0 = uncapped. Local default without env is 4096.")
     args = ap.parse_args()
 
     LOG_DIR.mkdir(parents=True, exist_ok=True)
@@ -127,6 +192,8 @@ def main() -> int:
             **os.environ,
             "E5_MODEL": model,
             "E5_N_SAMPLES": str(args.n_samples),
+            "E5_EVAL_BATCH": str(args.eval_batch_size),
+            "E5_EVAL_MAX_BATCH_TOKENS": str(args.eval_max_batch_tokens),
             "MPLBACKEND": "Agg",
             "TOKENIZERS_PARALLELISM": "false",
         }
@@ -139,6 +206,24 @@ def main() -> int:
             rc = extract_cache(model, args.n_samples, args.batch_size, env, log_path)
             print(f"  extract: rc={rc}", flush=True)
             ok = rc == 0
+            if ok and args.s3_uri:
+                s3_upload_cache(model, args.n_samples, args.s3_uri)
+        if ok and not args.extract_only and args.measure_trough:
+            # Non-fatal by design: a failed measurement degrades band *seeding* to the previous,
+            # scientifically-valid dict/0.6·depth behavior; aborting would forfeit the GPU phases.
+            tj = run_trough(model, args.n_samples, args.batch_size, env, log_path, args.timeout)
+            if tj is not None and tj.exists():
+                env["E5_TROUGH_JSON"] = str(tj)      # picked up by nb07/08 + every E6 script
+                meta = json.loads(tj.read_text())
+                print(f"  trough: layer {meta['trough_layer']} (rho={meta['rho_min']:.4f}, "
+                      f"n={meta['n']}) [measured]", flush=True)
+            else:
+                print("  trough: MEASUREMENT FAILED -> falling back to TROUGH_LAYER dict / "
+                      "0.6*depth seeding (see log)", flush=True)
+        if ok and not args.extract_only and model in args.e4_models:
+            rc = run_script("e4_phase0_geometry.py",
+                            ["--model", model, "--n", str(args.n_samples)], env, log_path)
+            print(f"  e4_phase0_geometry: rc={rc}", flush=True)   # non-fatal: a gate, not a dependency
         if ok and not args.extract_only:
             for nb in args.notebooks:
                 rc = run_notebook(nb, env, log_path, args.timeout)

@@ -1,0 +1,11 @@
+{
+  "model": "Qwen/Qwen2.5-7B-Instruct",
+  "model_tag": "Qwen2.5-7B-Instruct",
+  "n": 7500,
+  "trough_layer": 18,
+  "rho_min": 0.4311,
+  "subspace": "alg1",
+  "column": "rho_perprompt",
+  "source_csv": "E3_headline_by_layer_Qwen2.5-7B-Instruct_n7500.csv",
+  "created": "2026-07-11T10:51:58+00:00"
+}
