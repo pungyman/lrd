@@ -236,10 +236,20 @@ plus the (small, additive) code additions that close the gaps.
    (Zhao `rea_fidelity`). **Response fidelity stays the tuning objective** (`tuning._fidelity`,
    matching Zhao's guardrail and E5 §7).
 2. **`tuning.layer_sweep`** (Fig 4) — mirrors `rank_sweep`: sweeps the ablate band's start layer at
-   frozen λ + fixed width, scoring dev acc + both fidelities; returns the full curve.
+   the frozen λ\* + fixed width, scoring acc + both fidelities; returns the full curve.
 3. **`tuning.strength_sweep` + `LAM_SWEEP_SYMMETRIC`** (Fig 3) — one signed λ on a single band across
    {−0.4..+0.4}, so the Fig-3 x-axis ("proportion removed (+) / injected (−)") matches Zhao exactly
    rather than stitching the coordinate search's asymmetric two-band grid.
+
+> **Data role — all three sensitivity curves report on TEST.** The rank (Fig E5.3), strength
+> (Fig 3), and layer (Fig 4) curves are *reported results*, so — exactly like the head-to-head — they
+> are evaluated on the **held-out test split** at the **dev-tuned frozen λ\*** (tune-on-dev /
+> report-on-test; `hyperparameter_search.md`). A dev curve would be optimistically biased (dev is
+> where λ\* was tuned). There is **no test peeking**: the headline is the rank-matched **r=10** point,
+> never a rank/strength/layer chosen off these curves — any argmax is *descriptive only*. The dev
+> **search logs** (`E5_*_searchlog`, which drive the λ-frontier Fig E5.4) stay dev: that is the
+> *selection* surface, correctly kept distinct from the reported curves. (Rank curve already wired
+> this way; wire `strength_sweep`/`layer_sweep` on the test split when their cells are added.)
 
 > **`reasoning_fidelity` is emitted _iff_ `spec.is_reasoning` and a `</think>` trace was present.**
 > Non-reasoning models have no trace ⇒ `reasoning_fidelity` is null (**not** computed). This matches
