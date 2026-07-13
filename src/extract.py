@@ -90,6 +90,15 @@ def _model_load_kwargs(cfg, spec):
     model_kwargs = {"dtype": spec.dtype or cfg.dtype, "trust_remote_code": spec.trust_remote_code}
     if spec.attn_implementation:
         model_kwargs["attn_implementation"] = spec.attn_implementation
+    if spec.fit == "quant4bit":
+        # 4-bit NF4 so a 14B (~28 GB bf16) fits one 24 GB A10G on g5.12xlarge. Needs bitsandbytes +
+        # CUDA at load time (from_pretrained raises a clear error if absent). Non-quant params (norms/
+        # embeddings) keep the compute dtype; forward hooks / model.model.layers are unaffected.
+        from transformers import BitsAndBytesConfig
+        model_kwargs["quantization_config"] = BitsAndBytesConfig(
+            load_in_4bit=True, bnb_4bit_quant_type="nf4",
+            bnb_4bit_compute_dtype=(spec.dtype or cfg.dtype),
+        )
     return tok_kwargs, model_kwargs
 
 

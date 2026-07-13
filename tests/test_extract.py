@@ -34,3 +34,12 @@ def test_attn_implementation_only_when_set():
     _, mk_set = _model_load_kwargs(cfg, ModelSpec(attn_implementation="flash_attention_2"))
     assert "attn_implementation" not in mk_none
     assert mk_set["attn_implementation"] == "flash_attention_2"
+
+
+def test_quant4bit_fit_attaches_4bit_config_else_none():
+    cfg = Config()
+    _, mk_quant = _model_load_kwargs(cfg, ModelSpec(fit="quant4bit"))
+    qc = mk_quant.get("quantization_config")
+    assert qc is not None and getattr(qc, "load_in_4bit", False)
+    _, mk_plain = _model_load_kwargs(cfg, ModelSpec())              # default fit="single"
+    assert "quantization_config" not in mk_plain                    # backward compat
