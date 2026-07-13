@@ -357,3 +357,15 @@ def test_strength_sweep_signed_axis_with_clean_zero():
 def test_lam_sweep_symmetric_spans_signs_and_zero():
     assert 0.0 in LAM_SWEEP_SYMMETRIC
     assert min(LAM_SWEEP_SYMMETRIC) < 0 < max(LAM_SWEEP_SYMMETRIC)   # inject (−) through ablate (+)
+
+
+def test_rank_sweep_logs_dose_when_dose_fn_given():
+    d, n_layers = 16, 28
+    lam = make_schedule(6, 10, 0.3, n_layers, -0.2, n_layers)
+    def build_fn(r): return {l: _orthonormal(d, r, seed=l) for l in range(n_layers)}
+    def stub(model, tok, items, *, hooks=None, mask_holder=None, device=None, model_name=None, **kw):
+        return pd.DataFrame([{"model": "s", "task": "mgsm", "lang": "en",
+                              "correct": 0.5, "output_lang": "en"}])
+    _, curve = rank_sweep(None, None, [object()], build_fn, lam, n_layers,
+                          ranks=(10, 20), eval_fn=stub, dose_fn=lambda subs: 0.01 * len(subs))
+    assert "dose" in curve.columns and (curve["dose"] > 0).all()

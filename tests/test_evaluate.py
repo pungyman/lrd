@@ -271,3 +271,14 @@ def test_aggregate_emits_response_and_reasoning_fidelity():
     row = agg.iloc[0]
     assert abs(row["response_fidelity"] - 0.5) < 1e-9        # 1 of 2 answers in target language
     assert abs(row["reasoning_fidelity"] - 1.0) < 1e-9       # both traces in target language
+
+
+def test_generative_logs_truncation_instrument():
+    tok, model = GenTokenizer(), GenModel(canned="Answer: 42")
+    df = run_eval(model, tok, [_mgsm()], device="cpu")                 # cap 512, short output
+    assert bool(df.iloc[0]["truncated"]) is False and df.iloc[0]["n_new_tokens"] > 0
+    assert int(df.iloc[0]["max_new_tokens"]) == 512
+    df2 = run_eval(model, tok, [_mgsm()], device="cpu", max_new_tokens=5)   # force a cap-hit
+    assert bool(df2.iloc[0]["truncated"]) is True
+    agg = aggregate(df2, n_boot=10, seed=0)
+    assert abs(agg.iloc[0]["truncation_rate"] - 1.0) < 1e-9

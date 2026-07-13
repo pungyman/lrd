@@ -357,7 +357,7 @@ def grid_search(
 def rank_sweep(
     model, tok, dev_items, build_fn, lam: dict[int, float], n_layers: int, *,
     ranks=RANK_GRID, scope: str = "prompt_only", device=None,
-    model_name: str | None = None, eval_fn=None,
+    model_name: str | None = None, eval_fn=None, dose_fn=None,
 ) -> tuple[int, pd.DataFrame]:
     """Accuracy-vs-rank curve on the **dev** split at a frozen λ schedule; returns
     `(best_rank, curve_df)`.
@@ -381,7 +381,10 @@ def rank_sweep(
         subspaces = build_fn(r)
         _, acc, fid, rea = _score_schedule(eval_fn, model, tok, dev_items, subspaces, lam,
                                            scope=scope, device=device, model_name=model_name)
-        curve.append({"rank": int(r), "acc": acc, "fidelity": fid, "reasoning_fidelity": rea})
+        row = {"rank": int(r), "acc": acc, "fidelity": fid, "reasoning_fidelity": rea}
+        if dose_fn is not None:                            # H3 de-confound: dose grows with rank
+            row["dose"] = float(dose_fn(subspaces))        # Σλ²e_l at this rank's projection
+        curve.append(row)
         if acc > best_acc:
             best_acc, best_rank = acc, int(r)
     return best_rank, pd.DataFrame(curve)

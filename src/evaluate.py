@@ -132,10 +132,16 @@ def _run_generative(
                 pad_token_id=tok.pad_token_id, **extra, **sampling,
             )
         new = out[:, enc["input_ids"].shape[1]:]
+        gen_len = int(new.shape[1])
         texts = tok.batch_decode(new, skip_special_tokens=True)
         for k, j in enumerate(sel):
             it = items[j]
             full = texts[k]
+            # differential-truncation instrument (E7 gap #8): a row that filled the whole cap with
+            # no trailing pad never emitted EOS -> truncated. Aggressive-ablation arms ramble longer
+            # and clip more, biasing paired deltas toward the gentler arm, so this must be auditable.
+            n_new = int((new[k] != tok.pad_token_id).sum())
+            truncated = bool(gen_len >= max_new_tokens and n_new >= max_new_tokens)
             answer = strip_reasoning(full, expect_trace=enable_thinking)   # truncated trace -> ""
             # reasoning-trace text (for its language): a trace was emitted if </think> is present,
             # OR this is a reasoning-model output — the forced-<think> models (GLM-Z1, R1-distill)
@@ -156,6 +162,7 @@ def _run_generative(
                 "output_script": script_dom(answer),
                 "output_lang": detlang(answer),                       # response fidelity (Zhao rep_fidelity)
                 "reasoning_lang": detlang(reasoning) if has_trace else "",  # reasoning fidelity (rea_fidelity)
+                "n_new_tokens": n_new, "truncated": truncated, "max_new_tokens": int(max_new_tokens),
                 "output": (full if keep_trace else answer),
             }
         if bi % 8 == 0:
@@ -291,6 +298,10 @@ def aggregate(df: pd.DataFrame, *, n_boot: int = 1000, seed: int = 0) -> pd.Data
                 rfid = (rea["reasoning_lang"] == lang).astype(float).to_numpy()
                 (rec["reasoning_fidelity"], rec["reasoning_fidelity_lo"],
                  rec["reasoning_fidelity_hi"]) = bootstrap_ci(rfid, n_boot=n_boot, seed=seed)
+        if "truncated" in g.columns:                        # differential-truncation instrument (#8)
+            tr = g[g["truncated"].notna()]
+            if len(tr):
+                rec["truncation_rate"] = float(tr["truncated"].astype(float).mean())
         out.append(rec)
     return pd.DataFrame(out).sort_values(keys).reset_index(drop=True)
 
