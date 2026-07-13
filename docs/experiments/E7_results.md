@@ -107,3 +107,61 @@ Zhao Table-1 clone: per-lang MGSM accuracy with parenthetical **response fidelit
   alg1 at Nx smaller edit"), mirroring the [E6_results.md](E6_results.md) prose style.
 - Record nulls explicitly — an H5 "redundant" (cross ≈ best parent) or "interfering" (cross < a
   parent) is the headline result if that is what the frontier shows.
+
+---
+
+## Methodology audit (Fable, 2026-07-13) — analysis-plan corrections before the H100 run
+
+A Fable-model adversarial audit (8 dimensions, every finding independently verified) confirmed the
+**design is sound** — crossed factorial, paired within-model contrasts, benchmark-disjoint
+construction, dev/test hygiene for λ selection — with **nothing reported yet contaminated** (this
+ledger is empty; the 1.5B pilot is do-not-cite). But it found analysis-plan defects that each bias a
+headline gate *toward* the hypotheses. Status below; fixed items shipped in commits f15d6f8 /
+29e1e13 / 6b89162.
+
+### Corrected analysis rules (use these when filling the ledger)
+
+- **G4 / H4 / H5 are CI-based, not point dominance (#2, FIXED).** Decide each cross cell with
+  `evaluate.iut_cross_verdict` on the paired-bootstrap CIs in `E6_phase2_paired_*`:
+  *compounds* = both (cross−parent) CIs > 0; *interferes* = either CI < 0; *redundant* = both within
+  ±MDE; else *indeterminate*. `evaluate.classify_crosses` applies it per (model,task,lang).
+  Multiplicity across the 26 cross cells is handled by **Holm**, or "compounding" is claimed only if
+  the IUT passes on **≥ k pre-named models** (name them before scoring).
+- **H2 / H3 low-resource CIs are problem-cluster bootstrapped (#3/#6, FIXED).**
+  `low_resource_summary` now groups by **(task, low_resource)** and resamples **problems** (MGSM is
+  parallel — a problem's L translations are one cluster), reporting the naive iid CI as `*_iid` so
+  the design effect is visible. Read the clustered CI for the gate.
+- **The H4/G4 dose frontier is reported on TEST (#1, PENDING wiring).** The multi-point acc-vs-dose
+  frontier must come from a small per-arm λ ladder **frozen on dev, evaluated on test** — not the
+  dev searchlog (whose accuracies λ-selection maximized). Until wired, restrict H4/G4 to single-point
+  dominance between the frozen specs' TEST acc+dose (in `E6_phase2_agg/paired`) and label every
+  dev-searchlog frontier (Fig E7.1, the E6_results H3 dose read) a *selection diagnostic, not a
+  verdict source*.
+- **The rank curve (Fig E5.3) is read against dose, over a random-at-r floor (#4, hook FIXED / plot
+  PENDING).** `rank_sweep` now accepts `dose_fn` (dose Σλ²e_l per rank — rank and dose are collinear
+  at frozen λ). H3 "climbs past r=10" holds only if accuracy exceeds a **rank-matched random-subspace
+  floor** *and* the climb is not explained by dose; otherwise it is nonspecific over-edit.
+- **Fidelity denominator excludes '?' + carries CIs (#5/#17, FIXED).** `detlang` is script-aware and
+  LaTeX-stripped, restricted to the 11 eval langs; `aggregate` reports `response/reasoning_fidelity`
+  with `_lo/_hi` and an `undetectable_rate`. G3 / G4-fidelity clauses are CI-based.
+- **Differential truncation is gated, not assumed (#8, FIXED).** `aggregate` reports
+  `truncation_rate`; require paired arms' truncation-rate delta `< ε` per language before trusting a
+  delta, and read `max_new_tokens` (stamped per row) from the artifacts.
+
+### Deferred (judgment calls — decide before the run)
+
+- **#7 confirmatory family + MDE.** Pre-name the H2 confirmatory models (e.g. Qwen2.5-7B, Qwen3-8B,
+  R1-7B, R1-14B), Holm-correct, label all other cells exploratory; add an MDE table at n≈125/lang
+  (with the cluster design effect); report H2 fails as "not significant at MDE=x", never "no effect".
+- **#12 construction-corpus control (FLORES + transfer probe).** The "language, not math-register"
+  causal claim needs `M_s` rebuilt on FLORES-200 (deltas correlate across corpora) + a benchmark-
+  activation transfer probe. Not yet in any executable path — add as a gate row before Table-1 causal
+  framing.
+- **#13 H4 placement/λ decomposition.** "Geometry placement beats paper" confounds band placement
+  with dev-tuned λ; add a `alg1_paperbands_tuned` arm and attribute placement vs tuning separately.
+- **#10 realized dose / #11 dose_mid vs dose_high / #16 shrink dose range.** Log realized
+  ‖δ(h)‖²/‖h‖² in the eval hooks; report ablate- vs re-inject-band dose separately; extend the
+  shrink control's dose range to cover diffPCA's operating doses before any specificity claim.
+- **#14 tier bridge / #15 wiener-cross caveat.** Scale/ladder trend claims are within-tier only
+  (greedy non-reasoning vs sampled reasoning is a decode-regime confound); the `diffpca⊕wiener` cross
+  changes the Wiener estimator family, so a G4 loss there is operator+estimator, not pure span×operator.

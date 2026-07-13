@@ -46,10 +46,14 @@ span is held fixed and only the edit changes.
 ## 2. Data-role discipline
 
 > **The one rule that protects publication (three data roles + the thinking split).**
-> - **Construction = parallel-MATH _train half_.** Every span and every operator — `M_s^{mean}`,
->   the injected `M_s^{diff}`, \(\Sigma\), the ANOVA scatters — is fit on the train problems of
->   the parallel MATH corpus only ([shared_methods §7](shared_methods.md#7-statistical-protocol));
->   the benchmark is never touched during construction.
+> - **Construction = parallel-MATH corpus (benchmark-disjoint).** Every span and every operator —
+>   `M_s^{mean}`, the injected `M_s^{diff}`, \(\Sigma\), the ANOVA scatters — is fit on the parallel
+>   MATH corpus, which is **disjoint from every benchmark** (MGSM / M-MMLU / XWinograd) — that
+>   disjointness, not a MATH-internal split, is what guards the reported deltas, and all arms share
+>   the same fit so paired contrasts stay fair. *(Correction, methodology audit #9: the P3/P4
+>   behavioral estimators are fit on the **full** MATH corpus, not a train half; the earlier
+>   "train-half" wording was aspirational. The E6-P1 probe screen fits on `n/2` while P3/P4 evaluate
+>   the `n`-fit object — a screen-vs-eval asymmetry, not a leak.)*
 > - **Dev = benchmark _dev_ split.** The \(\lambda\) schedule (and rank/operator selection) is
 >   tuned here and **frozen** before test — the E5 §2 discipline, unchanged. Every arm tunes on
 >   the *same seeded dev subsample* so the comparison is paired.
@@ -119,6 +123,12 @@ shrinkage to them). Each cell is a single per-layer `AffineEdit`, so it rides th
   operator-quality are **redundant**, not compounding; \(<\) either parent ⇒ they *interfere*.
 
 ### Gates (G0–G4)
+
+> **The G4/H4/H5 pass rules below are CI-based, not point-estimate dominance, and the H2/H3
+> low-resource CIs are problem-cluster bootstrapped — see [E7_results §Methodology audit](E7_results.md#methodology-audit-fable-2026-07-13--analysis-plan-corrections-before-the-h100-run)
+> for the exact decision rules (`evaluate.iut_cross_verdict` / `classify_crosses`), the test-side
+> dose frontier, the rank dose+random-floor read, and the deferred confirmatory-family / FLORES
+> controls. Do not fill a verdict from a dev-searchlog frontier.**
 
 | gate | condition | pass / fail |
 |---|---|---|
