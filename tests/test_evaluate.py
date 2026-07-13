@@ -282,3 +282,23 @@ def test_generative_logs_truncation_instrument():
     assert bool(df2.iloc[0]["truncated"]) is True
     agg = aggregate(df2, n_boot=10, seed=0)
     assert abs(agg.iloc[0]["truncation_rate"] - 1.0) < 1e-9
+
+
+def test_iut_cross_verdict_rules():
+    from evaluate import iut_cross_verdict
+    assert iut_cross_verdict((0.02, 0.06), (0.01, 0.05)) == "compounds"        # both CIs > 0
+    assert iut_cross_verdict((-0.05, -0.01), (0.01, 0.05)) == "interferes"     # one CI < 0
+    assert iut_cross_verdict((-0.005, 0.005), (-0.004, 0.004), mde=0.01) == "redundant"
+    assert iut_cross_verdict((-0.02, 0.06), (0.01, 0.05)) == "indeterminate"   # one CI spans 0
+
+
+def test_classify_crosses_from_paired_frame():
+    from evaluate import classify_crosses
+    rows = [
+        {"model": "M", "task": "mgsm", "lang": "en", "contrast": "diffpca_oblique_tuned - diffpca_tuned",
+         "delta": 0.04, "delta_lo": 0.02, "delta_hi": 0.06},
+        {"model": "M", "task": "mgsm", "lang": "en", "contrast": "diffpca_oblique_tuned - leace_tuned",
+         "delta": 0.03, "delta_lo": 0.01, "delta_hi": 0.05},
+    ]
+    out = classify_crosses(pd.DataFrame(rows), {"diffpca_oblique": ("diffpca", "leace")})
+    assert out.iloc[0]["verdict"] == "compounds" and out.iloc[0]["cross"] == "diffpca_oblique"

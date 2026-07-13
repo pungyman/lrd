@@ -404,6 +404,52 @@ def low_resource_summary(
     return pd.DataFrame(out).sort_values(["task", "low_resource"]).reset_index(drop=True)
 
 
+def iut_cross_verdict(ci1: tuple, ci2: tuple, *, mde: float = 0.0) -> str:
+    """G4 verdict for a cross arm vs its two parents via an intersection-union test on paired CIs.
+
+    `ci1`/`ci2` are `(lo, hi)` of the paired delta (cross − parent) vs each parent. The E7 gate
+    must be CI-based, not point-estimate dominance (a noisy cross beats a parent ~half the time
+    under the null, and there are 26 cross cells):
+      - **compounds**   — both CIs strictly above 0 (`lo > 0`): beats BOTH parents (the IUT);
+      - **interferes**  — either CI strictly below 0 (`hi < 0`);
+      - **redundant**   — both CIs inside `±mde` (indistinguishable within the min. detectable effect);
+      - **indeterminate** otherwise.
+    Feed `mde` from the run's power analysis; multiplicity across the ladder is handled by the caller
+    (Holm across the 26 cells, or claiming 'compounds' only on ≥k pre-named models).
+    """
+    lo1, hi1 = ci1
+    lo2, hi2 = ci2
+    if lo1 > 0 and lo2 > 0:
+        return "compounds"
+    if hi1 < 0 or hi2 < 0:
+        return "interferes"
+    if abs(lo1) <= mde and abs(hi1) <= mde and abs(lo2) <= mde and abs(hi2) <= mde:
+        return "redundant"
+    return "indeterminate"
+
+
+def classify_crosses(paired_df: pd.DataFrame, crosses: dict, *, mde: float = 0.0) -> pd.DataFrame:
+    """Per-(model, task, lang) G4 verdict for each cross cell from a `paired_delta` frame.
+
+    `crosses` maps `cross_arm -> (parent1, parent2)`, e.g.
+    `{"diffpca_oblique": ("diffpca", "leace"), "diffpca_wiener": ("diffpca", "wiener")}`. `paired_df`
+    must carry the contrasts `"<cross>_tuned - <parent>_tuned"` (as e6_phase2 emits) with
+    `delta_lo/delta_hi`. Returns columns: `model, task, lang, cross, verdict, d_vs_<p1>, d_vs_<p2>`.
+    """
+    keys = ["model", "task", "lang"]
+    out = []
+    for cross, (p1, p2) in crosses.items():
+        c1 = paired_df[paired_df["contrast"] == f"{cross}_tuned - {p1}_tuned"].set_index(keys)
+        c2 = paired_df[paired_df["contrast"] == f"{cross}_tuned - {p2}_tuned"].set_index(keys)
+        for k in c1.index.intersection(c2.index):
+            r1, r2 = c1.loc[k], c2.loc[k]
+            verdict = iut_cross_verdict((r1["delta_lo"], r1["delta_hi"]),
+                                        (r2["delta_lo"], r2["delta_hi"]), mde=mde)
+            out.append({**dict(zip(keys, k)), "cross": cross, "verdict": verdict,
+                        f"d_vs_{p1}": float(r1["delta"]), f"d_vs_{p2}": float(r2["delta"])})
+    return pd.DataFrame(out)
+
+
 def write_results(
     df: pd.DataFrame, agg: pd.DataFrame, model_tag: str, *, phase: str = "phase1_clean",
     results_dir=RESULTS_DIR,
