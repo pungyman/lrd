@@ -97,3 +97,31 @@ def bootstrap_ci(values, n_boot: int = 1000, seed: int = 0, ci: float = 0.95):
     lo = float(np.percentile(boots, 100 * (1 - ci) / 2))
     hi = float(np.percentile(boots, 100 * (1 + ci) / 2))
     return float(x.mean()), lo, hi
+
+
+def bootstrap_ci_cluster(values, clusters, n_boot: int = 1000, seed: int = 0, ci: float = 0.95):
+    """Cluster (block) bootstrap CI for the mean: resample whole CLUSTERS with replacement.
+
+    For correlated designs the iid `bootstrap_ci` undercounts variance by the design effect
+    ``1 + (m-1)ρ``. The canonical case here: MGSM is *parallel*, so the L language rows of one
+    problem share its difficulty — pooling them as iid items narrows the CI spuriously. `clusters[i]`
+    is the cluster label of `values[i]` (e.g. the shared problem index); we resample the K unique
+    labels with replacement and pool every member row of each drawn cluster. Returns `(mean, lo, hi)`
+    — the point estimate is the plain item mean; only the CI widens.
+    """
+    x = np.asarray(values, dtype=np.float64).ravel()
+    c = np.asarray(clusters).ravel()
+    n = len(x)
+    if n == 0:
+        return float("nan"), float("nan"), float("nan")
+    _, inv = np.unique(c, return_inverse=True)
+    K = int(inv.max()) + 1
+    members = [np.where(inv == k)[0] for k in range(K)]
+    rng = np.random.default_rng(seed)
+    boots = np.empty(n_boot)
+    for b in range(n_boot):
+        pick = rng.integers(0, K, K)                       # K clusters, with replacement
+        boots[b] = x[np.concatenate([members[k] for k in pick])].mean()
+    lo = float(np.percentile(boots, 100 * (1 - ci) / 2))
+    hi = float(np.percentile(boots, 100 * (1 + ci) / 2))
+    return float(x.mean()), lo, hi

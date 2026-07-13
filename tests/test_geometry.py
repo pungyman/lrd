@@ -86,3 +86,26 @@ def test_bootstrap_ci_brackets_mean():
     assert abs(mean - 0.5) < 1e-6
     assert lo <= mean <= hi
     assert lo < hi
+
+
+def test_bootstrap_ci_cluster_widens_under_within_cluster_correlation():
+    from geometry import bootstrap_ci, bootstrap_ci_cluster
+    # 100 problems x 4 parallel "translations" that are perfectly correlated (identical rows) —
+    # effective n is 100 problems, not 400 items. The iid CI (sees n=400) is ~2x too narrow.
+    rng = np.random.default_rng(0)
+    prob = rng.random(100)
+    vals = np.repeat(prob, 4)
+    clusters = np.repeat(np.arange(100), 4)
+    m_i, lo_i, hi_i = bootstrap_ci(vals, n_boot=600, seed=1)
+    m_c, lo_c, hi_c = bootstrap_ci_cluster(vals, clusters, n_boot=600, seed=1)
+    assert abs(m_c - m_i) < 1e-9                       # same point estimate
+    assert (hi_c - lo_c) > 1.5 * (hi_i - lo_i)         # clustered CI is materially wider
+
+
+def test_bootstrap_ci_cluster_matches_iid_when_singletons():
+    from geometry import bootstrap_ci, bootstrap_ci_cluster
+    x = np.linspace(0, 1, 40)
+    clusters = np.arange(40)                            # one item per cluster -> reduces to iid
+    _, lo_i, hi_i = bootstrap_ci(x, n_boot=500, seed=3)
+    _, lo_c, hi_c = bootstrap_ci_cluster(x, clusters, n_boot=500, seed=3)
+    assert abs(lo_c - lo_i) < 0.05 and abs(hi_c - hi_i) < 0.05

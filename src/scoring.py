@@ -12,7 +12,7 @@ from fractions import Fraction
 from prompts import MGSM_ANSWER_PREFIX, MMLU_ANSWER_CUE
 
 try:
-    from langdetect import detect, DetectorFactory
+    from langdetect import detect, detect_langs, DetectorFactory
     DetectorFactory.seed = 0
     _HAS_LANGDETECT = True
 except Exception:  # pragma: no cover - langdetect optional
@@ -189,15 +189,49 @@ def script_dom(s: str) -> str:
     return max(b, key=b.get) if tot else "none"
 
 
+# Output-language detection, hardened for the MGSM fidelity axis (E7 gap #5): naive langdetect
+# misclassifies math-heavy / short / LaTeX-laden CoTs (verified ~17pp deflation on real Chinese
+# outputs). We (a) strip LaTeX & math, (b) resolve script-distinguishable languages by SCRIPT
+# (unambiguous for 6 of 11), and (c) only fall back to langdetect — restricted to the 5 Latin eval
+# languages — for genuinely Latin prose, returning '?' when there is too little signal to decide.
+_EVAL_LANGS = frozenset({"bn", "de", "en", "es", "fr", "ja", "ru", "sw", "te", "th", "zh"})
+_LATIN_LANGS = frozenset({"de", "en", "es", "fr", "sw"})
+_SCRIPT_LANG = {"Cyrillic": "ru", "Bengali": "bn", "Telugu": "te", "Thai": "th"}  # unambiguous
+# strip LaTeX commands, delimiters, and standalone numbers so detection sees prose, not markup
+_MATH_STRIP = re.compile(r"\\[a-zA-Z]+|\\.|[${}\[\]()^_~|]|\b\d[\d.,/]*\b")
+
+
+def _has_kana(s: str) -> bool:
+    return any(0x3040 <= ord(c) <= 0x30FF for c in s)
+
+
 def detlang(s: str) -> str:
-    """langdetect ISO code with zh-cn/zh-tw folded to 'zh'; '?' if unavailable/unsure."""
-    if not _HAS_LANGDETECT:
+    """Detected output language among the 11 eval languages, or '?' if undetectable.
+
+    Script-aware and LaTeX-stripped (see the note above). '?' means "no usable language signal"
+    (e.g. digits-only, or too-short Latin prose) — callers should EXCLUDE '?' from the fidelity
+    denominator rather than score it as a mismatch (E7 gap #5).
+    """
+    prose = _MATH_STRIP.sub(" ", s)
+    if _has_kana(prose):                                   # any kana ⇒ Japanese (kanji-only ⇒ zh below)
+        return "ja"
+    sd = script_dom(prose)
+    if sd in _SCRIPT_LANG:
+        return _SCRIPT_LANG[sd]
+    if sd == "Han":
+        return "zh"
+    if sd != "Latin" or not _HAS_LANGDETECT:
+        return "?"
+    if len(re.sub(r"[^a-zA-Z]", "", prose)) < 8:           # too little Latin prose to decide
         return "?"
     try:
-        code = detect(s)
-        return {"zh-cn": "zh", "zh-tw": "zh"}.get(code, code)
+        for c in detect_langs(prose):                      # ranked; take the top candidate in-set
+            code = {"zh-cn": "zh", "zh-tw": "zh"}.get(c.lang, c.lang)
+            if code in _LATIN_LANGS:
+                return code
     except Exception:
         return "?"
+    return "?"
 
 
 def is_english(text: str) -> bool:

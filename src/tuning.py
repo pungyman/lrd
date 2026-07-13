@@ -179,10 +179,10 @@ def _fidelity(df: pd.DataFrame) -> float:
     """
     if "output_lang" not in df.columns:
         return float("nan")
-    gen = df[df["output_lang"].astype(str) != ""]
-    if len(gen) == 0:
+    det = df[~df["output_lang"].astype(str).isin(["", "?"])]   # exclude likelihood ("") + undetectable
+    if len(det) == 0:
         return float("nan")
-    return float((gen["output_lang"] == gen["lang"]).mean())
+    return float((det["output_lang"] == det["lang"]).mean())
 
 
 def _reasoning_fidelity(df: pd.DataFrame) -> float:
@@ -195,7 +195,7 @@ def _reasoning_fidelity(df: pd.DataFrame) -> float:
     if "reasoning_lang" not in df.columns:
         return float("nan")
     rl = df["reasoning_lang"]
-    rea = df[rl.notna() & (rl.astype(str) != "")]
+    rea = df[rl.notna() & ~rl.astype(str).isin(["", "?"])]     # exclude no-trace + undetectable
     if len(rea) == 0:
         return float("nan")
     return float((rea["reasoning_lang"] == rea["lang"]).mean())

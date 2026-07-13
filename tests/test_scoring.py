@@ -112,3 +112,28 @@ def test_strip_then_extract_no_answer_on_truncated_trace():
     # with it, the truncated trace yields no scorable answer.
     assert extract_mgsm_answer(strip_reasoning("hmm 7 then 13", expect_trace=True), "en") == ""
     assert extract_mgsm_answer(strip_reasoning("hmm 7 then 13", expect_trace=False), "en") == "13"
+
+
+# --- hardened output-language detection (fidelity axis) -------------------------------------------
+
+def test_detlang_resolves_nonlatin_by_script():
+    from scoring import detlang
+    assert detlang("这是一个数学题，答案是 42") == "zh"        # Han (no kana) -> zh
+    assert detlang("答えは 42 です。にほんご") == "ja"          # any kana -> ja
+    assert detlang("ответ равен 42") == "ru"                   # Cyrillic -> ru
+    assert detlang("উত্তর হল 42") == "bn"                      # Bengali -> bn
+
+
+def test_detlang_strips_math_and_flags_undetectable():
+    from scoring import detlang
+    assert detlang("\\boxed{42}") == "?"                       # LaTeX/number only -> '?'
+    assert detlang("42") == "?"
+    assert detlang("2 + 2 = 4") == "?"                         # no prose
+
+
+def test_detlang_latin_stays_in_eval_set():
+    from scoring import detlang, _LATIN_LANGS
+    out = detlang("The final answer to this word problem is forty two")
+    assert out == "en"
+    de = detlang("Die Antwort auf die Textaufgabe ist zweiundvierzig")
+    assert de in _LATIN_LANGS or de == "?"                     # never a non-eval language

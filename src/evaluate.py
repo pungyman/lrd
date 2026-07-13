@@ -26,7 +26,7 @@ import torch
 from config import RESULTS_DIR, get_device
 from corpus import build_chat_inputs
 from extract import _mps_empty_cache, _pack_batches
-from geometry import bootstrap_ci
+from geometry import bootstrap_ci, bootstrap_ci_cluster
 from intervene import interventions
 from models import model_spec
 from scoring import (
@@ -276,14 +276,21 @@ def aggregate(df: pd.DataFrame, *, n_boot: int = 1000, seed: int = 0) -> pd.Data
             "cond": g["cond"].iloc[0],
         }
         if "output_lang" in g.columns:                      # response fidelity (generative rows)
-            resp = g[g["output_lang"].astype(str) != ""]
-            if len(resp):
-                rec["response_fidelity"] = float((resp["output_lang"] == lang).mean())
+            genrows = g[g["output_lang"].astype(str) != ""]  # "" = likelihood rows, not generative
+            if len(genrows):
+                rec["undetectable_rate"] = float((genrows["output_lang"].astype(str) == "?").mean())
+                det = genrows[genrows["output_lang"].astype(str) != "?"]   # '?' excluded from fidelity
+                if len(det):
+                    fid = (det["output_lang"] == lang).astype(float).to_numpy()
+                    (rec["response_fidelity"], rec["response_fidelity_lo"],
+                     rec["response_fidelity_hi"]) = bootstrap_ci(fid, n_boot=n_boot, seed=seed)
         if "reasoning_lang" in g.columns:                   # reasoning fidelity (trace rows only)
             rl = g["reasoning_lang"]
-            rea = g[rl.notna() & (rl.astype(str) != "")]
+            rea = g[rl.notna() & ~rl.astype(str).isin(["", "?"])]
             if len(rea):
-                rec["reasoning_fidelity"] = float((rea["reasoning_lang"] == lang).mean())
+                rfid = (rea["reasoning_lang"] == lang).astype(float).to_numpy()
+                (rec["reasoning_fidelity"], rec["reasoning_fidelity_lo"],
+                 rec["reasoning_fidelity_hi"]) = bootstrap_ci(rfid, n_boot=n_boot, seed=seed)
         out.append(rec)
     return pd.DataFrame(out).sort_values(keys).reset_index(drop=True)
 
@@ -344,33 +351,46 @@ def low_resource_summary(
     cond_b: str | None = None, cond_a: str | None = None, n_boot: int = 1000, seed: int = 0,
     low_resource=LOW_RESOURCE,
 ) -> pd.DataFrame:
-    """Collapse `paired_delta` output to one signed delta + CI per `low_resource` group (H3).
+    """Collapse `paired_delta` output to one signed delta + CI per `(task, low_resource)` group (H3).
 
-    H3 ("the DiffPCA edge concentrates in low-resource languages") is a single signed number with
-    a CI per group. When the per-item `item_df` and the two `cond` labels are given, the CI pools
-    *items* across the group's languages (the statistically correct pooled paired bootstrap);
-    otherwise it falls back to bootstrapping the per-language `delta` values from `paired_df`.
-    Returns columns: `low_resource, n_langs, delta, delta_lo, delta_hi`.
+    H3 ("the DiffPCA edge concentrates in low-resource languages") is a single signed number with a
+    CI per group. Two corrections over a naive pool:
+      - **Group by `task`** (not language alone): MGSM's low-resource edge must not be diluted by
+        M-MMLU / XWinograd rows for the same languages (they outnumber MGSM ~6:1 at full scale).
+      - **Problem-level CLUSTER bootstrap** when the per-item `item_df` + `cond` labels are given:
+        MGSM is parallel, so the L language rows of one problem (shared id suffix `<task>-<lang>-<i>`)
+        are NOT independent — an iid pool narrows the CI by the design effect. We resample problems,
+        not items. The naive iid CI is reported alongside (`*_iid`) to document the design effect.
+    Falls back to bootstrapping the per-language `delta` values when `item_df` is absent.
+    Returns: `task, low_resource, n_langs, delta, delta_lo, delta_hi, delta_lo_iid, delta_hi_iid`.
     """
     out = []
-    for flag, g in paired_df.groupby("low_resource"):
+    for (task, flag), g in paired_df.groupby(["task", "low_resource"]):
         if item_df is not None and cond_b is not None and cond_a is not None:
             langs = set(g["lang"])
-            sub = item_df[item_df["lang"].isin(langs)]
+            sub = item_df[(item_df["task"] == task) & (item_df["lang"].isin(langs))]
             # paired_delta validates 1:1 id-alignment per group before we pool items across langs
             paired_delta(sub, cond_b, cond_a, n_boot=1, seed=seed, low_resource=low_resource)
             join_keys = ["model", "task", "lang", "id"]
             a = sub[sub["cond"] == cond_a].set_index(join_keys)["correct"].astype(float)
             b = sub[sub["cond"] == cond_b].set_index(join_keys)["correct"].astype(float)
             b = b.reindex(a.index)                          # pooled per-item diff across the group
-            delta, lo, hi = bootstrap_ci((b - a).to_numpy(), n_boot=n_boot, seed=seed)
+            diffs = (b - a).to_numpy()
+            # cluster on the shared problem index (the `<i>` suffix of `<task>-<lang>-<i>`), so a
+            # problem's parallel translations resample together
+            ids = a.index.get_level_values("id").astype(str)
+            clusters = np.array([s.rsplit("-", 1)[-1] for s in ids])
+            delta, lo, hi = bootstrap_ci_cluster(diffs, clusters, n_boot=n_boot, seed=seed)
+            _, lo_i, hi_i = bootstrap_ci(diffs, n_boot=n_boot, seed=seed)   # naive iid, for reference
         else:
             delta, lo, hi = bootstrap_ci(g["delta"].to_numpy(), n_boot=n_boot, seed=seed)
+            lo_i, hi_i = lo, hi
         out.append({
-            "low_resource": bool(flag), "n_langs": len(g),
+            "task": task, "low_resource": bool(flag), "n_langs": len(g),
             "delta": delta, "delta_lo": lo, "delta_hi": hi,
+            "delta_lo_iid": lo_i, "delta_hi_iid": hi_i,
         })
-    return pd.DataFrame(out).sort_values("low_resource").reset_index(drop=True)
+    return pd.DataFrame(out).sort_values(["task", "low_resource"]).reset_index(drop=True)
 
 
 def write_results(
