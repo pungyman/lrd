@@ -72,3 +72,32 @@ def test_numeric_path_extract_pred_and_norm():
     assert norm("\\boxed{ 1,000 }") == "1000"
     assert is_correct("1/2", "0.5") is True
     assert is_correct("", "5") is False
+
+
+# --- reasoning-trace stripping (thinking-model answer parse) --------------------------------------
+
+def test_strip_reasoning_drops_trace_keeps_answer():
+    from scoring import strip_reasoning
+    assert strip_reasoning("<think>work 5</think>\nAnswer: 12") == "\nAnswer: 12"
+
+
+def test_strip_reasoning_last_close_wins():
+    from scoring import strip_reasoning
+    assert strip_reasoning("<think>a</think>x<think>b</think>Y") == "Y"
+
+
+def test_strip_reasoning_no_tags_is_noop():
+    from scoring import strip_reasoning
+    assert strip_reasoning("Answer: 7") == "Answer: 7"
+
+
+def test_strip_reasoning_truncated_trace_returns_empty():
+    from scoring import strip_reasoning
+    # opened but never closed (hit the token cap mid-thought) -> no answer emitted
+    assert strip_reasoning("<think>reasoning 9 with no close") == ""
+
+
+def test_strip_then_extract_ignores_trace_number():
+    from scoring import extract_mgsm_answer, strip_reasoning
+    # the '7' inside the trace must NOT be scored; only the post-</think> answer '42'
+    assert extract_mgsm_answer(strip_reasoning("<think>maybe 7?</think> Answer: 42"), "en") == "42"

@@ -56,7 +56,11 @@ estimate of the same language directions. That tension is the payoff of E4.
    random-effects Wiener shrinkage, and a paired-transport ladder (all closed-form from the
    same caches), plus the energy-matched nonspecific control. Executed results in
    [E6_results.md](E6_results.md).
-6. [decisions.md](decisions.md) — resolved study-design choices (sample size `n`, models,
+6. [E7_diffpca_x_operator.md](E7_diffpca_x_operator.md) — the **cross**: E5 varies the subspace,
+   E6 varies the operator; E7 crosses them on the 13-model ladder (thinking-ON reasoning eval per
+   Zhao et al.) and asks whether span-quality and operator-quality compound. Executed results in
+   [E7_results.md](E7_results.md).
+7. [decisions.md](decisions.md) — resolved study-design choices (sample size `n`, models,
    dataset, train/test split, sampling/diversity) with rationale and open action items.
 
 ## Glossary

@@ -3,8 +3,10 @@ import pandas as pd
 import torch
 
 from tuning import (
+    LAM_SWEEP_SYMMETRIC,
     coordinate_search,
     grid_search,
+    layer_sweep,
     make_bands,
     make_schedule,
     optuna_search,
@@ -12,6 +14,7 @@ from tuning import (
     pareto_front,
     place_bands,
     rank_sweep,
+    strength_sweep,
     trough_layer,
 )
 
@@ -307,3 +310,50 @@ def test_optuna_search_accepts_injected_sampler():
         sampler=optuna.samplers.RandomSampler(seed=1),
     )
     assert len(specs) >= 1
+
+
+# --- layer_sweep (Zhao Fig 4) + strength_sweep (Zhao Fig 3) ---------------------------------------
+
+def test_layer_sweep_full_curve_and_fidelity_columns():
+    d, n_layers = 16, 28
+    subs = {l: _orthonormal(d, 10, seed=l) for l in range(n_layers)}
+    target_start = 8
+
+    def stub(model, tok, items, *, hooks=None, mask_holder=None, device=None, model_name=None, **kw):
+        start = min(hooks) if hooks else -1            # ablate band start = lowest hooked layer
+        acc = 1.0 - 0.01 * abs(start - target_start)   # tent peaked at target_start
+        return pd.DataFrame([{"model": "s", "task": "mgsm", "lang": "en",
+                              "correct": acc, "output_lang": "en"}])
+
+    best_start, curve = layer_sweep(
+        None, None, [object()], subs, n_layers, lam_mid=0.3, lam_high=0.0,
+        band_width=4, starts=[0, 4, 8, 12, 16], eval_fn=stub,
+    )
+    assert best_start == target_start
+    assert list(curve["start"]) == [0, 4, 8, 12, 16]                 # full curve kept
+    assert set(curve.columns) >= {"start", "acc", "fidelity", "reasoning_fidelity"}
+
+
+def test_strength_sweep_signed_axis_with_clean_zero():
+    d, n_layers = 16, 28
+    subs = {l: _orthonormal(d, 10, seed=l) for l in range(n_layers)}
+    seen_hooks = []
+
+    def stub(model, tok, items, *, hooks=None, mask_holder=None, device=None, model_name=None, **kw):
+        seen_hooks.append(len(hooks) if hooks else 0)
+        return pd.DataFrame([{"model": "s", "task": "mgsm", "lang": "en",
+                              "correct": 1.0, "output_lang": "en"}])
+
+    strengths = (-0.2, 0.0, 0.2)
+    log = strength_sweep(None, None, [object()], subs, n_layers, trough=14,
+                         strengths=strengths, eval_fn=stub)
+    assert list(log["strength"]) == list(strengths)
+    assert set(log.columns) >= {"strength", "acc", "fidelity", "reasoning_fidelity"}
+    # strength 0 => empty schedule => clean (no hooks); non-zero strengths edit the band
+    assert seen_hooks[strengths.index(0.0)] == 0
+    assert all(seen_hooks[i] > 0 for i, s in enumerate(strengths) if s != 0.0)
+
+
+def test_lam_sweep_symmetric_spans_signs_and_zero():
+    assert 0.0 in LAM_SWEEP_SYMMETRIC
+    assert min(LAM_SWEEP_SYMMETRIC) < 0 < max(LAM_SWEEP_SYMMETRIC)   # inject (−) through ablate (+)

@@ -41,15 +41,13 @@ REPO = Path(__file__).resolve().parents[1]
 NOTEBOOKS_DIR = REPO / "notebooks"
 LOG_DIR = REPO / "results" / "scaleout_logs"
 
-# Default ladder — 7B first (the priority operating point where DiffPCA's edge + massive
-# activations are hypothesized to live), then the rest of the local model ladder (D7).
-LADDER = [
-    "Qwen/Qwen2.5-7B-Instruct",
-    "Qwen/Qwen2.5-3B-Instruct",
-    "Qwen/Qwen3-1.7B",
-    "Qwen/Qwen3-4B",
-    "Qwen/Qwen3-8B",
-]
+sys.path.insert(0, str(REPO / "src"))
+from models import LADDER_13, TIERS, model_spec  # noqa: E402  (path set just above)
+
+# Default ladder — the full 13-model ladder, tier-ordered: the 7 non-reasoning models first
+# (tier 1: cheaper, no thinking-mode variance — the primary correctness bar), then the 6 reasoning
+# models (tier 2: thinking-ON eval). Select a single tier with --tier; override with --models.
+LADDER = list(LADDER_13)
 # Notebook execution order: P1 clean → P2 Alg1 → P3 DiffPCA head-to-head → P4 figures.
 NOTEBOOKS = ["06_E5_benchmarks", "07_E5_replication", "08_E5_diffpca_headtohead", "09_E5_figures"]
 
@@ -155,7 +153,11 @@ def s3_upload_cache(model: str, n_samples: int, s3_uri: str) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="E5 H100 ladder driver (extract + run 06→09 per model).")
-    ap.add_argument("--models", nargs="*", default=LADDER, help="HF model ids to sweep (default: 7B-first ladder).")
+    ap.add_argument("--models", nargs="*", default=None,
+                    help="HF model ids to sweep (overrides --tier; default: the --tier ladder).")
+    ap.add_argument("--tier", choices=("non-thinking", "reasoning", "all"), default="all",
+                    help="Which ladder tier to run when --models is omitted: the 7 non-reasoning "
+                         "models first (recommended tier-1 validation), the 6 reasoning models, or all 13.")
     ap.add_argument("--n-samples", type=int, default=7500, help="M_s construction corpus size (default 7500).")
     ap.add_argument("--batch-size", type=int, default=64, help="Extraction batch size (bump for the H100).")
     ap.add_argument("--notebooks", nargs="*", default=NOTEBOOKS, help="Notebook stems to run, in order.")
@@ -182,11 +184,13 @@ def main() -> int:
                     help="Padded-token cap per generation batch (E5_EVAL_MAX_BATCH_TOKENS); "
                          "0 = uncapped. Local default without env is 4096.")
     args = ap.parse_args()
+    models = args.models if args.models else list(TIERS[args.tier])
 
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     summary: list[tuple[str, str]] = []
-    for model in args.models:
+    for model in models:
         tag = model.split("/")[-1]
+        spec = model_spec(model)
         log_path = LOG_DIR / f"{tag}.log"
         env = {
             **os.environ,
@@ -199,7 +203,13 @@ def main() -> int:
         }
         if not args.subset:
             env["E5_FULL"] = "1"
-        print(f"\n=== {model}  (n={args.n_samples}, full={not args.subset}) -> {log_path} ===", flush=True)
+        # Reasoning models: eval thinking-ON with a high token cap (run_eval auto-resolves the same
+        # spec, but exporting the cap makes it visible/overridable per run; extraction stays OFF).
+        if spec.is_reasoning and spec.max_new_tokens is not None:
+            env["E5_MAX_NEW_TOKENS"] = str(spec.max_new_tokens)
+        _mode = f"reasoning cap={spec.max_new_tokens}" if spec.is_reasoning else "non-reasoning greedy"
+        print(f"\n=== {model}  (n={args.n_samples}, full={not args.subset}, {_mode}) -> {log_path} ===",
+              flush=True)
 
         ok = True
         if not args.skip_extract:

@@ -155,3 +155,103 @@ def test_run_eval_real_model_smoke():
     df = run_eval(model, tok, items, device=device, model_name=cfg.model_name)
     assert len(df) == 2
     assert set(df.columns) >= {"model", "task", "lang", "pred", "gold", "correct", "cond"}
+
+
+# --- generative path: greedy vs reasoning sampling, </think> strip, two fidelities ---------------
+
+class _Enc(dict):
+    def to(self, device):
+        return self
+
+
+class GenTokenizer:
+    """Char-level generative tokenizer: records `enable_thinking`; canned char<->id decode."""
+    pad_token_id = 0
+    eos_token_id = 1
+    padding_side = "left"
+
+    def __init__(self):
+        self.seen_enable_thinking = []
+
+    def apply_chat_template(self, msg, tokenize=False, add_generation_prompt=True, **kw):
+        self.seen_enable_thinking.append(kw.get("enable_thinking", "ABSENT"))
+        return msg[0]["content"]
+
+    def __call__(self, text, return_tensors=None, padding=False, **kw):
+        single = isinstance(text, str)
+        texts = [text] if single else list(text)
+        ids = [[ord(c) for c in t] for t in texts]
+        if return_tensors == "pt":
+            m = max((len(x) for x in ids), default=1)
+            padded = [[self.pad_token_id] * (m - len(x)) + x for x in ids]   # left-pad
+            return _Enc(input_ids=torch.tensor(padded, dtype=torch.long))
+        return {"input_ids": ids[0] if single else ids}
+
+    def batch_decode(self, tensor, skip_special_tokens=True):
+        return ["".join(chr(int(i)) for i in row if int(i) != self.pad_token_id)
+                for row in tensor.tolist()]
+
+
+class GenModel:
+    """Appends a canned continuation to the prompt; records generate() kwargs for assertions."""
+    def __init__(self, canned="Answer: 42", name="stub/StubModel"):
+        self.canned = canned
+        self.config = types.SimpleNamespace(_name_or_path=name)
+        self.generation_config = types.SimpleNamespace(eos_token_id=1)
+        self.calls = []
+
+    def generate(self, input_ids=None, attention_mask=None, **kw):
+        self.calls.append(kw)
+        cont = torch.tensor([[ord(c) for c in self.canned]] * input_ids.shape[0], dtype=torch.long)
+        return torch.cat([input_ids, cont], dim=1)
+
+
+def _mgsm(gold="42", lang="en", id_="m0"):
+    return BenchItem("mgsm", lang, "solve: 6*7", gold=gold, meta={"id": id_})
+
+
+def test_generative_default_is_greedy_thinking_off():
+    tok, model = GenTokenizer(), GenModel(canned="Answer: 42")
+    df = run_eval(model, tok, [_mgsm()], device="cpu")
+    call = model.calls[-1]
+    assert call["do_sample"] is False and "temperature" not in call
+    assert "eos_token_id" not in call                        # default spec => no eos override
+    assert tok.seen_enable_thinking[-1] is False
+    assert df.iloc[0]["pred"] == "42" and bool(df.iloc[0]["correct"])
+
+
+def test_generative_reasoning_samples_and_thinks_and_strips_trace():
+    tok = GenTokenizer()
+    model = GenModel(canned="<think>99</think>\nAnswer: 42", name="Qwen/Qwen3-8B")
+    df = run_eval(model, tok, [_mgsm()], device="cpu", model_name="Qwen/Qwen3-8B")
+    call = model.calls[-1]
+    assert call["do_sample"] is True
+    assert call["temperature"] == 0.6 and call["top_p"] == 0.95 and call["top_k"] == 20
+    assert call["max_new_tokens"] == 16384
+    assert tok.seen_enable_thinking[-1] is True
+    assert df.iloc[0]["pred"] == "42"                        # trace number 99 stripped, answer scored
+    assert df.iloc[0]["reasoning_lang"] != ""                # reasoning-fidelity signal available
+
+
+def test_generative_explicit_override_beats_spec():
+    from models import GenConfig
+    tok = GenTokenizer()
+    model = GenModel(canned="Answer: 1", name="Qwen/Qwen3-8B")
+    run_eval(model, tok, [_mgsm(gold="1")], device="cpu", model_name="Qwen/Qwen3-8B",
+             enable_thinking=False, gen=GenConfig())          # force greedy / thinking-off
+    call = model.calls[-1]
+    assert call["do_sample"] is False and "temperature" not in call
+    assert tok.seen_enable_thinking[-1] is False
+
+
+def test_aggregate_emits_response_and_reasoning_fidelity():
+    df = pd.DataFrame([
+        {"model": "M", "task": "mgsm", "lang": "en", "correct": True,
+         "cond": "clean", "output_lang": "en", "reasoning_lang": "en"},
+        {"model": "M", "task": "mgsm", "lang": "en", "correct": False,
+         "cond": "clean", "output_lang": "zh", "reasoning_lang": "en"},
+    ])
+    agg = aggregate(df, n_boot=20, seed=0)
+    row = agg.iloc[0]
+    assert abs(row["response_fidelity"] - 0.5) < 1e-9        # 1 of 2 answers in target language
+    assert abs(row["reasoning_fidelity"] - 1.0) < 1e-9       # both traces in target language

@@ -28,6 +28,7 @@ from corpus import build_chat_inputs
 from extract import _mps_empty_cache, _pack_batches
 from geometry import bootstrap_ci
 from intervene import interventions
+from models import model_spec
 from scoring import (
     detlang,
     extract_mgsm_answer,
@@ -35,6 +36,7 @@ from scoring import (
     is_correct_mc,
     score_cloze,
     script_dom,
+    strip_reasoning,
 )
 
 _GENERATIVE = {"mgsm"}
@@ -101,33 +103,58 @@ def score_continuations(
 @torch.no_grad()
 def _run_generative(
     model, tok, items, *, hooks, batch_size, max_new_tokens, device, max_batch_tokens,
+    enable_thinking: bool = False, gen=None, eos_token_id=None,
 ) -> list[dict]:
     prompts = [it.prompt for it in items]
-    templated = build_chat_inputs(tok, prompts)
+    templated = build_chat_inputs(tok, prompts, enable_thinking=enable_thinking)
     lengths = [len(ids) for ids in tok(templated)["input_ids"]]
     order = sorted(range(len(templated)), key=lambda j: lengths[j])
     packed = _pack_batches(order, lengths, batch_size, max_batch_tokens)
 
+    keep_trace = os.environ.get("E5_KEEP_TRACE") not in (None, "", "0")
     rows: list[dict | None] = [None] * len(items)
     for bi, sel in enumerate(packed):
         batch = [templated[j] for j in sel]
         enc = tok(batch, return_tensors="pt", padding=True).to(device)
+        # Decoding: greedy by default (do_sample=False, byte-identical to before); when a sampling
+        # `gen` is given (reasoning models), seed per batch so the clean and intervention arms —
+        # which have identical length-bucketed packing — draw matched noise (paired-delta friendly).
+        sampling = {"do_sample": False}
+        if gen is not None and gen.do_sample:
+            torch.manual_seed(gen.seed + bi)
+            sampling = {"do_sample": True, "temperature": gen.temperature, "top_p": gen.top_p}
+            if gen.top_k is not None:
+                sampling["top_k"] = gen.top_k
+        extra = {"eos_token_id": eos_token_id} if eos_token_id is not None else {}
         with _hook_ctx(model, hooks):
-            gen = model.generate(
-                **enc, max_new_tokens=max_new_tokens, do_sample=False,
-                pad_token_id=tok.pad_token_id,
+            out = model.generate(
+                **enc, max_new_tokens=max_new_tokens,
+                pad_token_id=tok.pad_token_id, **extra, **sampling,
             )
-        new = gen[:, enc["input_ids"].shape[1]:]
+        new = out[:, enc["input_ids"].shape[1]:]
         texts = tok.batch_decode(new, skip_special_tokens=True)
         for k, j in enumerate(sel):
             it = items[j]
-            pred = extract_mgsm_answer(texts[k], it.lang)
+            full = texts[k]
+            answer = strip_reasoning(full)               # trace dropped for scoring (no-op if none)
+            # reasoning-trace text (for its language) — only when a trace was actually emitted
+            close = full.rfind("</think>")
+            if close != -1:
+                reasoning = full[:close].replace("<think>", "")
+                has_trace = True
+            elif "<think>" in full:
+                reasoning, has_trace = full.replace("<think>", ""), True   # truncated trace
+            else:
+                reasoning, has_trace = "", False
+            pred = extract_mgsm_answer(answer, it.lang)
             rows[j] = {
                 "task": it.task, "lang": it.lang, "id": it.meta.get("id"),
                 "pred": pred, "gold": it.gold,
                 "correct": bool(is_correct(pred, it.gold)),
-                "output_script": script_dom(texts[k]), "output_lang": detlang(texts[k]),
-                "output": texts[k],
+                "output_script": script_dom(answer),
+                "output_lang": detlang(answer),                       # response fidelity (Zhao rep_fidelity)
+                "reasoning_lang": detlang(reasoning) if has_trace else "",  # reasoning fidelity (rea_fidelity)
+                "output": (full if keep_trace else answer),
             }
         if bi % 8 == 0:
             _mps_empty_cache()
@@ -166,9 +193,10 @@ _DEFAULT_MAX_NEW_TOKENS = int(os.environ.get("E5_MAX_NEW_TOKENS", "512"))
 
 
 def run_eval(
-    model, tok, items, *, hooks=None, batch_size: int | None = None, max_new_tokens: int = _DEFAULT_MAX_NEW_TOKENS,
+    model, tok, items, *, hooks=None, batch_size: int | None = None, max_new_tokens: int | None = None,
     device=None, max_batch_tokens: int | None = None, model_name: str | None = None,
     mask_holder=None, cond: str | None = None,
+    spec=None, enable_thinking: bool | None = None, gen=None,
 ) -> pd.DataFrame:
     """Evaluate `items` (any mix of tasks/languages) into one tidy per-item `DataFrame`.
 
@@ -193,6 +221,15 @@ def run_eval(
     tag = _model_tag(model, model_name)
     cond = cond or ("clean" if not hooks else "intervention")
 
+    # Per-model inference policy (reasoning => thinking-ON + sampling + high cap + eos). Explicit
+    # args win over the resolved spec; an unregistered tag => ModelSpec() defaults => today's exact
+    # greedy / thinking-OFF / 512-cap behavior (backward-compat invariant).
+    spec = spec if spec is not None else model_spec(tag)
+    enable_thinking = spec.is_reasoning if enable_thinking is None else enable_thinking
+    gen = spec.gen if gen is None else gen
+    if max_new_tokens is None:
+        max_new_tokens = spec.max_new_tokens if spec.max_new_tokens is not None else _DEFAULT_MAX_NEW_TOKENS
+
     gen_items = [it for it in items if it.task in _GENERATIVE]
     lik_items = [it for it in items if it.task in _LIKELIHOOD]
     unknown = {it.task for it in items} - _GENERATIVE - _LIKELIHOOD
@@ -204,6 +241,7 @@ def run_eval(
         rows += _run_generative(
             model, tok, gen_items, hooks=hooks, batch_size=batch_size,
             max_new_tokens=max_new_tokens, device=device, max_batch_tokens=max_batch_tokens,
+            enable_thinking=enable_thinking, gen=gen, eos_token_id=spec.eos_token_id,
         )
     if lik_items:
         rows += _run_likelihood(
@@ -219,16 +257,32 @@ def run_eval(
 
 
 def aggregate(df: pd.DataFrame, *, n_boot: int = 1000, seed: int = 0) -> pd.DataFrame:
-    """Per-(model, task, language) mean accuracy with a bootstrap CI over items."""
+    """Per-(model, task, language) mean accuracy + language fidelities, with a bootstrap CI on acc.
+
+    `response_fidelity` = fraction of outputs whose *answer* is in the target language (Zhao
+    `rep_fidelity`; the Table-1 parenthetical). `reasoning_fidelity` = same for the `<think>` trace
+    (Zhao `rea_fidelity`) — present **only** for reasoning-model rows that emitted a trace; NaN
+    otherwise (matches Zhao having no reasoning-fidelity curve for non-reasoning models).
+    """
     out = []
     keys = ["model", "task", "lang"]
     for (model, task, lang), g in df.groupby(keys):
         mean, lo, hi = bootstrap_ci(g["correct"].astype(float).to_numpy(), n_boot=n_boot, seed=seed)
-        out.append({
+        rec = {
             "model": model, "task": task, "lang": lang, "n": len(g),
             "acc": mean, "acc_lo": lo, "acc_hi": hi,
             "cond": g["cond"].iloc[0],
-        })
+        }
+        if "output_lang" in g.columns:                      # response fidelity (generative rows)
+            resp = g[g["output_lang"].astype(str) != ""]
+            if len(resp):
+                rec["response_fidelity"] = float((resp["output_lang"] == lang).mean())
+        if "reasoning_lang" in g.columns:                   # reasoning fidelity (trace rows only)
+            rl = g["reasoning_lang"]
+            rea = g[rl.notna() & (rl.astype(str) != "")]
+            if len(rea):
+                rec["reasoning_fidelity"] = float((rea["reasoning_lang"] == lang).mean())
+        out.append(rec)
     return pd.DataFrame(out).sort_values(keys).reset_index(drop=True)
 
 

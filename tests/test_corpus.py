@@ -110,3 +110,36 @@ def test_real_corpus_parallel_and_stratified():
     assert {len(v) for v in prompts.values()} == {cfg.n_samples}   # parallel across langs
     # stratified selection should not be the first-n slice on this skewed corpus
     assert not np.array_equal(idx, np.arange(cfg.n_samples))
+
+
+# --- build_chat_inputs enable_thinking threading -------------------------------------------------
+
+class _RecordingTokenizer:
+    """Records the `enable_thinking` value the template was called with."""
+    def __init__(self):
+        self.seen = []
+
+    def apply_chat_template(self, msg, tokenize=False, add_generation_prompt=True, **kw):
+        self.seen.append(kw.get("enable_thinking", "ABSENT"))
+        return msg[0]["content"]
+
+
+class _NoThinkingTokenizer:
+    """A template that does NOT accept the kwarg (raises TypeError) -> fallback path."""
+    def apply_chat_template(self, msg, tokenize=False, add_generation_prompt=True):
+        return "FALLBACK:" + msg[0]["content"]
+
+
+def test_build_chat_inputs_defaults_thinking_off_and_threads_true():
+    from corpus import build_chat_inputs
+    tok = _RecordingTokenizer()
+    build_chat_inputs(tok, ["p"])
+    assert tok.seen[-1] is False                          # extraction / non-reasoning default
+    build_chat_inputs(tok, ["p"], enable_thinking=True)
+    assert tok.seen[-1] is True                           # reasoning eval
+
+
+def test_build_chat_inputs_typeerror_fallback():
+    from corpus import build_chat_inputs
+    out = build_chat_inputs(_NoThinkingTokenizer(), ["hi"])   # rejects enable_thinking -> falls back
+    assert out == ["FALLBACK:hi"]

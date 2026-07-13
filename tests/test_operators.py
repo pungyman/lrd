@@ -389,3 +389,47 @@ def test_affine_mask_holder_edits_only_context_positions():
     out = fn(h)
     assert not torch.allclose(out[:, :ctx], h[:, :ctx])
     assert torch.allclose(out[:, ctx:], h[:, ctx:])
+
+
+# --- diffPCA x operator cross (basis injection) --------------------------------------------------
+
+
+def test_leace_basis_injection_uses_diffpca_span():
+    from candidates import diffpca_subspace
+    acts, _, _ = _planted(noise=0.05, aniso=8.0)             # anisotropy => whitened != Euclidean
+    Ms, _ = diffpca_subspace(acts, rank=3, angular=True)
+    native = leace_edit(acts)                                # mean-span oblique
+    crossed = leace_edit(acts, basis=Ms)                     # diffpca-span oblique (the cross cell)
+    h = acts["L0"]
+    assert torch.isfinite(crossed.delta(h)).all()
+    assert np.isfinite(edit_energy(crossed, _pooled(acts)))
+    assert crossed.U.shape[1] == Ms.shape[1]                 # rank matched to the injected basis
+    # injecting the diffPCA span changes the edit vs the native language-mean span
+    assert not torch.allclose(crossed.delta(h), native.delta(h), atol=1e-4)
+
+
+def test_wiener_basis_injection_valid_and_distinct():
+    from candidates import diffpca_subspace
+    acts, _, _ = _planted(noise=0.1, lang_scale=2.0)
+    Ms, _ = diffpca_subspace(acts, rank=3, angular=True)
+    native = wiener_edit(acts)                               # mean-target soft shrinkage
+    crossed = wiener_edit(acts, basis=Ms)                    # diffpca-span soft shrinkage (cross cell)
+    h = acts["L1"]
+    assert torch.isfinite(crossed.delta(h)).all()
+    assert np.isfinite(edit_energy(crossed, _pooled(acts)))
+    assert crossed.U.shape[1] == Ms.shape[1]
+    assert not torch.allclose(crossed.delta(h), native.delta(h), atol=1e-4)
+
+
+def test_build_layer_edits_injects_basis_per_layer():
+    from candidates import build_layer_subspaces
+    torch.manual_seed(0)
+    n, nl, d, L = 40, 3, 20, 4
+    acts = {f"L{i}": torch.randn(n, nl, d) + (i + 1) * 0.2 for i in range(L)}   # (n, n_layers, d)
+    ms = build_layer_subspaces(acts, range(nl), name="diffpca", rank=3)         # {layer -> (d, 3)}
+    edits = build_layer_edits(acts, range(nl), name="leace", basis_by_layer=ms)
+    assert set(edits) == {0, 1, 2}
+    # each layer's built edit equals a direct leace_edit on that layer's slice with that basis
+    sl0 = {lg: a[:, 0, :] for lg, a in acts.items()}
+    direct = leace_edit(sl0, basis=ms[0])
+    assert torch.allclose(edits[0].U, direct.U, atol=1e-5)

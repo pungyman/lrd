@@ -8,6 +8,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from config import ACTS_DIR, get_device
 from corpus import _load_records, build_chat_inputs, load_parallel, select_problem_indices
+from models import model_spec
 
 _HF_HTTP_CONFIGURED = False
 
@@ -79,15 +80,35 @@ def _configure_hf_http() -> None:
     _HF_HTTP_CONFIGURED = True
 
 
-def load_model_and_tokenizer(cfg, device):
+def _model_load_kwargs(cfg, spec):
+    """Pure from_pretrained kwargs for (tokenizer, model) given a `ModelSpec` — testable, no network.
+
+    Default spec => `trust_remote_code=False` (== today's omission), `dtype=cfg.dtype`, no
+    `attn_implementation`, so the load is byte-identical for every unregistered / non-reasoning tag.
+    """
+    tok_kwargs = {"trust_remote_code": spec.trust_remote_code}
+    model_kwargs = {"dtype": spec.dtype or cfg.dtype, "trust_remote_code": spec.trust_remote_code}
+    if spec.attn_implementation:
+        model_kwargs["attn_implementation"] = spec.attn_implementation
+    return tok_kwargs, model_kwargs
+
+
+def load_model_and_tokenizer(cfg, device, spec=None):
+    spec = spec if spec is not None else model_spec(cfg.model_name)
     _configure_hf_http()
-    tok = AutoTokenizer.from_pretrained(cfg.model_name)
+    tok_kwargs, model_kwargs = _model_load_kwargs(cfg, spec)
+    tok = AutoTokenizer.from_pretrained(cfg.model_name, **tok_kwargs)
     tok.padding_side = "left"                                  # last token must be real, not pad
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
     model = AutoModelForCausalLM.from_pretrained(
-        cfg.model_name, dtype=cfg.dtype, device_map=device
+        cfg.model_name, device_map=device, **model_kwargs
     ).eval()
+    # Authoritative EOS fix (e.g. Yi <|im_end|>=7 vs gen_config eos=2): generate() reads this on
+    # every path. Routed here (single/list preserved) rather than a single tok.eos_token_id into
+    # each generate call, which would drop Llama-3.1's second terminator [128001, 128009].
+    if spec.eos_token_id is not None:
+        model.generation_config.eos_token_id = spec.eos_token_id
     return model, tok
 
 def _mps_mem_gb() -> tuple[float, float]:

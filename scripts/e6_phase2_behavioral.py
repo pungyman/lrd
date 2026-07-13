@@ -5,11 +5,17 @@ language, tune each geometry/operator SEPARATELY on the same seeded dev subsampl
 `tuning.coordinate_search` (the affine specs ride the same search — tuning.py E6 note), freeze,
 and report on test under one shared `prompt_only` scope:
 
-    clean          no intervention
-    alg1_tuned     hard projection of Algorithm-1 M_s (the incumbent, rank L-1)
-    leace_tuned    whitened oblique erasure of the language-mean span (B1)
-    wiener_tuned   random-effects posterior shrinkage (B3)
-    shrink_tuned   energy-matched uniform shrink (the nonspecific control, H3)
+    clean                  no intervention
+    alg1_tuned             hard projection of Algorithm-1 M_s (the incumbent, rank L-1)
+    diffpca_tuned          hard projection of the angular DiffPCA span (rank-matched)
+    leace_tuned            whitened oblique erasure of the language-mean span (B1)
+    wiener_tuned           random-effects posterior shrinkage (B3)
+    diffpca_oblique_tuned  E7 cross: DiffPCA span erased obliquely (leace within the diffPCA basis)
+    diffpca_wiener_tuned   E7 cross: DiffPCA span shrunk softly (wiener within the diffPCA basis)
+    shrink_tuned           energy-matched uniform shrink (the nonspecific control, H3)
+
+The full target×operator matrix (mean-span vs diffPCA-span) × (projection / oblique / soft) — the
+E7 novel contribution; the paired file adds each cross cell vs BOTH parents (G4 "compounds").
 
 Data-role discipline (E5 §2): every estimator is fit on parallel MATH only; λ tuned on dev
 only; every reported number from test only. Artifacts mirror E5 P3, stamped E6:
@@ -75,11 +81,16 @@ N_DEV_LIK = int(os.environ["E5_N_DEV_LIK"]) if os.environ.get("E5_N_DEV_LIK") el
 _PROJ_GRIDS = None if FULL else {"lam_mid": (0.2, 0.4), "lam_high": (0.0, -0.2)}
 _GENTLE_GRIDS = ({"lam_mid": (0.25, 0.5, 0.75, 1.0, 1.25), "lam_high": (0.0, -0.25, -0.5)}
                  if FULL else {"lam_mid": (0.5, 1.0), "lam_high": (0.0, -0.5)})
-GRIDS_BY_ARM = {"alg1": _PROJ_GRIDS, "shrink": _PROJ_GRIDS,
-                "leace": _GENTLE_GRIDS, "wiener": _GENTLE_GRIDS}
+# Projection arms (alg1, diffpca) share the paper-adjacent grid; gentle operators — incl. the
+# diffPCA×operator cross cells — reach their λ=1 operating point.
+GRIDS_BY_ARM = {"alg1": _PROJ_GRIDS, "diffpca": _PROJ_GRIDS, "shrink": _PROJ_GRIDS,
+                "leace": _GENTLE_GRIDS, "wiener": _GENTLE_GRIDS,
+                "diffpca_oblique": _GENTLE_GRIDS, "diffpca_wiener": _GENTLE_GRIDS}
 # optuna λ ranges per arm (same dose logic, continuous)
-RANGES_BY_ARM = {"alg1": ((0.05, 0.5), (-0.3, 0.0)), "shrink": ((0.05, 0.5), (-0.3, 0.0)),
-                 "leace": ((0.25, 1.5), (-0.5, 0.0)), "wiener": ((0.25, 1.5), (-0.5, 0.0))}
+_PROJ_RANGE, _GENTLE_RANGE = ((0.05, 0.5), (-0.3, 0.0)), ((0.25, 1.5), (-0.5, 0.0))
+RANGES_BY_ARM = {"alg1": _PROJ_RANGE, "diffpca": _PROJ_RANGE, "shrink": _PROJ_RANGE,
+                 "leace": _GENTLE_RANGE, "wiener": _GENTLE_RANGE,
+                 "diffpca_oblique": _GENTLE_RANGE, "diffpca_wiener": _GENTLE_RANGE}
 SEARCH = os.environ.get("E6_SEARCH", "coordinate")
 N_TRIALS = int(os.environ.get("E6_N_TRIALS", "40"))
 DOSE_ROWS = 256    # cached-row subsample per layer for the unit-λ energy table
@@ -104,11 +115,21 @@ _ = print_massive_activation_report(acts)
 t0 = time.time()
 geoms: dict[str, dict[int, object]] = {
     "alg1": build_layer_subspaces(acts, range(n_layers), name="alg1", rank=cfg.rank),
+    "diffpca": build_layer_subspaces(acts, range(n_layers), name="diffpca", rank=cfg.rank),
     "leace": build_layer_edits(acts, range(n_layers), name="leace"),
     "wiener": build_layer_edits(acts, range(n_layers), name="wiener"),
     "shrink": build_layer_edits(acts, range(n_layers), name="shrink"),
 }
-prog(f"estimators built for {n_layers} layers in {time.time()-t0:.0f}s (n={cfg.n_samples})")
+# E7 diffPCA × operator cross: the diffPCA span (rank-matched) removed by a better OPERATOR — the
+# oblique-whitened (leace) and soft-shrinkage (wiener) cells, injecting the angular diffPCA basis
+# per layer. Screen-only wdiffpca/wiener_inst live in e6_phase01; these are the promoted eval arms.
+_diffpca_ms = geoms["diffpca"]
+geoms["diffpca_oblique"] = build_layer_edits(acts, range(n_layers), name="leace",
+                                             basis_by_layer=_diffpca_ms)
+geoms["diffpca_wiener"] = build_layer_edits(acts, range(n_layers), name="wiener",
+                                            basis_by_layer=_diffpca_ms)
+prog(f"estimators built for {n_layers} layers in {time.time()-t0:.0f}s (n={cfg.n_samples}); "
+     f"arms {sorted(geoms)}")
 
 # ---- dose table: unit-λ edit energy fraction per (arm, layer) on cached rows ---------------------
 t0 = time.time()
@@ -219,14 +240,25 @@ agg = pd.concat([aggregate(g).assign(cond=c) for c, g in items_df.groupby("cond"
 agg = agg.merge(pd.DataFrame(dose_rows), on=["task", "lang", "cond"], how="left")
 
 pairs = []
-for name in ("leace", "wiener", "shrink"):
+# vs the alg1 incumbent (H2/H4)
+for name in ("diffpca", "leace", "wiener", "shrink", "diffpca_oblique", "diffpca_wiener"):
     d = paired_delta(items_df, f"{name}_tuned", "alg1_tuned")
     d.insert(0, "contrast", f"{name}_tuned - alg1_tuned")
     pairs.append(d)
-for cond in ("alg1_tuned", "leace_tuned", "wiener_tuned", "shrink_tuned"):
+# vs clean (absolute gain per arm)
+for cond in ("alg1_tuned", "diffpca_tuned", "leace_tuned", "wiener_tuned", "shrink_tuned",
+             "diffpca_oblique_tuned", "diffpca_wiener_tuned"):
     d = paired_delta(items_df, cond, "clean")
     d.insert(0, "contrast", f"{cond} - clean")
     pairs.append(d)
+# G4: each cross cell vs BOTH parents (the diffPCA-span parent and the operator-on-mean-span parent).
+# The cross "compounds" only if it beats both.
+for cross, parents in (("diffpca_oblique", ("diffpca", "leace")),
+                       ("diffpca_wiener", ("diffpca", "wiener"))):
+    for parent in parents:
+        d = paired_delta(items_df, f"{cross}_tuned", f"{parent}_tuned")
+        d.insert(0, "contrast", f"{cross}_tuned - {parent}_tuned")
+        pairs.append(d)
 paired = pd.concat(pairs, ignore_index=True)
 
 items_df.to_csv(RESULTS_DIR / f"E6_phase2_items_{MODEL_TAG}.csv", index=False)

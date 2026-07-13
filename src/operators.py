@@ -104,7 +104,7 @@ def _target_stats(stats: dict[str, dict], target: str) -> dict:
 # --- erasure / estimation (language-agnostic) ----------------------------------------------------
 
 def leace_edit(acts_by_lang: dict[str, Tensor], rank: int | None = None,
-               shrink: float = 0.1) -> AffineEdit:
+               shrink: float = 0.1, basis: Tensor | None = None) -> AffineEdit:
     """LEACE-style oblique erasure of the language-mean span (arXiv 2306.03819).
 
     delta(h) = Sigma^{1/2} P Sigma^{-1/2} (h - mu), with P the orthogonal projector onto the
@@ -116,20 +116,31 @@ def leace_edit(acts_by_lang: dict[str, Tensor], rank: int | None = None,
     activations) and under-removes decodability per unit of edit energy (E6 Phase 0).
 
     Factored as `U = Sigma^{1/2} Q`, `V = Sigma^{-1/2} Q` with `Q` an orthonormal basis of the
-    whitened mean span; rank defaults to L-1 (the span's full rank).
+    whitened span; rank defaults to L-1 (the mean span's full rank).
+
+    `basis` (a `(d, r)` subspace, e.g. an angular `candidates.diffpca_subspace`) **injects that
+    span in place of the language-mean span** — the SUBSPACE×OPERATOR cross cell "diffPCA span,
+    erased obliquely in the whitened metric" (diffpca⊕oblique). rank then defaults to the basis's
+    own column count. Default None => the standard LEACE mean span, unchanged.
     """
     X, lang_idx, _, langs = _pooled_np(acts_by_lang)
-    rank = rank if rank is not None else len(langs) - 1
     mu, Delta = _centered_mean_matrix(X, lang_idx)
     Sigma = _shrunk(np.cov(X.T), shrink)
     W_sqrt, W_inv = _sqrt_invsqrt(Sigma)
-    Q, _ = np.linalg.qr(W_inv @ Delta)
+    if basis is not None:
+        span = np.asarray(basis, dtype=np.float64)           # injected diffPCA span (d, r)
+        rank = rank if rank is not None else span.shape[1]
+    else:
+        span = Delta
+        rank = rank if rank is not None else len(langs) - 1
+    Q, _ = np.linalg.qr(W_inv @ span)
     Q = Q[:, :rank]
     return AffineEdit(c=_t32(mu), U=_t32(W_sqrt @ Q), V=_t32(W_inv @ Q))
 
 
 def wiener_edit(acts_by_lang: dict[str, Tensor], shrink: float = 0.1,
-                sigma_g: str = "means", rank: int | None = None) -> AffineEdit:
+                sigma_g: str = "means", rank: int | None = None,
+                basis: Tensor | None = None) -> AffineEdit:
     """Random-effects Wiener shrinkage: remove the posterior-mean language effect.
 
     Model `h_i^l = mu + c_i + g_l + q_il + eps` (content / language / interaction+noise).
@@ -160,7 +171,15 @@ def wiener_edit(acts_by_lang: dict[str, Tensor], shrink: float = 0.1,
                    for p in range(int(problem_idx.max()) + 1)])       # (n, d) problem means
     Sigma_c = np.cov(pm.T)
     R = residualize_problem(X, problem_idx)                           # content removed
-    if sigma_g == "means":
+    if basis is not None:
+        # diffpca⊕wiener cross cell: soft (snr/(1+snr)) shrinkage of an INJECTED diffPCA span.
+        # Sigma_g = F F^T with F = each diffPCA direction scaled by its residual-covariance energy.
+        B = np.asarray(basis, dtype=np.float64)                       # (d, r) diffPCA span
+        Sigma_R = np.cov(R.T)                                         # language + interaction + noise
+        e = np.einsum("dj,de,ej->j", B, Sigma_R, B)                  # m_j^T Sigma_R m_j per direction
+        F = B * np.sqrt(np.maximum(e, 0.0))
+        S_tot = Sigma_c + Sigma_R
+    elif sigma_g == "means":
         F = Delta / np.sqrt(L)                                        # Sigma_g = F F^T
         Rl = R - np.stack([R[lang_idx == l].mean(axis=0) for l in range(L)])[lang_idx]
         Sigma_eps = np.cov(Rl.T)                                      # interaction + noise
@@ -345,13 +364,17 @@ _BUILDERS = {
 
 
 def build_layer_edits(acts: dict[str, Tensor], layers, *, name: str,
-                      source: str | None = None, **kw) -> dict[int, AffineEdit]:
+                      source: str | None = None, basis_by_layer: dict | None = None,
+                      **kw) -> dict[int, AffineEdit]:
     """Per-layer edits `{layer -> AffineEdit}` for one estimator `name` — the affine twin of
     `candidates.build_layer_subspaces`, consuming the same `{lang: (n, n_layers, d)}` cache.
 
     Language-agnostic names (`EDIT_NAMES`) ignore `source`; transports (`TRANSPORT_NAMES`)
     require it (the eval language whose runs the hooks will edit) and forward `target`/kind
-    kwargs. Slot the result into `intervene.AffineSpec(edits=..., lam=schedule)`.
+    kwargs. `basis_by_layer` (a `{layer -> (d, r)}` subspace map, e.g. a per-layer angular diffPCA
+    basis from `candidates.build_layer_subspaces`) injects that span into `leace`/`wiener` per
+    layer — the SUBSPACE×OPERATOR cross (diffpca⊕oblique / diffpca⊕wiener). Slot the result into
+    `intervene.AffineSpec(edits=..., lam=schedule)`.
     """
     if name not in _BUILDERS:
         raise ValueError(f"unknown edit {name!r}; know {sorted(_BUILDERS)}")
@@ -363,5 +386,8 @@ def build_layer_edits(acts: dict[str, Tensor], layers, *, name: str,
     out: dict[int, AffineEdit] = {}
     for layer in layers:
         sl = {l: a[:, layer, :] for l, a in acts.items()}
-        out[int(layer)] = build(sl, **kw)
+        lkw = dict(kw)
+        if basis_by_layer is not None:
+            lkw["basis"] = basis_by_layer[int(layer)]      # inject this layer's diffPCA span
+        out[int(layer)] = build(sl, **lkw)
     return out

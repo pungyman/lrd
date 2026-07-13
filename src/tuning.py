@@ -41,6 +41,10 @@ TROUGH_LAYER: dict[str, int] = {
 LAM_MID_GRID: tuple[float, ...] = (0.1, 0.2, 0.3, 0.4, 0.5)
 LAM_HIGH_GRID: tuple[float, ...] = (0.0, -0.1, -0.2, -0.3)
 
+# Signed single-band strength grid for the Zhao Fig-3 axis ("proportion removed (+) / injected (−)"):
+# one ablate band swept from re-injection through clean (0) to full ablation. `strength_sweep` uses it.
+LAM_SWEEP_SYMMETRIC: tuple[float, ...] = (-0.4, -0.3, -0.2, -0.1, 0.0, 0.1, 0.2, 0.3, 0.4)
+
 # Rank grid for lever 1 / H5 (hyperparameter_search.md): the accuracy-vs-rank curve is swept over
 # these ranks at a frozen λ schedule. r=10 (=cfg.rank, the Alg1/`none` structural cap) is the
 # rank-matched head-to-head operating point; larger ranks probe whether DiffPCA's extra dimensions
@@ -181,6 +185,22 @@ def _fidelity(df: pd.DataFrame) -> float:
     return float((gen["output_lang"] == gen["lang"]).mean())
 
 
+def _reasoning_fidelity(df: pd.DataFrame) -> float:
+    """Fraction of `<think>`-trace rows whose detected trace language matches the item language.
+
+    Zhao `rea_fidelity` — logged alongside the response fidelity so the Fig-3/Fig-4 sweeps carry
+    both curves. Present only for reasoning-model rows that emitted a trace (`reasoning_lang` set);
+    NaN when the column is absent or empty (all non-reasoning models; every likelihood dev set).
+    """
+    if "reasoning_lang" not in df.columns:
+        return float("nan")
+    rl = df["reasoning_lang"]
+    rea = df[rl.notna() & (rl.astype(str) != "")]
+    if len(rea) == 0:
+        return float("nan")
+    return float((rea["reasoning_lang"] == rea["lang"]).mean())
+
+
 def pareto_front(
     df: pd.DataFrame,
     objectives: tuple[str, ...] = ("acc", "fidelity"),
@@ -225,7 +245,7 @@ def _final_spec(mapping: dict, lam: dict[int, float], scope: str):
 
 
 def _score_schedule(eval_fn, model, tok, dev_items, subspaces, lam, *, scope, device,
-                    model_name) -> tuple["InterventionSpec | AffineSpec", float, float]:
+                    model_name) -> tuple["InterventionSpec | AffineSpec", float, float, float]:
     spec = _final_spec(subspaces, lam, scope)
     mh = MaskHolder(scope=scope)
     build = build_affine_hooks if isinstance(spec, AffineSpec) else build_layer_hooks
@@ -233,7 +253,7 @@ def _score_schedule(eval_fn, model, tok, dev_items, subspaces, lam, *, scope, de
     df = eval_fn(model, tok, dev_items, hooks=hooks, mask_holder=mh,
                  device=device, model_name=model_name)
     acc = float(df["correct"].astype(float).mean())
-    return spec, acc, _fidelity(df)
+    return spec, acc, _fidelity(df), _reasoning_fidelity(df)
 
 
 def coordinate_search(
@@ -270,9 +290,9 @@ def coordinate_search(
     best_mid, best_mid_acc = lam_mid_grid[0], float("-inf")
     for lam_mid in lam_mid_grid:
         lam = make_schedule(mid_start, mid_end, lam_mid, high_end, 0.0, n_layers)
-        _, acc, fid = _eval(lam)
+        _, acc, fid, rea = _eval(lam)
         log.append({"step": "lam_mid", "lam_mid": lam_mid, "lam_high": 0.0,
-                    "acc": acc, "fidelity": fid})
+                    "acc": acc, "fidelity": fid, "reasoning_fidelity": rea})
         if acc > best_mid_acc:
             best_mid_acc, best_mid = acc, lam_mid
 
@@ -280,9 +300,9 @@ def coordinate_search(
     best_high, best_high_acc = 0.0, float("-inf")
     for lam_high in lam_high_grid:
         lam = make_schedule(mid_start, mid_end, best_mid, high_end, lam_high, n_layers)
-        _, acc, fid = _eval(lam)
+        _, acc, fid, rea = _eval(lam)
         log.append({"step": "lam_high", "lam_mid": best_mid, "lam_high": lam_high,
-                    "acc": acc, "fidelity": fid})
+                    "acc": acc, "fidelity": fid, "reasoning_fidelity": rea})
         if acc > best_high_acc:
             best_high_acc, best_high = acc, lam_high
 
@@ -322,9 +342,10 @@ def grid_search(
     for lam_mid in lam_mid_grid:
         for lam_high in lam_high_grid:
             lam = make_schedule(mid_start, mid_end, lam_mid, high_end, lam_high, n_layers)
-            spec, acc, fid = _score_schedule(eval_fn, model, tok, dev_items, subspaces, lam,
-                                             scope=scope, device=device, model_name=model_name)
-            log.append({"lam_mid": lam_mid, "lam_high": lam_high, "acc": acc, "fidelity": fid})
+            spec, acc, fid, rea = _score_schedule(eval_fn, model, tok, dev_items, subspaces, lam,
+                                                  scope=scope, device=device, model_name=model_name)
+            log.append({"lam_mid": lam_mid, "lam_high": lam_high, "acc": acc, "fidelity": fid,
+                        "reasoning_fidelity": rea})
             if acc > best_acc:
                 best_acc, best_spec = acc, spec
     log_df = pd.DataFrame(log)
@@ -358,12 +379,75 @@ def rank_sweep(
     best_rank, best_acc = None, float("-inf")
     for r in ranks:
         subspaces = build_fn(r)
-        _, acc, fid = _score_schedule(eval_fn, model, tok, dev_items, subspaces, lam,
-                                      scope=scope, device=device, model_name=model_name)
-        curve.append({"rank": int(r), "acc": acc, "fidelity": fid})
+        _, acc, fid, rea = _score_schedule(eval_fn, model, tok, dev_items, subspaces, lam,
+                                           scope=scope, device=device, model_name=model_name)
+        curve.append({"rank": int(r), "acc": acc, "fidelity": fid, "reasoning_fidelity": rea})
         if acc > best_acc:
             best_acc, best_rank = acc, int(r)
     return best_rank, pd.DataFrame(curve)
+
+
+def layer_sweep(
+    model, tok, dev_items, subspaces: dict[int, "object"], n_layers: int, *,
+    lam_mid: float, lam_high: float = 0.0, band_width: int | None = None,
+    starts=None, step: int | None = None, scope: str = "prompt_only", device=None,
+    model_name: str | None = None, eval_fn=None,
+) -> tuple[int, pd.DataFrame]:
+    """Accuracy(+fidelity)-vs-starting-layer curve at a frozen λ — the Zhao Fig-4 axis.
+
+    Mirrors `rank_sweep`, but sweeps the ablate band's START layer across depth at a fixed band
+    width and frozen `(lam_mid, lam_high)`; the re-inject band fills from the band end to the top.
+    `subspaces` is built once (layer-keyed) and reused, so this is a clean `argmax_dev acc(start|λ*)`.
+    The **full** curve is returned (never collapsed), logging `acc`, response `fidelity`, and
+    `reasoning_fidelity` per start (the two fidelity curves Fig 4 plots). `build_fn` is not needed —
+    the subspace is layer-based, so only the λ band placement moves.
+    """
+    if eval_fn is None:
+        from evaluate import run_eval as eval_fn  # local import: keep tuning import-light + stubbable
+    width = band_width if band_width is not None else max(1, round(0.3 * n_layers))
+    if starts is None:
+        stp = step if step is not None else max(1, round(0.1 * n_layers))
+        starts = list(range(0, max(1, n_layers - width + 1), stp))
+    curve: list[dict] = []
+    best_start, best_acc = None, float("-inf")
+    for s in starts:
+        lam = make_schedule(int(s), min(int(s) + width, n_layers), lam_mid, n_layers, lam_high, n_layers)
+        _, acc, fid, rea = _score_schedule(eval_fn, model, tok, dev_items, subspaces, lam,
+                                           scope=scope, device=device, model_name=model_name)
+        curve.append({"start": int(s), "acc": acc, "fidelity": fid, "reasoning_fidelity": rea})
+        if acc > best_acc:
+            best_acc, best_start = acc, int(s)
+    return best_start, pd.DataFrame(curve)
+
+
+def strength_sweep(
+    model, tok, dev_items, subspaces: dict[int, "object"], n_layers: int, *,
+    trough: int | None = None, model_tag: str | None = None,
+    strengths=LAM_SWEEP_SYMMETRIC, band: tuple[int, int] | None = None,
+    scope: str = "prompt_only", device=None, model_name: str | None = None, eval_fn=None,
+) -> pd.DataFrame:
+    """Single-band signed-λ sweep for the Zhao Fig-3 axis (+ removes / − re-injects language).
+
+    One ablate band (centered on the ρ trough via `place_bands`, or an explicit `band=(start, end)`)
+    swept across `strengths` (default −0.4..+0.4; strength 0 => empty schedule => clean), with no
+    separate re-inject band — the exact Fig-3 x-axis, rather than stitching the coordinate search's
+    asymmetric two-band grid. Logs `acc`, response `fidelity`, and `reasoning_fidelity` per strength.
+    Returns the full log DataFrame (the dose frontier / Fig-3 clone reads straight off it).
+    """
+    if eval_fn is None:
+        from evaluate import run_eval as eval_fn  # local import: keep tuning import-light + stubbable
+    if band is None:
+        t = trough if trough is not None else trough_layer(model_tag, n_layers)
+        mid_start, mid_end, _ = place_bands(t, n_layers)
+    else:
+        mid_start, mid_end = band
+    log: list[dict] = []
+    for lam in strengths:
+        sched = make_schedule(mid_start, mid_end, float(lam), n_layers, 0.0, n_layers)
+        _, acc, fid, rea = _score_schedule(eval_fn, model, tok, dev_items, subspaces, sched,
+                                           scope=scope, device=device, model_name=model_name)
+        log.append({"strength": float(lam), "acc": acc, "fidelity": fid, "reasoning_fidelity": rea})
+    return pd.DataFrame(log)
 
 
 def _lam_from_params(params: dict, n_layers: int, per_layer: bool) -> dict[int, float]:
@@ -428,8 +512,8 @@ def optuna_search(
                  "lam_mid": trial.suggest_float("lam_mid", *lam_mid_range),
                  "lam_high": trial.suggest_float("lam_high", *lam_high_range)}
         lam = _lam_from_params(p, n_layers, per_layer)
-        _, acc, fid = _score_schedule(eval_fn, model, tok, dev_items, subspaces, lam,
-                                      scope=scope, device=device, model_name=model_name)
+        _, acc, fid, _rea = _score_schedule(eval_fn, model, tok, dev_items, subspaces, lam,
+                                            scope=scope, device=device, model_name=model_name)
         return acc, (0.0 if np.isnan(fid) else fid)
 
     study = optuna.create_study(directions=["maximize", "maximize"], sampler=sampler)

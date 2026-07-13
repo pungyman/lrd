@@ -133,18 +133,22 @@ def load_parallel(
     return {lang: [records[lang][i][prompt_key] for i in indices] for lang in langs}
 
 
-def build_chat_inputs(tokenizer, prompts: list[str]) -> list[str]:
+def build_chat_inputs(tokenizer, prompts: list[str], *, enable_thinking: bool = False) -> list[str]:
     """Apply the default chat template (add_generation_prompt=True), no system override.
 
-    `enable_thinking=False` disables Qwen3-style `<think>` traces so reasoning models emit a
-    direct answer — comparable to non-thinking families (Qwen2.5) and not truncated mid-thought
-    by the generation cap. It is ignored by templates that don't use the flag.
+    `enable_thinking` gates Qwen3-style `<think>` traces. Default **False** (extraction and
+    non-reasoning eval): reasoning models then emit a direct answer, comparable to non-thinking
+    families and not truncated mid-thought by the generation cap. Pass **True** for thinking-ON
+    MGSM eval of reasoning models (Zhao et al. protocol). The flag is ignored by templates that
+    don't use it; templates that *reject* the kwarg raise `TypeError` and fall back (this is also
+    the GLM-Z1/R1 case, whose templates always emit `<think>` regardless — the `</think>` strip in
+    `scoring.strip_reasoning` is the real safety net there).
     """
     def _tmpl(p: str) -> str:
         msg = [{"role": "user", "content": p}]
         try:
             return tokenizer.apply_chat_template(
-                msg, tokenize=False, add_generation_prompt=True, enable_thinking=False
+                msg, tokenize=False, add_generation_prompt=True, enable_thinking=enable_thinking
             )
         except TypeError:
             return tokenizer.apply_chat_template(msg, tokenize=False, add_generation_prompt=True)
