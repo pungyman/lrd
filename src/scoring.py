@@ -92,20 +92,23 @@ def _last_number(text: str) -> str:
 _THINK_OPEN, _THINK_CLOSE = "<think>", "</think>"
 
 
-def strip_reasoning(text: str) -> str:
+def strip_reasoning(text: str, *, expect_trace: bool = False) -> str:
     """Drop a reasoning trace before answer extraction: everything up to & incl. the LAST `</think>`.
 
     Reasoning models (Qwen3/GLM-Z1/R1-distill) emit `<think>...</think>` then the answer; scoring
     the raw text would grab a number from the trace. Rules:
       - has `</think>`  -> return the tail after the last one (handles nested/repeated tags);
-      - `<think>` opened but never closed (truncated trace) -> "" (no answer was emitted; do not
-        score a mid-reasoning number);
-      - no think tags at all (every non-reasoning output) -> unchanged (a no-op).
+      - no `</think>` but a trace was expected/opened -> "" (truncated trace, no answer emitted; do
+        NOT score a mid-reasoning number). `expect_trace=True` covers the **forced-`<think>` models**
+        (GLM-Z1, R1-distill) whose opening `<think>` is emitted PROMPT-side, so the decoded
+        continuation carries neither tag on a truncated trace; `<think>` present in the text covers
+        Qwen3 (output-side tag);
+      - no think tags and no trace expected (every non-reasoning output) -> unchanged (a no-op).
     """
     end = text.rfind(_THINK_CLOSE)
     if end != -1:
         return text[end + len(_THINK_CLOSE):]
-    return "" if _THINK_OPEN in text else text
+    return "" if (expect_trace or _THINK_OPEN in text) else text
 
 
 def extract_mgsm_answer(text: str, lang: str) -> str:

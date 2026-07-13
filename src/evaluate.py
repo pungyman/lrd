@@ -136,13 +136,15 @@ def _run_generative(
         for k, j in enumerate(sel):
             it = items[j]
             full = texts[k]
-            answer = strip_reasoning(full)               # trace dropped for scoring (no-op if none)
-            # reasoning-trace text (for its language) — only when a trace was actually emitted
+            answer = strip_reasoning(full, expect_trace=enable_thinking)   # truncated trace -> ""
+            # reasoning-trace text (for its language): a trace was emitted if </think> is present,
+            # OR this is a reasoning-model output — the forced-<think> models (GLM-Z1, R1-distill)
+            # put the opening <think> PROMPT-side, so a truncated continuation carries neither tag
+            # yet is entirely (truncated) reasoning.
             close = full.rfind("</think>")
             if close != -1:
-                reasoning = full[:close].replace("<think>", "")
-                has_trace = True
-            elif "<think>" in full:
+                reasoning, has_trace = full[:close].replace("<think>", ""), True
+            elif enable_thinking or "<think>" in full:
                 reasoning, has_trace = full.replace("<think>", ""), True   # truncated trace
             else:
                 reasoning, has_trace = "", False

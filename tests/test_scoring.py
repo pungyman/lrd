@@ -97,7 +97,18 @@ def test_strip_reasoning_truncated_trace_returns_empty():
     assert strip_reasoning("<think>reasoning 9 with no close") == ""
 
 
-def test_strip_then_extract_ignores_trace_number():
+def test_strip_reasoning_expect_trace_truncated_returns_empty():
+    from scoring import strip_reasoning
+    # forced-<think> model (GLM-Z1/R1): the opening <think> is prompt-side, so a truncated
+    # continuation carries NEITHER tag. expect_trace=True must treat it as a truncated trace -> "".
+    assert strip_reasoning("so the answer is probably 7, wait recompute", expect_trace=True) == ""
+    # the same text with expect_trace=False (a non-reasoning answer) passes through unchanged
+    assert strip_reasoning("so the answer is probably 7", expect_trace=False).endswith("7")
+
+
+def test_strip_then_extract_no_answer_on_truncated_trace():
     from scoring import extract_mgsm_answer, strip_reasoning
-    # the '7' inside the trace must NOT be scored; only the post-</think> answer '42'
-    assert extract_mgsm_answer(strip_reasoning("<think>maybe 7?</think> Answer: 42"), "en") == "42"
+    # load-bearing: without the expect_trace guard, extract would grab '13' from mid-reasoning;
+    # with it, the truncated trace yields no scorable answer.
+    assert extract_mgsm_answer(strip_reasoning("hmm 7 then 13", expect_trace=True), "en") == ""
+    assert extract_mgsm_answer(strip_reasoning("hmm 7 then 13", expect_trace=False), "en") == "13"

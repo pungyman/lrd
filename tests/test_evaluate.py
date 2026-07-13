@@ -230,7 +230,23 @@ def test_generative_reasoning_samples_and_thinks_and_strips_trace():
     assert call["max_new_tokens"] == 16384
     assert tok.seen_enable_thinking[-1] is True
     assert df.iloc[0]["pred"] == "42"                        # trace number 99 stripped, answer scored
+    out = str(df.iloc[0]["output"])                          # `output` holds the STRIPPED answer...
+    assert "99" not in out and "<think>" not in out          # ...load-bearing: strip actually ran
     assert df.iloc[0]["reasoning_lang"] != ""                # reasoning-fidelity signal available
+
+
+def test_generative_forced_think_truncated_scores_no_answer():
+    # R1-distill / GLM-Z1: the opening <think> is emitted PROMPT-side, so a trace truncated at the
+    # cap decodes to neither tag. It must be treated as a truncated trace (no answer), NOT scored as
+    # the last mid-reasoning number. This is the rank-1 review finding.
+    tok = GenTokenizer()
+    model = GenModel(canned="let me think, maybe 7, then 13",
+                     name="deepseek-ai/DeepSeek-R1-Distill-Qwen-7B")
+    df = run_eval(model, tok, [_mgsm(gold="42")], device="cpu",
+                  model_name="deepseek-ai/DeepSeek-R1-Distill-Qwen-7B")
+    assert df.iloc[0]["pred"] == ""                          # truncated trace -> no scorable answer
+    assert not bool(df.iloc[0]["correct"])                   # '13' was NOT scored against gold 42
+    assert df.iloc[0]["reasoning_lang"] != ""                # the whole output is (truncated) reasoning
 
 
 def test_generative_explicit_override_beats_spec():
