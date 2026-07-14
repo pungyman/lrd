@@ -125,3 +125,41 @@ def bootstrap_ci_cluster(values, clusters, n_boot: int = 1000, seed: int = 0, ci
     lo = float(np.percentile(boots, 100 * (1 - ci) / 2))
     hi = float(np.percentile(boots, 100 * (1 + ci) / 2))
     return float(x.mean()), lo, hi
+
+
+def bootstrap_pvalue_cluster(values, clusters, *, side="greater", n_boot=1000, seed=0) -> float:
+    """One-sided cluster-bootstrap p-value for ``mean(values)`` vs 0, resampling whole CLUSTERS.
+
+    The p-value companion to `bootstrap_ci_cluster`: it draws from the *same* problem-cluster
+    resample, so a Holm family built on these p's is consistent with the CIs reported beside it
+    (E7 headline-validity package). `clusters[i]` labels `values[i]` (e.g. the shared problem index);
+    we resample the K unique labels with replacement, pool every member row of each drawn cluster,
+    and invert the resulting bootstrap distribution of the mean into a tail probability against 0:
+
+      - ``side="greater"`` (H1: mean > 0): ``p = (1 + #{boot_mean <= 0}) / (n_boot + 1)``
+      - ``side="less"``    (H1: mean < 0): ``p = (1 + #{boot_mean >= 0}) / (n_boot + 1)``
+
+    The ``+1`` is the standard Davison–Hinkley finite-sample correction (p is never exactly 0). An
+    all-positive vector => p ≈ 0; an all-negative vector => p ≈ 1. Returns a float in ``(0, 1]``;
+    empty `values` returns NaN.
+    """
+    x = np.asarray(values, dtype=np.float64).ravel()
+    c = np.asarray(clusters).ravel()
+    n = len(x)
+    if n == 0:
+        return float("nan")
+    _, inv = np.unique(c, return_inverse=True)
+    K = int(inv.max()) + 1
+    members = [np.where(inv == k)[0] for k in range(K)]
+    rng = np.random.default_rng(seed)
+    boots = np.empty(n_boot)
+    for b in range(n_boot):
+        pick = rng.integers(0, K, K)                       # K clusters, with replacement
+        boots[b] = x[np.concatenate([members[k] for k in pick])].mean()
+    if side == "greater":
+        hits = int(np.sum(boots <= 0.0))
+    elif side == "less":
+        hits = int(np.sum(boots >= 0.0))
+    else:
+        raise ValueError(f"side must be 'greater' or 'less', got {side!r}")
+    return (1.0 + hits) / (n_boot + 1.0)

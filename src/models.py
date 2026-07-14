@@ -135,3 +135,15 @@ def model_spec(model_name_or_tag: str) -> ModelSpec:
         spec = replace(spec, max_new_tokens=int(cap))
 
     return spec
+
+
+def angular_forced(model_name_or_tag) -> bool:
+    """True iff massive activations force the angular DiffPCA fit (raw DiffPCA collapses there).
+
+    The 4 forced tags (Qwen2.5-7B, Qwen3-8B, DeepSeek-R1-Distill-7B/14B) carry `angular="forced"`;
+    every other tag — registered or not — resolves to `angular="default"`. Drivers gate the raw
+    (non-angular) DiffPCA sibling arm on `not angular_forced(tag)`: it runs as a fully-tuned arm on
+    the 9 non-forced models, and is *skipped* on the forced ones — raw collapsing there is the
+    finding, not a bug. A pure predicate, so `models.py` stays torch+stdlib-only.
+    """
+    return model_spec(model_name_or_tag).angular == "forced"

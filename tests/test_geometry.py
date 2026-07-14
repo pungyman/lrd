@@ -109,3 +109,22 @@ def test_bootstrap_ci_cluster_matches_iid_when_singletons():
     _, lo_i, hi_i = bootstrap_ci(x, n_boot=500, seed=3)
     _, lo_c, hi_c = bootstrap_ci_cluster(x, clusters, n_boot=500, seed=3)
     assert abs(lo_c - lo_i) < 0.05 and abs(hi_c - hi_i) < 0.05
+
+
+def test_bootstrap_pvalue_cluster_degenerate_tails():
+    import math
+    import pytest
+    from geometry import bootstrap_pvalue_cluster
+    clusters = np.repeat(np.arange(50), 2)                       # 50 problems x 2 parallel rows
+    pos = np.repeat(np.random.default_rng(0).random(50) + 0.1, 2)   # every value > 0
+    neg = -pos                                                   # every value < 0
+    # side='greater' (H1: mean > 0): all-positive -> p ~ 0; all-negative -> p ~ 1
+    assert bootstrap_pvalue_cluster(pos, clusters, side="greater", n_boot=500, seed=1) < 0.01
+    assert bootstrap_pvalue_cluster(neg, clusters, side="greater", n_boot=500, seed=1) > 0.99
+    # side='less' mirrors it
+    assert bootstrap_pvalue_cluster(neg, clusters, side="less", n_boot=500, seed=1) < 0.01
+    # p is a valid tail probability, never exactly 0 (Davison–Hinkley +1)
+    assert 0.0 < bootstrap_pvalue_cluster(pos, clusters, n_boot=500, seed=1) <= 1.0
+    assert math.isnan(bootstrap_pvalue_cluster([], [], n_boot=10))
+    with pytest.raises(ValueError):
+        bootstrap_pvalue_cluster(pos, clusters, side="bogus", n_boot=10)

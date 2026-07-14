@@ -2,18 +2,23 @@
 import pandas as pd
 import torch
 
+import numpy as np
+
 from tuning import (
     LAM_SWEEP_SYMMETRIC,
     coordinate_search,
     grid_search,
+    lam_from_params,
     layer_sweep,
     make_bands,
     make_schedule,
     optuna_search,
+    optuna_warmstart_delta,
     paper_fixed_schedule,
     pareto_front,
     place_bands,
     rank_sweep,
+    select_rank_1se,
     strength_sweep,
     trough_layer,
 )
@@ -369,3 +374,82 @@ def test_rank_sweep_logs_dose_when_dose_fn_given():
     _, curve = rank_sweep(None, None, [object()], build_fn, lam, n_layers,
                           ranks=(10, 20), eval_fn=stub, dose_fn=lambda subs: 0.01 * len(subs))
     assert "dose" in curve.columns and (curve["dose"] > 0).all()
+
+
+# --- Group A additions: lam_from_params, boundary flag, keep_items, select_rank_1se, provenance ---
+
+def test_lam_from_params_public_and_alias():
+    from tuning import _lam_from_params
+    params = {"a_start": 2, "a_end": 5, "i_start": 7, "i_end": 10, "lam_mid": 0.3, "lam_high": -0.2}
+    sched = lam_from_params(params, n_layers=12, per_layer=False)
+    assert sched[2] == 0.3 and sched[4] == 0.3 and sched[7] == -0.2 and sched[9] == -0.2
+    assert lam_from_params is _lam_from_params                    # private name still importable
+
+
+def test_coordinate_search_flags_boundary_at_dose_ceiling():
+    d, r, n_layers = 16, 4, 28
+    subspaces = {l: _orthonormal(d, r, seed=l) for l in range(n_layers)}
+    # toy argmax at the ablation ceiling (λ_mid=0.5=grid max) + re-injection ceiling (λ_high=-0.3=grid min)
+    stub = _toy_eval_factory(subspaces, target_mid=0.5, target_high=-0.3)
+    _, log = coordinate_search(model=None, tok=None, dev_items=[object()], subspaces=subspaces,
+                               n_layers=n_layers, model_tag="Qwen2.5-7B-Instruct", eval_fn=stub)
+    assert log.attrs["boundary"] == {"lam_mid": True, "lam_high": True}
+
+
+def test_coordinate_search_no_boundary_for_interior_and_ablate_only():
+    d, r, n_layers = 16, 4, 28
+    subspaces = {l: _orthonormal(d, r, seed=l) for l in range(n_layers)}
+    # interior λ_mid=0.3, and λ_high=0.0 (ablate-only) is the *floor*, not the re-injection ceiling
+    stub = _toy_eval_factory(subspaces, target_mid=0.3, target_high=0.0)
+    _, log = coordinate_search(model=None, tok=None, dev_items=[object()], subspaces=subspaces,
+                               n_layers=n_layers, model_tag="Qwen2.5-7B-Instruct", eval_fn=stub)
+    assert log.attrs["boundary"] == {"lam_mid": False, "lam_high": False}
+
+
+def test_rank_sweep_keep_items_captures_per_item_ids_and_correct():
+    d, n_layers = 16, 28
+    lam = make_schedule(6, 10, 0.3, n_layers, -0.2, n_layers)
+    def build_fn(r): return {l: _orthonormal(d, r, seed=l) for l in range(n_layers)}
+    def stub(model, tok, items, *, hooks=None, mask_holder=None, device=None, model_name=None, **kw):
+        return pd.DataFrame([{"model": "s", "task": "mgsm", "lang": "en", "id": "p-0", "correct": 1},
+                             {"model": "s", "task": "mgsm", "lang": "en", "id": "p-1", "correct": 0}])
+    _, curve = rank_sweep(None, None, [object()], build_fn, lam, n_layers,
+                          ranks=(10, 20), eval_fn=stub, keep_items=True)
+    assert set(curve.attrs["items"]) == {10, 20}
+    assert curve.attrs["items"][10]["ids"] == ["p-0", "p-1"]
+    assert curve.attrs["items"][10]["correct"] == [1, 0]
+    # default path leaves attrs["items"] absent (byte-identical behavior)
+    _, curve2 = rank_sweep(None, None, [object()], build_fn, lam, n_layers, ranks=(10,), eval_fn=stub)
+    assert "items" not in curve2.attrs
+
+
+def test_select_rank_1se_prefers_smaller_rank_within_one_se():
+    # deterministic homogeneous clusters (both parallel rows agree) so effective n ≈ K=100
+    clusters = np.repeat(np.arange(100), 2)
+    correct = {
+        10: np.array([1] * 120 + [0] * 80),      # acc 0.60
+        20: np.array([1] * 124 + [0] * 76),      # acc 0.62  <- argmax
+        50: np.array([1] * 110 + [0] * 90),      # acc 0.55
+    }
+    clus = {r: clusters for r in correct}
+    r_star, r_argmax, se = select_rank_1se(correct, clus, n_boot=400, seed=1)
+    assert r_argmax == 20                          # highest pooled dev accuracy
+    assert r_star == 10                            # 0.60 is within 1 cluster-SE of 0.62 -> parsimony
+    assert se > 0
+
+
+def test_optuna_search_sets_boundary_user_attr_and_warmstart_delta():
+    d, r, n_layers = 16, 3, 12
+    subspaces = {l: _orthonormal(d, r, seed=l) for l in range(n_layers)}
+    stub = _optuna_eval_factory(subspaces)
+    study, specs = optuna_search(
+        model=None, tok=None, dev_items=[object()], subspaces=subspaces, n_layers=n_layers,
+        model_tag="Test-Model", n_trials=12, eval_fn=stub, seed=0,
+    )
+    assert set(study.user_attrs["boundary"]) == {"lam_mid", "lam_high"}
+    champ = max(study.best_trials, key=lambda t: t.values[0])
+    prov = optuna_warmstart_delta(study, champ)
+    assert set(prov) >= {"warm_a_start", "warm_a_end", "chosen_a_start", "band_shift",
+                         "left_trough", "warm_acc", "chosen_acc"}
+    assert prov["warm_a_start"] == 5 and prov["warm_a_end"] == 9   # place_bands(7,12) trough seed
+    assert isinstance(prov["left_trough"], bool)

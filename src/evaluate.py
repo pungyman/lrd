@@ -450,6 +450,34 @@ def classify_crosses(paired_df: pd.DataFrame, crosses: dict, *, mde: float = 0.0
     return pd.DataFrame(out)
 
 
+def holm_adjust(pvalues, *, alpha: float = 0.05) -> pd.DataFrame:
+    """Holm–Bonferroni step-down over a family of raw p-values `{key: p}` (the multiplicity control).
+
+    Discharges the "Holm across the cells" promise in `iut_cross_verdict`: sort the m raw p-values
+    ascending; the i-th smallest (i from 0) is rejected iff it *and every smaller one* clear their
+    step-down thresholds ``alpha / (m - i)`` — so once one p fails, all larger p's are non-rejected
+    too (step-down monotonicity). The reported `p_holm` is the monotone (running-max) adjusted
+    p-value ``max_{j<=i} min(1, (m - j)·p_(j))``, directly comparable to `alpha`. Pure and
+    dependency-free; `pvalues` may be a `{key: p}` dict or a list of `(key, p)` pairs. Returns columns
+    `key, p, p_holm, reject`, sorted by ascending `p`. Empty input => an empty typed frame.
+    """
+    items = list(pvalues.items()) if isinstance(pvalues, dict) else list(pvalues)
+    if not items:
+        return pd.DataFrame(columns=["key", "p", "p_holm", "reject"])
+    m = len(items)
+    order = sorted(range(m), key=lambda i: items[i][1])
+    out, running, still_rejecting = [], 0.0, True
+    for rank, idx in enumerate(order):
+        key, p = items[idx][0], float(items[idx][1])
+        running = max(running, min(1.0, (m - rank) * p))     # enforce monotone adjusted p
+        if still_rejecting and p <= alpha / (m - rank):
+            reject = True
+        else:
+            reject, still_rejecting = False, False           # first failure closes the step-down
+        out.append({"key": key, "p": p, "p_holm": running, "reject": reject})
+    return pd.DataFrame(out)
+
+
 def write_results(
     df: pd.DataFrame, agg: pd.DataFrame, model_tag: str, *, phase: str = "phase1_clean",
     results_dir=RESULTS_DIR,

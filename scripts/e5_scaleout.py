@@ -42,7 +42,7 @@ NOTEBOOKS_DIR = REPO / "notebooks"
 LOG_DIR = REPO / "results" / "scaleout_logs"
 
 sys.path.insert(0, str(REPO / "src"))
-from models import LADDER_13, TIERS, model_spec  # noqa: E402  (path set just above)
+from models import LADDER_13, TIERS, MODEL_REGISTRY, ModelSpec  # noqa: E402  (path set just above)
 
 # Default ladder — the full 13-model ladder, tier-ordered: the 7 non-reasoning models first
 # (tier 1: cheaper, no thinking-mode variance — the primary correctness bar), then the 6 reasoning
@@ -183,6 +183,20 @@ def main() -> int:
     ap.add_argument("--eval-max-batch-tokens", type=int, default=32768,
                     help="Padded-token cap per generation batch (E5_EVAL_MAX_BATCH_TOKENS); "
                          "0 = uncapped. Local default without env is 4096.")
+    # --- the "one uniform treatment" surface both drivers read (Group G) -------------------------
+    ap.add_argument("--search", default="optuna", choices=("coordinate", "grid", "optuna"),
+                    help="Lever-2 search for BOTH drivers (E5_SEARCH + E6_SEARCH). Default optuna = "
+                         "the uniform treatment (searches ablate/inject band PLACEMENT, not just λ).")
+    ap.add_argument("--n-dev-gen", type=int, default=125,
+                    help="MGSM dev items for tuning (E5_N_DEV_GEN). Default 125 — the dev bump that "
+                         "keeps optuna from overfitting a tiny dev slice.")
+    ap.add_argument("--pool-dev", default="low", choices=("", "low", "lowhigh"),
+                    help="Low-resource dev pooling (E5_POOL_DEV). Default 'low' pools the 4 "
+                         "low-resource langs into ONE tuning group; '' = per-language (today).")
+    ap.add_argument("--n-trials", type=int, default=40,
+                    help="Optuna trial budget per (arm, task, group) — E5_N_TRIALS + E6_N_TRIALS.")
+    ap.add_argument("--mde", type=float, default=0.0,
+                    help="Minimum detectable effect for the E6 IUT cross gate (E6_MDE). 0.0 = strict CI.")
     args = ap.parse_args()
     models = args.models if args.models else list(TIERS[args.tier])
 
@@ -190,7 +204,8 @@ def main() -> int:
     summary: list[tuple[str, str]] = []
     for model in models:
         tag = model.split("/")[-1]
-        spec = model_spec(model)
+        spec = MODEL_REGISTRY.get(tag, ModelSpec())     # registry TRUTH (env-independent) — the decode
+                                                        # hygiene below must not read a stale env spec
         log_path = LOG_DIR / f"{tag}.log"
         env = {
             **os.environ,
@@ -198,18 +213,37 @@ def main() -> int:
             "E5_N_SAMPLES": str(args.n_samples),
             "E5_EVAL_BATCH": str(args.eval_batch_size),
             "E5_EVAL_MAX_BATCH_TOKENS": str(args.eval_max_batch_tokens),
+            # the single "one treatment" surface both drivers read (Group G): uniform search + dev
+            # bump + low-resource pooling + optuna budget + the E6 cross-gate MDE.
+            "E5_SEARCH": args.search, "E6_SEARCH": args.search,
+            "E5_N_DEV_GEN": str(args.n_dev_gen),
+            "E5_POOL_DEV": args.pool_dev,
+            "E5_N_TRIALS": str(args.n_trials), "E6_N_TRIALS": str(args.n_trials),
+            "E6_MDE": str(args.mde),
             "MPLBACKEND": "Agg",
             "TOKENIZERS_PARALLELISM": "false",
         }
         if not args.subset:
             env["E5_FULL"] = "1"
-        # Reasoning models: eval thinking-ON with a high token cap (run_eval auto-resolves the same
-        # spec, but exporting the cap makes it visible/overridable per run; extraction stays OFF).
-        if spec.is_reasoning and spec.max_new_tokens is not None:
-            env["E5_MAX_NEW_TOKENS"] = str(spec.max_new_tokens)
-        _mode = f"reasoning cap={spec.max_new_tokens}" if spec.is_reasoning else "non-reasoning greedy"
-        print(f"\n=== {model}  (n={args.n_samples}, full={not args.subset}, {_mode}) -> {log_path} ===",
-              flush=True)
+        # Decode-env hygiene (Group G — a real leak): env={**os.environ,...} inherits the invoking
+        # shell, so a stale E5_ENABLE_THINKING=1 would make EVERY non-reasoning child think (run_eval
+        # resolves it via model_spec), and E5_MAX_NEW_TOKENS is evaluate.py's module default cap. Pop
+        # all three decode keys, then set them explicitly from the model's REGISTRY spec so the
+        # treatment is byte-identical to the spec default regardless of the shell. Extraction is
+        # unaffected either way (extract.py hardcodes enable_thinking=False, never reads the env). A
+        # user reasoning-cap speed lever (E5_REASON_MAX_NEW_TOKENS) survives the pop.
+        _reason_cap = os.environ.get("E5_REASON_MAX_NEW_TOKENS")
+        for _k in ("E5_ENABLE_THINKING", "E5_MAX_NEW_TOKENS", "E5_REASON_MAX_NEW_TOKENS"):
+            env.pop(_k, None)
+        if spec.is_reasoning:
+            env["E5_ENABLE_THINKING"] = "1"
+            env["E5_REASON_MAX_NEW_TOKENS"] = _reason_cap or str(spec.max_new_tokens)
+        else:
+            env["E5_ENABLE_THINKING"] = "0"             # byte-identical to spec default; defends the leak
+        _mode = (f"reasoning cap={env.get('E5_REASON_MAX_NEW_TOKENS')}"
+                 if spec.is_reasoning else "non-reasoning greedy")
+        print(f"\n=== {model}  (n={args.n_samples}, full={not args.subset}, {_mode}, "
+              f"search={args.search}, pool_dev={args.pool_dev or 'off'}) -> {log_path} ===", flush=True)
 
         ok = True
         if not args.skip_extract:

@@ -302,3 +302,22 @@ def test_classify_crosses_from_paired_frame():
     ]
     out = classify_crosses(pd.DataFrame(rows), {"diffpca_oblique": ("diffpca", "leace")})
     assert out.iloc[0]["verdict"] == "compounds" and out.iloc[0]["cross"] == "diffpca_oblique"
+
+
+def test_holm_adjust_hand_computed_stepdown():
+    from evaluate import holm_adjust
+    # family {a:.01, c:.03, b:.04}, alpha=.05, m=3. Sorted ascending: a, c, b.
+    out = holm_adjust({"a": 0.01, "b": 0.04, "c": 0.03}, alpha=0.05)
+    assert list(out["key"]) == ["a", "c", "b"]                    # returned ascending by p
+    got = {r["key"]: (round(float(r["p_holm"]), 4), bool(r["reject"])) for _, r in out.iterrows()}
+    assert got["a"] == (0.03, True)      # .01 <= .05/3=.0167 -> reject; adj = 3*.01 = .03
+    assert got["c"] == (0.06, False)     # .03 > .05/2=.025 -> stop; adj = max(.03, 2*.03) = .06
+    assert got["b"] == (0.06, False)     # step-down closed; adj = max(.06, 1*.04) = .06
+
+
+def test_holm_adjust_all_reject_and_empty():
+    from evaluate import holm_adjust
+    out = holm_adjust([("x", 0.001), ("y", 0.002)], alpha=0.05)   # both well under thresholds
+    assert bool(out.set_index("key").loc["x", "reject"]) and bool(out.set_index("key").loc["y", "reject"])
+    empty = holm_adjust({})
+    assert list(empty.columns) == ["key", "p", "p_holm", "reject"] and len(empty) == 0

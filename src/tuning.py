@@ -170,6 +170,24 @@ def paper_fixed_schedule(n_layers: int) -> dict[int, float]:
     return make_schedule(mid_start, mid_end, _PAPER_LAM_MID, high_end, _PAPER_LAM_HIGH, n_layers)
 
 
+def _boundary_flag(lam_mid, lam_high, mid_choices, high_choices, *, rel_tol: float = 0.0) -> dict:
+    """`{"lam_mid": bool, "lam_high": bool}` — True per-λ when the argmax sits at its *dose ceiling*.
+
+    Ceiling = max ablation (`lam_mid` == the max of its grid/range) or max re-injection magnitude
+    (`lam_high` == the min of its grid/range). A driver `prog()`s a warning on either, so a
+    dose-starved capped arm (e.g. alg1 pinned at its grid ceiling, wanting more ablation than the
+    grid allowed) is visible rather than silently reported as the arm's true optimum. `rel_tol`
+    (a fraction of the choice span) loosens the equality for continuous optuna ranges; the discrete
+    coordinate/grid paths pass the default 0.0 for an exact edge test.
+    """
+    mid_hi, mid_lo = max(mid_choices), min(mid_choices)
+    high_hi, high_lo = max(high_choices), min(high_choices)
+    mtol = rel_tol * (mid_hi - mid_lo)
+    htol = rel_tol * (high_hi - high_lo)
+    return {"lam_mid": bool(lam_mid >= mid_hi - mtol),
+            "lam_high": bool(lam_high <= high_lo + htol)}
+
+
 def _fidelity(df: pd.DataFrame) -> float:
     """Fraction of generative rows whose detected output language matches the item language.
 
@@ -244,14 +262,27 @@ def _final_spec(mapping: dict, lam: dict[int, float], scope: str):
     return InterventionSpec(subspaces=mapping, lam=lam, scope=scope)
 
 
-def _score_schedule(eval_fn, model, tok, dev_items, subspaces, lam, *, scope, device,
-                    model_name) -> tuple["InterventionSpec | AffineSpec", float, float, float]:
+def _eval_schedule_df(eval_fn, model, tok, dev_items, subspaces, lam, *, scope, device,
+                      model_name):
+    """Freeze the spec, build hooks, eval dev, and return `(spec, per-item df)` — the shared core.
+
+    `_score_schedule` collapses this df to (acc, fidelities); `rank_sweep(keep_items=True)` keeps the
+    per-item rows for the pooled 1-SE r\\* selection. Both read the exact same eval, so no path
+    double-evaluates.
+    """
     spec = _final_spec(subspaces, lam, scope)
     mh = MaskHolder(scope=scope)
     build = build_affine_hooks if isinstance(spec, AffineSpec) else build_layer_hooks
     hooks = build(spec, mask_holder=mh)
     df = eval_fn(model, tok, dev_items, hooks=hooks, mask_holder=mh,
                  device=device, model_name=model_name)
+    return spec, df
+
+
+def _score_schedule(eval_fn, model, tok, dev_items, subspaces, lam, *, scope, device,
+                    model_name) -> tuple["InterventionSpec | AffineSpec", float, float, float]:
+    spec, df = _eval_schedule_df(eval_fn, model, tok, dev_items, subspaces, lam,
+                                 scope=scope, device=device, model_name=model_name)
     acc = float(df["correct"].astype(float).mean())
     return spec, acc, _fidelity(df), _reasoning_fidelity(df)
 
@@ -311,6 +342,7 @@ def coordinate_search(
     log_df = pd.DataFrame(log)
     log_df.attrs["bands"] = {"trough": trough, "mid_start": mid_start, "mid_end": mid_end,
                              "high_end": high_end, "lam_mid": best_mid, "lam_high": best_high}
+    log_df.attrs["boundary"] = _boundary_flag(best_mid, best_high, lam_mid_grid, lam_high_grid)
     return spec, log_df
 
 
@@ -339,6 +371,7 @@ def grid_search(
     mid_start, mid_end, high_end = place_bands(trough, n_layers, half_width=half_width)
     log: list[dict] = []
     best_spec, best_acc = None, float("-inf")
+    best_mid, best_high = lam_mid_grid[0], lam_high_grid[0]
     for lam_mid in lam_mid_grid:
         for lam_high in lam_high_grid:
             lam = make_schedule(mid_start, mid_end, lam_mid, high_end, lam_high, n_layers)
@@ -347,17 +380,18 @@ def grid_search(
             log.append({"lam_mid": lam_mid, "lam_high": lam_high, "acc": acc, "fidelity": fid,
                         "reasoning_fidelity": rea})
             if acc > best_acc:
-                best_acc, best_spec = acc, spec
+                best_acc, best_spec, best_mid, best_high = acc, spec, lam_mid, lam_high
     log_df = pd.DataFrame(log)
     log_df.attrs["bands"] = {"trough": trough, "mid_start": mid_start, "mid_end": mid_end,
                              "high_end": high_end}
+    log_df.attrs["boundary"] = _boundary_flag(best_mid, best_high, lam_mid_grid, lam_high_grid)
     return best_spec, log_df
 
 
 def rank_sweep(
     model, tok, dev_items, build_fn, lam: dict[int, float], n_layers: int, *,
     ranks=RANK_GRID, scope: str = "prompt_only", device=None,
-    model_name: str | None = None, eval_fn=None, dose_fn=None,
+    model_name: str | None = None, eval_fn=None, dose_fn=None, keep_items: bool = False,
 ) -> tuple[int, pd.DataFrame]:
     """Accuracy-vs-rank curve on the **dev** split at a frozen λ schedule; returns
     `(best_rank, curve_df)`.
@@ -372,22 +406,39 @@ def rank_sweep(
     `_score_schedule` path as `coordinate_search`, logging `{rank, acc, fidelity}`. The **full**
     curve is always returned (never collapsed to just `best_rank`), per the E5 §7 rank-parity
     control.
+
+    `keep_items=True` additionally stashes each rank's per-item `{"ids": [...], "correct": [...]}`
+    into ``curve_df.attrs["items"]`` (keyed by rank) — the raw material the pooled 1-SE r\\* selection
+    (`select_rank_1se`) needs, since a mean-accuracy curve alone can't produce a cluster-bootstrap SE.
+    The default path (`keep_items=False`) is byte-identical to before.
     """
     if eval_fn is None:
         from evaluate import run_eval as eval_fn  # local import: keep tuning import-light + stubbable
     curve: list[dict] = []
+    items: dict[int, dict] = {}
     best_rank, best_acc = None, float("-inf")
     for r in ranks:
         subspaces = build_fn(r)
-        _, acc, fid, rea = _score_schedule(eval_fn, model, tok, dev_items, subspaces, lam,
-                                           scope=scope, device=device, model_name=model_name)
+        if keep_items:                                     # keep the per-item df for the 1-SE selection
+            _, df = _eval_schedule_df(eval_fn, model, tok, dev_items, subspaces, lam,
+                                      scope=scope, device=device, model_name=model_name)
+            acc = float(df["correct"].astype(float).mean())
+            fid, rea = _fidelity(df), _reasoning_fidelity(df)
+            ids = df["id"].tolist() if "id" in df.columns else list(range(len(df)))
+            items[int(r)] = {"ids": ids, "correct": df["correct"].astype(int).tolist()}
+        else:
+            _, acc, fid, rea = _score_schedule(eval_fn, model, tok, dev_items, subspaces, lam,
+                                               scope=scope, device=device, model_name=model_name)
         row = {"rank": int(r), "acc": acc, "fidelity": fid, "reasoning_fidelity": rea}
         if dose_fn is not None:                            # H3 de-confound: dose grows with rank
             row["dose"] = float(dose_fn(subspaces))        # Σλ²e_l at this rank's projection
         curve.append(row)
         if acc > best_acc:
             best_acc, best_rank = acc, int(r)
-    return best_rank, pd.DataFrame(curve)
+    curve_df = pd.DataFrame(curve)
+    if keep_items:
+        curve_df.attrs["items"] = items
+    return best_rank, curve_df
 
 
 def layer_sweep(
@@ -453,12 +504,13 @@ def strength_sweep(
     return pd.DataFrame(log)
 
 
-def _lam_from_params(params: dict, n_layers: int, per_layer: bool) -> dict[int, float]:
+def lam_from_params(params: dict, n_layers: int, per_layer: bool) -> dict[int, float]:
     """Rebuild a `{layer -> λ}` schedule from an Optuna trial's sampled params.
 
     Band mode reads the two independent bands (`make_bands`); `per_layer` mode reads a free λ per
     layer. Shared by the objective and the post-hoc Pareto-spec reconstruction so both see the exact
-    same schedule.
+    same schedule. **Public** so both drivers can reconstruct each optuna row's schedule off the
+    searchlog `params_*` columns for the search-agnostic dose annotation (Group B).
     """
     if per_layer:
         return {l: params[f"lam_{l}"] for l in range(n_layers)
@@ -468,6 +520,9 @@ def _lam_from_params(params: dict, n_layers: int, per_layer: bool) -> dict[int, 
         inject=(params["i_start"], params["i_end"], params["lam_high"]),
         n_layers=n_layers,
     )
+
+
+_lam_from_params = lam_from_params   # backward-compat alias (pre-promotion private name)
 
 
 def optuna_search(
@@ -514,7 +569,7 @@ def optuna_search(
             p = {"a_start": a_start, "a_end": a_end, "i_start": i_start, "i_end": i_end,
                  "lam_mid": trial.suggest_float("lam_mid", *lam_mid_range),
                  "lam_high": trial.suggest_float("lam_high", *lam_high_range)}
-        lam = _lam_from_params(p, n_layers, per_layer)
+        lam = lam_from_params(p, n_layers, per_layer)
         _, acc, fid, _rea = _score_schedule(eval_fn, model, tok, dev_items, subspaces, lam,
                                             scope=scope, device=device, model_name=model_name)
         return acc, (0.0 if np.isnan(fid) else fid)
@@ -533,6 +588,79 @@ def optuna_search(
                              "i_end": i_end, "lam_mid": lam_mid0, "lam_high": lam_high0})
     study.optimize(objective, n_trials=n_trials)
 
-    specs = [_final_spec(subspaces, _lam_from_params(t.params, n_layers, per_layer), scope)
+    # Boundary-argmax flag for the accuracy-champion trial (the spec a driver freezes): stored on the
+    # study so the driver — which rebuilds its own searchlog from `study.trials_dataframe` — can
+    # surface it. Band mode only (a per-layer search has no single λ_mid/λ_high to sit at a range edge).
+    if not per_layer and study.best_trials:
+        champ = max(study.best_trials, key=lambda t: t.values[0])
+        study.set_user_attr("boundary", _boundary_flag(
+            champ.params["lam_mid"], champ.params["lam_high"],
+            lam_mid_range, lam_high_range, rel_tol=1e-3))
+
+    specs = [_final_spec(subspaces, lam_from_params(t.params, n_layers, per_layer), scope)
              for t in study.best_trials]
     return study, specs
+
+
+def optuna_warmstart_delta(study, chosen_trial) -> dict:
+    """Provenance: compare the enqueued geometry warm-start (trial 0) to the `chosen_trial` kept.
+
+    `optuna_search` enqueues the ρ-trough `place_bands` seed as the first trial, so `study.trials[0]`
+    is the geometry prior and `chosen_trial` is what the search actually selected. Returns a flat
+    provenance dict — the warm/chosen ablate+inject band edges, the signed ablate-band-center shift
+    (`band_shift`), whether the search departed the seed band at all (`left_trough`), and the two
+    accuracy objectives (`warm_acc`, `chosen_acc`) so a driver can log `chosen_acc − warm_acc` ("did
+    leaving the geometry seed buy accuracy"). Band mode only — returns `{}` for a per-layer study,
+    which has no band edges to compare. This makes "did the geometry warm-start survive the search"
+    a reportable artifact.
+    """
+    warm = study.trials[0]
+    edges = ("a_start", "a_end", "i_start", "i_end")
+    if any(e not in warm.params for e in edges) or any(e not in chosen_trial.params for e in edges):
+        return {}                                          # per-layer search: no band edges
+    def _center(p):
+        return 0.5 * (p["a_start"] + p["a_end"])
+    def _acc(t):
+        return float(t.values[0]) if t.values else float("nan")
+    moved = any(warm.params[e] != chosen_trial.params[e] for e in edges)
+    return {
+        "warm_a_start": int(warm.params["a_start"]), "warm_a_end": int(warm.params["a_end"]),
+        "warm_i_start": int(warm.params["i_start"]), "warm_i_end": int(warm.params["i_end"]),
+        "chosen_a_start": int(chosen_trial.params["a_start"]),
+        "chosen_a_end": int(chosen_trial.params["a_end"]),
+        "chosen_i_start": int(chosen_trial.params["i_start"]),
+        "chosen_i_end": int(chosen_trial.params["i_end"]),
+        "band_shift": float(_center(chosen_trial.params) - _center(warm.params)),
+        "left_trough": bool(moved),
+        "warm_acc": _acc(warm), "chosen_acc": _acc(chosen_trial),
+    }
+
+
+def select_rank_1se(pooled_correct_by_rank, cluster_by_rank, *, n_boot: int = 1000, seed: int = 0):
+    """1-SE parsimony rank selection on pooled dev items (the r\\* headline; H5).
+
+    `pooled_correct_by_rank[r]` is the 0/1 per-item correctness vector at rank `r` (pooled across the
+    low-resource dev langs); `cluster_by_rank[r]` the matching problem-cluster labels (so a problem's
+    parallel MGSM rows resample together). `r_argmax` maximizes pooled dev accuracy; `se` is the
+    **cluster-bootstrap standard error** of the accuracy at `r_argmax`; and **r\\* is the smallest rank
+    whose accuracy is within one `se` of the max** (Breiman's 1-SE rule) — so r\\* stops chasing dev
+    noise past the point where a smaller subspace is statistically indistinguishable. Returns
+    `(r_star, r_argmax, se)`.
+    """
+    ranks = sorted(pooled_correct_by_rank)
+    accs = {r: float(np.mean(pooled_correct_by_rank[r])) for r in ranks}
+    r_argmax = max(ranks, key=lambda r: accs[r])
+    x = np.asarray(pooled_correct_by_rank[r_argmax], dtype=np.float64).ravel()
+    c = np.asarray(cluster_by_rank[r_argmax]).ravel()
+    _, inv = np.unique(c, return_inverse=True)             # same cluster resample as geometry.py
+    K = int(inv.max()) + 1
+    members = [np.where(inv == k)[0] for k in range(K)]
+    rng = np.random.default_rng(seed)
+    boots = np.empty(n_boot)
+    for b in range(n_boot):
+        pick = rng.integers(0, K, K)
+        boots[b] = x[np.concatenate([members[k] for k in pick])].mean()
+    se = float(np.std(boots, ddof=1))
+    thresh = accs[r_argmax] - se
+    r_star = min(r for r in ranks if accs[r] >= thresh)    # smallest rank within 1 SE of the peak
+    return int(r_star), int(r_argmax), se

@@ -6,6 +6,7 @@ from models import (
     ModelSpec,
     NON_THINKING_7,
     REASONING_6,
+    angular_forced,
     model_spec,
 )
 
@@ -70,3 +71,17 @@ def test_env_force_thinking_and_cap(monkeypatch):
 def test_gen_config_defaults_are_greedy():
     g = GenConfig()
     assert g.do_sample is False and g.temperature is None and g.seed == 0
+
+
+def test_angular_forced_gates_the_raw_diffpca_arm():
+    # the 4 massive-activation models force the angular fit (raw DiffPCA collapses there)
+    for tag in ("Qwen/Qwen2.5-7B-Instruct", "Qwen/Qwen3-8B",
+                "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B",
+                "deepseek-ai/DeepSeek-R1-Distill-Qwen-14B"):
+        assert angular_forced(tag)
+    # every other tag (registered or not) runs raw as a fully-tuned sibling arm
+    for tag in ("Qwen/Qwen2.5-1.5B-Instruct", "meta-llama/Llama-3.1-8B-Instruct",
+                "google/gemma-2-2b-it", "acme/Totally-Unknown-7B"):
+        assert not angular_forced(tag)
+    # short tags resolve identically to full HF ids
+    assert angular_forced("Qwen3-8B") and not angular_forced("Qwen2.5-1.5B-Instruct")

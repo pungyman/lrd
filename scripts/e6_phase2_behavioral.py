@@ -65,8 +65,12 @@ from benchmarks import TASKS, eval_languages, load_benchmark, split_dev_test
 from intervene import (AffineEdit, AffineSpec, InterventionSpec, MaskHolder,
                        build_affine_hooks, build_layer_hooks)
 from operators import build_layer_edits, edit_energy, projection_edit
-from tuning import coordinate_search, grid_search, optuna_search
-from evaluate import run_eval, aggregate, paired_delta, classify_crosses
+from tuning import (coordinate_search, grid_search, optuna_search, lam_from_params,
+                    optuna_warmstart_delta)
+from evaluate import (run_eval, aggregate, paired_delta, classify_crosses,
+                      low_resource_summary, holm_adjust, LOW_RESOURCE)
+from geometry import bootstrap_pvalue_cluster
+from models import angular_forced
 
 set_seeds(0)
 cfg = Config(model_name=os.environ.get("E5_MODEL", "Qwen/Qwen2.5-1.5B-Instruct"),
@@ -88,22 +92,38 @@ N_DEV_LIK = int(os.environ["E5_N_DEV_LIK"]) if os.environ.get("E5_N_DEV_LIK") el
 # Per-arm λ grids (dose comparability — see module docstring). alg1 keeps the paper-adjacent
 # grid (None -> tuning defaults on FULL); shrink shares it (energy-matched per λ by
 # construction); the gentle operators get a grid that reaches their λ=1 operating point.
-_PROJ_GRIDS = None if FULL else {"lam_mid": (0.2, 0.4), "lam_high": (0.0, -0.2)}
+# Symmetric projection ceiling (Group F): the projection arms' top is the natural full-removal point
+# λ=1.0 — a hard projection at λ>1 REFLECTS rather than removes, so 1.0 (not the gentle arms' 1.5) is
+# the right ceiling. Pairs with the Group-A boundary flag: a prog() warning fires if alg1 still
+# argmaxes at its edge, so a dose-starved projection baseline is visible rather than silent.
+_PROJ_GRIDS = None if FULL else {"lam_mid": (0.2, 0.4, 0.7, 1.0), "lam_high": (0.0, -0.2, -0.5)}
 _GENTLE_GRIDS = ({"lam_mid": (0.25, 0.5, 0.75, 1.0, 1.25), "lam_high": (0.0, -0.25, -0.5)}
                  if FULL else {"lam_mid": (0.5, 1.0), "lam_high": (0.0, -0.5)})
 # Projection arms (alg1, diffpca) share the paper-adjacent grid; gentle operators — incl. the
 # diffPCA×operator cross cells — reach their λ=1 operating point.
 GRIDS_BY_ARM = {"alg1": _PROJ_GRIDS, "diffpca": _PROJ_GRIDS, "shrink": _PROJ_GRIDS,
+                "diffpca_raw": _PROJ_GRIDS,          # raw DiffPCA is still a hard projection
                 "leace": _GENTLE_GRIDS, "wiener": _GENTLE_GRIDS,
                 "diffpca_oblique": _GENTLE_GRIDS, "diffpca_wiener": _GENTLE_GRIDS}
-# optuna λ ranges per arm (same dose logic, continuous)
-_PROJ_RANGE, _GENTLE_RANGE = ((0.05, 0.5), (-0.3, 0.0)), ((0.25, 1.5), (-0.5, 0.0))
+# optuna λ ranges per arm (same dose logic, continuous). Projection ceiling raised to λ=1.0 / floor
+# to -0.5 (Group F) so the hard-projection arms search their full symmetric ablate/re-inject range.
+_PROJ_RANGE, _GENTLE_RANGE = ((0.05, 1.0), (-0.5, 0.0)), ((0.25, 1.5), (-0.5, 0.0))
 RANGES_BY_ARM = {"alg1": _PROJ_RANGE, "diffpca": _PROJ_RANGE, "shrink": _PROJ_RANGE,
+                 "diffpca_raw": _PROJ_RANGE,         # projection profile, gated to non-forced models
                  "leace": _GENTLE_RANGE, "wiener": _GENTLE_RANGE,
                  "diffpca_oblique": _GENTLE_RANGE, "diffpca_wiener": _GENTLE_RANGE}
 SEARCH = os.environ.get("E6_SEARCH", "coordinate")
 N_TRIALS = int(os.environ.get("E6_N_TRIALS", "40"))
 DOSE_ROWS = 256    # cached-row subsample per layer for the unit-λ energy table
+
+# Low-resource dev pooling (Group C): hoist tuning from per-language to per (task, tune-group), so the
+# low-resource headline langs share ONE λ*/band fit on a pooled dev slice instead of each getting a
+# noisy tiny-dev fit. Default "" = per-language singletons = today's behavior exactly (non-regression).
+#   "low"     -> all evaluate.LOW_RESOURCE langs present form ONE pooled "low" group; every other lang
+#                stays its own singleton (high-resource numbers remain per-language, comparable).
+#   "lowhigh" -> additionally pool the non-low langs into a "high" group.
+# Invariant: ONLY dev tuning is pooled; every reported test number stays strictly per-language.
+POOL_DEV = os.environ.get("E5_POOL_DEV", "")
 
 # ---- test-side dose ladder (H4/G4 frontier — E7_results audit #1) --------------------------------
 # The single dev-argmax spec gives ONE test point per arm, and the dose-vs-acc *frontier* only
@@ -116,8 +136,31 @@ DOSE_ROWS = 256    # cached-row subsample per layer for the unit-λ energy table
 # test-side analogue of the rank-curve fix (freeze λ* on dev, sweep the other axis, score on test).
 LADDER_K = int(os.environ.get("E6_LADDER_K", "4"))     # matched-dose rungs (0/1 disables the ladder)
 ALPHA_MIN, ALPHA_MAX = 0.3, 3.0                        # clamp schedule scaling to sane extents
-MDE = float(os.environ.get("E6_MDE", "0.0"))           # min. detectable effect for the IUT gate
-#   (0.0 => strict CI-based verdict; set from the run's power analysis — E7_results deferred #7)
+
+
+def _resolve_mde():
+    """Minimum detectable effect for the IUT gate (Group F). Precedence mirrors tuning._resolve_trough:
+    env float E6_MDE → E6_MDE_JSON {model_tag, mde} when the tag matches → 0.0 (strict CI verdict).
+
+    Definition (documented in the E6/E7 docs): MDE = half-width of the *dev/pilot* paired-delta
+    cluster-bootstrap CI for `diffpca_tuned − alg1_tuned` (or a pre-registered δ), computed on
+    dev/pilot ONLY — never the confirmatory test split. The default 0.0 leaves every run that doesn't
+    set the env byte-identical (the strict CI-based `iut_cross_verdict`, which can't say 'redundant')."""
+    v = os.environ.get("E6_MDE")
+    if v not in (None, ""):
+        return float(v)
+    jpath = os.environ.get("E6_MDE_JSON")
+    if jpath and pathlib.Path(jpath).exists():
+        import json
+        meta = json.loads(pathlib.Path(jpath).read_text())
+        if meta.get("model_tag") == MODEL_TAG:
+            return float(meta.get("mde", 0.0))
+        print(f"[mde] WARNING: E6_MDE_JSON={jpath} tag={meta.get('model_tag')} != {MODEL_TAG}; ignoring",
+              flush=True)
+    return 0.0
+
+
+MDE = _resolve_mde()                                    # 0.0 => strict CI verdict (E7 deferred #7)
 
 PROG = RESULTS_DIR / f"E6_phase2_progress_{MODEL_TAG}.log"
 def prog(msg):
@@ -152,6 +195,15 @@ geoms["diffpca_oblique"] = build_layer_edits(acts, range(n_layers), name="leace"
                                              basis_by_layer=_diffpca_ms)
 geoms["diffpca_wiener"] = build_layer_edits(acts, range(n_layers), name="wiener",
                                             basis_by_layer=_diffpca_ms)
+# E7 angular-vs-raw ablation (Group D): raw (non-angular) DiffPCA as a fully-tuned sibling projection
+# arm — its OWN dev λ-search, so `diffpca` (angular) vs `diffpca_raw` is a genuine best-vs-best read.
+# Gated to non-forced models: on the 4 massive-activation models raw DiffPCA collapses, and that
+# collapse IS the finding, so we skip the arm there rather than report a degenerate number.
+if not angular_forced(MODEL_TAG):
+    geoms["diffpca_raw"] = build_layer_subspaces(acts, range(n_layers), name="diffpca",
+                                                 rank=cfg.rank, diffpca_angular=False)
+else:
+    prog(f"diffpca_raw SKIPPED: {MODEL_TAG} is angular-forced (raw DiffPCA collapses — the finding)")
 prog(f"estimators built for {n_layers} layers in {time.time()-t0:.0f}s (n={cfg.n_samples}); "
      f"arms {sorted(geoms)}")
 
@@ -176,16 +228,19 @@ def _schedule_dose(name, lam_by_layer):
     return float(sum(l * l * DOSE[name][layer] for layer, l in lam_by_layer.items()))
 
 
-def _schedule_dose_split(name, lam_by_layer, bands):
-    """(dose_mid, dose_high): ablate-band vs re-inject-band energy (E7_results deferred #11).
+def _schedule_dose_split(name, lam_by_layer):
+    """(dose_mid, dose_high): ablate-band (λ>0) vs re-inject-band (λ<0) edit energy (deferred #11).
 
     A single matched *total* dose can hide different mid/high compositions across arms, so the
-    ladder annotates both; `high` is every band-outside-mid layer (the re-injection band)."""
-    if not bands:
-        return float("nan"), float("nan")
-    mid = range(bands["mid_start"], bands["mid_end"])
-    dose_mid = sum(l * l * DOSE[name][layer] for layer, l in lam_by_layer.items() if layer in mid)
-    dose_high = sum(l * l * DOSE[name][layer] for layer, l in lam_by_layer.items() if layer not in mid)
+    ladder annotates both. We split by **λ sign** rather than by a frozen band tuple, which is
+    search-agnostic: coordinate/grid keep λ_mid>0 on the ablate band and λ_high≤0 on the re-inject
+    band (so this is byte-identical to the old band-based split on any coordinate/grid spec — the mid
+    band is exactly the λ>0 layers), while optuna — whose bands vary per trial, so there is no single
+    `attrs["bands"]` tuple — still gets a correct, non-NaN split (the fix for the optuna→NaN headline
+    bug). Zero-λ entries are already dropped upstream (make_schedule/make_bands), so the two branches
+    partition the schedule exactly. Convention: mid = ablate (λ>0), high = re-inject (λ<0)."""
+    dose_mid = sum(l * l * DOSE[name][layer] for layer, l in lam_by_layer.items() if l > 0)
+    dose_high = sum(l * l * DOSE[name][layer] for layer, l in lam_by_layer.items() if l < 0)
     return float(dose_mid), float(dose_high)
 
 
@@ -198,11 +253,14 @@ def _scale_spec(spec, alpha):
 
 
 def _dose_ladder_targets(tuned_doses, k=LADDER_K):
-    """Common geometric target-dose grid spanning the arms' tuned-dose range (empty if degenerate)."""
-    pos = [d for d in tuned_doses if d > 0]
+    """Common target-dose grid: the geomspace over the arms' tuned-dose range UNIONED with each arm's
+    own tuned dose (Group F), so every arm has a rung exactly at its own operating point (α=1) rather
+    than only at interpolated common doses. Sorted + de-duped; empty if degenerate."""
+    pos = [float(d) for d in tuned_doses if d > 0]
     if k < 2 or len(pos) < 2:
         return []
-    return [float(d) for d in np.geomspace(min(pos), max(pos), k)]
+    grid = list(np.geomspace(min(pos), max(pos), k))
+    return sorted({round(float(d), 9) for d in (*grid, *pos)})   # union geomspace + each tuned dose
 
 
 def _hooks_for(spec, mh):
@@ -235,54 +293,147 @@ def _search(name, mapping, dev_tune):
                                      n_trials=N_TRIALS, lam_mid_range=mid_r,
                                      lam_high_range=high_r, **common)
         best = study.best_trials
-        spec = specs[max(range(len(best)), key=lambda i: best[i].values[0])]
+        champ_i = max(range(len(best)), key=lambda i: best[i].values[0])
+        spec = specs[champ_i]
         log = study.trials_dataframe(attrs=("value", "params")).rename(
             columns={"values_0": "acc", "values_1": "fidelity"})
+        log.attrs["boundary"] = study.user_attrs.get("boundary")     # Group A flag (per-trial → study)
+        log.attrs["optuna_provenance"] = optuna_warmstart_delta(study, best[champ_i])   # Group G
         return spec, log
     raise ValueError(f"unknown E6_SEARCH={SEARCH!r}")
 
 
-def _tuned_run(name, mapping, dev_tune, test, cond):
-    spec, log = _search(name, mapping, dev_tune)
+def _annotate_dose(name, log):
+    """Populate the searchlog `dose` column for EVERY search mode (Group B: fixes optuna→NaN).
+
+    Coordinate/grid logs carry `attrs["bands"]` + `lam_mid`/`lam_high` columns, so each row's
+    schedule is (fixed bands × row λs). Optuna logs instead carry per-trial `params_*` columns (the
+    bands themselves vary per trial, so there is no single band tuple), so each row's schedule is
+    rebuilt via `lam_from_params`. Either way `E6_phase2_searchlog_*.csv` gains a real `dose` — the
+    dose-vs-acc frontier the ladder reads is otherwise NaN for exactly the models we put on optuna."""
+    cols = set(log.columns)
     bands = getattr(log, "attrs", {}).get("bands")
-    if bands is not None and {"lam_mid", "lam_high"} <= set(log.columns):
-        # dose per dev candidate, reconstructed from the fixed bands + the row's λs
+    if bands is not None and {"lam_mid", "lam_high"} <= cols:
         mid = range(bands["mid_start"], bands["mid_end"])
         high = range(bands["mid_end"], bands["high_end"])
         log["dose"] = [
             _schedule_dose(name, {**{l: r.lam_mid for l in mid}, **{l: r.lam_high for l in high}})
             for r in log.itertuples()
         ]
+    elif {"params_a_start", "params_lam_mid"} <= cols:              # optuna band-mode trials
+        band_keys = ("params_a_start", "params_a_end", "params_i_start", "params_i_end",
+                     "params_lam_mid", "params_lam_high")
+        def _row_dose(r):
+            vals = [getattr(r, k) for k in band_keys]
+            if any(pd.isna(v) for v in vals):
+                return float("nan")                                # pruned/failed trial: no schedule
+            p = {"a_start": int(r.params_a_start), "a_end": int(r.params_a_end),
+                 "i_start": int(r.params_i_start), "i_end": int(r.params_i_end),
+                 "lam_mid": float(r.params_lam_mid), "lam_high": float(r.params_lam_high)}
+            return _schedule_dose(name, lam_from_params(p, n_layers, per_layer=False))
+        log["dose"] = [_row_dose(r) for r in log.itertuples()]
+
+
+def _tune(name, mapping, pooled_dev):
+    """Tune one arm on the (possibly pooled) dev set -> (frozen spec, dose-annotated searchlog)."""
+    spec, log = _search(name, mapping, pooled_dev)
+    _annotate_dose(name, log)
+    return spec, log
+
+
+def _apply(spec, test, cond):
+    """Evaluate a frozen spec on one language's test split -> per-item df stamped `cond`."""
     mh = MaskHolder(scope=spec.scope)
-    df = run_eval(model, tok, test, hooks=_hooks_for(spec, mh), mask_holder=mh,
-                  device=device, model_name=cfg.model_name, cond=cond)
-    return spec, log, df
+    return run_eval(model, tok, test, hooks=_hooks_for(spec, mh), mask_holder=mh,
+                    device=device, model_name=cfg.model_name, cond=cond)
+
+
+def _tune_group(lang):
+    """The tuning group a lang belongs to under E5_POOL_DEV (default: its own singleton = today)."""
+    if POOL_DEV in ("low", "lowhigh") and lang in LOW_RESOURCE:
+        return "low"
+    if POOL_DEV == "lowhigh":
+        return "high"
+    return lang
+
+
+def _pooled_dev(devs_by_lang, task):
+    """Build one dev set for a tune-group: ≈cap//n_langs seeded items per lang, concatenated to ≤cap.
+
+    A singleton group returns `_dev_subsample(dev, task)` — byte-identical to the per-language path,
+    so E5_POOL_DEV unset reproduces today's tuning exactly. For a multi-lang group each lang keeps its
+    own `lang` on every item, so `_fidelity` (per-row lang match) and per-item accuracy stay correct
+    on the mixed pool; only the dev *tuning* is pooled, never any reported test number."""
+    cap = N_DEV_GEN if task == "mgsm" else N_DEV_LIK
+    langs = sorted(devs_by_lang)
+    if len(langs) == 1:
+        return _dev_subsample(devs_by_lang[langs[0]], task)
+    per = max(1, (cap or 0) // len(langs)) if cap else None
+    pool = []
+    for i, lang in enumerate(langs):
+        d = devs_by_lang[lang]
+        k = min(per, len(d)) if per else len(d)
+        rng = np.random.default_rng(SEED + i)                      # distinct draw per lang
+        pick = np.sort(rng.choice(len(d), size=k, replace=False))
+        pool += [d[j] for j in pick]
+    return pool[:cap] if cap and len(pool) > cap else pool
 
 
 item_frames, log_frames, dose_rows = [], [], []
 ladder_frames, ladder_rows = [], []          # test-side matched-dose frontier (H4/G4, audit #1)
+provenance_rows = []                          # optuna warm-start provenance (Group G)
 for task in TASKS:
-    for lang in eval_languages(task, cfg):
-        if lang not in LANG_SUBSET:
-            continue
+    langs = [l for l in eval_languages(task, cfg) if l in LANG_SUBSET]
+    if not langs:
+        continue
+    n = N_GEN if task == "mgsm" else N_LIK
+    n_shot = N_SHOT if task == "mgsm" else 0
+
+    # ---- Phase A: load + split every lang; keep dev/test per lang -----------------------------
+    dev_by_lang, test_by_lang = {}, {}
+    for lang in langs:
         prog(f"{task}/{lang}: loading + split")
-        n = N_GEN if task == "mgsm" else N_LIK
-        n_shot = N_SHOT if task == "mgsm" else 0
         items = load_benchmark(task, lang, "test", cfg=cfg, n=n, seed=SEED, n_shot=n_shot)
         dev, test = split_dev_test(items, dev_frac=DEV_FRAC, seed=SEED)
-        dev_tune = _dev_subsample(dev, task)
+        dev_by_lang[lang], test_by_lang[lang] = dev, test
 
+    # group langs -> a tune-group each (default POOL_DEV unset: one singleton per lang = today)
+    groups: dict[str, list[str]] = {}
+    for lang in langs:
+        groups.setdefault(_tune_group(lang), []).append(lang)
+
+    # ---- Phase B: tune every arm ONCE per group on the (pooled) dev; annotate + log ------------
+    group_frozen: dict[str, dict[str, object]] = {}
+    for group, glangs in groups.items():
+        pooled_dev = _pooled_dev({l: dev_by_lang[l] for l in glangs}, task)
+        group_frozen[group] = {}
+        loglang = glangs[0] if len(glangs) == 1 else group      # pooled group rows stamped lang="low"
+        for name, mapping in geoms.items():
+            cond = f"{name}_tuned"
+            spec, log = _tune(name, mapping, pooled_dev)
+            group_frozen[group][name] = spec
+            log.insert(0, "task", task); log.insert(1, "lang", loglang); log.insert(2, "cond", cond)
+            log_frames.append(log)
+            bd = getattr(log, "attrs", {}).get("boundary")       # Group A boundary-argmax flag
+            if bd and (bd.get("lam_mid") or bd.get("lam_high")):
+                prog(f"{task}/{loglang}: WARNING {cond} argmax at dose ceiling {bd} (dose-starved?)")
+            prov = getattr(log, "attrs", {}).get("optuna_provenance")
+            if prov:
+                provenance_rows.append(dict(task=task, group=loglang, arm=name, **prov))
+
+    # ---- Phase C: per lang, eval clean + each arm's GROUP spec on that lang's test; ladder per lang.
+    # Only dev tuning was pooled; every reported test number below stays strictly per-language.
+    for lang in langs:
+        frozen = group_frozen[_tune_group(lang)]
+        test = test_by_lang[lang]
         df_clean = run_eval(model, tok, test, hooks=None, device=device,
                             model_name=cfg.model_name, cond="clean")
         item_frames.append(df_clean)
         prog(f"{task}/{lang}: clean {df_clean['correct'].mean():.3f}")
-        frozen: dict[str, tuple] = {}         # name -> (tuned spec, band boundaries) for the ladder
-        for name, mapping in geoms.items():
+        for name in geoms:
             cond = f"{name}_tuned"
-            spec, log, df = _tuned_run(name, mapping, dev_tune, test, cond)
-            frozen[name] = (spec, getattr(log, "attrs", {}).get("bands"))
-            log.insert(0, "task", task); log.insert(1, "lang", lang); log.insert(2, "cond", cond)
-            log_frames.append(log)
+            spec = frozen[name]
+            df = _apply(spec, test, cond)
             item_frames.append(df)
             dose = _schedule_dose(name, spec.lam)
             dose_rows.append(dict(task=task, lang=lang, cond=cond, dose=dose,
@@ -291,28 +442,38 @@ for task in TASKS:
 
         # ---- test-side dose ladder: re-evaluate each arm's frozen schedule, scaled to a common
         # target-dose grid, so H4/G4 can be read at MATCHED dose on test (not the dev max-envelope).
-        targets = _dose_ladder_targets([_schedule_dose(n, frozen[n][0].lam) for n in frozen])
+        targets = _dose_ladder_targets([_schedule_dose(nm, frozen[nm].lam) for nm in frozen])
         for name in frozen:
-            spec0, bands = frozen[name]
+            spec0 = frozen[name]
             d0 = _schedule_dose(name, spec0.lam)
             if d0 <= 0:
+                ladder_rows.append(dict(task=task, lang=lang, arm=name, rung=-1,
+                                        dose_target=float("nan"), dose=float(d0),
+                                        dose_mid=float("nan"), dose_high=float("nan"),
+                                        alpha=float("nan"), acc=float("nan"),
+                                        skipped="zero_dose"))       # audit row (Group F)
                 continue
             for rung, D in enumerate(targets):
                 alpha = (D / d0) ** 0.5
                 if not (ALPHA_MIN <= alpha <= ALPHA_MAX):
+                    ladder_rows.append(dict(task=task, lang=lang, arm=name, rung=rung,
+                                            dose_target=float(D), dose=float("nan"),
+                                            dose_mid=float("nan"), dose_high=float("nan"),
+                                            alpha=float(alpha), acc=float("nan"),
+                                            skipped="alpha_out_of_range"))   # audit row (Group F)
                     continue                  # schedule scaling would leave the arm's sane range
                 spec_k = _scale_spec(spec0, alpha)
                 mh = MaskHolder(scope=spec_k.scope)
                 dfk = run_eval(model, tok, test, hooks=_hooks_for(spec_k, mh), mask_holder=mh,
                                device=device, model_name=cfg.model_name, cond=f"{name}_rung{rung}")
                 ladder_frames.append(dfk)
-                dmid, dhigh = _schedule_dose_split(name, spec_k.lam, bands)
+                dmid, dhigh = _schedule_dose_split(name, spec_k.lam)
                 ladder_rows.append(dict(task=task, lang=lang, arm=name, rung=rung,
                                         dose_target=float(D), dose=_schedule_dose(name, spec_k.lam),
                                         dose_mid=dmid, dose_high=dhigh, alpha=float(alpha),
-                                        acc=float(dfk["correct"].mean())))
+                                        acc=float(dfk["correct"].mean()), skipped=""))
             prog(f"{task}/{lang}: ladder {name} rungs "
-                 f"{[r['rung'] for r in ladder_rows if r['arm']==name and r['lang']==lang]}")
+                 f"{[r['rung'] for r in ladder_rows if r['arm']==name and r['lang']==lang and not r['skipped']]}")
 
 items_df = pd.concat(item_frames, ignore_index=True)
 search_log = pd.concat(log_frames, ignore_index=True)
@@ -320,15 +481,16 @@ agg = pd.concat([aggregate(g).assign(cond=c) for c, g in items_df.groupby("cond"
                 ignore_index=True)
 agg = agg.merge(pd.DataFrame(dose_rows), on=["task", "lang", "cond"], how="left")
 
+_RAW = ("diffpca_raw",) if "diffpca_raw" in geoms else ()      # Group D arm, absent on forced models
 pairs = []
 # vs the alg1 incumbent (H2/H4)
-for name in ("diffpca", "leace", "wiener", "shrink", "diffpca_oblique", "diffpca_wiener"):
+for name in ("diffpca", "leace", "wiener", "shrink", "diffpca_oblique", "diffpca_wiener", *_RAW):
     d = paired_delta(items_df, f"{name}_tuned", "alg1_tuned")
     d.insert(0, "contrast", f"{name}_tuned - alg1_tuned")
     pairs.append(d)
 # vs clean (absolute gain per arm)
 for cond in ("alg1_tuned", "diffpca_tuned", "leace_tuned", "wiener_tuned", "shrink_tuned",
-             "diffpca_oblique_tuned", "diffpca_wiener_tuned"):
+             "diffpca_oblique_tuned", "diffpca_wiener_tuned", *(f"{a}_tuned" for a in _RAW)):
     d = paired_delta(items_df, cond, "clean")
     d.insert(0, "contrast", f"{cond} - clean")
     pairs.append(d)
@@ -340,6 +502,12 @@ for cross, parents in (("diffpca_oblique", ("diffpca", "leace")),
         d = paired_delta(items_df, f"{cross}_tuned", f"{parent}_tuned")
         d.insert(0, "contrast", f"{cross}_tuned - {parent}_tuned")
         pairs.append(d)
+# Angular-vs-raw DiffPCA headline (Group D): the SAME rank-matched span, angular vs raw fit. Absent on
+# the forced models by design (no raw arm there). NOT a cross parent — no raw⊕operator cells.
+if _RAW:
+    d = paired_delta(items_df, "diffpca_tuned", "diffpca_raw_tuned")
+    d.insert(0, "contrast", "diffpca_tuned - diffpca_raw_tuned")
+    pairs.append(d)
 paired = pd.concat(pairs, ignore_index=True)
 
 # G4 single-point verdict at each arm's dev-argmax — CI-based IUT across both parents (audit #2).
@@ -349,7 +517,7 @@ tuned_verdict.insert(0, "rung", -1)          # -1 = the dev-argmax point, not a 
 
 # ---- matched-dose frontier: H4 (operator vs alg1) + G4 (cross vs both parents) read at each common
 # dose rung on TEST with paired CIs (audit #1). This is the read that replaces the dev max-envelope.
-H4_ARMS = ("diffpca", "leace", "wiener", "shrink", "diffpca_oblique", "diffpca_wiener")
+H4_ARMS = ("diffpca", "leace", "wiener", "shrink", "diffpca_oblique", "diffpca_wiener", *_RAW)
 ladder_items = pd.concat(ladder_frames, ignore_index=True) if ladder_frames else None
 ladder_paired_rows, ladder_verdict_rows = [], []
 if ladder_items is not None:
@@ -393,6 +561,63 @@ ladder_paired = (pd.concat(ladder_paired_rows, ignore_index=True)
 cross_verdict = (pd.concat([tuned_verdict, *ladder_verdict_rows], ignore_index=True)
                  if ladder_verdict_rows else tuned_verdict)
 
+# ---- Holm confirmatory family (Group F): per cross cell, p_IUT = max over its two parents of the
+# ONE-SIDED cluster-bootstrap p (H1: cross − parent > 0) at the TUNED dev-argmax point (the
+# intersection-union p); then Holm across all cross cells -> reject_holm. This discharges the
+# "Holm across the cells" promise in iut_cross_verdict, upgrading the CI-only verdict into a
+# multiplicity-controlled claim. Only the tuned point (rung -1) is the confirmatory family.
+def _tuned_cluster_p(cond_b, cond_a, task, lang):
+    m = (items_df["task"] == task) & (items_df["lang"] == lang)
+    a = items_df[m & (items_df["cond"] == cond_a)].set_index("id")["correct"].astype(float)
+    b = items_df[m & (items_df["cond"] == cond_b)].set_index("id")["correct"].astype(float)
+    common = a.index.intersection(b.index)
+    if len(common) == 0:
+        return float("nan")
+    diff = (b.reindex(common) - a.reindex(common)).to_numpy()
+    clusters = np.array([str(i).rsplit("-", 1)[-1] for i in common])   # problem index of <task>-<lang>-<i>
+    return bootstrap_pvalue_cluster(diff, clusters, side="greater", n_boot=1000, seed=SEED)
+
+cross_pvals = {}
+conds_present = set(items_df["cond"])
+for cross, parents in CROSSES.items():
+    if f"{cross}_tuned" not in conds_present:
+        continue
+    for task in sorted(items_df["task"].unique()):
+        cmask = (items_df["task"] == task) & (items_df["cond"] == f"{cross}_tuned")
+        for lang in sorted(items_df[cmask]["lang"].unique()):
+            ps = [_tuned_cluster_p(f"{cross}_tuned", f"{p}_tuned", task, lang) for p in parents]
+            ps = [p for p in ps if not np.isnan(p)]
+            if ps:
+                cross_pvals[(cross, task, lang)] = max(ps)            # IUT p = the worst parent
+if cross_pvals:
+    holm_df = holm_adjust(cross_pvals)
+    holm_df[["cross", "task", "lang"]] = pd.DataFrame(holm_df["key"].tolist(), index=holm_df.index)
+    holm_df = holm_df.rename(columns={"p": "p_iut", "reject": "reject_holm"})[
+        ["cross", "task", "lang", "p_iut", "p_holm", "reject_holm"]]
+    holm_df["rung"] = -1                          # the Holm family is the tuned dev-argmax point only
+    # merge on rung too, so ladder rungs (rung>=0) get NaN Holm columns via the left join (which
+    # upcasts reject_holm bool->object) instead of a nan-into-bool assignment that pandas rejects.
+    cross_verdict = cross_verdict.merge(holm_df, on=["cross", "task", "lang", "rung"], how="left")
+
+# ---- low-resource summary into P4 (Group F, H3): one signed delta + problem-cluster CI per
+# (task, low_resource) for each headline contrast, pooling problems across the low-resource langs.
+_lowres_contrasts = [("diffpca_tuned", "alg1_tuned"), ("leace_tuned", "alg1_tuned"),
+                     ("wiener_tuned", "alg1_tuned"),
+                     ("diffpca_oblique_tuned", "diffpca_tuned"), ("diffpca_oblique_tuned", "leace_tuned"),
+                     ("diffpca_wiener_tuned", "diffpca_tuned"), ("diffpca_wiener_tuned", "wiener_tuned")]
+if _RAW:
+    _lowres_contrasts.append(("diffpca_tuned", "diffpca_raw_tuned"))
+_lowres_rows = []
+for cb, ca in _lowres_contrasts:
+    if cb not in conds_present or ca not in conds_present:
+        continue
+    pdc = paired_delta(items_df, cb, ca)
+    summ = low_resource_summary(pdc, items_df, cond_b=cb, cond_a=ca)
+    summ.insert(0, "contrast", f"{cb} - {ca}")
+    _lowres_rows.append(summ)
+lowres = pd.concat(_lowres_rows, ignore_index=True) if _lowres_rows else pd.DataFrame()
+provenance = pd.DataFrame(provenance_rows)                # optuna warm-start provenance (Group G)
+
 items_df.to_csv(RESULTS_DIR / f"E6_phase2_items_{MODEL_TAG}.csv", index=False)
 agg.to_csv(RESULTS_DIR / f"E6_phase2_agg_{MODEL_TAG}.csv", index=False)
 paired.to_csv(RESULTS_DIR / f"E6_phase2_paired_{MODEL_TAG}.csv", index=False)
@@ -400,6 +625,9 @@ search_log.to_csv(RESULTS_DIR / f"E6_phase2_searchlog_{MODEL_TAG}.csv", index=Fa
 ladder_df.to_csv(RESULTS_DIR / f"E6_phase2_doseladder_{MODEL_TAG}.csv", index=False)
 ladder_paired.to_csv(RESULTS_DIR / f"E6_phase2_ladderpaired_{MODEL_TAG}.csv", index=False)
 cross_verdict.to_csv(RESULTS_DIR / f"E6_phase2_crossverdict_{MODEL_TAG}.csv", index=False)
+lowres.to_csv(RESULTS_DIR / f"E6_phase2_lowres_{MODEL_TAG}.csv", index=False)
+if not provenance.empty:
+    provenance.to_csv(RESULTS_DIR / f"E6_phase2_optuna_provenance_{MODEL_TAG}.csv", index=False)
 prog(f"=== E6 P2 done | rows {len(items_df)} | conds {sorted(items_df['cond'].unique())} | "
      f"ladder rungs {len(ladder_df)} | verdicts {len(cross_verdict)} ===")
 print(agg.to_string(index=False))
