@@ -20,11 +20,17 @@ E7 novel contribution; the paired file adds each cross cell vs BOTH parents (G4 
 Data-role discipline (E5 §2): every estimator is fit on parallel MATH only; λ tuned on dev
 only; every reported number from test only. Artifacts mirror E5 P3, stamped E6:
 
-    results/E6_phase2_items_<model>.csv      per-item rows, all conditions
-    results/E6_phase2_agg_<model>.csv        per (task, lang, cond) accuracy + bootstrap CI
-    results/E6_phase2_paired_<model>.csv     paired deltas: each operator − alg1, and − clean
-    results/E6_phase2_searchlog_<model>.csv  the dev λ-sweep logs per condition
-    results/E6_phase2_progress_<model>.log   streaming progress sidecar
+    results/E6_phase2_items_<model>.csv       per-item rows, all conditions
+    results/E6_phase2_agg_<model>.csv         per (task, lang, cond) accuracy + bootstrap CI
+    results/E6_phase2_paired_<model>.csv      paired deltas: each operator − alg1, and − clean
+    results/E6_phase2_searchlog_<model>.csv   the dev λ-sweep logs per condition
+    results/E6_phase2_doseladder_<model>.csv  test-side matched-dose frontier: acc + dose_mid/high
+                                              per (arm, rung), the H4/G4 readout (audit #1)
+    results/E6_phase2_ladderpaired_<model>.csv paired deltas at each matched-dose rung (operator−alg1,
+                                              cross−parent) — H4/G4 read on TEST, not the dev envelope
+    results/E6_phase2_crossverdict_<model>.csv IUT G4 verdict per cross (rung −1 = dev-argmax point,
+                                              rung ≥0 = matched-dose rung)
+    results/E6_phase2_progress_<model>.log    streaming progress sidecar
 
 Dose comparability (E6 doc §5): the λ grids are PER ARM. At equal λ the gentle operators'
 edits are 7-40x smaller than the hard projection's, and λ=1 is their designed operating point
@@ -32,8 +38,11 @@ edits are 7-40x smaller than the hard projection's, and λ=1 is their designed o
 λ≥1 while alg1 keeps the paper-adjacent grid and shrink shares alg1's (its ε is energy-matched
 to alg1 at every λ). To keep arms comparable anyway, every searchlog row and every frozen spec
 is annotated with its **dose** = Σ_l λ_l² e_l (e_l = unit-λ edit energy fraction at layer l,
-`operators.edit_energy` on cached rows) — the accuracy-vs-dose frontier is the headline
-readout, not the raw λ argmax.
+`operators.edit_energy` on cached rows). The accuracy-vs-dose frontier is the headline readout,
+not the raw λ argmax — and it is built **test-side**: each arm's dev-tuned schedule is scaled by
+α=sqrt(D/dose_tuned) onto a common target-dose grid and re-evaluated on TEST (dose(α·λ)=α²·dose(λ)
+preserves the ablate/re-inject band ratio), so H4/G4 are decided at MATCHED dose from honest test
+accuracies rather than the dev search's max-envelope (E7_results audit #1).
 
 Env (same knobs as the E5 notebooks, so scripts/e5_scaleout.py can chain it):
     E5_MODEL / E5_N_SAMPLES / E5_FULL; E6_LANGS (comma list) overrides the eval subset;
@@ -53,10 +62,11 @@ from config import Config, set_seeds, get_device, RESULTS_DIR
 from extract import load_model_and_tokenizer, load_or_extract_acts, print_massive_activation_report
 from candidates import build_layer_subspaces, layer_slice, pooled_long_form
 from benchmarks import TASKS, eval_languages, load_benchmark, split_dev_test
-from intervene import AffineEdit, AffineSpec, MaskHolder, build_affine_hooks, build_layer_hooks
+from intervene import (AffineEdit, AffineSpec, InterventionSpec, MaskHolder,
+                       build_affine_hooks, build_layer_hooks)
 from operators import build_layer_edits, edit_energy, projection_edit
 from tuning import coordinate_search, grid_search, optuna_search
-from evaluate import run_eval, aggregate, paired_delta
+from evaluate import run_eval, aggregate, paired_delta, classify_crosses
 
 set_seeds(0)
 cfg = Config(model_name=os.environ.get("E5_MODEL", "Qwen/Qwen2.5-1.5B-Instruct"),
@@ -94,6 +104,20 @@ RANGES_BY_ARM = {"alg1": _PROJ_RANGE, "diffpca": _PROJ_RANGE, "shrink": _PROJ_RA
 SEARCH = os.environ.get("E6_SEARCH", "coordinate")
 N_TRIALS = int(os.environ.get("E6_N_TRIALS", "40"))
 DOSE_ROWS = 256    # cached-row subsample per layer for the unit-λ energy table
+
+# ---- test-side dose ladder (H4/G4 frontier — E7_results audit #1) --------------------------------
+# The single dev-argmax spec gives ONE test point per arm, and the dose-vs-acc *frontier* only
+# exists on the dev searchlog, whose accuracies λ-selection maximized (a winner's-curse envelope).
+# The H4/G4 read ("a better operator/cross wins AT EQUAL DOSE") therefore needs multiple *test*
+# points per arm at *matched* dose. We freeze each arm's dev-tuned schedule SHAPE and scale it by a
+# scalar α to hit a grid of common target doses: dose(α·λ) = α²·dose(λ), so α = sqrt(D / dose_tuned)
+# lands the arm exactly on target dose D while preserving its ablate/re-inject band ratio. Test
+# accuracy at those scaled schedules is honest (test items never entered selection) — the exact
+# test-side analogue of the rank-curve fix (freeze λ* on dev, sweep the other axis, score on test).
+LADDER_K = int(os.environ.get("E6_LADDER_K", "4"))     # matched-dose rungs (0/1 disables the ladder)
+ALPHA_MIN, ALPHA_MAX = 0.3, 3.0                        # clamp schedule scaling to sane extents
+MDE = float(os.environ.get("E6_MDE", "0.0"))           # min. detectable effect for the IUT gate
+#   (0.0 => strict CI-based verdict; set from the run's power analysis — E7_results deferred #7)
 
 PROG = RESULTS_DIR / f"E6_phase2_progress_{MODEL_TAG}.log"
 def prog(msg):
@@ -152,6 +176,35 @@ def _schedule_dose(name, lam_by_layer):
     return float(sum(l * l * DOSE[name][layer] for layer, l in lam_by_layer.items()))
 
 
+def _schedule_dose_split(name, lam_by_layer, bands):
+    """(dose_mid, dose_high): ablate-band vs re-inject-band energy (E7_results deferred #11).
+
+    A single matched *total* dose can hide different mid/high compositions across arms, so the
+    ladder annotates both; `high` is every band-outside-mid layer (the re-injection band)."""
+    if not bands:
+        return float("nan"), float("nan")
+    mid = range(bands["mid_start"], bands["mid_end"])
+    dose_mid = sum(l * l * DOSE[name][layer] for layer, l in lam_by_layer.items() if layer in mid)
+    dose_high = sum(l * l * DOSE[name][layer] for layer, l in lam_by_layer.items() if layer not in mid)
+    return float(dose_mid), float(dose_high)
+
+
+def _scale_spec(spec, alpha):
+    """Copy `spec` with every λ scaled by `alpha` (preserves band shape, scope, estimator)."""
+    lam = {l: alpha * v for l, v in spec.lam.items()}
+    if isinstance(spec, AffineSpec):
+        return AffineSpec(edits=spec.edits, lam=lam, scope=spec.scope)
+    return InterventionSpec(subspaces=spec.subspaces, lam=lam, scope=spec.scope)
+
+
+def _dose_ladder_targets(tuned_doses, k=LADDER_K):
+    """Common geometric target-dose grid spanning the arms' tuned-dose range (empty if degenerate)."""
+    pos = [d for d in tuned_doses if d > 0]
+    if k < 2 or len(pos) < 2:
+        return []
+    return [float(d) for d in np.geomspace(min(pos), max(pos), k)]
+
+
 def _hooks_for(spec, mh):
     build = build_affine_hooks if isinstance(spec, AffineSpec) else build_layer_hooks
     return build(spec, mask_holder=mh)
@@ -207,6 +260,7 @@ def _tuned_run(name, mapping, dev_tune, test, cond):
 
 
 item_frames, log_frames, dose_rows = [], [], []
+ladder_frames, ladder_rows = [], []          # test-side matched-dose frontier (H4/G4, audit #1)
 for task in TASKS:
     for lang in eval_languages(task, cfg):
         if lang not in LANG_SUBSET:
@@ -222,9 +276,11 @@ for task in TASKS:
                             model_name=cfg.model_name, cond="clean")
         item_frames.append(df_clean)
         prog(f"{task}/{lang}: clean {df_clean['correct'].mean():.3f}")
+        frozen: dict[str, tuple] = {}         # name -> (tuned spec, band boundaries) for the ladder
         for name, mapping in geoms.items():
             cond = f"{name}_tuned"
             spec, log, df = _tuned_run(name, mapping, dev_tune, test, cond)
+            frozen[name] = (spec, getattr(log, "attrs", {}).get("bands"))
             log.insert(0, "task", task); log.insert(1, "lang", lang); log.insert(2, "cond", cond)
             log_frames.append(log)
             item_frames.append(df)
@@ -232,6 +288,31 @@ for task in TASKS:
             dose_rows.append(dict(task=task, lang=lang, cond=cond, dose=dose,
                                   lam=";".join(f"{l}:{v:+.2f}" for l, v in sorted(spec.lam.items()))))
             prog(f"{task}/{lang}: {cond} {df['correct'].mean():.3f} (dose {dose:.3f})")
+
+        # ---- test-side dose ladder: re-evaluate each arm's frozen schedule, scaled to a common
+        # target-dose grid, so H4/G4 can be read at MATCHED dose on test (not the dev max-envelope).
+        targets = _dose_ladder_targets([_schedule_dose(n, frozen[n][0].lam) for n in frozen])
+        for name in frozen:
+            spec0, bands = frozen[name]
+            d0 = _schedule_dose(name, spec0.lam)
+            if d0 <= 0:
+                continue
+            for rung, D in enumerate(targets):
+                alpha = (D / d0) ** 0.5
+                if not (ALPHA_MIN <= alpha <= ALPHA_MAX):
+                    continue                  # schedule scaling would leave the arm's sane range
+                spec_k = _scale_spec(spec0, alpha)
+                mh = MaskHolder(scope=spec_k.scope)
+                dfk = run_eval(model, tok, test, hooks=_hooks_for(spec_k, mh), mask_holder=mh,
+                               device=device, model_name=cfg.model_name, cond=f"{name}_rung{rung}")
+                ladder_frames.append(dfk)
+                dmid, dhigh = _schedule_dose_split(name, spec_k.lam, bands)
+                ladder_rows.append(dict(task=task, lang=lang, arm=name, rung=rung,
+                                        dose_target=float(D), dose=_schedule_dose(name, spec_k.lam),
+                                        dose_mid=dmid, dose_high=dhigh, alpha=float(alpha),
+                                        acc=float(dfk["correct"].mean())))
+            prog(f"{task}/{lang}: ladder {name} rungs "
+                 f"{[r['rung'] for r in ladder_rows if r['arm']==name and r['lang']==lang]}")
 
 items_df = pd.concat(item_frames, ignore_index=True)
 search_log = pd.concat(log_frames, ignore_index=True)
@@ -261,10 +342,67 @@ for cross, parents in (("diffpca_oblique", ("diffpca", "leace")),
         pairs.append(d)
 paired = pd.concat(pairs, ignore_index=True)
 
+# G4 single-point verdict at each arm's dev-argmax — CI-based IUT across both parents (audit #2).
+CROSSES = {"diffpca_oblique": ("diffpca", "leace"), "diffpca_wiener": ("diffpca", "wiener")}
+tuned_verdict = classify_crosses(paired, CROSSES, mde=MDE)
+tuned_verdict.insert(0, "rung", -1)          # -1 = the dev-argmax point, not a matched-dose rung
+
+# ---- matched-dose frontier: H4 (operator vs alg1) + G4 (cross vs both parents) read at each common
+# dose rung on TEST with paired CIs (audit #1). This is the read that replaces the dev max-envelope.
+H4_ARMS = ("diffpca", "leace", "wiener", "shrink", "diffpca_oblique", "diffpca_wiener")
+ladder_items = pd.concat(ladder_frames, ignore_index=True) if ladder_frames else None
+ladder_paired_rows, ladder_verdict_rows = [], []
+if ladder_items is not None:
+    rungs = sorted({int(c.rsplit("rung", 1)[-1]) for c in ladder_items["cond"].unique()})
+    for rung in rungs:                       # rungs are small ints (LADDER_K < 10), so suffix match is safe
+        sub = ladder_items[ladder_items["cond"].str.endswith(f"_rung{rung}")].copy()
+        # strip the rung suffix so arms read as `<arm>_tuned` for paired_delta / classify_crosses
+        sub["cond"] = sub["cond"].str.replace(f"_rung{rung}", "_tuned", regex=False)
+        present = set(sub["cond"])
+        # H4: each operator vs the alg1 incumbent, both scaled to this rung's common target dose
+        for name in H4_ARMS:
+            if f"{name}_tuned" not in present or "alg1_tuned" not in present:
+                continue
+            try:
+                d = paired_delta(sub, f"{name}_tuned", "alg1_tuned")
+            except ValueError:
+                continue                     # arm/alg1 didn't cover the same (task,lang) at this rung
+            d.insert(0, "contrast", f"{name}_tuned - alg1_tuned"); d.insert(0, "rung", rung)
+            ladder_paired_rows.append(d)
+        # G4: each cross vs BOTH parents at matched dose -> IUT verdict
+        cross_pairs = []
+        for cross, parents in CROSSES.items():
+            for parent in parents:
+                if f"{cross}_tuned" not in present or f"{parent}_tuned" not in present:
+                    continue
+                try:
+                    d = paired_delta(sub, f"{cross}_tuned", f"{parent}_tuned")
+                except ValueError:
+                    continue
+                d.insert(0, "contrast", f"{cross}_tuned - {parent}_tuned")
+                cross_pairs.append(d)
+        if cross_pairs:
+            cp = pd.concat(cross_pairs, ignore_index=True)
+            v = classify_crosses(cp, CROSSES, mde=MDE); v.insert(0, "rung", rung)
+            ladder_verdict_rows.append(v)
+            cp.insert(0, "rung", rung); ladder_paired_rows.append(cp)
+
+ladder_df = pd.DataFrame(ladder_rows)
+ladder_paired = (pd.concat(ladder_paired_rows, ignore_index=True)
+                 if ladder_paired_rows else pd.DataFrame())
+cross_verdict = (pd.concat([tuned_verdict, *ladder_verdict_rows], ignore_index=True)
+                 if ladder_verdict_rows else tuned_verdict)
+
 items_df.to_csv(RESULTS_DIR / f"E6_phase2_items_{MODEL_TAG}.csv", index=False)
 agg.to_csv(RESULTS_DIR / f"E6_phase2_agg_{MODEL_TAG}.csv", index=False)
 paired.to_csv(RESULTS_DIR / f"E6_phase2_paired_{MODEL_TAG}.csv", index=False)
 search_log.to_csv(RESULTS_DIR / f"E6_phase2_searchlog_{MODEL_TAG}.csv", index=False)
-prog(f"=== E6 P2 done | rows {len(items_df)} | conds {sorted(items_df['cond'].unique())} ===")
+ladder_df.to_csv(RESULTS_DIR / f"E6_phase2_doseladder_{MODEL_TAG}.csv", index=False)
+ladder_paired.to_csv(RESULTS_DIR / f"E6_phase2_ladderpaired_{MODEL_TAG}.csv", index=False)
+cross_verdict.to_csv(RESULTS_DIR / f"E6_phase2_crossverdict_{MODEL_TAG}.csv", index=False)
+prog(f"=== E6 P2 done | rows {len(items_df)} | conds {sorted(items_df['cond'].unique())} | "
+     f"ladder rungs {len(ladder_df)} | verdicts {len(cross_verdict)} ===")
 print(agg.to_string(index=False))
 print(paired.to_string(index=False))
+if not cross_verdict.empty:
+    print(cross_verdict.to_string(index=False))

@@ -27,15 +27,19 @@ Tier 1 (7 non-thinking) lands first, then Tier 2 (6 reasoning). Numbers below ar
 | `results/E6_phase1_frontier_<tag>.csv` | P2 | probe frontier @ λ=1 for {alg1,diffpca,leace,wiener,shrink,wdiffpca,wiener_inst} (G1) | pending |
 | `results/E5_phase3_diffpca_agg_<tag>.csv` | P3 | clean / alg1_tuned / diffpca_tuned (+none/pooled/random) per (task,lang) | pending |
 | `results/E5_phase3_diffpca_paired_<tag>.csv` | P3 | paired DiffPCA−Alg1 per-lang deltas + CIs (H2) | pending |
-| `results/E5_phase3_diffpca_rankcurve_<tag>.csv` | P3 | acc-vs-rank {10..100} + rank_below10 low-resource (H3) | pending |
+| `results/E5_phase3_diffpca_rankcurve_<tag>.csv` | P3 | acc-vs-rank (mean/lang) + `dose` + `acc_random` floor (H3, #4) | pending |
 | `results/E5_phase3_diffpca_searchlog_<tag>.csv` | P3 | dev λ-sweep log (acc + both fidelities per candidate) | pending |
 | `results/E5_strength_sweep_<tag>.csv` | P3 | signed-λ sweep −0.4..+0.4 — Zhao Fig-3 axis | pending |
 | `results/E5_layer_sweep_<tag>.csv` | P3 | band-start-vs-depth sweep — Zhao Fig-4 axis | pending |
 | `results/E6_phase2_items_<tag>.csv` | P4 | per-item rows, all 8 arms | pending |
 | `results/E6_phase2_agg_<tag>.csv` | P4 | per (task,lang,cond) acc + CI + **dose** | pending |
 | `results/E6_phase2_paired_<tag>.csv` | P4 | crosses − each parent, and − clean (H5/G4) | pending |
-| `results/E6_phase2_searchlog_<tag>.csv` | P4 | dev λ-sweep per arm, dose-annotated | pending |
-| `figs/E7.1_acc_vs_dose_<tag>.png` | P4 | north-star: accuracy-vs-dose frontier (fidelity 2nd axis) | pending |
+| `results/E6_phase2_searchlog_<tag>.csv` | P4 | dev λ-sweep per arm, dose-annotated (selection diagnostic) | pending |
+| `results/E6_phase2_doseladder_<tag>.csv` | P4 | **test-side** matched-dose frontier: acc + dose_mid/high per (arm,rung) (#1) | pending |
+| `results/E6_phase2_ladderpaired_<tag>.csv` | P4 | paired operator−alg1 / cross−parent deltas at each matched dose | pending |
+| `results/E6_phase2_crossverdict_<tag>.csv` | P4 | IUT G4 verdict per cross (rung −1 dev-argmax, ≥0 matched dose) | pending |
+| `results/E5_phase3_diffpca_rankfloor_perlang_<tag>.csv` | P3 | random-r-dim floor per lang, same λ\* (H3 direction control, #4) | pending |
+| `figs/E7.1_acc_vs_dose_<tag>.png` | P4 | north-star: **test-side** accuracy-vs-dose frontier (fidelity 2nd axis) | pending |
 
 ## Hypothesis ledger
 
@@ -131,16 +135,23 @@ headline gate *toward* the hypotheses. Status below; fixed items shipped in comm
   `low_resource_summary` now groups by **(task, low_resource)** and resamples **problems** (MGSM is
   parallel — a problem's L translations are one cluster), reporting the naive iid CI as `*_iid` so
   the design effect is visible. Read the clustered CI for the gate.
-- **The H4/G4 dose frontier is reported on TEST (#1, PENDING wiring).** The multi-point acc-vs-dose
-  frontier must come from a small per-arm λ ladder **frozen on dev, evaluated on test** — not the
-  dev searchlog (whose accuracies λ-selection maximized). Until wired, restrict H4/G4 to single-point
-  dominance between the frozen specs' TEST acc+dose (in `E6_phase2_agg/paired`) and label every
-  dev-searchlog frontier (Fig E7.1, the E6_results H3 dose read) a *selection diagnostic, not a
-  verdict source*.
-- **The rank curve (Fig E5.3) is read against dose, over a random-at-r floor (#4, hook FIXED / plot
-  PENDING).** `rank_sweep` now accepts `dose_fn` (dose Σλ²e_l per rank — rank and dose are collinear
-  at frozen λ). H3 "climbs past r=10" holds only if accuracy exceeds a **rank-matched random-subspace
-  floor** *and* the climb is not explained by dose; otherwise it is nonspecific over-edit.
+- **The H4/G4 dose frontier is reported on TEST (#1, WIRED — cluster-only to run).** `e6_phase2`
+  now freezes each arm's dev-tuned schedule and scales it by `α=sqrt(D/dose_tuned)` onto a common
+  target-dose grid (`E6_LADDER_K` rungs; `dose(α·λ)=α²·dose(λ)` preserves the ablate/re-inject band
+  ratio), re-evaluates each on TEST, and decides H4 (operator−alg1) / G4 (`classify_crosses` IUT) at
+  **matched dose** with paired-bootstrap CIs. Artifacts: `E6_phase2_doseladder_*` (acc + dose_mid/high
+  per arm×rung), `E6_phase2_ladderpaired_*`, `E6_phase2_crossverdict_*` (rung −1 = the dev-argmax
+  point, ≥0 = a matched-dose rung). The dev-searchlog frontier is now a *selection diagnostic*; the
+  test-side ladder is the verdict source. Set `E6_MDE` from the power analysis (#7) — defaults to 0
+  (strict CI-based). Validated locally on Qwen2.5-1.5B (tail + integration smoke).
+- **The rank curve (Fig E5.3) is read against dose, over a random-at-r floor (#4, WIRED — cluster-only
+  to run).** nb08 §4 now (a) passes `dose_fn` so each rank logs dose `Σλ²e_l` — verified **monotone in
+  rank** on real 1.5B acts (0.046 → 0.32 @ r=10 → 0.65 @ r=40, so rank⟂dose is collinear) — and (b)
+  runs a second sweep on a **Haar-random r-dim subspace at the SAME λ\*** as the floor. H3 "climbs past
+  r=10" holds only if accuracy clears the random floor **and** the extra dose is modest. The random
+  floor is direction- but NOT dose-matched (removes ~r/d energy, ~50-70× less than diffPCA on real
+  acts — the energy-matched control is the E6 `shrink` arm). Floor + dose columns flow to the published
+  Fig E5.3 (nb09); artifacts gain `acc_random`, `dose`, and `E5_phase3_diffpca_rankfloor_perlang_*`.
 - **Fidelity denominator excludes '?' + carries CIs (#5/#17, FIXED).** `detlang` is script-aware and
   LaTeX-stripped, restricted to the 11 eval langs; `aggregate` reports `response/reasoning_fidelity`
   with `_lo/_hi` and an `undetectable_rate`. G3 / G4-fidelity clauses are CI-based.
@@ -159,9 +170,11 @@ headline gate *toward* the hypotheses. Status below; fixed items shipped in comm
   framing.
 - **#13 H4 placement/λ decomposition.** "Geometry placement beats paper" confounds band placement
   with dev-tuned λ; add a `alg1_paperbands_tuned` arm and attribute placement vs tuning separately.
-- **#10 realized dose / #11 dose_mid vs dose_high / #16 shrink dose range.** Log realized
-  ‖δ(h)‖²/‖h‖² in the eval hooks; report ablate- vs re-inject-band dose separately; extend the
-  shrink control's dose range to cover diffPCA's operating doses before any specificity claim.
+- **#10 realized dose / #16 shrink dose range.** Log realized ‖δ(h)‖²/‖h‖² in the eval hooks (the
+  ladder reports *modeled* dose Σλ²e_l only); extend the shrink control's dose range to cover
+  diffPCA's operating doses before any specificity claim. (**#11 dose_mid vs dose_high — DONE**: the
+  test-side ladder's `E6_phase2_doseladder_*` now carries `dose_mid`/`dose_high` per point, so a
+  matched *total* dose that hides different ablate/re-inject compositions is visible.)
 - **#14 tier bridge / #15 wiener-cross caveat.** Scale/ladder trend claims are within-tier only
   (greedy non-reasoning vs sampled reasoning is a decode-regime confound); the `diffpca⊕wiener` cross
   changes the Wiener estimator family, so a G4 loss there is operator+estimator, not pure span×operator.
