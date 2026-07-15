@@ -18,6 +18,7 @@ from tuning import (
     pareto_front,
     place_bands,
     rank_sweep,
+    rank_sweep_retuned,
     select_rank_1se,
     strength_sweep,
     trough_layer,
@@ -421,6 +422,46 @@ def test_rank_sweep_keep_items_captures_per_item_ids_and_correct():
     # default path leaves attrs["items"] absent (byte-identical behavior)
     _, curve2 = rank_sweep(None, None, [object()], build_fn, lam, n_layers, ranks=(10,), eval_fn=stub)
     assert "items" not in curve2.attrs
+
+
+def test_rank_sweep_retuned_retunes_per_rank_and_splits_dev_test():
+    # E7 change #3: λ is RE-TUNED per rank (equal footing), curve rows are TEST metrics while
+    # attrs["items"] holds the DEV per-item correctness (the select_rank_1se substrate) — no leakage.
+    d, n_layers = 16, 28
+    ranks = (5, 10, 20)
+    dev_items = [("dev", i) for i in range(2)]
+    test_items = [("test", i) for i in range(2)]
+    seen = []                                                     # which split each eval scored
+
+    class _Spec:                                                  # minimal (spec.lam, spec.scope) contract
+        def __init__(self, lam, scope="prompt_only"):
+            self.lam, self.scope = lam, scope
+
+    def build_fn(r):
+        return {l: _orthonormal(d, r, seed=1000 * r + l) for l in range(n_layers)}
+
+    def tune_fn(subs, dev):
+        assert dev is dev_items                                   # λ search sees DEV only
+        r = int(next(iter(subs.values())).shape[1])               # recover rank from the subspace
+        return _Spec({l: 0.1 * r for l in range(3)}), None        # a schedule that VARIES with rank
+
+    def stub(model, tok, items, *, hooks=None, mask_holder=None, device=None, model_name=None, **kw):
+        seen.append("test" if items is test_items else "dev" if items is dev_items else "other")
+        acc = 0.9 if items is test_items else 0.5                 # distinct so we can tell them apart
+        return pd.DataFrame([{"model": "s", "task": "mgsm", "lang": "en", "id": "p-0",
+                              "correct": acc, "output_lang": "en"}])
+
+    best_rank, curve = rank_sweep_retuned(
+        None, None, dev_items, test_items, build_fn, n_layers,
+        tune_fn=tune_fn, ranks=ranks, eval_fn=stub,
+        dose_fn=lambda lam: (lambda subs: 0.01 * sum(lam.values())), keep_items=True,
+    )
+    assert list(curve["rank"]) == list(ranks)                     # full curve, never collapsed
+    assert "lam" in curve.columns and curve["lam"].nunique() == len(ranks)   # λ retuned per rank
+    assert (curve["acc"] == 0.9).all()                            # curve reads TEST (0.9), not dev (0.5)
+    assert "dose" in curve.columns and (curve["dose"] > 0).all()  # dose via the FACTORY dose_fn(lam)(subs)
+    assert set(curve.attrs["items"]) == set(ranks)                # DEV per-item substrate for r* selection
+    assert seen.count("test") == len(ranks) and seen.count("dev") == len(ranks)  # both splits scored per rank
 
 
 def test_select_rank_1se_prefers_smaller_rank_within_one_se():

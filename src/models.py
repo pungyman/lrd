@@ -110,7 +110,7 @@ MODEL_REGISTRY: dict[str, ModelSpec] = {
                                              massive_ratio=1000, angular="forced"),
     "DeepSeek-R1-Distill-Qwen-14B": ModelSpec(is_reasoning=True, gen=_DEEPSEEK, max_new_tokens=_REASON_CAP,
                                               family="R1-distill", n_layers=48, d_model=5120,
-                                              massive_ratio=1000, angular="forced", fit="quant4bit"),
+                                              massive_ratio=1000, angular="forced"),  # bf16 native: fits 96 GB (E7/GB202)
     # --- audit gotchas (not in the ladder; here so a stray run is safe) ---
     "Yi-1.5-9B-Chat": ModelSpec(eos_token_id=7, family="Yi", n_layers=48, d_model=4096),  # <|im_end|>=7
     "internlm2_5-7b-chat": ModelSpec(trust_remote_code=True, family="InternLM"),

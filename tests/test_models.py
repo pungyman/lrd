@@ -39,8 +39,10 @@ def test_deepseek_and_glm_sample_without_top_k():
         assert s.gen.temperature == 0.6 and s.gen.top_p == 0.95 and s.gen.top_k is None
 
 
-def test_r1_14b_needs_quant_fit():
-    assert model_spec("deepseek-ai/DeepSeek-R1-Distill-Qwen-14B").fit == "quant4bit"
+def test_r1_14b_loads_native_bf16():
+    # E7/GB202: the 14B loads native bf16 (~30 GB) on the 96 GB card — the old fit="quant4bit" was a
+    # 24 GB-A10G fit constraint, dropped so it matches the other 12 models' precision.
+    assert model_spec("deepseek-ai/DeepSeek-R1-Distill-Qwen-14B").fit == "single"
 
 
 def test_yi_eos_and_internlm_trust_remote_code():

@@ -10,8 +10,9 @@ this reuses), [E5](E5_multibench_intervention.md) + [hyperparameter_search.md](h
 (the three levers + dev/test discipline), [E6](E6_planb_operators.md) (the operators + the
 target×operator matrix this completes). Implementation: [`src/candidates.py`](../../src/candidates.py)
 (`diffpca_subspace`, `build_layer_subspaces`), [`src/operators.py`](../../src/operators.py)
-(`leace_edit`/`wiener_edit` now take a `basis=` param — the cross), [`src/tuning.py`](../../src/tuning.py)
-(`coordinate_search`/`rank_sweep`/**`layer_sweep`**/**`strength_sweep`**),
+(`leace_edit`/`wiener_edit` take a `basis=` param — the cross, incl. the raw crosses),
+[`src/tuning.py`](../../src/tuning.py) (`coordinate_search`/**`rank_sweep_retuned`**/`layer_sweep`/
+`strength_sweep`),
 [`src/evaluate.py`](../../src/evaluate.py) (`aggregate` now emits `response_fidelity`/
 `reasoning_fidelity`), [`src/models.py`](../../src/models.py) (`LADDER_13` + per-model decode/
 loading spec). Executed results in [E7_results.md](E7_results.md).
@@ -30,12 +31,19 @@ span is held fixed and only the edit changes.
 |---|---|---|---|
 | **mean-span** \(M_s^{\text{mean}}\) (Alg1 Δ span) | `alg1` — native, **headline** | `leace` — native, **headline** | `wiener` — native, **headline** |
 | **DiffPCA-residual-span** \(M_s^{\text{diff}}\) (angular, \(r=10\)) | `diffpca` — native, **headline** | `diffpca⊕oblique` — **NEW cross, headline** | `diffpca⊕wiener` — **NEW cross, headline** |
+| **raw DiffPCA-span** \(M_s^{\text{diff-raw}}\) (non-angular, \(r=10\); non-forced only) | `diffpca_raw` — native, headline | `diffpca_raw⊕oblique` — **NEW raw cross (change #4)** | `diffpca_raw⊕wiener` — **NEW raw cross (change #4)** |
 | **control** (direction-free) | `shrink` — \(h(1-\lambda\varepsilon)\), \(\varepsilon\) energy-matched to `alg1`; **reported, not headline** | | |
 
-- **Headline arms (7):** `clean`, `alg1`, `diffpca`, `leace`, `wiener`, `diffpca⊕oblique`,
-  `diffpca⊕wiener`. The two crosses are `leace_edit`/`wiener_edit` with `basis=M_s^{diff}`
-  (the *same* angular DiffPCA basis the `diffpca` projection arm uses) — so H5's compounding
-  question is asked with the span held exactly fixed across `diffpca` → `diffpca⊕{oblique,wiener}`.
+- **Headline arms (7 core, every model):** `clean`, `alg1`, `diffpca`, `leace`, `wiener`,
+  `diffpca⊕oblique`, `diffpca⊕wiener`. The two angular crosses are `leace_edit`/`wiener_edit` with
+  `basis=M_s^{diff}` (the *same* angular DiffPCA basis the `diffpca` projection arm uses) — so H5's
+  compounding question is asked with the span held exactly fixed across `diffpca` →
+  `diffpca⊕{oblique,wiener}`.
+- **Raw-DiffPCA crosses (change #4):** `diffpca_raw⊕oblique` / `diffpca_raw⊕wiener` inject the *raw*
+  (non-angular) DiffPCA basis into LEACE/Wiener — the raw-span analogue of the angular crosses, span
+  held fixed against the `diffpca_raw` projection arm. Present only on the **9 non-forced models**
+  (gated with `diffpca_raw` on `not angular_forced`; on the 4 massive-activation models raw DiffPCA
+  collapses — the finding, not a gap).
 - **Control arm:** `shrink` (the E6 §5 nonspecific control — "does removing *that much energy* help,
   or removing *language*?"). Reported alongside, never counted as a headline win.
 - **Screen-only cross cells** (`wdiffpca` = whitened-*re-estimated* DiffPCA span × oblique;
@@ -66,7 +74,8 @@ span is held fixed and only the edit changes.
 
 This is the factorial of [shared_methods §7](shared_methods.md#7-statistical-protocol) with one
 added axis; nothing about the target×operator cross relaxes it — the injected `M_s^{diff}` is fit
-on the same train half as the `diffpca` projection arm, so the cross carries no extra leakage.
+on the same **full parallel-MATH corpus** as the `diffpca` projection arm (audit #9), so the cross
+carries no extra leakage.
 
 ## 3. Levers
 
@@ -107,20 +116,26 @@ shrinkage to them). Each cell is a single per-layer `AffineEdit`, so it rides th
   1.5B/3B result — deferred to the 7B+ operating point).
 - **H3 — rank curve.** DiffPCA's accuracy climbs past \(r=10\) ⇒ language identity uses \(>L-1\)
   dims (content×language interaction Alg1 cannot reach); a plateau ⇒ the structural \(L-1\) cap is
-  right and Alg1 is the correct cheap default. *Read:* `rank_sweep` over {10,15,20,30,50,100} at
-  frozen \(\lambda^\*\) (+ `rank_below10` on low-resource). *Pass:* either a monotone climb **or** a
-  clean plateau — both are informative; noise-band bounce on a floored language is *uninformative*,
-  not a fail.
-- **H4 — operator beats projection at equal dose.** On the accuracy-vs-**dose** frontier
-  (dose \(= \sum_\ell \lambda_\ell^2 e_\ell\)), a whitened operator (`leace`/`wiener`) reaches
-  Alg1's accuracy at strictly lower dose, or higher accuracy at matched dose. *Pass:* a gentle
-  operator's frontier point dominates `alg1`'s (≥ acc at ≤ dose, strict on one). *Fail:* no
-  operator's frontier crosses the projection's anywhere on the ladder.
-- **H5 — the cross compounds (or a clean null).** `diffpca⊕oblique` / `diffpca⊕wiener` beat **both**
-  parents — the `diffpca` projection (same span, worse operator) **and** the native `leace`/`wiener`
-  (better operator, worse span) — on the acc-vs-dose frontier. *Pass:* a cross cell dominates both
-  parents (gate G4). *Fail (a real result):* the cross ≈ max(parents) ⇒ span-quality and
-  operator-quality are **redundant**, not compounding; \(<\) either parent ⇒ they *interfere*.
+  right and Alg1 is the correct cheap default. *Read:* `tuning.rank_sweep_retuned` over the two-sided
+  grid {1,2,3,5,8,10,15,20,30,50,100} with **λ re-tuned per rank** (equal footing) on **all eval
+  languages**, reported on test; plus the dev-side 1-SE r\* selection (`select_rank_1se`) as the honest
+  rank headline. The random-r floor is re-tuned per rank alongside. *Pass:* either a monotone climb
+  **or** a clean plateau — both are informative; noise-band bounce on a floored language is
+  *uninformative*, not a fail.
+- **H4 — operator beats projection (dose-matched or not).** A whitened operator (`leace`/`wiener`)
+  reaches **higher MGSM accuracy** than the hard projection (`alg1`) at each arm's own best λ, under
+  the G3 response-fidelity guard. *Pass:* the best-λ paired delta `operator − alg1` has a CI
+  excluding 0 (favourable). *Supplement (opt-in, `E6_LADDER_K=4`):* the accuracy-vs-**dose** frontier
+  (dose \(= \sum_\ell \lambda_\ell^2 e_\ell\)) — a gentle operator's frontier point dominating
+  `alg1`'s (≥ acc at ≤ dose) is a stronger *equal-dose* statement, logged but **not required** for the
+  E7 headline (the point is more accuracy, dose-matched or not).
+- **H5 — the cross compounds (or a clean null).** `diffpca⊕oblique` / `diffpca⊕wiener` (and the raw
+  crosses) beat **both** parents — the DiffPCA projection (same span, worse operator) **and** the
+  native `leace`/`wiener` (better operator, worse span) — on the **best-λ raw-accuracy** read.
+  *Pass:* a cross cell beats both parents (gate G4, CI-based IUT at the rung −1 best-λ point).
+  *Fail (a real result):* the cross ≈ max(parents) ⇒ span-quality and operator-quality are
+  **redundant**, not compounding; \(<\) either parent ⇒ they *interfere*. (Dose stays logged so the
+  equal-dose version remains available.)
 
 ### Gates (G0–G4)
 
@@ -129,6 +144,13 @@ shrinkage to them). Each cell is a single per-layer `AffineEdit`, so it rides th
 > for the exact decision rules (`evaluate.iut_cross_verdict` / `classify_crosses`), the test-side
 > dose frontier, the rank dose+random-floor read, and the deferred confirmatory-family / FLORES
 > controls. Do not fill a verdict from a dev-searchlog frontier.**
+>
+> **E7 default read-out (change #5).** G4/H4/H5 are read at the **best-λ (rung −1)** verdict — each
+> operator/cross vs the hard-projection incumbent at each arm's own best λ, CI-based IUT under the G3
+> fidelity guard — because the point is that LEACE/Wiener (+ crosses) reach higher accuracy,
+> *dose-matched or not*. The matched-dose ladder is **off by default** (`E6_LADDER_K=1`); dose is
+> still logged on `agg`/`searchlog`. Set `E6_LADDER_K=4` to re-enable the ladder as the equal-dose
+> supplement.
 
 | gate | condition | pass / fail |
 |---|---|---|
@@ -136,7 +158,7 @@ shrinkage to them). Each cell is a single per-layer `AffineEdit`, so it rides th
 | **G1 — cache-screen promotion** | on the P2 λ=1 probe frontier, an operator ties-or-beats `alg1` language-removal at lower edit energy | operators failing here are dropped **before** any GPU eval; the two cross cells are promoted iff their span/operator survives. |
 | **G2 — angular guardrail** | massive-activation ratio ≥ ~**1000×** ⇒ `angular="forced"`; screen every model with `extract.print_massive_activation_report` | forced models eval **only** angular DiffPCA; a raw fit on a flagged model is invalid (DiffPCA collapses below Alg1). Transports **failed** this class of guardrail at 1.5B and are dropped. |
 | **G3 — fidelity (no collapse)** | accuracy is **not** bought by output-language collapse — `tuning._fidelity` / `pareto_front` keep response fidelity as the Pareto second axis | an arm that lifts accuracy while driving `response_fidelity` down is **not** a win; re-anchor (\(\lambda_{\text{high}}\)) or reject. |
-| **G4 — cross compounds** | a cross cell counts as a win **only if** it beats **both** parents on the acc-vs-dose frontier at equal-or-better fidelity | otherwise it is reported as *redundant* (≈ best parent) or *interfering* (< a parent) — H5's null branch. |
+| **G4 — cross compounds** | a cross cell counts as a win **only if** it beats **both** parents at the **best-λ (rung −1)** point at equal-or-better fidelity (CI-based IUT; matched-dose ladder is the opt-in supplement, `E6_LADDER_K=4`) | otherwise it is reported as *redundant* (≈ best parent) or *interfering* (< a parent) — H5's null branch. |
 
 ## 5. Phases (P0–P4)
 
@@ -172,8 +194,10 @@ non-thinking|reasoning|all`); every artifact is model-stamped (`<tag>` = `name.s
 ### P3 — DiffPCA behavioral (S3)
 - **Runner:** [`notebooks/08_E5_diffpca_headtohead.ipynb`](../../notebooks/08_E5_diffpca_headtohead.ipynb).
 - **Does:** clean + {`alg1`,`diffpca`,`none`,`pooled`,`random`}, each λ-tuned on dev
-  (`coordinate_search`), paired on test MGSM; `rank_sweep` at frozen \(\lambda^\*\) (**H3**);
-  `rank_below10` (ranks \(<10\)) on the low-resource pool only. Also the two Fig-clone sweeps:
+  (`coordinate_search`), paired on test MGSM; the **unified** `rank_sweep_retuned` (**H3**) — λ
+  **re-tuned per rank** over the two-sided grid {1,2,3,5,8,10,15,20,30,50,100} on **all eval
+  languages**, reported on test, plus the dev 1-SE r\* selection (folded in — no separate manual
+  below-10 script). Also the two Fig-clone sweeps:
   `tuning.strength_sweep` (signed λ, `LAM_SWEEP_SYMMETRIC` −0.4..+0.4 — the Fig-3 axis) and
   `tuning.layer_sweep` (band-start over depth — the Fig-4 axis).
 - **Artifacts:** `results/E5_phase3_diffpca_{agg,paired,searchlog,rankcurve}_<tag>.csv`,
@@ -181,14 +205,18 @@ non-thinking|reasoning|all`); every artifact is model-stamped (`<tag>` = `name.s
 
 ### P4 — Operators × DiffPCA full matrix + north-star (S4)
 - **Runner:** [`scripts/e6_phase2_behavioral.py`](../../scripts/e6_phase2_behavioral.py) (extended
-  `geoms`/`GRIDS_BY_ARM` with the two cross arms).
+  `geoms`/`GRIDS_BY_ARM` with the angular **and** raw cross arms).
 - **Does:** the full §1 target×operator matrix — `clean`, `alg1`, `diffpca`, `leace`, `wiener`,
-  `diffpca⊕oblique`, `diffpca⊕wiener`, `shrink` — every arm **dose-annotated**
+  `diffpca⊕oblique`, `diffpca⊕wiener`, `shrink`, **plus the two raw crosses** `diffpca_raw⊕oblique`
+  / `diffpca_raw⊕wiener` (non-forced models only) — every arm **dose-annotated**
   (\(\sum_\ell \lambda_\ell^2 e_\ell\), `operators.edit_energy`), per-arm λ grids, paired deltas
-  vs both parents + clean on test. Headline read-out = the **accuracy-vs-dose frontier**
-  (`tuning.pareto_front`, fidelity the second axis), **not** the raw-λ argmax.
-- **Artifacts:** `results/E6_phase2_{items,agg,paired,searchlog}_<tag>.csv` (agg + searchlog carry
-  `dose`), `figs/E7.1_acc_vs_dose_<tag>.png` (the north-star). **Gate: G4 (H5).**
+  vs both parents + clean on test. **Headline read-out = the best-λ raw-accuracy verdict** (each
+  operator/cross − the hard-projection incumbent, at each arm's own best λ) under the G3 response-
+  fidelity guard — **dose-matched or not** (`E6_LADDER_K=1` disables the matched-dose ladder;
+  `tuning.pareto_front` is the acc-vs-**fidelity** guard, not dose). Dose stays a logged column for
+  post-hoc unpacking, but does **not** gate a win.
+- **Artifacts:** `results/E6_phase2_{items,agg,paired,searchlog,crossverdict}_<tag>.csv` (agg +
+  searchlog carry `dose`). **Gate: G4 (H5) — read at the best-λ (rung −1) verdict.**
 
 ## 6. The 13-model ladder + thinking protocol
 
@@ -269,15 +297,18 @@ plus the (small, additive) code additions that close the gaps.
 
 ## 8. Pitfalls & controls
 
-- **Dose comparability (the one that confounds the head-to-head).** At equal λ the operators' edit
-  energies differ **10–40×**, and λ=1 is the gentle operators' *designed* operating point while it
-  is destructive for the hard projection. **Policy:** per-arm λ grids (`alg1`/`shrink` keep the
-  paper-adjacent grid; `leace`/`wiener`/crosses search λ ≥ 1), and every searchlog row + frozen spec
-  carries its **dose** \(\sum_\ell \lambda_\ell^2 e_\ell\) (`operators.edit_energy`). The headline is
-  the **accuracy-vs-dose frontier**, never a raw-λ argmax.
-- **dev/test leakage.** \(M_s\), the injected \(M_s^{diff}\), Σ, and the scatters are all fit on
-  parallel-MATH train only; λ/rank/operator selection touches dev only; test is report-only. The
-  cross injects a *train-fit* basis — no extra leakage vs the `diffpca` projection arm.
+- **Dose is logged, not gated (E7 read-out).** At equal λ the operators' edit energies differ
+  **10–40×**, and λ=1 is the gentle operators' *designed* operating point while it is destructive for
+  the hard projection. **Policy:** per-arm λ grids (`alg1`/`shrink` keep the paper-adjacent grid;
+  `leace`/`wiener`/crosses search λ ≥ 1), and every searchlog row + frozen spec carries its **dose**
+  \(\sum_\ell \lambda_\ell^2 e_\ell\) (`operators.edit_energy`) for post-hoc unpacking. The headline
+  is the **best-λ raw-accuracy** comparison (each operator/cross vs the hard-projection incumbent, at
+  each arm's own best λ) under the G3 response-fidelity guard — the point is that LEACE/Wiener/crosses
+  reach higher MGSM accuracy, **dose-matched or not** (`E6_LADDER_K=1` turns off the matched-dose
+  ladder; dose remains available in the CSVs to slice later).
+- **dev/test leakage.** \(M_s\), the injected \(M_s^{diff}\), Σ, and the scatters are all fit on the
+  **full parallel-MATH corpus** (benchmark-disjoint); λ/rank/operator selection touches dev only; test
+  is report-only. The cross injects a *MATH-fit* basis — no extra leakage vs the `diffpca` projection arm.
 - **Thinking-mode eval variance.** A high token cap (16384) avoids **differential truncation** (an
   aggressive ablation rambles longer → clipped before the answer more often than a gentle edit,
   which would bias the paired delta toward the gentle arm); `strip_reasoning` removes the trace
@@ -288,9 +319,10 @@ plus the (small, additive) code additions that close the gaps.
 - **Exclusivity is not violated.** Each cross cell is a *single* per-layer `AffineEdit` (not chained
   hooks), so it satisfies `tuning._is_affine`/`_final_spec`'s one-edit-per-layer constraint exactly
   like every other arm.
-- **Rank fairness.** The cross injects the DiffPCA basis at **\(r=10\)** — the same rank as the
+- **Rank fairness.** Each cross injects its DiffPCA basis at **\(r=10\)** — the same rank as the
   `diffpca` projection arm and the \(L-1\) mean-span rank — so the H5 comparison turns *only* the
-  operator, never the rank.
+  operator, never the rank. (The raw crosses inject the **raw** \(r=10\) DiffPCA basis, matched to the
+  `diffpca_raw` projection arm.)
 - **Controls (reported, not headline):** `shrink` (energy-matched nonspecific), `random`/`pooled`
   span floors, `paper_fixed_schedule` (the labeled fixed-λ baseline for H4). **Dropped / opt-in:**
   transports (failed the G2-class guardrail at 1.5B — `e5_scaleout.py --with-transports` re-enables),
@@ -303,18 +335,19 @@ plus the (small, additive) code additions that close the gaps.
 - [ ] **P1** — trough measured per model (`trough_<tag>.json`); diffPCA-vs-alg1 capture-ρ curve (H1).
 - [ ] **P2** — cache-only screen (`e6_phase01_operators.py`); G1 promotion verdict per operator +
   cross cell.
-- [ ] **P3** — DiffPCA behavioral (nb08): paired diffpca−alg1 (H2), rank curve + rank_below10 (H3),
-  Fig-3 strength sweep + Fig-4 layer sweep.
-- [ ] **P4** — operators×DiffPCA full matrix (`e6_phase2_behavioral.py`), dose-matched; acc-vs-dose
-  frontier + G4 verdict on the crosses (H5).
+- [ ] **P3** — DiffPCA behavioral (nb08): paired diffpca−alg1 (H2), the unified retuned rank curve
+  (λ re-tuned per rank, both sides of 10, all langs; H3), Fig-3 strength sweep + Fig-4 layer sweep.
+- [ ] **P4** — operators×DiffPCA full matrix incl. the two raw crosses (`e6_phase2_behavioral.py`);
+  best-λ raw-accuracy G4 verdict on the crosses at equal-or-better fidelity (H5), dose logged.
 - **Tier 1 (7 non-thinking)** lands + validates Parts A–E cheaply (greedy, no thinking variance) —
   the primary correctness bar; **Tier 2 (6 reasoning)** adds thinking-ON eval (Qwen3 redo +
-  GLM-Z1/R1 first runs; 14B needs 4-bit).
+  GLM-Z1/R1 first runs; on the 96 GB GB202 the 14B loads native bf16 — no 4-bit needed).
 
 **Done when** P0–P2 exist for all 13 models with the G0/G1/G2 verdicts recorded; P3 gives paired
-diffpca−alg1 deltas + the rank curve on ≥ the 7B-class operating point; P4 gives the dose-matched
-target×operator matrix with the acc-vs-dose frontier and an explicit **G4** verdict on whether the
-cross compounds, is redundant, or interferes — **nulls are results, record them.**
+diffpca−alg1 deltas + the unified retuned rank curve (all 13 models); P4 gives the full
+target×operator matrix (incl. the two raw crosses) with the **best-λ raw-accuracy** G4 verdict on
+whether each cross compounds, is redundant, or interferes — dose logged for later unpacking,
+**nulls are results, record them.**
 
 ## Related
 - [shared_methods.md](shared_methods.md) — the population×centering factorial, notation, metrics,

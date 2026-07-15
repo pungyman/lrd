@@ -45,11 +45,12 @@ LAM_HIGH_GRID: tuple[float, ...] = (0.0, -0.1, -0.2, -0.3)
 # one ablate band swept from re-injection through clean (0) to full ablation. `strength_sweep` uses it.
 LAM_SWEEP_SYMMETRIC: tuple[float, ...] = (-0.4, -0.3, -0.2, -0.1, 0.0, 0.1, 0.2, 0.3, 0.4)
 
-# Rank grid for lever 1 / H5 (hyperparameter_search.md): the accuracy-vs-rank curve is swept over
-# these ranks at a frozen λ schedule. r=10 (=cfg.rank, the Alg1/`none` structural cap) is the
-# rank-matched head-to-head operating point; larger ranks probe whether DiffPCA's extra dimensions
-# buy accuracy (the E5 §7 rank-parity control keeps the full curve, never just r*).
-RANK_GRID: tuple[int, ...] = (10, 15, 20, 30, 50, 100)
+# Rank grid for lever 1 / H3 (hyperparameter_search.md): the accuracy-vs-rank curve is swept over
+# these ranks — the E7 unified sweep re-tunes λ per rank (`rank_sweep_retuned`), so the grid spans
+# BOTH sides of r=10. r=10 (=cfg.rank, the Alg1/`none` structural cap) is the rank-matched head-to-head
+# operating point; ranks below probe whether DiffPCA peaks under the L-1 cap, ranks above whether its
+# extra dimensions buy accuracy (the E5 §7 rank-parity control keeps the full curve, never just r*).
+RANK_GRID: tuple[int, ...] = (1, 2, 3, 5, 8, 10, 15, 20, 30, 50, 100)
 
 # The paper's `r1-7b_mgsm.sh` reference schedule on a 28-layer model: ablate layers 10–19 @0.3,
 # re-inject layers 20–27 @−0.3. `paper_fixed_schedule` scales these fractions to any depth.
@@ -432,6 +433,64 @@ def rank_sweep(
         row = {"rank": int(r), "acc": acc, "fidelity": fid, "reasoning_fidelity": rea}
         if dose_fn is not None:                            # H3 de-confound: dose grows with rank
             row["dose"] = float(dose_fn(subspaces))        # Σλ²e_l at this rank's projection
+        curve.append(row)
+        if acc > best_acc:
+            best_acc, best_rank = acc, int(r)
+    curve_df = pd.DataFrame(curve)
+    if keep_items:
+        curve_df.attrs["items"] = items
+    return best_rank, curve_df
+
+
+def rank_sweep_retuned(
+    model, tok, dev_items, test_items, build_fn, n_layers: int, *,
+    tune_fn, ranks=RANK_GRID, device=None, model_name: str | None = None,
+    eval_fn=None, dose_fn=None, keep_items: bool = False,
+) -> tuple[int, pd.DataFrame]:
+    """Accuracy-vs-rank curve with λ **re-tuned per rank** (equal footing) — dev-tune, test-score.
+
+    The E7 unification of `rank_sweep` (one frozen λ across ranks) and the old below-10 sweep
+    (per-rank λ, low-resource only, now folded into nb08): every rank ``r`` gets its OWN dev-tuned λ\\* via
+    ``tune_fn(build_fn(r), dev_items) -> (spec, log)``; the frozen spec is then scored on the held-out
+    ``test_items``. λ is an OUTPUT per rank, logged in the ``lam`` column — so a rank below or above
+    r=10 competes at its own best schedule, not r=10's. Returns ``(argmax-test-acc rank [descriptive
+    only], curve_df)`` with columns ``rank, lam, acc, fidelity, reasoning_fidelity`` (+ ``dose`` when
+    ``dose_fn`` is given).
+
+    - ``tune_fn(subs, dev_items) -> (spec, log_df)`` — injected (the notebook closes it over its
+      ``_search`` + ``common`` dict), keeping this file decoupled from ``E5_SEARCH``/``MODEL_TAG``.
+    - ``dose_fn`` — the *factory* ``lam -> (subs -> float)`` (nb08's ``_dose_fn`` passed **un-applied**),
+      so dose is read at each rank's OWN retuned λ (unlike `rank_sweep`, where it takes the applied
+      ``subs -> float`` at the single frozen λ).
+    - ``keep_items=True`` stashes each rank's **dev** per-item correctness at that rank's retuned λ into
+      ``curve_df.attrs["items"]`` (keyed by rank) — the substrate for `select_rank_1se`. **Invariant:**
+      curve rows are TEST metrics; ``attrs["items"]`` is DEV — selection reads dev, the reported curve
+      reads test, so no test peeking (the tune-on-dev / score-on-test split of the old below-10 sweep).
+
+    ``dev_items``/``test_items`` are each passed pre-subsampled once and reused across every rank, so
+    the paired discipline (same dev subsample, same test items across ranks) holds by construction.
+    """
+    if eval_fn is None:
+        from evaluate import run_eval as eval_fn  # local import: keep tuning import-light + stubbable
+    curve: list[dict] = []
+    items: dict[int, dict] = {}
+    best_rank, best_acc = None, float("-inf")
+    for r in ranks:
+        subs = build_fn(r)                                 # DiffPCA M_s at rank r (language-agnostic)
+        spec, _log = tune_fn(subs, dev_items)              # λ* search on DEV ONLY (== coordinate_search)
+        # score the retuned spec on the HELD-OUT test split (test never entered the λ search)
+        _, test_df = _eval_schedule_df(eval_fn, model, tok, test_items, subs, spec.lam,
+                                       scope=spec.scope, device=device, model_name=model_name)
+        acc = float(test_df["correct"].astype(float).mean())
+        row = {"rank": int(r), "lam": str(spec.lam), "acc": acc,
+               "fidelity": _fidelity(test_df), "reasoning_fidelity": _reasoning_fidelity(test_df)}
+        if dose_fn is not None:                            # dose at THIS rank's retuned λ (H3 de-confound)
+            row["dose"] = float(dose_fn(spec.lam)(subs))
+        if keep_items:                                     # DEV per-item @ retuned λ -> 1-SE substrate
+            _, dev_df = _eval_schedule_df(eval_fn, model, tok, dev_items, subs, spec.lam,
+                                          scope=spec.scope, device=device, model_name=model_name)
+            ids = dev_df["id"].tolist() if "id" in dev_df.columns else list(range(len(dev_df)))
+            items[int(r)] = {"ids": ids, "correct": dev_df["correct"].astype(int).tolist()}
         curve.append(row)
         if acc > best_acc:
             best_acc, best_rank = acc, int(r)

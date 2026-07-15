@@ -220,6 +220,11 @@ def main() -> int:
             "E5_POOL_DEV": args.pool_dev,
             "E5_N_TRIALS": str(args.n_trials), "E6_N_TRIALS": str(args.n_trials),
             "E6_MDE": str(args.mde),
+            # E7 change #5 — the P4 headline is the best-λ RAW-accuracy verdict (LEACE/Wiener/crosses
+            # vs the hard projection), NOT dose-dominance: default the matched-dose ladder OFF
+            # (E6_LADDER_K=1 disables it, saving GPU; dose stays a logged column on agg/searchlog).
+            # Overridable — export E6_LADDER_K=4 to re-enable the ladder as a supplement.
+            "E6_LADDER_K": os.environ.get("E6_LADDER_K", "1"),
             "MPLBACKEND": "Agg",
             "TOKENIZERS_PARALLELISM": "false",
         }

@@ -12,7 +12,12 @@ and report on test under one shared `prompt_only` scope:
     wiener_tuned           random-effects posterior shrinkage (B3)
     diffpca_oblique_tuned  E7 cross: DiffPCA span erased obliquely (leace within the diffPCA basis)
     diffpca_wiener_tuned   E7 cross: DiffPCA span shrunk softly (wiener within the diffPCA basis)
+    diffpca_raw_oblique_tuned  E7 raw cross: RAW (non-angular) DiffPCA span erased obliquely (leace)
+    diffpca_raw_wiener_tuned   E7 raw cross: RAW (non-angular) DiffPCA span shrunk softly (wiener)
     shrink_tuned           energy-matched uniform shrink (the nonspecific control, H3)
+
+The two raw crosses (change #4) are gated with `diffpca_raw` on `not angular_forced(tag)` — absent on
+the 4 massive-activation models where raw DiffPCA collapses.
 
 The full target×operator matrix (mean-span vs diffPCA-span) × (projection / oblique / soft) — the
 E7 novel contribution; the paired file adds each cross cell vs BOTH parents (G4 "compounds").
@@ -104,14 +109,16 @@ _GENTLE_GRIDS = ({"lam_mid": (0.25, 0.5, 0.75, 1.0, 1.25), "lam_high": (0.0, -0.
 GRIDS_BY_ARM = {"alg1": _PROJ_GRIDS, "diffpca": _PROJ_GRIDS, "shrink": _PROJ_GRIDS,
                 "diffpca_raw": _PROJ_GRIDS,          # raw DiffPCA is still a hard projection
                 "leace": _GENTLE_GRIDS, "wiener": _GENTLE_GRIDS,
-                "diffpca_oblique": _GENTLE_GRIDS, "diffpca_wiener": _GENTLE_GRIDS}
+                "diffpca_oblique": _GENTLE_GRIDS, "diffpca_wiener": _GENTLE_GRIDS,
+                "diffpca_raw_oblique": _GENTLE_GRIDS, "diffpca_raw_wiener": _GENTLE_GRIDS}  # raw × operator
 # optuna λ ranges per arm (same dose logic, continuous). Projection ceiling raised to λ=1.0 / floor
 # to -0.5 (Group F) so the hard-projection arms search their full symmetric ablate/re-inject range.
 _PROJ_RANGE, _GENTLE_RANGE = ((0.05, 1.0), (-0.5, 0.0)), ((0.25, 1.5), (-0.5, 0.0))
 RANGES_BY_ARM = {"alg1": _PROJ_RANGE, "diffpca": _PROJ_RANGE, "shrink": _PROJ_RANGE,
                  "diffpca_raw": _PROJ_RANGE,         # projection profile, gated to non-forced models
                  "leace": _GENTLE_RANGE, "wiener": _GENTLE_RANGE,
-                 "diffpca_oblique": _GENTLE_RANGE, "diffpca_wiener": _GENTLE_RANGE}
+                 "diffpca_oblique": _GENTLE_RANGE, "diffpca_wiener": _GENTLE_RANGE,
+                 "diffpca_raw_oblique": _GENTLE_RANGE, "diffpca_raw_wiener": _GENTLE_RANGE}  # raw × operator
 SEARCH = os.environ.get("E6_SEARCH", "coordinate")
 N_TRIALS = int(os.environ.get("E6_N_TRIALS", "40"))
 DOSE_ROWS = 256    # cached-row subsample per layer for the unit-λ energy table
@@ -202,6 +209,14 @@ geoms["diffpca_wiener"] = build_layer_edits(acts, range(n_layers), name="wiener"
 if not angular_forced(MODEL_TAG):
     geoms["diffpca_raw"] = build_layer_subspaces(acts, range(n_layers), name="diffpca",
                                                  rank=cfg.rank, diffpca_angular=False)
+    # E7 raw-DiffPCA × operator crosses (change #4): the raw (non-angular) DiffPCA span injected into
+    # the whitened operators — the raw-span analogue of diffpca_oblique/diffpca_wiener. Gated with
+    # diffpca_raw (the raw span only exists on non-forced models), so their span parent is present.
+    _diffpca_raw_ms = geoms["diffpca_raw"]
+    geoms["diffpca_raw_oblique"] = build_layer_edits(acts, range(n_layers), name="leace",
+                                                     basis_by_layer=_diffpca_raw_ms)
+    geoms["diffpca_raw_wiener"] = build_layer_edits(acts, range(n_layers), name="wiener",
+                                                    basis_by_layer=_diffpca_raw_ms)
 else:
     prog(f"diffpca_raw SKIPPED: {MODEL_TAG} is angular-forced (raw DiffPCA collapses — the finding)")
 prog(f"estimators built for {n_layers} layers in {time.time()-t0:.0f}s (n={cfg.n_samples}); "
@@ -482,28 +497,39 @@ agg = pd.concat([aggregate(g).assign(cond=c) for c, g in items_df.groupby("cond"
 agg = agg.merge(pd.DataFrame(dose_rows), on=["task", "lang", "cond"], how="left")
 
 _RAW = ("diffpca_raw",) if "diffpca_raw" in geoms else ()      # Group D arm, absent on forced models
+_RAW_CROSSES = (("diffpca_raw_oblique", "diffpca_raw_wiener")  # change #4, same gate as diffpca_raw
+                if "diffpca_raw" in geoms else ())
+# G4 cross registry — the single source of truth for the pairs frame, the IUT verdict, the dose ladder
+# and the Holm family: each cross cell -> (diffPCA-span parent, operator-on-mean-span parent). The raw
+# crosses join only when their raw-span parent exists (non-forced models).
+CROSSES = {"diffpca_oblique": ("diffpca", "leace"), "diffpca_wiener": ("diffpca", "wiener")}
+if _RAW_CROSSES:
+    CROSSES["diffpca_raw_oblique"] = ("diffpca_raw", "leace")
+    CROSSES["diffpca_raw_wiener"] = ("diffpca_raw", "wiener")
+
 pairs = []
 # vs the alg1 incumbent (H2/H4)
-for name in ("diffpca", "leace", "wiener", "shrink", "diffpca_oblique", "diffpca_wiener", *_RAW):
+for name in ("diffpca", "leace", "wiener", "shrink", "diffpca_oblique", "diffpca_wiener",
+             *_RAW, *_RAW_CROSSES):
     d = paired_delta(items_df, f"{name}_tuned", "alg1_tuned")
     d.insert(0, "contrast", f"{name}_tuned - alg1_tuned")
     pairs.append(d)
 # vs clean (absolute gain per arm)
 for cond in ("alg1_tuned", "diffpca_tuned", "leace_tuned", "wiener_tuned", "shrink_tuned",
-             "diffpca_oblique_tuned", "diffpca_wiener_tuned", *(f"{a}_tuned" for a in _RAW)):
+             "diffpca_oblique_tuned", "diffpca_wiener_tuned",
+             *(f"{a}_tuned" for a in (*_RAW, *_RAW_CROSSES))):
     d = paired_delta(items_df, cond, "clean")
     d.insert(0, "contrast", f"{cond} - clean")
     pairs.append(d)
 # G4: each cross cell vs BOTH parents (the diffPCA-span parent and the operator-on-mean-span parent).
-# The cross "compounds" only if it beats both.
-for cross, parents in (("diffpca_oblique", ("diffpca", "leace")),
-                       ("diffpca_wiener", ("diffpca", "wiener"))):
+# The cross "compounds" only if it beats both. Derived from CROSSES so the raw crosses ride along.
+for cross, parents in CROSSES.items():
     for parent in parents:
         d = paired_delta(items_df, f"{cross}_tuned", f"{parent}_tuned")
         d.insert(0, "contrast", f"{cross}_tuned - {parent}_tuned")
         pairs.append(d)
 # Angular-vs-raw DiffPCA headline (Group D): the SAME rank-matched span, angular vs raw fit. Absent on
-# the forced models by design (no raw arm there). NOT a cross parent — no raw⊕operator cells.
+# the forced models by design (no raw arm there).
 if _RAW:
     d = paired_delta(items_df, "diffpca_tuned", "diffpca_raw_tuned")
     d.insert(0, "contrast", "diffpca_tuned - diffpca_raw_tuned")
@@ -511,13 +537,13 @@ if _RAW:
 paired = pd.concat(pairs, ignore_index=True)
 
 # G4 single-point verdict at each arm's dev-argmax — CI-based IUT across both parents (audit #2).
-CROSSES = {"diffpca_oblique": ("diffpca", "leace"), "diffpca_wiener": ("diffpca", "wiener")}
 tuned_verdict = classify_crosses(paired, CROSSES, mde=MDE)
 tuned_verdict.insert(0, "rung", -1)          # -1 = the dev-argmax point, not a matched-dose rung
 
 # ---- matched-dose frontier: H4 (operator vs alg1) + G4 (cross vs both parents) read at each common
 # dose rung on TEST with paired CIs (audit #1). This is the read that replaces the dev max-envelope.
-H4_ARMS = ("diffpca", "leace", "wiener", "shrink", "diffpca_oblique", "diffpca_wiener", *_RAW)
+H4_ARMS = ("diffpca", "leace", "wiener", "shrink", "diffpca_oblique", "diffpca_wiener",
+           *_RAW, *_RAW_CROSSES)
 ladder_items = pd.concat(ladder_frames, ignore_index=True) if ladder_frames else None
 ladder_paired_rows, ladder_verdict_rows = [], []
 if ladder_items is not None:
@@ -607,6 +633,11 @@ _lowres_contrasts = [("diffpca_tuned", "alg1_tuned"), ("leace_tuned", "alg1_tune
                      ("diffpca_wiener_tuned", "diffpca_tuned"), ("diffpca_wiener_tuned", "wiener_tuned")]
 if _RAW:
     _lowres_contrasts.append(("diffpca_tuned", "diffpca_raw_tuned"))
+if _RAW_CROSSES:                                          # raw crosses vs both parents (change #4)
+    _lowres_contrasts += [("diffpca_raw_oblique_tuned", "diffpca_raw_tuned"),
+                          ("diffpca_raw_oblique_tuned", "leace_tuned"),
+                          ("diffpca_raw_wiener_tuned", "diffpca_raw_tuned"),
+                          ("diffpca_raw_wiener_tuned", "wiener_tuned")]
 _lowres_rows = []
 for cb, ca in _lowres_contrasts:
     if cb not in conds_present or ca not in conds_present:
