@@ -32,6 +32,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -94,11 +95,25 @@ def extract_cache(model: str, n_samples: int, batch_size: int, env: dict, log_pa
 
 
 def run_notebook(nb: str, env: dict, log_path: Path, timeout: int) -> int:
-    """Execute one notebook headless in place via nbconvert (outputs written back into the .ipynb)."""
-    nb_path = NOTEBOOKS_DIR / f"{nb}.ipynb"
+    """Execute one notebook headless via nbconvert on a PER-MODEL COPY, not the shared original.
+
+    Copies `notebooks/<nb>.ipynb` → `results/executed_nb/<tag>/<nb>.ipynb` and runs
+    `nbconvert --inplace` on the copy, so N data-parallel lanes (one model per GPU, distinct `<tag>`)
+    never race the same `.ipynb` file — the one shared-mutable-state hazard under concurrency — and
+    the source `notebooks/` stay pristine. Correctness is unaffected: the notebooks' write roots
+    (`RESULTS_DIR`/`ACTS_DIR`) are derived from `config.py`'s own on-disk location, not cwd, and the
+    copy lives under the repo tree so the notebooks' `_root` parent-traversal still resolves to REPO
+    (for `sys.path`/`FIG_DIR`). `<tag>` comes from this phase's `E5_MODEL` (the trough's env04
+    inherits it). Harmless for single-GPU runs — just keeps the tree clean.
+    """
+    tag = (env.get("E5_MODEL", "") or "default").split("/")[-1]
+    exec_dir = REPO / "results" / "executed_nb" / tag
+    exec_dir.mkdir(parents=True, exist_ok=True)
+    nb_copy = exec_dir / f"{nb}.ipynb"
+    shutil.copy2(NOTEBOOKS_DIR / f"{nb}.ipynb", nb_copy)
     cmd = [
         sys.executable, "-m", "jupyter", "nbconvert", "--to", "notebook", "--execute", "--inplace",
-        str(nb_path), f"--ExecutePreprocessor.timeout={timeout}",
+        str(nb_copy), f"--ExecutePreprocessor.timeout={timeout}",
         "--ExecutePreprocessor.kernel_name=python3",
     ]
     return _run(cmd, env, log_path, nb)

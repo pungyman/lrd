@@ -36,7 +36,11 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --no-pull) PULL=0; shift ;;
     --tier)    TIER="$2"; shift 2 ;;
-    -*)        PASS+=("$1"); shift ;;
+    # value-taking e5_scaleout flags: consume the following token too (so the space form works, not
+    # just --flag=value). Boolean flags (--subset, --skip-extract, ...) fall through to the -* arm.
+    --n-samples|--batch-size|--eval-batch-size|--eval-max-batch-tokens|--n-dev-gen|--n-trials|--pool-dev|--search|--s3-uri)
+               PASS+=("$1" "$2"); shift 2 ;;
+    -*)        PASS+=("$1"); shift ;;                   # boolean / already =value flag
     *)         MODELS+=("$1"); shift ;;                 # bare HF ids -> one --models id1 id2 ...
   esac
 done

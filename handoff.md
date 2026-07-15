@@ -21,6 +21,37 @@ scripts/run_e7_gb202.sh --tier non-thinking      # the 7 non-thinking models, se
 The wrapper pulls the banked n=7500 caches from S3, prints a present/missing report, sets the E7
 env, and drives `e5_scaleout.py --skip-extract`. **Do the subset smoke in §4 first.**
 
+## 0b. Multi-GPU box (g5.12xlarge / g6.12xlarge — 4 × 24 GB) — the fast path
+
+If you're on a **4-GPU** box (4× A10G on g5, or 4× L4 on g6; 48 vCPU, 192 GB RAM), use the
+data-parallel driver instead of the single-card wrapper — it runs one model per GPU, ~3–4× faster:
+
+```bash
+tmux new -s e7
+scripts/run_e7_multigpu.sh --tier non-thinking          # pool the 7 models across all GPUs
+NGPU=2 scripts/run_e7_multigpu.sh Qwen/Qwen2.5-1.5B-Instruct google/gemma-2-2b-it --subset   # smoke
+```
+It pulls the 7 caches once, warms the shared benchmark datasets serially (so lanes don't idle on the
+HF filelock), then runs a **RAM-budgeted GPU pool**. The binding constraint is **system RAM**, not
+VRAM: the fp32 caches (14–43 GB each) stay CPU-resident, so it dispatches a model to a free GPU only
+while `Σ(cache + ~10 GB) ≤ RAM − HEADROOM_GB` — **4-wide on the small models, self-capping to ≤3 once
+the two 43 GB lanes (Llama, Mistral) run**. It picks bf16 (prefer **g5/A10G** over g6/L4 — faster).
+
+- **VRAM:** each lane runs at `--eval-batch-size=16 --eval-max-batch-tokens=4096` (baked in — the 64/
+  32768 driver defaults would OOM a 24 GB card). Override with `EVAL_BATCH=8` if a 7-8B lane OOMs.
+- **RAM knob:** `HEADROOM_GB` (default 20). Raise it if `free -g` shows pressure; the scheduler then
+  runs fewer lanes concurrently. `NGPU` auto-detects (`nvidia-smi -L`); set it to cap lanes.
+- **The notebook race is handled:** each lane executes a *per-model copy* of the notebooks under
+  `results/executed_nb/<tag>/` (the `run_notebook` fix), so concurrent lanes never collide. Don't
+  revert that. All result CSVs are model-stamped, so 4 lanes never clobber each other.
+- **Monitor per lane:** `tail -f results/scaleout_logs/mgpu_<tag>.log` (the `[dispatch]`/`[done]`
+  lines show which model is on which GPU), plus `watch -n5 nvidia-smi` and `free -g`.
+- **Ctrl-C** cleanly tears down all lanes (process-group kill).
+- **Reasoning tier does NOT fit 24 GB** (R1-14B bf16 ~30 GB) — run it on a bigger card, not here.
+
+The rest of this doc (setup, per-phase map, monitoring, diagnostics, done-criteria, babysitter
+guardrails) applies to both the single-card and multi-GPU paths.
+
 ## 1. What this run produces (per model)
 
 Chained per model, all artifacts model-stamped (`<tag> = id.split('/')[-1]`), resumable:
