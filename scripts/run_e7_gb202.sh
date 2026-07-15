@@ -53,26 +53,45 @@ SCALEOUT_ARGS+=(${PASS[@]+"${PASS[@]}"})                # guard empty-array expa
 [[ -x "$PY" ]] || { echo "ERROR: $PY not found — create the venv first." >&2; exit 1; }
 mkdir -p "$ACTS_DIR"
 
-# 1) Pull the banked n=7500 thinking-OFF caches from S3 (NOT sync_acts.py — the HF repo only has n512).
+# Resolve the ladder tags THIS run needs, so a non-thinking run doesn't pull the reasoning caches
+# (e.g. the 81 GB 14B). MODELS override --tier; default is the whole ladder. (while-read, not
+# `mapfile`, for bash-3.2 portability.)
+if   [[ ${#MODELS[@]} -gt 0 ]]; then TAG_SRC=("${MODELS[@]}")
+elif [[ -n "$TIER" ]];         then TAG_SRC=(--tier "$TIER")
+else                                TAG_SRC=(--tier all); fi
+TARGET_TAGS=()
+while IFS= read -r _t; do TARGET_TAGS+=("$_t"); done < <("$PY" - "${TAG_SRC[@]}" <<'PY'
+import sys
+sys.path.insert(0, "src")
+from models import TIERS, LADDER_13
+a = sys.argv[1:]
+ids = list(TIERS.get(a[1], LADDER_13)) if (a and a[0] == "--tier") else (a or list(LADDER_13))
+for m in ids:
+    print(m.split("/")[-1])
+PY
+)
+[[ ${#TARGET_TAGS[@]} -gt 0 ]] || { echo "ERROR: could not resolve target model tags." >&2; exit 1; }
+echo "== target models (${#TARGET_TAGS[@]}): ${TARGET_TAGS[*]} =="
+
+# 1) Pull ONLY the caches this run needs from S3 (NOT sync_acts.py — the HF repo only has n512).
 if [[ "$PULL" -eq 1 ]]; then
   command -v aws >/dev/null || { echo "ERROR: aws CLI not found; use --no-pull if caches are local." >&2; exit 1; }
-  echo "== pulling n=${N_SAMPLES} caches from ${S3_ACTS_URI} -> ${ACTS_DIR} =="
-  aws s3 cp --recursive "$S3_ACTS_URI/" "$ACTS_DIR/" \
-    --exclude "*" \
-    --include "acts_*_n${N_SAMPLES}_stratified-s0.pt" \
-    --include "acts_*_n${N_SAMPLES}_stratified-s0.pt.meta.json"
+  INCLUDES=()
+  for _tag in "${TARGET_TAGS[@]}"; do
+    INCLUDES+=(--include "acts_${_tag}_n${N_SAMPLES}_stratified-s0.pt"
+               --include "acts_${_tag}_n${N_SAMPLES}_stratified-s0.pt.meta.json")
+  done
+  echo "== pulling ${#TARGET_TAGS[@]} cache(s) from ${S3_ACTS_URI} -> ${ACTS_DIR} =="
+  aws s3 cp --recursive "$S3_ACTS_URI/" "$ACTS_DIR/" --exclude "*" "${INCLUDES[@]}"
 fi
 
-# 2) Cache-presence report per ladder tag (a MISSING cache silently triggers GPU re-extraction).
+# 2) Cache-presence report for the target tags (a MISSING cache silently triggers GPU re-extraction).
 echo "== cache presence (n=${N_SAMPLES}) =="
-"$PY" - "$ACTS_DIR" "$N_SAMPLES" <<'PY'
+"$PY" - "$ACTS_DIR" "$N_SAMPLES" "${TARGET_TAGS[@]}" <<'PY'
 import sys, pathlib
-sys.path.insert(0, "src")
-from models import LADDER_13
-acts_dir, n = pathlib.Path(sys.argv[1]), sys.argv[2]
+acts_dir, n, tags = pathlib.Path(sys.argv[1]), sys.argv[2], sys.argv[3:]
 missing = []
-for m in LADDER_13:
-    tag = m.split("/")[-1]
+for tag in tags:
     pt = acts_dir / f"acts_{tag}_n{n}_stratified-s0.pt"
     ok = pt.exists() and pt.with_suffix(".pt.meta.json").exists()
     print(f"  [{'OK ' if ok else 'MISS'}] {tag}")
@@ -80,7 +99,7 @@ for m in LADDER_13:
         missing.append(tag)
 if missing:
     print(f"WARNING: {len(missing)} cache(s) missing — those models will RE-EXTRACT on GPU "
-          f"(needs the model + local parallel-MATH JSONs): {', '.join(missing)}")
+          f"(needs the model + the parallel-MATH corpus): {', '.join(missing)}")
 PY
 
 # 3) E7 environment. Decode-hygiene vars are UNSET so per-model spec.is_reasoning resolves thinking-ON
