@@ -8,16 +8,21 @@
 # a model is dispatched to a free GPU only while Σ(resident caches + overhead) stays under the budget —
 # 4-wide on the small models, self-capping to ≤3 once the 43 GB Llama/Mistral lanes are in flight.
 #
-# Prereq: scripts/e5_scaleout.py must isolate notebook execution per model (results/executed_nb/<tag>/)
-# — see run_notebook. Without that, concurrent lanes race the shared notebooks/*.ipynb.
+# Prereqs (both landed — do not revert):
+#   - e5_scaleout.py isolates notebook execution per model (results/executed_nb/<tag>/), else lanes
+#     race the shared notebooks/*.ipynb.
+#   - nb08 `_dose_rows` .clone()s its subsample; without it _dose_X pins a SECOND full copy of the
+#     cache (~43 GB) per lane and 3 lanes OOM-kill a 192 GB box.
 #
 # Usage:
 #   scripts/run_e7_multigpu.sh --tier non-thinking          # the 7 non-thinking models across all GPUs
+#   scripts/run_e7_multigpu.sh --pull-only --tier non-thinking   # stage caches, then exit (idempotent)
 #   scripts/run_e7_multigpu.sh Qwen/Qwen2.5-7B-Instruct google/gemma-2-2b-it   # specific models
 #   NGPU=2 scripts/run_e7_multigpu.sh --tier non-thinking --subset             # 2-lane smoke
 #   scripts/run_e7_multigpu.sh --no-pull --tier non-thinking                   # caches already local
 # Env overrides: NGPU (default = detected GPUs), HEADROOM_GB (default 20), EVAL_BATCH (default 16),
-#   EVAL_MAX_TOKENS (default 4096), SKIP_WARMUP (1 to skip the serial dataset warmup), S3_ACTS_URI.
+#   EVAL_MAX_TOKENS (default 4096), SKIP_WARMUP (1 to skip the serial dataset warmup), S3_ACTS_URI,
+#   LANE_THREADS (per-lane BLAS/OMP cap; default = vCPU / NGPU).
 # NOTE: the reasoning tier does NOT fit 24 GB (R1-14B bf16 ~30 GB) — this driver targets non-thinking.
 set -euo pipefail
 set -m                                                   # each & lane in its own process group (clean kill)
@@ -33,14 +38,29 @@ OVERHEAD_GB=10                                            # per-process interpre
 EVAL_BATCH="${EVAL_BATCH:-16}"                            # 24 GB / 7-8B bf16 (token cap is the real guard)
 EVAL_MAX_TOKENS="${EVAL_MAX_TOKENS:-4096}"
 
-# ---- args: --no-pull / --tier X / bare model ids / passthrough flags ------------------------------
-PULL=1; TIER=""; MODELS=(); PASS=()
+# $REPO-anchored, not BASH_SOURCE: usage() runs after the `cd "$REPO"` above, so a relative
+# invocation path (e.g. `bash LRD/scripts/run_e7_multigpu.sh --help`) would no longer resolve.
+usage() { sed -n '17,26p' "$REPO/scripts/run_e7_multigpu.sh" >&2; exit 2; }   # the "Usage:"..NOTE block
+
+# ---- args: --no-pull / --pull-only / --tier X / bare model ids / passthrough flags ----------------
+PULL=1; PULL_ONLY=0; TIER=""; MODELS=(); PASS=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --no-pull) PULL=0; shift ;;
-    --tier)    TIER="$2"; shift 2 ;;
-    -*)        PASS+=("$1"); shift ;;                     # extra e5_scaleout flag (use =form for values)
-    *)         MODELS+=("$1"); shift ;;                   # bare HF ids
+    --no-pull)   PULL=0; shift ;;
+    --pull-only) PULL_ONLY=1; shift ;;
+    -h|--help)   usage ;;
+    --tier)      [[ $# -ge 2 ]] || { echo "ERROR: --tier needs a value (non-thinking|reasoning|all)" >&2; exit 2; }
+                 TIER="$2"; shift 2 ;;
+    # value-taking e5_scaleout flags: consume the following token too, so the SPACE form works.
+    # Without this the value (e.g. the `16` of `--eval-batch-size 16`) falls to the `*)` arm and
+    # becomes a bogus model id, silently discarding --tier.
+    # (list mirrors every value-taking flag in e5_scaleout.py's argparse — keep in sync. The nargs="*"
+    #  ones (--notebooks/--e4-models) only consume ONE value here; use the --flag=a,b form for more.)
+    --n-samples|--batch-size|--eval-batch-size|--eval-max-batch-tokens|--n-dev-gen|--n-trials|--pool-dev|--search|--mde|--notebooks|--timeout|--e4-models|--s3-uri)
+                 [[ $# -ge 2 ]] || { echo "ERROR: $1 needs a value" >&2; exit 2; }
+                 PASS+=("$1" "$2"); shift 2 ;;
+    -*)          PASS+=("$1"); shift ;;                   # boolean / already =value flag
+    *)           MODELS+=("$1"); shift ;;                 # bare HF ids
   esac
 done
 
@@ -48,6 +68,13 @@ done
 mkdir -p "$ACTS_DIR" "$LOGDIR"
 
 # ---- resolve the full HF ids + short tags this run needs (reuse the models.py tier map) -----------
+# A typo'd tier MUST fail loudly: silently falling back to LADDER_13 would pull ~500 GB and dispatch
+# the reasoning models, which cannot fit a 24 GB card.
+if [[ ${#MODELS[@]} -gt 0 && -n "$TIER" ]]; then
+  echo "ERROR: got both --tier '$TIER' and model id(s) '${MODELS[*]}'. Models would silently win and" >&2
+  echo "       --tier be discarded — usually a mis-parsed flag value. Pass one or the other." >&2
+  exit 2
+fi
 if   [[ ${#MODELS[@]} -gt 0 ]]; then TAG_SRC=("${MODELS[@]}")
 elif [[ -n "$TIER" ]];         then TAG_SRC=(--tier "$TIER")
 else                                TAG_SRC=(--tier non-thinking); fi   # default: the non-thinking tier
@@ -55,9 +82,14 @@ MODELS=()
 while IFS= read -r _id; do MODELS+=("$_id"); done < <("$PY" - "${TAG_SRC[@]}" <<'PY'
 import sys
 sys.path.insert(0, "src")
-from models import TIERS, LADDER_13
+from models import TIERS
 a = sys.argv[1:]
-ids = list(TIERS.get(a[1], LADDER_13)) if (a and a[0] == "--tier") else (a or list(TIERS["non-thinking"]))
+if a and a[0] == "--tier":
+    if a[1] not in TIERS:
+        sys.exit(f"ERROR: unknown tier {a[1]!r} — pick one of: {', '.join(sorted(TIERS))}")
+    ids = list(TIERS[a[1]])
+else:
+    ids = a
 for m in ids:
     print(m)
 PY
@@ -79,18 +111,23 @@ cache_gb() { case "$1" in
 esac; }
 
 # ---- 1) pull ONLY the needed caches from S3 (skip with --no-pull) ---------------------------------
+# `sync`, not `cp`: cp has no skip-if-present, so a re-invocation (or the smoke -> full-run sequence)
+# re-downloads every byte and an interrupted pull restarts from zero. The sidecar is
+# `<stem>.meta.json` — acts_meta_path() is acts_cache_path().with_suffix(".meta.json"), which
+# REPLACES the .pt. An `<stem>.pt.meta.json` include matches nothing and silently ships no metadata,
+# and load_acts_meta() then FileNotFoundErrors on every model.
 if [[ "$PULL" -eq 1 ]]; then
   command -v aws >/dev/null || { echo "ERROR: aws CLI not found; use --no-pull if caches are local." >&2; exit 1; }
   INCLUDES=()
   for tag in "${TAGS[@]}"; do
     INCLUDES+=(--include "acts_${tag}_n${N_SAMPLES}_stratified-s0.pt"
-               --include "acts_${tag}_n${N_SAMPLES}_stratified-s0.pt.meta.json")
+               --include "acts_${tag}_n${N_SAMPLES}_stratified-s0.meta.json")
   done
-  echo "== pulling ${#TAGS[@]} cache(s) from ${S3_ACTS_URI} -> ${ACTS_DIR} =="
-  aws s3 cp --recursive "$S3_ACTS_URI/" "$ACTS_DIR/" --exclude "*" "${INCLUDES[@]}"
+  echo "== syncing ${#TAGS[@]} cache(s) from ${S3_ACTS_URI} -> ${ACTS_DIR} =="
+  aws s3 sync "$S3_ACTS_URI/" "$ACTS_DIR/" --exclude "*" "${INCLUDES[@]}"
 fi
 
-# ---- 2) cache-presence report (a MISSING cache silently triggers GPU re-extraction) --------------
+# ---- 2) cache-presence report (a MISSING cache silently triggers a CPU re-extraction) -------------
 echo "== cache presence (n=${N_SAMPLES}) =="
 "$PY" - "$ACTS_DIR" "$N_SAMPLES" "${TAGS[@]}" <<'PY'
 import sys, pathlib
@@ -98,32 +135,58 @@ acts_dir, n, tags = pathlib.Path(sys.argv[1]), sys.argv[2], sys.argv[3:]
 miss = []
 for tag in tags:
     pt = acts_dir / f"acts_{tag}_n{n}_stratified-s0.pt"
-    ok = pt.exists() and pt.with_suffix(".pt.meta.json").exists()
-    print(f"  [{'OK ' if ok else 'MISS'}] {tag}")
+    meta = pt.with_suffix(".meta.json")          # mirrors extract.acts_meta_path (.pt -> .meta.json)
+    ok = pt.exists() and meta.exists()
+    size = f"{pt.stat().st_size / 1e9:6.1f} GB" if pt.exists() else "   absent"
+    print(f"  [{'OK ' if ok else 'MISS'}] {tag:28s} {size}{'' if meta.exists() else '  (sidecar MISSING)'}")
     if not ok:
         miss.append(tag)
 if miss:
-    print(f"WARNING: {len(miss)} cache(s) missing — those models will RE-EXTRACT on GPU "
-          f"(needs the model + the parallel-MATH corpus): {', '.join(miss)}")
+    sys.exit(f"ERROR: {len(miss)} cache(s) incomplete: {', '.join(miss)}\n"
+             f"  A missing cache does NOT skip work — the phases call load_or_extract_acts(), which\n"
+             f"  falls through to a fresh EXTRACTION on a miss despite --skip-extract. Fix the pull\n"
+             f"  (re-run --pull-only; sync is resumable), then re-run.")
 PY
 
+# NOTE: the n=7500 caches above are ALL this run needs. The E6 P0/P1 cache screen (e6_phase01) —
+# which hardcodes n_samples=512 and would therefore want a SECOND, unbanked cache — is now OPT-IN
+# and OFF by default (e5_scaleout.py --with-screen). Do not re-enable it without staging n=512
+# first: a miss sends load_or_extract_acts(device="cpu") into a CPU re-extraction, i.e. a hang,
+# on a run launched with --skip-extract.
+
+if [[ "$PULL_ONLY" -eq 1 ]]; then
+  echo "== --pull-only: caches staged, exiting before dispatch =="
+  exit 0
+fi
+
 # ---- 3) serial dataset+tokenizer warmup: populate the SHARED data/benchmarks/ HF cache ONCE so the
-#         lanes don't idle on the datasets filelock during first download (SKIP_WARMUP=1 to skip) ---
+#         lanes don't idle on the datasets filelock during first download (SKIP_WARMUP=1 to skip).
+#         HARD-FAILS on any language the run will actually evaluate: a gated repo (Global-MMLU terms)
+#         or a bad HF_TOKEN otherwise surfaces hours later, inside every lane, after GPU time is spent.
 if [[ "${SKIP_WARMUP:-0}" != 1 ]]; then
   echo "== warming benchmark datasets (serial, once) =="
   "$PY" - <<'PY'
 import sys
 sys.path.insert(0, "src")
 from config import Config
-from benchmarks import TASKS, benchmark_languages, load_benchmark
+from benchmarks import TASKS, eval_languages, load_benchmark
 cfg = Config(n_samples=7500)
+bad = []
 for task in TASKS:
-    for lang in benchmark_languages(task):
+    # eval_languages(task, cfg), NOT benchmark_languages(task): the latter includes languages the run
+    # never evaluates (e.g. XWinograd 'pt', absent from config.LANGS) and would fail the gate on a
+    # dataset the run does not need.
+    for lang in eval_languages(task, cfg):
         try:
             load_benchmark(task, lang, "test", cfg=cfg, n_shot=(8 if task == "mgsm" else 0))
             print("  warm", task, lang, flush=True)
         except Exception as e:
-            print("  warm-skip", task, lang, repr(e)[:120], flush=True)
+            print("  FAIL", task, lang, repr(e)[:200], flush=True)
+            bad.append(f"{task}/{lang}: {type(e).__name__}")
+if bad:
+    sys.exit("ERROR: %d benchmark load(s) failed BEFORE dispatch — fix these, they would kill every\n"
+             "  lane hours in:\n    %s\n  Common cause: HF_TOKEN unset, or the account has not accepted\n"
+             "  the CohereLabs/Global-MMLU dataset terms on huggingface.co." % (len(bad), "\n    ".join(bad)))
 print("warmup done", flush=True)
 PY
 fi
@@ -133,7 +196,12 @@ NGPU="${NGPU:-$(nvidia-smi -L 2>/dev/null | wc -l | tr -d ' ')}"; NGPU="${NGPU:-
 [[ "$NGPU" -ge 1 ]] || NGPU=1
 TOTAL_GB="$(free -g 2>/dev/null | awk '/^Mem:/{print $2}')"; TOTAL_GB="${TOTAL_GB:-192}"
 BUDGET_GB=$(( TOTAL_GB - HEADROOM_GB ))
-echo "== scheduler: NGPU=$NGPU | RAM ${TOTAL_GB}G - ${HEADROOM_GB}G headroom = budget ${BUDGET_GB}G | eval-batch ${EVAL_BATCH}/${EVAL_MAX_TOKENS} =="
+# Per-lane BLAS cap. The estimator builds (np.cov / eigh in src/operators.py) are CPU-bound and each
+# lane's OpenBLAS/MKL otherwise grabs all vCPUs -> N-way oversubscription across concurrent lanes.
+NCPU="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 48)"
+LANE_THREADS="${LANE_THREADS:-$(( NCPU / NGPU ))}"; [[ "$LANE_THREADS" -ge 1 ]] || LANE_THREADS=1
+echo "== scheduler: NGPU=$NGPU | RAM ${TOTAL_GB}G - ${HEADROOM_GB}G headroom = budget ${BUDGET_GB}G |" \
+     "eval-batch ${EVAL_BATCH}/${EVAL_MAX_TOKENS} | ${LANE_THREADS} BLAS threads/lane of ${NCPU} vCPU =="
 
 # pending models, largest-cache-first (long poles start early; small ones fill the gaps)
 PENDING=()
@@ -144,25 +212,39 @@ while IFS= read -r m; do PENDING+=("$m"); done < <(
 # GPU-indexed slots (one job per GPU): "" = free
 JOB_PID=(); JOB_RES=(); JOB_TAG=()
 for ((g=0; g<NGPU; g++)); do JOB_PID[g]=""; JOB_RES[g]=0; JOB_TAG[g]=""; done
+FAILED=()
 
 _reserved() { local s=0 g; for ((g=0; g<NGPU; g++)); do [[ -n "${JOB_PID[g]}" ]] && s=$((s + JOB_RES[g])); done; echo "$s"; }
 _nbusy()    { local n=0 g; for ((g=0; g<NGPU; g++)); do [[ -n "${JOB_PID[g]}" ]] && n=$((n + 1)); done; echo "$n"; }
 
-cleanup() {
-  trap - INT TERM
-  echo "== interrupted — terminating lanes ==" >&2
+_kill_lanes() {
   local g
   for ((g=0; g<NGPU; g++)); do [[ -n "${JOB_PID[g]}" ]] && kill -TERM -"${JOB_PID[g]}" 2>/dev/null || true; done
   sleep 3
   for ((g=0; g<NGPU; g++)); do [[ -n "${JOB_PID[g]}" ]] && kill -KILL -"${JOB_PID[g]}" 2>/dev/null || true; done
+}
+cleanup() {            # INT/TERM: explicit teardown, then die
+  trap - INT TERM EXIT
+  echo "== interrupted — terminating lanes ==" >&2
+  _kill_lanes
   exit 130
 }
+on_exit() {            # any OTHER exit path (incl. set -e): never leak orphan lanes holding GPUs+RAM
+  local rc=$?
+  trap - EXIT
+  [[ "$(_nbusy)" -eq 0 ]] || { echo "== driver exiting (rc=$rc) with lanes in flight — terminating ==" >&2; _kill_lanes; }
+  exit "$rc"
+}
 trap cleanup INT TERM
+trap on_exit EXIT
 
 launch() {  # <hf_id> <gpu> <reserve_gb>
   local m="$1" gpu="$2" need="$3" tag="${1##*/}" log="$LOGDIR/mgpu_${1##*/}.log"
   echo "[dispatch $(date '+%H:%M:%S')] $tag -> GPU $gpu (reserve ${need}G, in-flight $(( $(_reserved) + need ))/${BUDGET_GB}G) -> $log"
-  CUDA_VISIBLE_DEVICES="$gpu" "$PY" scripts/e5_scaleout.py \
+  CUDA_VISIBLE_DEVICES="$gpu" \
+  OMP_NUM_THREADS="$LANE_THREADS" MKL_NUM_THREADS="$LANE_THREADS" \
+  OPENBLAS_NUM_THREADS="$LANE_THREADS" NUMEXPR_NUM_THREADS="$LANE_THREADS" \
+  "$PY" scripts/e5_scaleout.py \
       --skip-extract --n-samples "$N_SAMPLES" --models "$m" \
       --eval-batch-size="$EVAL_BATCH" --eval-max-batch-tokens="$EVAL_MAX_TOKENS" \
       ${PASS[@]+"${PASS[@]}"} > "$log" 2>&1 &
@@ -189,8 +271,13 @@ reap() {  # free any GPU whose lane has exited
   for ((g=0; g<NGPU; g++)); do
     pid="${JOB_PID[g]}"; [[ -z "$pid" ]] && continue
     if ! kill -0 "$pid" 2>/dev/null; then
-      wait "$pid"; rc=$?
+      # `rc=0; wait || rc=$?`, NOT a bare `wait`: a bare `wait` is a simple command under `set -e`,
+      # so the FIRST lane that exits nonzero (e5_scaleout returns 1 whenever any phase fails) would
+      # kill this driver before rc is even read — orphaning every other lane. A failed lane must not
+      # abort the pool; record it and report at the end.
+      rc=0; wait "$pid" || rc=$?
       echo "[done $(date '+%H:%M:%S')] ${JOB_TAG[g]} rc=$rc (freed GPU $g, ${JOB_RES[g]}G)"
+      [[ "$rc" -eq 0 ]] || FAILED+=("${JOB_TAG[g]}(rc=$rc)")
       JOB_PID[g]=""; JOB_RES[g]=0; JOB_TAG[g]=""
     fi
   done
@@ -198,7 +285,17 @@ reap() {  # free any GPU whose lane has exited
 
 while [[ "${#PENDING[@]}" -gt 0 || "$(_nbusy)" -gt 0 ]]; do
   dispatch
-  if [[ "$(_nbusy)" -gt 0 ]]; then sleep 5; reap; fi
+  if [[ "$(_nbusy)" -gt 0 ]]; then
+    # backgrounded sleep + wait, NOT a foreground `sleep 5`: with `set -m` a foreground child owns the
+    # terminal, so Ctrl-C's SIGINT goes to IT and not to this driver — `set -e` then kills the driver
+    # rc=130 with the trap never running, silently orphaning every lane.
+    sleep 5 & _s=$!; wait "$_s" 2>/dev/null || true
+    reap
+  fi
 done
-trap - INT TERM
+trap - INT TERM EXIT
+if [[ ${#FAILED[@]} -gt 0 ]]; then
+  echo "== FAILED lanes (${#FAILED[@]}/${#TAGS[@]}): ${FAILED[*]} — see $LOGDIR/mgpu_<tag>.log ==" >&2
+  exit 1
+fi
 echo "== all lanes complete: ${TAGS[*]} =="

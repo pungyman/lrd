@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # E7 end-to-end run on a single GB202 (96 GB VRAM). Pulls the banked n=7500 activation caches from
 # S3, sets the E7 environment, and drives scripts/e5_scaleout.py per model (or a whole tier), which
-# chains P0–P4 (smoke/trough → nb06/07/08 → e6 operators×DiffPCA). Artifacts are model-stamped and the
+# chains P1→P3→P4 (trough → nb06/07/08/09 → e6 operators×DiffPCA; P0 is a manual preflight and the E6
+# screen/P2 is opt-in via --with-screen). Artifacts are model-stamped and the
 # run is resumable — re-invoking skips completed work.
 #
 # The five E7 departures are baked in here (see docs/experiments/E7_diffpca_x_operator.md +
@@ -80,13 +81,18 @@ echo "== target models (${#TARGET_TAGS[@]}): ${TARGET_TAGS[*]} =="
 # 1) Pull ONLY the caches this run needs from S3 (NOT sync_acts.py — the HF repo only has n512).
 if [[ "$PULL" -eq 1 ]]; then
   command -v aws >/dev/null || { echo "ERROR: aws CLI not found; use --no-pull if caches are local." >&2; exit 1; }
+  # The sidecar is `<stem>.meta.json`: acts_meta_path() is acts_cache_path().with_suffix(".meta.json"),
+  # which REPLACES the .pt. An `<stem>.pt.meta.json` include matches nothing, so the pull would ship
+  # tensors with no metadata and load_acts_meta() would FileNotFoundError on every model.
+  # `sync`, not `cp --recursive`: cp has no skip-if-present, so re-invoking re-downloads every byte
+  # and an interrupted pull restarts from zero.
   INCLUDES=()
   for _tag in "${TARGET_TAGS[@]}"; do
     INCLUDES+=(--include "acts_${_tag}_n${N_SAMPLES}_stratified-s0.pt"
-               --include "acts_${_tag}_n${N_SAMPLES}_stratified-s0.pt.meta.json")
+               --include "acts_${_tag}_n${N_SAMPLES}_stratified-s0.meta.json")
   done
-  echo "== pulling ${#TARGET_TAGS[@]} cache(s) from ${S3_ACTS_URI} -> ${ACTS_DIR} =="
-  aws s3 cp --recursive "$S3_ACTS_URI/" "$ACTS_DIR/" --exclude "*" "${INCLUDES[@]}"
+  echo "== syncing ${#TARGET_TAGS[@]} cache(s) from ${S3_ACTS_URI} -> ${ACTS_DIR} =="
+  aws s3 sync "$S3_ACTS_URI/" "$ACTS_DIR/" --exclude "*" "${INCLUDES[@]}"
 fi
 
 # 2) Cache-presence report for the target tags (a MISSING cache silently triggers GPU re-extraction).
@@ -97,13 +103,15 @@ acts_dir, n, tags = pathlib.Path(sys.argv[1]), sys.argv[2], sys.argv[3:]
 missing = []
 for tag in tags:
     pt = acts_dir / f"acts_{tag}_n{n}_stratified-s0.pt"
-    ok = pt.exists() and pt.with_suffix(".pt.meta.json").exists()
-    print(f"  [{'OK ' if ok else 'MISS'}] {tag}")
+    meta = pt.with_suffix(".meta.json")          # mirrors extract.acts_meta_path (.pt -> .meta.json)
+    ok = pt.exists() and meta.exists()
+    size = f"{pt.stat().st_size / 1e9:6.1f} GB" if pt.exists() else "   absent"
+    print(f"  [{'OK ' if ok else 'MISS'}] {tag:28s} {size}{'' if meta.exists() else '  (sidecar MISSING)'}")
     if not ok:
         missing.append(tag)
 if missing:
-    print(f"WARNING: {len(missing)} cache(s) missing — those models will RE-EXTRACT on GPU "
-          f"(needs the model + the parallel-MATH corpus): {', '.join(missing)}")
+    print(f"WARNING: {len(missing)} cache(s) incomplete — those models will RE-EXTRACT rather than "
+          f"skip work (e6_phase01 extracts on CPU — effectively a hang): {', '.join(missing)}")
 PY
 
 # 3) E7 environment. Decode-hygiene vars are UNSET so per-model spec.is_reasoning resolves thinking-ON

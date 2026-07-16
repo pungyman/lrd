@@ -50,6 +50,8 @@ span is held fixed and only the edit changes.
   `wiener_inst` = instance-target × soft) live in the P2 cache screen only — they re-estimate a
   span rather than inject the exact one, and lost to the mean-span cells at every scale in E6
   ([E6_results P1 addendum](E6_results.md#p1-addendum--the-target--operator-matrix-completed-all-three-models)).
+  **They are therefore not evaluated in E7 at all**, since P2 is off (§5 P2) — which costs nothing:
+  they were never headline cells, and E6 already settled them.
 
 ## 2. Data-role discipline
 
@@ -154,17 +156,22 @@ shrinkage to them). Each cell is a single per-layer `AffineEdit`, so it rides th
 
 | gate | condition | pass / fail |
 |---|---|---|
-| **G0 — sanity floor** | clean hi-resource MGSM (en/de/es/fr) mean ≥ **0.4** on this model | **fail ⇒ stop the model.** A floored clean baseline is a template/parse mismatch, not a result (the silent-floor bug — [cluster_runplan §8](cluster_runplan.md)). |
-| **G1 — cache-screen promotion** | on the P2 λ=1 probe frontier, an operator ties-or-beats `alg1` language-removal at lower edit energy | operators failing here are dropped **before** any GPU eval; the two cross cells are promoted iff their span/operator survives. |
+| **G0 — sanity floor** | clean hi-resource MGSM (en/de/es/fr) mean ≥ **0.4** on this model | **fail ⇒ stop the model.** A floored clean baseline is a template/parse mismatch, not a result (the silent-floor bug — [cluster_runplan §8](cluster_runplan.md)). **NOT automated** — no driver calls `smoke_model.py`; check it manually (§5 P0). |
+| **G1 — cache-screen promotion** | on the P2 λ=1 probe frontier, an operator ties-or-beats `alg1` language-removal at lower edit energy | operators failing here would be dropped before GPU eval. **NOT produced by default** — P2 is opt-in and off (§5 P2), so E7 evaluates the full arm set unscreened. This costs GPU time, not validity: G1 is an economiser, and no reported arm depends on it. |
 | **G2 — angular guardrail** | massive-activation ratio ≥ ~**1000×** ⇒ `angular="forced"`; screen every model with `extract.print_massive_activation_report` | forced models eval **only** angular DiffPCA; a raw fit on a flagged model is invalid (DiffPCA collapses below Alg1). Transports **failed** this class of guardrail at 1.5B and are dropped. |
 | **G3 — fidelity (no collapse)** | accuracy is **not** bought by output-language collapse — `tuning._fidelity` / `pareto_front` keep response fidelity as the Pareto second axis | an arm that lifts accuracy while driving `response_fidelity` down is **not** a win; re-anchor (\(\lambda_{\text{high}}\)) or reject. |
 | **G4 — cross compounds** | a cross cell counts as a win **only if** it beats **both** parents at the **best-λ (rung −1)** point at equal-or-better fidelity (CI-based IUT; matched-dose ladder is the opt-in supplement, `E6_LADDER_K=4`) | otherwise it is reported as *redundant* (≈ best parent) or *interfering* (< a parent) — H5's null branch. |
 
-## 5. Phases (P0–P4)
+## 5. Phases (P0–P4 as designed; **P1/P3/P4 executed**)
 
 The 5-stage per-model DOE front-loads cheap cache-only screens so GPU budget hits only survivors.
-Chained per model by [`scripts/e5_scaleout.py`](../../scripts/e5_scaleout.py) (`--tier
-non-thinking|reasoning|all`); every artifact is model-stamped (`<tag>` = `name.split("/")[-1]`).
+
+> **What the driver actually chains (2026-07-16).** [`scripts/e5_scaleout.py`](../../scripts/e5_scaleout.py)
+> (`--tier non-thinking|reasoning|all`) runs **P1 → P3 → P4** and *only* those:
+> nb04 + `extract_trough.py` → nb06/07/08/09 → `e6_phase2_behavioral.py`. **P0 is not chained**
+> (manual preflight) and **P2 is opt-in and off** (`--with-screen`). The phase specs below are the
+> design; the notes on P0/P2 say what is executed. Every artifact is model-stamped
+> (`<tag>` = `name.split("/")[-1]`).
 
 ### P0 — Setup / angular guardrail (S0, no eval)
 - **Runner:** [`scripts/smoke_model.py`](../../scripts/smoke_model.py) `--model <id>` +
@@ -172,8 +179,13 @@ non-thinking|reasoning|all`); every artifact is model-stamped (`<tag>` = `name.s
 - **Does:** architecture assertion (`model.model.layers` — catches GLM-Z1/internlm arch);
   template dump (thinking `<think>` boundary); massive-coordinate report → **G2** angular decision
   *without* eval; a tiny clean hi-resource MGSM → **G0** floor; EOS-before-cap check.
-- **Artifacts:** stdout preflight; the massive loadings also persist to P2's
-  `results/E6_phase0_massive_<tag>.csv`. **Gate: G0, G2.**
+- **Artifacts:** stdout preflight. **Gate: G0, G2.**
+- > **NOT chained — run it yourself.** No driver invokes `smoke_model.py`, so a run produces no G0
+  > verdict and an absent one must not be read as a pass. Either run `smoke_model.py --model <id>`
+  > per model, or check the clean hi-resource (en/de/es/fr) MGSM mean in
+  > `results/E5_phase1_clean_agg_<tag>.csv` against the ≥0.4 floor after the fact. **G2 does not
+  > depend on it** — `angular="forced"` is already pinned per model in
+  > [`src/models.py`](../../src/models.py)'s registry, not decided at runtime.
 
 ### P1 — Trough / ρ (S1)
 - **Runner:** [`notebooks/04_E3_residuals.ipynb`](../../notebooks/04_E3_residuals.ipynb) →
@@ -183,13 +195,24 @@ non-thinking|reasoning|all`); every artifact is model-stamped (`<tag>` = `name.s
   0.6·depth fallback. Also yields the diffPCA-vs-alg1 capture-ρ curve (**H1**).
 - **Artifacts:** `results/trough_<tag>.json`. **Feeds:** every downstream λ band.
 
-### P2 — Cache-only screen (S2, no GPU)
-- **Runner:** [`scripts/e6_phase01_operators.py`](../../scripts/e6_phase01_operators.py) `--models <id>`.
+### P2 — Cache-only screen (S2, no GPU) — **OPT-IN, OFF BY DEFAULT**
+- **Runner:** [`scripts/e6_phase01_operators.py`](../../scripts/e6_phase01_operators.py) `--models <id>`,
+  only with `e5_scaleout.py --with-screen`.
 - **Does:** the D-battery (ANOVA split, SNR spectra, massive loadings, pivot convergence) + the
   E4-P2 probe frontier for {`alg1`,`diffpca`,`leace`,`wiener`,`shrink`,`wdiffpca`,`wiener_inst`} at
-  λ=1, plus a rank pre-screen — prunes angular/rank/cross **before** eval.
-- **Artifacts:** `results/E6_phase0_{anova,snr,massive}_<tag>.csv`,
+  λ=1, plus a rank pre-screen.
+- **Artifacts:** `results/E6_phase0_{anova,snr,massive,pivot}_<tag>.csv`,
   `results/E6_phase1_frontier_<tag>.csv`. **Gate: G1.**
+- > **Dropped from the E7 chain (2026-07-16), for three independent reasons.** (1) **It gated
+  > nothing:** it was chained *after* `e6_phase2_behavioral.py`, so its "prune before eval" verdict
+  > arrived after the eval it would prune. (2) **Nothing reads it:** no code in the repo consumes any
+  > of its five artifacts — only prose in `docs/` cites them. (3) **It cannot run as banked:** it
+  > hardcodes `n_samples=512` (deliberate — the cheap screen; §2's "screen-vs-eval asymmetry, not a
+  > leak"), i.e. a *different* cache from the n=7500 the drivers pull, and **no n=512 caches are
+  > banked** — on a miss `load_or_extract_acts(device="cpu")` falls through to a **CPU re-extraction**
+  > (a hang) despite `--skip-extract`. Re-enable only with n=512 caches staged; do **not** "fix" the
+  > 512 to `E5_N_SAMPLES` (that would silently change what G1 measures and make the screen cost more
+  > than the eval). **No reported arm or headline depends on P2.**
 
 ### P3 — DiffPCA behavioral (S3)
 - **Runner:** [`notebooks/08_E5_diffpca_headtohead.ipynb`](../../notebooks/08_E5_diffpca_headtohead.ipynb).
@@ -330,24 +353,30 @@ plus the (small, additive) code additions that close the gaps.
 
 ## 9. Status / roadmap
 
-- [ ] **P0** — per-model smoke (`smoke_model.py`) across `LADDER_13`: arch assert, template dump,
-  G0 floor, G2 angular decision, EOS check.
+The **executed** chain is P1 → P3 → P4. P0 is a manual preflight and P2 is opt-in/off (§5) — both
+sit outside the roadmap's critical path.
+
 - [ ] **P1** — trough measured per model (`trough_<tag>.json`); diffPCA-vs-alg1 capture-ρ curve (H1).
-- [ ] **P2** — cache-only screen (`e6_phase01_operators.py`); G1 promotion verdict per operator +
-  cross cell.
 - [ ] **P3** — DiffPCA behavioral (nb08): paired diffpca−alg1 (H2), the unified retuned rank curve
   (λ re-tuned per rank, both sides of 10, all langs; H3), Fig-3 strength sweep + Fig-4 layer sweep.
 - [ ] **P4** — operators×DiffPCA full matrix incl. the two raw crosses (`e6_phase2_behavioral.py`);
   best-λ raw-accuracy G4 verdict on the crosses at equal-or-better fidelity (H5), dose logged.
+- [ ] **G0 (manual)** — per model, `smoke_model.py --model <id>`, or check the clean en/de/es/fr MGSM
+  mean in `E5_phase1_clean_agg_<tag>.csv` against the ≥0.4 floor. **Not automated; an absent verdict
+  is not a pass.**
+- *(not run)* **P0** as a chained phase, **P2 / G1** (`--with-screen`, off — §5 P2).
 - **Tier 1 (7 non-thinking)** lands + validates Parts A–E cheaply (greedy, no thinking variance) —
   the primary correctness bar; **Tier 2 (6 reasoning)** adds thinking-ON eval (Qwen3 redo +
-  GLM-Z1/R1 first runs; on the 96 GB GB202 the 14B loads native bf16 — no 4-bit needed).
+  GLM-Z1/R1 first runs; the 14B loads native bf16 on a ≥48 GB card — no 4-bit needed. The reasoning
+  tier does **not** fit the 4×24 GB g5/g6 box used for tier 1).
 
-**Done when** P0–P2 exist for all 13 models with the G0/G1/G2 verdicts recorded; P3 gives paired
-diffpca−alg1 deltas + the unified retuned rank curve (all 13 models); P4 gives the full
+**Done when** P1/P3/P4 exist for all 13 models with the **G0 floor checked manually** and the G2
+angular decision honoured (it is pinned in the `models.py` registry, not measured at runtime); P3
+gives paired diffpca−alg1 deltas + the unified retuned rank curve (all 13 models); P4 gives the full
 target×operator matrix (incl. the two raw crosses) with the **best-λ raw-accuracy** G4 verdict on
 whether each cross compounds, is redundant, or interferes — dose logged for later unpacking,
-**nulls are results, record them.**
+**nulls are results, record them.** G1 is **not** a done-criterion: it was an economiser that gated
+nothing, and no reported arm depends on it.
 
 ## Related
 - [shared_methods.md](shared_methods.md) — the population×centering factorial, notation, metrics,

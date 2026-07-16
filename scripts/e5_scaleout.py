@@ -58,7 +58,16 @@ NOTEBOOKS = ["06_E5_benchmarks", "07_E5_replication", "08_E5_diffpca_headtohead"
 # this driver sets; phase01 takes the model as an argument. The P3 transport ladder failed its
 # 1.5B gate (G2: transports flip output language and underperform alg1 — E6_results.md) and is
 # opt-in via --with-transports.
-E6_SCRIPTS = ["e6_phase2_behavioral.py", "e6_phase01_operators.py"]
+E6_SCRIPTS = ["e6_phase2_behavioral.py"]
+# The E6 P0/P1 cache screen is OPT-IN (--with-screen), not part of the default chain. Three reasons:
+# (a) it is chained AFTER e6_phase2_behavioral, so its G1 "promotion" verdict cannot gate the eval it
+# is supposed to promote into — the ordering makes it descriptive, not a gate; (b) NOTHING in the
+# codebase reads its artifacts (E6_phase0_{anova,snr,massive,pivot}, E6_phase1_frontier) — only prose
+# in docs/ cites them; (c) it hardcodes n_samples=512 (deliberately — the cheap screen), so it needs a
+# DIFFERENT cache from the n=7500 the drivers pull, and that n=512 cache is not banked anywhere — a
+# miss sends load_or_extract_acts(device="cpu") into a CPU re-extraction, i.e. a hang, on a run
+# launched with --skip-extract. Re-enable only with the n=512 caches actually staged.
+E6_SCREEN_SCRIPT = "e6_phase01_operators.py"
 E6_TRANSPORT_SCRIPT = "e6_phase3_transport.py"
 
 
@@ -183,6 +192,10 @@ def main() -> int:
     ap.add_argument("--no-e6", action="store_true", help="Skip the E6 Plan-B operator scripts.")
     ap.add_argument("--with-transports", action="store_true",
                     help="Also run the E6 P3 transport ladder (failed its 1.5B gate; opt-in).")
+    ap.add_argument("--with-screen", action="store_true",
+                    help="Also run the E6 P0/P1 cache screen (e6_phase01_operators.py). Opt-in: it "
+                         "runs after the eval it would gate, nothing reads its artifacts, and it "
+                         "needs an n=512 cache that is not banked (a miss = CPU re-extraction).")
     ap.add_argument("--measure-trough", default=True, action=argparse.BooleanOptionalAction,
                     help="Measure the E3 ρ trough at --n-samples (nb04 + extract_trough.py) and "
                          "seed band placement from it via E5_TROUGH_JSON. Non-fatal on failure.")
@@ -243,6 +256,11 @@ def main() -> int:
             "MPLBACKEND": "Agg",
             "TOKENIZERS_PARALLELISM": "false",
         }
+        # Pop before branching (same hygiene as the decode keys below): env={**os.environ,...} inherits
+        # the shell, so a stale exported E5_FULL would survive --subset and silently upgrade the
+        # documented smoke to the full 11-lang / 250-per-lang / N_LIK=2000 profile. Consumers test
+        # `bool(os.environ.get("E5_FULL"))`, so even E5_FULL=0 reads truthy — only a pop clears it.
+        env.pop("E5_FULL", None)
         if not args.subset:
             env["E5_FULL"] = "1"
         # Decode-env hygiene (Group G — a real leak): env={**os.environ,...} inherits the invoking
@@ -296,7 +314,9 @@ def main() -> int:
                     ok = False
                     break  # stop this model's chain; a failed phase invalidates the downstream ones
         if ok and not args.extract_only and not args.no_e6:
-            scripts = E6_SCRIPTS + ([E6_TRANSPORT_SCRIPT] if args.with_transports else [])
+            scripts = (E6_SCRIPTS
+                       + ([E6_SCREEN_SCRIPT] if args.with_screen else [])
+                       + ([E6_TRANSPORT_SCRIPT] if args.with_transports else []))
             for script in scripts:
                 script_args = ["--models", model] if script == "e6_phase01_operators.py" else []
                 rc = run_script(script, script_args, env, log_path)

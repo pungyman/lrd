@@ -127,6 +127,17 @@ def mean_removal(X_by_lang_before, X_by_lang_after):
 
 def run_model(model_name: str, band_half: int, sensitivity: bool):
     t0 = time.time()
+    # n=512 is DELIBERATE: this is the cheap G1 promotion screen, not a reported delta — E7 §2 calls
+    # the screen-vs-eval asymmetry explicit ("not a leak"), while P3/P4 fit the full n=7500. It is NOT
+    # a stale hardcode, so do not "fix" it to E5_N_SAMPLES to match the sibling
+    # e6_phase2_behavioral.py:82 — that script is the EVAL, this one is the SCREEN. (e5_scaleout.py's
+    # comment claiming both read E5_N_SAMPLES is the thing that's wrong.) Cost, if tempted: n=7500
+    # pushes 14.6x the rows through every estimator and through a 3-fold 11-class LogisticRegression,
+    # and anova_fracs' per-problem loop is superlinear (measured: 14.6x n -> 38x time) — it would make
+    # the screen cost more than the eval it screens for, at the END of every lane (P2 runs last).
+    # The n=512 cache comes from cfg.acts_repo on HF (NOT the S3 n=7500 pull); run_e7_multigpu.sh
+    # pre-stages it serially before dispatch, because load_or_extract_acts(device="cpu") below would
+    # otherwise silently re-extract ON CPU — effectively a hang — if that download ever misses.
     cfg = Config(model_name=model_name, n_samples=512)
     tag = model_name.split("/")[-1]
     log(f"\n=== {tag} ===")
