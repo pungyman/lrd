@@ -13,6 +13,7 @@ HF dataset provides and `cfg.langs` (our construction languages).
 """
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -22,7 +23,23 @@ from prompts import build_mgsm_prompt, build_mmlu_prompt, build_xwinograd_contin
 
 BENCH_CACHE_DIR = REPO / "data" / "benchmarks"   # git-ignored; HF datasets cache_dir
 
-TASKS = ("mgsm", "mmlu", "xwinograd")
+_ALL_TASKS = ("mgsm", "mmlu", "xwinograd")
+
+# `E5_TASKS=mgsm` narrows the run to a subset of the three benchmarks (E7 runs MGSM-only: every E7
+# headline — H2's low-resource edge, H4/H5, G0, the Zhao Table-1 map — reads MGSM, and the retuned
+# rank sweep is already MGSM-gated). Resolved HERE, not per-consumer: nb08 and e6_phase2_behavioral
+# carried their own `os.environ["E5_TASKS"]` hook while nb06/nb07 did not, so an "MGSM-only" run
+# still ground through the full M-MMLU + XWinograd set in P1/replication. One point of truth, no drift.
+# A typo MUST fail loudly at import: filtering silently would leave TASKS empty and every phase would
+# then evaluate nothing at all, which reads exactly like a fast, successful run.
+TASKS = _ALL_TASKS
+if os.environ.get("E5_TASKS"):
+    _want = tuple(t.strip() for t in os.environ["E5_TASKS"].split(",") if t.strip())
+    _unknown = [t for t in _want if t not in _ALL_TASKS]
+    if _unknown or not _want:
+        raise ValueError(f"E5_TASKS={os.environ['E5_TASKS']!r} names unknown task(s) {_unknown} — "
+                         f"pick a comma-separated subset of {_ALL_TASKS}")
+    TASKS = _want
 
 # Languages each HF dataset provides, in our canonical codes (XWinograd's `jp` -> `ja`).
 _BENCHMARK_LANGS: dict[str, tuple[str, ...]] = {

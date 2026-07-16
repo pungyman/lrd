@@ -87,7 +87,7 @@ SEED = 0
 
 LANG_SUBSET = (set(os.environ["E6_LANGS"].split(",")) if os.environ.get("E6_LANGS")
                else (set(cfg.langs) if FULL else {"en", "sw"}))
-TASKS = tuple(os.environ["E5_TASKS"].split(",")) if os.environ.get("E5_TASKS") else TASKS  # e.g. E5_TASKS=mgsm
+# (E5_TASKS is resolved once in src/benchmarks.py, so the imported TASKS is already narrowed.)
 N_SHOT, DEV_FRAC = 8, 0.5
 N_GEN = int(os.environ["E5_N_GEN"]) if os.environ.get("E5_N_GEN") else (None if FULL else 30)
 N_LIK = int(os.environ["E5_N_LIK"]) if os.environ.get("E5_N_LIK") else (2000 if FULL else 150)

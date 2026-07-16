@@ -1,0 +1,191 @@
+#!/usr/bin/env bash
+# E7 end-to-end run on a SINGLE GPU, one model after another. Pulls the banked n=7500 activation
+# caches from S3, sets the E7 environment, and drives scripts/e5_scaleout.py per model (or a whole
+# tier), which chains P1→P3→P4 (trough → nb06/07/08/09 → e6 operators×DiffPCA; P0 is a manual
+# preflight and the E6 screen/P2 is opt-in via --with-screen). Artifacts are model-stamped.
+#
+# HARDWARE-GENERIC: the eval batch is sized from the DETECTED VRAM (see §0 below), so this drives a
+# 96 GB GB202, a 48 GB L40S, or a 24 GB A10G without a flag. On a MULTI-GPU box use
+# scripts/run_e7_multigpu.sh instead — it runs one model per GPU under a RAM budget, and is far
+# faster than this sequential loop.
+#
+# NOT RESUMABLE. There is no skip-if-exists logic anywhere in the chain: re-invoking RE-RUNS every
+# phase for the models you pass. Only the S3 sync and the model-stamped artifact filenames are
+# idempotent. Re-run a failed model BY NAME, not the whole tier.
+#
+# The five E7 departures are baked in here (see docs/experiments/E7_diffpca_x_operator.md +
+# docs/experiments/E7_pre_execution_qna.md):
+#   #1 this wrapper;  #2 full n=7500 MATH corpus (E5_N_SAMPLES);  #3 unified retuned rank sweep (nb08,
+#   E7_RANK_SEARCH/E7_RANK_GRID);  #4 raw-DiffPCA crosses (e6_phase2_behavioral.py, automatic);
+#   #5 dose dropped from the headline (E6_LADDER_K=1);  #6 full logging (already on).
+#
+# Usage:
+#   scripts/run_e7_singlecard.sh --tier non-thinking              # the 7 non-reasoning models (cheap validate)
+#   scripts/run_e7_singlecard.sh --tier reasoning                 # the 6 reasoning models (thinking-ON, 16384 cap)
+#   scripts/run_e7_singlecard.sh --tier all                       # the whole 13-model ladder, sequentially
+#   scripts/run_e7_singlecard.sh --pull-only --tier non-thinking  # stage + VERIFY caches, then exit (idempotent)
+#   scripts/run_e7_singlecard.sh Qwen/Qwen2.5-7B-Instruct         # one model (flagship first run)
+#   scripts/run_e7_singlecard.sh --no-pull --tier all             # skip the S3 pull (caches already local)
+#   E5_TASKS=mgsm scripts/run_e7_singlecard.sh --tier non-thinking   # MGSM-only, every phase
+# Env overrides: S3_ACTS_URI, EVAL_BATCH / EVAL_MAX_TOKENS (override the VRAM-derived defaults),
+#   E5_TASKS (comma-separated subset of mgsm,mmlu,xwinograd — resolved in src/benchmarks.py, so it
+#   narrows nb06/nb07/nb08 AND e6_phase2 together), E7_RANK_SEARCH (default coordinate), E7_RANK_GRID,
+#   E7_RANK_GRID_REASONING, E5_N_DEV_GEN, E6_LADDER_K (export =4 to re-enable the dose ladder).
+set -euo pipefail
+
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$REPO"
+PY="$REPO/.venv/bin/python"
+ACTS_DIR="$REPO/data/activations"
+S3_ACTS_URI="${S3_ACTS_URI:-s3://echome-tts-project/LRD/h100-2026-07-11/activations}"
+N_SAMPLES=7500
+
+# $REPO-anchored (usage() runs after the `cd "$REPO"` above, so a relative invocation path would no
+# longer resolve), and pattern-addressed rather than line-numbered so the block survives edits above it.
+usage() { sed -n '/^# Usage:/,/^set -euo/p' "$REPO/scripts/run_e7_singlecard.sh" | sed '$d' >&2; exit 2; }
+
+# ---- args: --no-pull / --pull-only / --tier X / bare model ids / passthrough flags ----------------
+PULL=1; PULL_ONLY=0; TIER=""; MODELS=(); PASS=()
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --no-pull)   PULL=0; shift ;;
+    --pull-only) PULL_ONLY=1; shift ;;
+    -h|--help)   usage ;;
+    --tier)      [[ $# -ge 2 ]] || { echo "ERROR: --tier needs a value (non-thinking|reasoning|all)" >&2; exit 2; }
+                 TIER="$2"; shift 2 ;;
+    # value-taking e5_scaleout flags: consume the following token too, so the SPACE form works.
+    # Without this the value (e.g. the `0.01` of `--mde 0.01`) falls to the `*)` arm and becomes a
+    # bogus model id, silently discarding --tier.
+    # (list mirrors every value-taking flag in e5_scaleout.py's argparse — keep in sync with
+    #  run_e7_multigpu.sh's copy. The nargs="*" ones (--notebooks/--e4-models) only consume ONE value
+    #  here; use the --flag=a,b form for more.)
+    --n-samples|--batch-size|--eval-batch-size|--eval-max-batch-tokens|--n-dev-gen|--n-trials|--pool-dev|--search|--mde|--notebooks|--timeout|--e4-models|--s3-uri)
+                 [[ $# -ge 2 ]] || { echo "ERROR: $1 needs a value" >&2; exit 2; }
+                 PASS+=("$1" "$2"); shift 2 ;;
+    -*)          PASS+=("$1"); shift ;;                   # boolean / already =value flag
+    *)           MODELS+=("$1"); shift ;;                 # bare HF ids -> one --models id1 id2 ...
+  esac
+done
+
+[[ -x "$PY" ]] || { echo "ERROR: $PY not found — create the venv first." >&2; exit 1; }
+mkdir -p "$ACTS_DIR"
+
+if [[ ${#MODELS[@]} -gt 0 && -n "$TIER" ]]; then
+  echo "ERROR: got both --tier '$TIER' and model id(s) '${MODELS[*]}'. Models would silently win and" >&2
+  echo "       --tier be discarded — usually a mis-parsed flag value. Pass one or the other." >&2
+  exit 2
+fi
+
+# ---- resolve the ladder tags THIS run needs, so a non-thinking run doesn't pull the reasoning
+#      caches (e.g. the 81 GB 14B). A mistyped tier MUST fail loudly: the old
+#      `TIERS.get(a[1], LADDER_13)` silently expanded a typo to the WHOLE 13-model ladder — a ~500 GB
+#      pull, and the reasoning models dispatched to a card that may not hold them.
+#      (while-read, not `mapfile`, for bash-3.2 portability. Keep the heredoc below free of lone
+#       APOSTROPHES: bash 3.2 scans `< <(...)` for the closing paren without honouring the quoted
+#       heredoc delimiter, so one unbalanced ' eats the `)` and the script dies at runtime with
+#       "bad substitution" — which `bash -n` does NOT catch. Prose belongs out here, not in there.)
+if   [[ ${#MODELS[@]} -gt 0 ]]; then TAG_SRC=("${MODELS[@]}")
+elif [[ -n "$TIER" ]];         then TAG_SRC=(--tier "$TIER")
+else                                TAG_SRC=(--tier all); fi
+TARGET_TAGS=()
+while IFS= read -r _t; do TARGET_TAGS+=("$_t"); done < <("$PY" - "${TAG_SRC[@]}" <<'PY'
+import sys
+sys.path.insert(0, "src")
+from models import TIERS, LADDER_13
+a = sys.argv[1:]
+if a and a[0] == "--tier":
+    if a[1] not in TIERS:
+        sys.exit(f"ERROR: unknown tier {a[1]!r} — pick one of: {', '.join(sorted(TIERS))}")
+    ids = list(TIERS[a[1]])
+else:
+    ids = a or list(LADDER_13)
+for m in ids:
+    print(m.split("/")[-1])
+PY
+)
+[[ ${#TARGET_TAGS[@]} -gt 0 ]] || { echo "ERROR: could not resolve target model tags." >&2; exit 1; }
+echo "== target models (${#TARGET_TAGS[@]}): ${TARGET_TAGS[*]} =="
+
+SCALEOUT_ARGS=()
+if   [[ ${#MODELS[@]} -gt 0 ]]; then SCALEOUT_ARGS+=(--models "${MODELS[@]}")   # explicit models override --tier
+elif [[ -n "$TIER" ]];         then SCALEOUT_ARGS+=(--tier "$TIER")
+else                                SCALEOUT_ARGS+=(--tier all); fi             # default: the whole ladder
+
+# ---- 0) eval batch sizing from the DETECTED card -------------------------------------------------
+# e5_scaleout's argparse defaults (64 / 32768) are sized for an 80-95 GB card and OOM anything
+# smaller — the reason this driver used to carry a "do not use it on a 24 GB box" warning. Size from
+# the actual VRAM instead. Appended BEFORE "${PASS[@]}", so an explicit --eval-batch-size /
+# --eval-max-batch-tokens on the command line still wins (argparse: last occurrence wins).
+# `|| true` is load-bearing: `set -o pipefail` is on, so on a box with no nvidia-smi the pipeline
+# returns 127, the assignment inherits it, and `set -e` kills the driver right here — which would
+# break `--pull-only` on a CPU-only staging box (the one place you WANT to run without a GPU).
+# Empty -> 0 -> the conservative 16/4096 branch, which is also the right answer for an unknown card.
+VRAM_MB="$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits 2>/dev/null | head -1 | tr -d ' ' || true)"
+VRAM_MB="${VRAM_MB:-0}"
+if   [[ "$VRAM_MB" -ge 80000 ]]; then _EB=64; _ET=32768   # H100 / GB202 (80-96 GB)
+elif [[ "$VRAM_MB" -ge 40000 ]]; then _EB=32; _ET=16384   # L40S / A100-40 (40-48 GB)
+else                                  _EB=16; _ET=4096    # A10G / L4 (24 GB) — also the safe unknown
+fi
+EVAL_BATCH="${EVAL_BATCH:-$_EB}"; EVAL_MAX_TOKENS="${EVAL_MAX_TOKENS:-$_ET}"
+SCALEOUT_ARGS+=(--eval-batch-size "$EVAL_BATCH" --eval-max-batch-tokens "$EVAL_MAX_TOKENS")
+SCALEOUT_ARGS+=(${PASS[@]+"${PASS[@]}"})                # guard empty-array expansion under `set -u`
+
+# ---- 1) pull ONLY the caches this run needs from S3 (NOT sync_acts.py — the HF repo only has n512)
+if [[ "$PULL" -eq 1 ]]; then
+  command -v aws >/dev/null || { echo "ERROR: aws CLI not found; use --no-pull if caches are local." >&2; exit 1; }
+  # The sidecar is `<stem>.meta.json`: acts_meta_path() is acts_cache_path().with_suffix(".meta.json"),
+  # which REPLACES the .pt. An `<stem>.pt.meta.json` include matches nothing, so the pull would ship
+  # tensors with no metadata and load_acts_meta() would FileNotFoundError on every model.
+  # `sync`, not `cp --recursive`: cp has no skip-if-present, so re-invoking re-downloads every byte
+  # and an interrupted pull restarts from zero.
+  INCLUDES=()
+  for _tag in "${TARGET_TAGS[@]}"; do
+    INCLUDES+=(--include "acts_${_tag}_n${N_SAMPLES}_stratified-s0.pt"
+               --include "acts_${_tag}_n${N_SAMPLES}_stratified-s0.meta.json")
+  done
+  echo "== syncing ${#TARGET_TAGS[@]} cache(s) from ${S3_ACTS_URI} -> ${ACTS_DIR} =="
+  aws s3 sync "$S3_ACTS_URI/" "$ACTS_DIR/" --exclude "*" "${INCLUDES[@]}"
+fi
+
+# ---- 2) cache-presence report (a MISSING cache does NOT skip work — it re-extracts) ---------------
+echo "== cache presence (n=${N_SAMPLES}) =="
+"$PY" - "$ACTS_DIR" "$N_SAMPLES" "${TARGET_TAGS[@]}" <<'PY'
+import sys, pathlib
+acts_dir, n, tags = pathlib.Path(sys.argv[1]), sys.argv[2], sys.argv[3:]
+missing = []
+for tag in tags:
+    pt = acts_dir / f"acts_{tag}_n{n}_stratified-s0.pt"
+    meta = pt.with_suffix(".meta.json")          # mirrors extract.acts_meta_path (.pt -> .meta.json)
+    ok = pt.exists() and meta.exists()
+    size = f"{pt.stat().st_size / 1e9:6.1f} GB" if pt.exists() else "   absent"
+    print(f"  [{'OK ' if ok else 'MISS'}] {tag:28s} {size}{'' if meta.exists() else '  (sidecar MISSING)'}")
+    if not ok:
+        missing.append(tag)
+if missing:
+    sys.exit(f"ERROR: {len(missing)} cache(s) incomplete: {', '.join(missing)}\n"
+             f"  A missing cache does NOT skip work — the phases call load_or_extract_acts(), which\n"
+             f"  falls through to a fresh EXTRACTION on a miss despite --skip-extract. Fix the pull\n"
+             f"  (re-run --pull-only; sync is resumable), then re-run.")
+PY
+
+if [[ "$PULL_ONLY" -eq 1 ]]; then
+  echo "== --pull-only: caches staged + verified, exiting before dispatch =="
+  exit 0
+fi
+
+# ---- 3) E7 environment. Decode-hygiene vars are UNSET so per-model spec.is_reasoning resolves
+#         thinking-ON + the 16384 cap (e5_scaleout re-derives them from the registry). E6_LADDER_K
+#         default = 1 (dose off) is baked into e5_scaleout's env block; export it here too so a direct
+#         read is unambiguous. E5_TASKS is deliberately NOT set here — it is the caller's knob and is
+#         inherited (both `export E5_TASKS=mgsm` and the `E5_TASKS=mgsm scripts/...` prefix form
+#         reach the exec below, and src/benchmarks.py resolves it once for every phase).
+unset E5_ENABLE_THINKING E5_MAX_NEW_TOKENS E5_REASON_MAX_NEW_TOKENS 2>/dev/null || true
+export E5_N_SAMPLES="$N_SAMPLES"
+export E6_LADDER_K="${E6_LADDER_K:-1}"
+export E7_RANK_SEARCH="${E7_RANK_SEARCH:-coordinate}"
+export MPLBACKEND=Agg
+export TOKENIZERS_PARALLELISM=false
+
+echo "== e5_scaleout: ${SCALEOUT_ARGS[*]} | n=${N_SAMPLES} | VRAM ${VRAM_MB}MB -> eval ${EVAL_BATCH}/${EVAL_MAX_TOKENS}" \
+     "| E6_LADDER_K=${E6_LADDER_K} | E7_RANK_SEARCH=${E7_RANK_SEARCH} | tasks=${E5_TASKS:-all} =="
+exec "$PY" scripts/e5_scaleout.py --skip-extract --n-samples "$N_SAMPLES" "${SCALEOUT_ARGS[@]}"
