@@ -30,7 +30,9 @@
 # Env overrides: S3_ACTS_URI, EVAL_BATCH / EVAL_MAX_TOKENS (override the VRAM-derived defaults),
 #   E5_TASKS (comma-separated subset of mgsm,mmlu,xwinograd — resolved in src/benchmarks.py, so it
 #   narrows nb06/nb07/nb08 AND e6_phase2 together), E7_RANK_SEARCH (default coordinate), E7_RANK_GRID,
-#   E7_RANK_GRID_REASONING, E5_N_DEV_GEN, E6_LADDER_K (export =4 to re-enable the dose ladder).
+#   E7_RANK_GRID_REASONING, E5_N_DEV_GEN, E6_LADDER_K (export =4 to re-enable the dose ladder),
+#   E7_SWEEP_LANGS (nb08 §6 Fig-3/Fig-4 strength+layer sweeps: comma list trims the langs,
+#   "none" skips both — the ~44k-generations/model cost knob; default = all eval langs).
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

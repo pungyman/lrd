@@ -309,8 +309,10 @@ plus the (small, additive) code additions that close the gaps.
 > where λ\* was tuned). There is **no test peeking**: the headline is the rank-matched **r=10** point,
 > never a rank/strength/layer chosen off these curves — any argmax is *descriptive only*. The dev
 > **search logs** (`E5_*_searchlog`, which drive the λ-frontier Fig E5.4) stay dev: that is the
-> *selection* surface, correctly kept distinct from the reported curves. (Rank curve already wired
-> this way; wire `strength_sweep`/`layer_sweep` on the test split when their cells are added.)
+> *selection* surface, correctly kept distinct from the reported curves. (All three are wired this
+> way: the rank curve in nb08 §4, and — since 2026-07-17 — `strength_sweep`/`layer_sweep` in
+> **nb08 §6**, evaluated on the test split at the frozen dev-tuned λ\*, both geometries,
+> `E7_SWEEP_LANGS`-trimmable.)
 
 > **`reasoning_fidelity` is emitted _iff_ `spec.is_reasoning` and a `</think>` trace was present.**
 > Non-reasoning models have no trace ⇒ `reasoning_fidelity` is null (**not** computed). This matches
