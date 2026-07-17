@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # E7 end-to-end run on a SINGLE GPU, one model after another. Pulls the banked n=7500 activation
 # caches from S3, sets the E7 environment, and drives scripts/e5_scaleout.py per model (or a whole
-# tier), which chains P1→P3→P4 (trough → nb06/07/08/09 → e6 operators×DiffPCA; P0 is a manual
-# preflight and the E6 screen/P2 is opt-in via --with-screen). Artifacts are model-stamped.
+# tier), which chains P0→P1→P3→P4 (smoke_model.py G0/arch preflight — a FAIL stops that model,
+# --no-smoke skips — then trough → nb06/07/08/09 → e6 operators×DiffPCA; the E6 screen/P2 is
+# opt-in via --with-screen). Artifacts are model-stamped.
 #
 # HARDWARE-GENERIC: the eval batch is sized from the DETECTED VRAM (see §0 below), so this drives a
 # 96 GB GB202, a 48 GB L40S, or a 24 GB A10G without a flag. On a MULTI-GPU box use

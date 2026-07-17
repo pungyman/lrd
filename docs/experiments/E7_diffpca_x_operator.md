@@ -156,7 +156,7 @@ shrinkage to them). Each cell is a single per-layer `AffineEdit`, so it rides th
 
 | gate | condition | pass / fail |
 |---|---|---|
-| **G0 — sanity floor** | clean hi-resource MGSM (en/de/es/fr) mean ≥ **0.4** on this model | **fail ⇒ stop the model.** A floored clean baseline is a template/parse mismatch, not a result (the silent-floor bug — [cluster_runplan §8](cluster_runplan.md)). **NOT automated** — no driver calls `smoke_model.py`; check it manually (§5 P0). |
+| **G0 — sanity floor** | clean hi-resource MGSM (en/de/es/fr) mean ≥ **0.4** on this model | **fail ⇒ stop the model.** A floored clean baseline is a template/parse mismatch, not a result (the silent-floor bug — [cluster_runplan §8](cluster_runplan.md)). **Automated in-chain (2026-07-17):** `e5_scaleout.py` runs `smoke_model.py --n-shot 8` per model before P1 and a FAIL stops that model (`--no-smoke` restores the manual behavior). |
 | **G1 — cache-screen promotion** | on the P2 λ=1 probe frontier, an operator ties-or-beats `alg1` language-removal at lower edit energy | operators failing here would be dropped before GPU eval. **NOT produced by default** — P2 is opt-in and off (§5 P2), so E7 evaluates the full arm set unscreened. This costs GPU time, not validity: G1 is an economiser, and no reported arm depends on it. |
 | **G2 — angular guardrail** | massive-activation ratio ≥ ~**1000×** ⇒ `angular="forced"`; screen every model with `extract.print_massive_activation_report` | forced models eval **only** angular DiffPCA; a raw fit on a flagged model is invalid (DiffPCA collapses below Alg1). Transports **failed** this class of guardrail at 1.5B and are dropped. |
 | **G3 — fidelity (no collapse)** | accuracy is **not** bought by output-language collapse — `tuning._fidelity` / `pareto_front` keep response fidelity as the Pareto second axis | an arm that lifts accuracy while driving `response_fidelity` down is **not** a win; re-anchor (\(\lambda_{\text{high}}\)) or reject. |
@@ -167,9 +167,9 @@ shrinkage to them). Each cell is a single per-layer `AffineEdit`, so it rides th
 The 5-stage per-model DOE front-loads cheap cache-only screens so GPU budget hits only survivors.
 
 > **What the driver actually chains (2026-07-16).** [`scripts/e5_scaleout.py`](../../scripts/e5_scaleout.py)
-> (`--tier non-thinking|reasoning|all`) runs **P1 → P3 → P4** and *only* those:
-> nb04 + `extract_trough.py` → nb06/07/08/09 → `e6_phase2_behavioral.py`. **P0 is not chained**
-> (manual preflight) and **P2 is opt-in and off** (`--with-screen`). The phase specs below are the
+> (`--tier non-thinking|reasoning|all`) runs **P0 → P1 → P3 → P4** and *only* those:
+> `smoke_model.py` (G0 gate; FAIL stops the model, `--no-smoke` skips) → nb04 + `extract_trough.py`
+> → nb06/07/08/09 → `e6_phase2_behavioral.py`. **P2 is opt-in and off** (`--with-screen`). The phase specs below are the
 > design; the notes on P0/P2 say what is executed. Every artifact is model-stamped
 > (`<tag>` = `name.split("/")[-1]`).
 
@@ -180,10 +180,10 @@ The 5-stage per-model DOE front-loads cheap cache-only screens so GPU budget hit
   template dump (thinking `<think>` boundary); massive-coordinate report → **G2** angular decision
   *without* eval; a tiny clean hi-resource MGSM → **G0** floor; EOS-before-cap check.
 - **Artifacts:** stdout preflight. **Gate: G0, G2.**
-- > **NOT chained — run it yourself.** No driver invokes `smoke_model.py`, so a run produces no G0
-  > verdict and an absent one must not be read as a pass. Either run `smoke_model.py --model <id>`
-  > per model, or check the clean hi-resource (en/de/es/fr) MGSM mean in
-  > `results/E5_phase1_clean_agg_<tag>.csv` against the ≥0.4 floor after the fact. **G2 does not
+- > **CHAINED (2026-07-17).** `e5_scaleout.py --smoke` (the default) runs `smoke_model.py
+  > --n-shot 8` per model before P1; rc≠0 (arch assert or a floored G0) **stops that model's
+  > chain**. `--no-smoke` restores the manual behavior; the post-hoc check (clean hi-resource
+  > en/de/es/fr mean in `results/E5_phase1_clean_agg_<tag>.csv` ≥ 0.4) remains valid either way. **G2 does not
   > depend on it** — `angular="forced"` is already pinned per model in
   > [`src/models.py`](../../src/models.py)'s registry, not decided at runtime.
 
@@ -355,24 +355,24 @@ plus the (small, additive) code additions that close the gaps.
 
 ## 9. Status / roadmap
 
-The **executed** chain is P1 → P3 → P4. P0 is a manual preflight and P2 is opt-in/off (§5) — both
-sit outside the roadmap's critical path.
+The **executed** chain is P0 → P1 → P3 → P4 (P0 chained 2026-07-17; `--no-smoke` opts out). P2 is
+opt-in/off (§5), outside the critical path.
 
 - [ ] **P1** — trough measured per model (`trough_<tag>.json`); diffPCA-vs-alg1 capture-ρ curve (H1).
 - [ ] **P3** — DiffPCA behavioral (nb08): paired diffpca−alg1 (H2), the unified retuned rank curve
   (λ re-tuned per rank, both sides of 10, all langs; H3), Fig-3 strength sweep + Fig-4 layer sweep.
 - [ ] **P4** — operators×DiffPCA full matrix incl. the two raw crosses (`e6_phase2_behavioral.py`);
   best-λ raw-accuracy G4 verdict on the crosses at equal-or-better fidelity (H5), dose logged.
-- [ ] **G0 (manual)** — per model, `smoke_model.py --model <id>`, or check the clean en/de/es/fr MGSM
-  mean in `E5_phase1_clean_agg_<tag>.csv` against the ≥0.4 floor. **Not automated; an absent verdict
-  is not a pass.**
+- [ ] **G0 (chained)** — `e5_scaleout.py` runs `smoke_model.py --n-shot 8` per model (FAIL stops the
+  model; `--no-smoke` opts out). Post-hoc cross-check: clean en/de/es/fr MGSM mean in
+  `E5_phase1_clean_agg_<tag>.csv` ≥ 0.4.
 - *(not run)* **P0** as a chained phase, **P2 / G1** (`--with-screen`, off — §5 P2).
 - **Tier 1 (7 non-thinking)** lands + validates Parts A–E cheaply (greedy, no thinking variance) —
   the primary correctness bar; **Tier 2 (6 reasoning)** adds thinking-ON eval (Qwen3 redo +
   GLM-Z1/R1 first runs; the 14B loads native bf16 on a ≥48 GB card — no 4-bit needed. The reasoning
   tier does **not** fit the 4×24 GB g5/g6 box used for tier 1).
 
-**Done when** P1/P3/P4 exist for all 13 models with the **G0 floor checked manually** and the G2
+**Done when** P1/P3/P4 exist for all 13 models with the **G0 floor gated in-chain (or checked manually under --no-smoke)** and the G2
 angular decision honoured (it is pinned in the `models.py` registry, not measured at runtime); P3
 gives paired diffpca−alg1 deltas + the unified retuned rank curve (all 13 models); P4 gives the full
 target×operator matrix (incl. the two raw crosses) with the **best-λ raw-accuracy** G4 verdict on

@@ -8,7 +8,9 @@ headless via nbconvert. Every artifact is stamped `..._<model>.csv/.png`, so run
 a partial sweep is safe to resume. Defaults follow the agreed plan: 7B first, then the rest, at
 n=7500 with the full-run profile (all eval langs, MGSM 250/lang, M-MMLU 2000/lang, finer λ grid).
 
-Per model the chain is: extract cache → (default) measure the E3 ρ trough at the same n
+Per model the chain is: extract cache → P0 preflight (scripts/smoke_model.py, 8-shot: arch/hook-path
+assert, template dump, clean hi-resource MGSM ≥0.4 G0 floor, EOS check — FAIL STOPS THE MODEL;
+--no-smoke skips) → (default) measure the E3 ρ trough at the same n
 (nb04 + scripts/extract_trough.py; band placement then seeds from the measurement via
 E5_TROUGH_JSON instead of the n=512 TROUGH_LAYER dict / 0.6·depth fallback) → E4 phase-0
 geometry gate for --e4-models → notebooks 06→09 → E6 scripts. With --s3-uri (or LRD_S3_URI),
@@ -196,6 +198,12 @@ def main() -> int:
                     help="Also run the E6 P0/P1 cache screen (e6_phase01_operators.py). Opt-in: it "
                          "runs after the eval it would gate, nothing reads its artifacts, and it "
                          "needs an n=512 cache that is not banked (a miss = CPU re-extraction).")
+    ap.add_argument("--smoke", default=True, action=argparse.BooleanOptionalAction,
+                    help="Run scripts/smoke_model.py per model as the chained P0 preflight "
+                         "(arch/hook-path assert, template dump, 8-shot clean hi-resource MGSM G0 "
+                         "floor ≥0.4, EOS check). A FAIL stops that model's chain — a floored clean "
+                         "baseline is a template/parse bug, not a result. --no-smoke restores the "
+                         "old manual-preflight behavior.")
     ap.add_argument("--measure-trough", default=True, action=argparse.BooleanOptionalAction,
                     help="Measure the E3 ρ trough at --n-samples (nb04 + extract_trough.py) and "
                          "seed band placement from it via E5_TROUGH_JSON. Non-fatal on failure.")
@@ -290,6 +298,15 @@ def main() -> int:
             ok = rc == 0
             if ok and args.s3_uri:
                 s3_upload_cache(model, args.n_samples, args.s3_uri)
+        if ok and not args.extract_only and args.smoke:
+            # P0 preflight (G0 gate). 8-shot to match the eval protocol (zero-shot legitimately
+            # dips below the 0.4 floor on small models). rc!=0 = arch assert or a floored clean
+            # baseline — a template/parse bug that would invalidate every downstream delta, so it
+            # STOPS this model (the E7 §4 G0 rule), it does not merely warn.
+            rc = run_script("smoke_model.py", ["--model", model, "--n-shot", "8"], env, log_path)
+            print(f"  smoke_model (P0: arch/template/G0 floor/EOS): rc={rc}", flush=True)
+            if rc != 0:
+                ok = False
         if ok and not args.extract_only and args.measure_trough:
             # Non-fatal by design: a failed measurement degrades band *seeding* to the previous,
             # scientifically-valid dict/0.6·depth behavior; aborting would forfeit the GPU phases.
