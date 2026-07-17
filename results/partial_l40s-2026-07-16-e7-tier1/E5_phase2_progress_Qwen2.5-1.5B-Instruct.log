@@ -1,0 +1,44 @@
+09:23:51  === P2 start | model Qwen2.5-1.5B-Instruct | full=True | langs ['bn', 'de', 'en', 'es', 'fr', 'ja', 'ru', 'sw', 'te', 'th', 'zh'] ===
+09:23:59  mgsm/bn: loading + split; tuning alg1
+10:00:50  mgsm/bn: done clean=0.080 tuned=0.128 paper=0.112
+10:00:50  mgsm/de: loading + split; tuning alg1
+10:11:02  mgsm/de: done clean=0.480 tuned=0.480 paper=0.424
+10:11:02  mgsm/en: loading + split; tuning alg1
+10:20:49  mgsm/en: done clean=0.672 tuned=0.728 paper=0.632
+10:20:49  mgsm/es: loading + split; tuning alg1
+10:30:15  mgsm/es: done clean=0.504 tuned=0.528 paper=0.480
+10:30:15  mgsm/fr: loading + split; tuning alg1
+10:39:50  mgsm/fr: done clean=0.496 tuned=0.504 paper=0.464
+10:39:50  mgsm/ja: loading + split; tuning alg1
+10:49:43  mgsm/ja: done clean=0.344 tuned=0.336 paper=0.280
+10:49:43  mgsm/ru: loading + split; tuning alg1
+11:00:46  mgsm/ru: done clean=0.456 tuned=0.384 paper=0.440
+11:00:46  mgsm/sw: loading + split; tuning alg1
+11:12:21  mgsm/sw: done clean=0.032 tuned=0.024 paper=0.048
+11:12:21  mgsm/te: loading + split; tuning alg1
+12:14:30  mgsm/te: done clean=0.024 tuned=0.024 paper=0.080
+12:14:30  mgsm/th: loading + split; tuning alg1
+12:57:24  === P2 start | model Qwen2.5-1.5B-Instruct | full=True | langs ['bn', 'de', 'en', 'es', 'fr', 'ja', 'ru', 'sw', 'te', 'th', 'zh'] ===
+12:57:32  mgsm/bn: loading + split; tuning alg1
+13:21:30  mgsm/bn: done clean=0.136 tuned=0.136 paper=0.120
+13:21:30  mgsm/de: loading + split; tuning alg1
+13:30:00  mgsm/de: done clean=0.432 tuned=0.392 paper=0.424
+13:30:00  mgsm/en: loading + split; tuning alg1
+13:37:13  mgsm/en: done clean=0.672 tuned=0.688 paper=0.624
+13:37:13  mgsm/es: loading + split; tuning alg1
+13:44:10  mgsm/es: done clean=0.448 tuned=0.496 paper=0.520
+13:44:10  mgsm/fr: loading + split; tuning alg1
+13:51:43  mgsm/fr: done clean=0.488 tuned=0.464 paper=0.480
+13:51:43  mgsm/ja: loading + split; tuning alg1
+14:00:05  mgsm/ja: done clean=0.376 tuned=0.352 paper=0.280
+14:00:05  mgsm/ru: loading + split; tuning alg1
+14:09:22  mgsm/ru: done clean=0.440 tuned=0.520 paper=0.488
+14:09:22  mgsm/sw: loading + split; tuning alg1
+14:19:25  mgsm/sw: done clean=0.032 tuned=0.040 paper=0.024
+14:19:25  mgsm/te: loading + split; tuning alg1
+14:55:30  mgsm/te: done clean=0.032 tuned=0.024 paper=0.056
+14:55:30  mgsm/th: loading + split; tuning alg1
+15:08:48  mgsm/th: done clean=0.328 tuned=0.352 paper=0.320
+15:08:48  mgsm/zh: loading + split; tuning alg1
+15:15:21  mgsm/zh: done clean=0.560 tuned=0.504 paper=0.552
+15:15:21  === P2 eval loop done | 4125 rows ===

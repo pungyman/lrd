@@ -1,0 +1,12 @@
+model,task,lang,n,acc,acc_lo,acc_hi,cond,undetectable_rate,response_fidelity,response_fidelity_lo,response_fidelity_hi,truncation_rate
+Qwen2.5-1.5B-Instruct,mgsm,bn,125,0.136,0.08,0.2,clean,0.008,1.0,1.0,1.0,0.368
+Qwen2.5-1.5B-Instruct,mgsm,de,125,0.432,0.336,0.52,clean,0.0,1.0,1.0,1.0,0.032
+Qwen2.5-1.5B-Instruct,mgsm,en,125,0.672,0.584,0.752,clean,0.0,1.0,1.0,1.0,0.008
+Qwen2.5-1.5B-Instruct,mgsm,es,125,0.448,0.36,0.536,clean,0.0,1.0,1.0,1.0,0.0
+Qwen2.5-1.5B-Instruct,mgsm,fr,125,0.488,0.4,0.576,clean,0.0,1.0,1.0,1.0,0.008
+Qwen2.5-1.5B-Instruct,mgsm,ja,125,0.376,0.288,0.456,clean,0.0,1.0,1.0,1.0,0.024
+Qwen2.5-1.5B-Instruct,mgsm,ru,125,0.44,0.352,0.528,clean,0.0,1.0,1.0,1.0,0.008
+Qwen2.5-1.5B-Instruct,mgsm,sw,125,0.032,0.008,0.072,clean,0.016,0.967479674796748,0.926829268292683,0.991869918699187,0.032
+Qwen2.5-1.5B-Instruct,mgsm,te,125,0.032,0.008,0.072,clean,0.0,1.0,1.0,1.0,0.464
+Qwen2.5-1.5B-Instruct,mgsm,th,125,0.328,0.248,0.408,clean,0.0,1.0,1.0,1.0,0.024
+Qwen2.5-1.5B-Instruct,mgsm,zh,125,0.56,0.472,0.6401999999999999,clean,0.0,0.992,0.976,1.0,0.016

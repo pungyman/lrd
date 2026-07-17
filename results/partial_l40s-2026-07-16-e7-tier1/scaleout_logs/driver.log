@@ -1,0 +1,35 @@
+=== E7 model 1/7 Qwen2.5-1.5B-Instruct START 2026-07-16T08:42:42+00:00 ===
+== target models (1): Qwen2.5-1.5B-Instruct ==
+== syncing 1 cache(s) from s3://echome-tts-project/LRD/h100-2026-07-11/activations -> /home/sagemaker-user/LRD/data/activations ==
+== cache presence (n=7500) ==
+  [OK ] Qwen2.5-1.5B-Instruct          14.2 GB
+== e5_scaleout: --models Qwen/Qwen2.5-1.5B-Instruct --eval-batch-size 32 --eval-max-batch-tokens 16384 | n=7500 | VRAM 46068MB -> eval 32/16384 | E6_LADDER_K=1 | E7_RANK_SEARCH=coordinate | tasks=mgsm ==
+
+=== Qwen/Qwen2.5-1.5B-Instruct  (n=7500, full=True, non-reasoning greedy, search=optuna, pool_dev=low) -> /home/sagemaker-user/LRD/results/scaleout_logs/Qwen2.5-1.5B-Instruct.log ===
+  trough: layer 16 (rho=0.4781, n=7500) [measured]
+  06_E5_benchmarks: rc=1
+
+=== summary ===
+  Qwen2.5-1.5B-Instruct            FAILED (see log)
+=== E7 model 1/7 Qwen2.5-1.5B-Instruct END 2026-07-16T08:47:16+00:00 rc=1 ===
+=== E7 model 1/7 Qwen2.5-1.5B-Instruct RELAUNCH venv-activated START 2026-07-16T08:51:09+00:00 ===
+== target models (1): Qwen2.5-1.5B-Instruct ==
+== syncing 1 cache(s) from s3://echome-tts-project/LRD/h100-2026-07-11/activations -> /home/sagemaker-user/LRD/data/activations ==
+== cache presence (n=7500) ==
+  [OK ] Qwen2.5-1.5B-Instruct          14.2 GB
+== e5_scaleout: --models Qwen/Qwen2.5-1.5B-Instruct --eval-batch-size 32 --eval-max-batch-tokens 16384 | n=7500 | VRAM 46068MB -> eval 32/16384 | E6_LADDER_K=1 | E7_RANK_SEARCH=coordinate | tasks=mgsm ==
+
+=== Qwen/Qwen2.5-1.5B-Instruct  (n=7500, full=True, non-reasoning greedy, search=optuna, pool_dev=low) -> /home/sagemaker-user/LRD/results/scaleout_logs/Qwen2.5-1.5B-Instruct.log ===
+  trough: layer 16 (rho=0.4781, n=7500) [measured]
+  06_E5_benchmarks: rc=0
+=== E7 model 1/7 Qwen2.5-1.5B-Instruct TRIMMED-BUDGET START 2026-07-16T12:33:30+00:00 | n-dev-gen=50 n-trials=20 rank-grid=5,10,15,30 batch=64/32768 ===
+== target models (1): Qwen2.5-1.5B-Instruct ==
+== syncing 1 cache(s) from s3://echome-tts-project/LRD/h100-2026-07-11/activations -> /home/sagemaker-user/LRD/data/activations ==
+== cache presence (n=7500) ==
+  [OK ] Qwen2.5-1.5B-Instruct          14.2 GB
+== e5_scaleout: --models Qwen/Qwen2.5-1.5B-Instruct --eval-batch-size 64 --eval-max-batch-tokens 32768 --n-dev-gen 50 --n-trials 20 | n=7500 | VRAM 46068MB -> eval 64/32768 | E6_LADDER_K=1 | E7_RANK_SEARCH=coordinate | tasks=mgsm ==
+
+=== Qwen/Qwen2.5-1.5B-Instruct  (n=7500, full=True, non-reasoning greedy, search=optuna, pool_dev=low) -> /home/sagemaker-user/LRD/results/scaleout_logs/Qwen2.5-1.5B-Instruct.log ===
+  trough: layer 16 (rho=0.4781, n=7500) [measured]
+  06_E5_benchmarks: rc=0
+  07_E5_replication: rc=0

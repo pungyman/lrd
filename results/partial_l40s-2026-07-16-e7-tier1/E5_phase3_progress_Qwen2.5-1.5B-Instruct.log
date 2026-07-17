@@ -1,0 +1,31 @@
+15:15:33  === P3 start | model Qwen2.5-1.5B-Instruct | full=True | langs ['bn', 'de', 'en', 'es', 'fr', 'ja', 'ru', 'sw', 'te', 'th', 'zh'] | search optuna | pool_dev low ===
+15:23:17  mgsm/bn: loading + split
+15:23:17  mgsm/de: loading + split
+15:23:18  mgsm/en: loading + split
+15:23:18  mgsm/es: loading + split
+15:23:18  mgsm/fr: loading + split
+15:23:19  mgsm/ja: loading + split
+15:23:19  mgsm/ru: loading + split
+15:23:19  mgsm/sw: loading + split
+15:23:19  mgsm/te: loading + split
+15:23:20  mgsm/th: loading + split
+15:23:20  mgsm/zh: loading + split
+18:34:07  mgsm/ru: WARNING alg1 argmax at dose ceiling {'lam_mid': False, 'lam_high': True}
+19:22:55  mgsm/bn: clean=0.136  alg1=0.152  diffpca=0.160  diffpca_raw=0.152
+19:27:26  mgsm/de: clean=0.432  alg1=0.456  diffpca=0.352  diffpca_raw=0.400
+19:31:00  mgsm/en: clean=0.672  alg1=0.640  diffpca=0.616  diffpca_raw=0.704
+19:34:14  mgsm/es: clean=0.448  alg1=0.528  diffpca=0.520  diffpca_raw=0.440
+19:38:23  mgsm/fr: clean=0.488  alg1=0.488  diffpca=0.504  diffpca_raw=0.504
+19:42:46  mgsm/ja: clean=0.376  alg1=0.336  diffpca=0.320  diffpca_raw=0.256
+19:47:03  mgsm/ru: clean=0.440  alg1=0.464  diffpca=0.416  diffpca_raw=0.440
+19:51:50  mgsm/sw: clean=0.032  alg1=0.024  diffpca=0.040  diffpca_raw=0.016
+20:11:04  mgsm/te: clean=0.032  alg1=0.024  diffpca=0.056  diffpca_raw=0.072
+20:17:43  mgsm/th: clean=0.328  alg1=0.384  diffpca=0.328  diffpca_raw=0.312
+20:21:15  mgsm/zh: clean=0.560  alg1=0.520  diffpca=0.480  diffpca_raw=0.624
+20:21:15  === eval loop done | 5500 rows | conds ['alg1_tuned', 'clean', 'diffpca_raw_tuned', 'diffpca_tuned'] ===
+20:21:18  H5 rank sweep: REDUCED grid (5, 10, 15, 30) (E7_RANK_GRID) vs full (1, 2, 3, 5, 8, 10, 15, 20, 30, 50, 100)
+20:21:18  rank sweep bn: retuning λ per rank over (5, 10, 15, 30)
+22:32:22  rank sweep de: retuning λ per rank over (5, 10, 15, 30)
+23:33:22  rank sweep en: retuning λ per rank over (5, 10, 15, 30)
+00:27:08  rank sweep es: retuning λ per rank over (5, 10, 15, 30)
+01:20:03  rank sweep fr: retuning λ per rank over (5, 10, 15, 30)

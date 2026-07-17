@@ -1,0 +1,49 @@
+08:47:13  === P1 start | model Qwen2.5-1.5B-Instruct | full=True | langs ['bn', 'de', 'en', 'es', 'fr', 'ja', 'ru', 'sw', 'te', 'th', 'zh'] ===
+08:55:54  === P1 start | model Qwen2.5-1.5B-Instruct | full=True | langs ['bn', 'de', 'en', 'es', 'fr', 'ja', 'ru', 'sw', 'te', 'th', 'zh'] ===
+08:56:05  mgsm/bn: running clean
+09:01:20  mgsm/bn: done n=125 acc=0.080
+09:01:20  mgsm/de: running clean
+09:03:00  mgsm/de: done n=125 acc=0.480
+09:03:00  mgsm/en: running clean
+09:04:13  mgsm/en: done n=125 acc=0.672
+09:04:13  mgsm/es: running clean
+09:05:23  mgsm/es: done n=125 acc=0.504
+09:05:23  mgsm/fr: running clean
+09:06:49  mgsm/fr: done n=125 acc=0.496
+09:06:49  mgsm/ja: running clean
+09:08:13  mgsm/ja: done n=125 acc=0.344
+09:08:13  mgsm/ru: running clean
+09:09:51  mgsm/ru: done n=125 acc=0.456
+09:09:51  mgsm/sw: running clean
+09:10:55  mgsm/sw: done n=125 acc=0.032
+09:10:55  mgsm/te: running clean
+09:20:01  mgsm/te: done n=125 acc=0.024
+09:20:01  mgsm/th: running clean
+09:22:30  mgsm/th: done n=125 acc=0.344
+09:22:30  mgsm/zh: running clean
+09:23:41  mgsm/zh: done n=125 acc=0.544
+09:23:41  === P1 done ===
+12:38:14  === P1 start | model Qwen2.5-1.5B-Instruct | full=True | langs ['bn', 'de', 'en', 'es', 'fr', 'ja', 'ru', 'sw', 'te', 'th', 'zh'] ===
+12:38:15  mgsm/bn: running clean
+12:41:30  mgsm/bn: done n=125 acc=0.136
+12:41:30  mgsm/de: running clean
+12:42:46  mgsm/de: done n=125 acc=0.432
+12:42:46  mgsm/en: running clean
+12:43:48  mgsm/en: done n=125 acc=0.672
+12:43:48  mgsm/es: running clean
+12:44:43  mgsm/es: done n=125 acc=0.448
+12:44:43  mgsm/fr: running clean
+12:45:48  mgsm/fr: done n=125 acc=0.488
+12:45:48  mgsm/ja: running clean
+12:47:00  mgsm/ja: done n=125 acc=0.376
+12:47:00  mgsm/ru: running clean
+12:48:07  mgsm/ru: done n=125 acc=0.440
+12:48:07  mgsm/sw: running clean
+12:49:26  mgsm/sw: done n=125 acc=0.032
+12:49:26  mgsm/te: running clean
+12:54:23  mgsm/te: done n=125 acc=0.032
+12:54:23  mgsm/th: running clean
+12:56:15  mgsm/th: done n=125 acc=0.328
+12:56:15  mgsm/zh: running clean
+12:57:14  mgsm/zh: done n=125 acc=0.560
+12:57:14  === P1 done ===

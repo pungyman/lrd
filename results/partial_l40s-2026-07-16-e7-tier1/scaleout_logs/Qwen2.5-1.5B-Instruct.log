@@ -1,0 +1,155 @@
+
+===== 04_E3_residuals @ 2026-07-16 08:42:46 =====
+$ /home/sagemaker-user/LRD/.venv/bin/python -m jupyter nbconvert --to notebook --execute --inplace /home/sagemaker-user/LRD/results/executed_nb/Qwen2.5-1.5B-Instruct/04_E3_residuals.ipynb --ExecutePreprocessor.timeout=86400 --ExecutePreprocessor.kernel_name=python3
+[NbConvertApp] Converting notebook /home/sagemaker-user/LRD/results/executed_nb/Qwen2.5-1.5B-Instruct/04_E3_residuals.ipynb to notebook
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+[NbConvertApp] Writing 25785 bytes to /home/sagemaker-user/LRD/results/executed_nb/Qwen2.5-1.5B-Instruct/04_E3_residuals.ipynb
+----- 04_E3_residuals rc=0 in 261s -----
+
+===== extract_trough.py @ 2026-07-16 08:47:06 =====
+$ /home/sagemaker-user/LRD/.venv/bin/python -B /home/sagemaker-user/LRD/scripts/extract_trough.py --model Qwen/Qwen2.5-1.5B-Instruct --n 7500
+[extract_trough] Qwen2.5-1.5B-Instruct: trough layer 16 (rho=0.4781, n=7500) -> /home/sagemaker-user/LRD/results/trough_Qwen2.5-1.5B-Instruct.json
+----- extract_trough.py rc=0 in 0s -----
+
+===== 06_E5_benchmarks @ 2026-07-16 08:47:07 =====
+$ /home/sagemaker-user/LRD/.venv/bin/python -m jupyter nbconvert --to notebook --execute --inplace /home/sagemaker-user/LRD/results/executed_nb/Qwen2.5-1.5B-Instruct/06_E5_benchmarks.ipynb --ExecutePreprocessor.timeout=86400 --ExecutePreprocessor.kernel_name=python3
+[NbConvertApp] Converting notebook /home/sagemaker-user/LRD/results/executed_nb/Qwen2.5-1.5B-Instruct/06_E5_benchmarks.ipynb to notebook
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+Traceback (most recent call last):
+  File "/opt/conda/bin/jupyter-nbconvert", line 10, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/opt/conda/lib/python3.12/site-packages/jupyter_core/application.py", line 284, in launch_instance
+    super().launch_instance(argv=argv, **kwargs)
+  File "/opt/conda/lib/python3.12/site-packages/traitlets/config/application.py", line 1082, in launch_instance
+    app.start()
+  File "/opt/conda/lib/python3.12/site-packages/nbconvert/nbconvertapp.py", line 420, in start
+    self.convert_notebooks()
+  File "/opt/conda/lib/python3.12/site-packages/nbconvert/nbconvertapp.py", line 597, in convert_notebooks
+    self.convert_single_notebook(notebook_filename)
+  File "/opt/conda/lib/python3.12/site-packages/nbconvert/nbconvertapp.py", line 563, in convert_single_notebook
+    output, resources = self.export_single_notebook(
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/conda/lib/python3.12/site-packages/nbconvert/nbconvertapp.py", line 487, in export_single_notebook
+    output, resources = self.exporter.from_filename(
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/conda/lib/python3.12/site-packages/nbconvert/exporters/exporter.py", line 201, in from_filename
+    return self.from_file(f, resources=resources, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/conda/lib/python3.12/site-packages/nbconvert/exporters/exporter.py", line 220, in from_file
+    return self.from_notebook_node(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/conda/lib/python3.12/site-packages/nbconvert/exporters/notebook.py", line 36, in from_notebook_node
+    nb_copy, resources = super().from_notebook_node(nb, resources, **kw)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/conda/lib/python3.12/site-packages/nbconvert/exporters/exporter.py", line 154, in from_notebook_node
+    nb_copy, resources = self._preprocess(nb_copy, resources)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/conda/lib/python3.12/site-packages/nbconvert/exporters/exporter.py", line 353, in _preprocess
+    nbc, resc = preprocessor(nbc, resc)
+                ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/conda/lib/python3.12/site-packages/nbconvert/preprocessors/base.py", line 48, in __call__
+    return self.preprocess(nb, resources)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/conda/lib/python3.12/site-packages/nbconvert/preprocessors/execute.py", line 103, in preprocess
+    self.preprocess_cell(cell, resources, index)
+  File "/opt/conda/lib/python3.12/site-packages/nbconvert/preprocessors/execute.py", line 124, in preprocess_cell
+    cell = self.execute_cell(cell, index, store_history=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/conda/lib/python3.12/site-packages/jupyter_core/utils/__init__.py", line 165, in wrapped
+    return loop.run_until_complete(inner)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/conda/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/conda/lib/python3.12/site-packages/nbclient/client.py", line 1062, in async_execute_cell
+    await self._check_raise_for_error(cell, cell_index, exec_reply)
+  File "/opt/conda/lib/python3.12/site-packages/nbclient/client.py", line 918, in _check_raise_for_error
+    raise CellExecutionError.from_cell_and_msg(cell, exec_reply_content)
+nbclient.exceptions.CellExecutionError: An error occurred while executing the following cell:
+------------------
+model, tok = load_model_and_tokenizer(cfg, device)
+------------------
+
+
+[0;31m---------------------------------------------------------------------------[0m
+[0;31mAttributeError[0m                            Traceback (most recent call last)
+Cell [0;32mIn[3], line 1[0m
+[0;32m----> 1[0m model, tok [38;5;241m=[39m [43mload_model_and_tokenizer[49m[43m([49m[43mcfg[49m[43m,[49m[43m [49m[43mdevice[49m[43m)[49m
+
+File [0;32m~/LRD/src/extract.py:107[0m, in [0;36mload_model_and_tokenizer[0;34m(cfg, device, spec)[0m
+[1;32m    105[0m [38;5;28;01mdef[39;00m[38;5;250m [39m[38;5;21mload_model_and_tokenizer[39m(cfg, device, spec[38;5;241m=[39m[38;5;28;01mNone[39;00m):
+[1;32m    106[0m     spec [38;5;241m=[39m spec [38;5;28;01mif[39;00m spec [38;5;129;01mis[39;00m [38;5;129;01mnot[39;00m [38;5;28;01mNone[39;00m [38;5;28;01melse[39;00m model_spec(cfg[38;5;241m.[39mmodel_name)
+[0;32m--> 107[0m     [43m_configure_hf_http[49m[43m([49m[43m)[49m
+[1;32m    108[0m     tok_kwargs, model_kwargs [38;5;241m=[39m _model_load_kwargs(cfg, spec)
+[1;32m    109[0m     tok [38;5;241m=[39m AutoTokenizer[38;5;241m.[39mfrom_pretrained(cfg[38;5;241m.[39mmodel_name, [38;5;241m*[39m[38;5;241m*[39mtok_kwargs)
+
+File [0;32m~/LRD/src/extract.py:79[0m, in [0;36m_configure_hf_http[0;34m()[0m
+[1;32m     70[0m [38;5;28;01mdef[39;00m[38;5;250m [39m[38;5;21mfactory[39m() [38;5;241m-[39m[38;5;241m>[39m [38;5;124m"[39m[38;5;124mhttpx.Client[39m[38;5;124m"[39m:
+[1;32m     71[0m     [38;5;28;01mreturn[39;00m httpx[38;5;241m.[39mClient(
+[1;32m     72[0m         event_hooks[38;5;241m=[39m{[38;5;124m"[39m[38;5;124mrequest[39m[38;5;124m"[39m: [_http[38;5;241m.[39mhf_request_event_hook]},
+[1;32m     73[0m         follow_redirects[38;5;241m=[39m[38;5;28;01mTrue[39;00m,
+[0;32m   (...)[0m
+[1;32m     76[0m         trust_env[38;5;241m=[39m[38;5;28;01mTrue[39;00m,  [38;5;66;03m# keep honoring http(s)_proxy / NO_PROXY[39;00m
+[1;32m     77[0m     )
+[0;32m---> 79[0m [43m_http[49m[38;5;241;43m.[39;49m[43mset_client_factory[49m(factory)  [38;5;66;03m# also calls close_session() -> fresh client[39;00m
+[1;32m     80[0m _HF_HTTP_CONFIGURED [38;5;241m=[39m [38;5;28;01mTrue[39;00m
+
+[0;31mAttributeError[0m: module 'huggingface_hub.utils._http' has no attribute 'set_client_factory'
+
+----- 06_E5_benchmarks rc=1 in 9s -----
+
+===== 04_E3_residuals @ 2026-07-16 08:51:13 =====
+$ /home/sagemaker-user/LRD/.venv/bin/python -m jupyter nbconvert --to notebook --execute --inplace /home/sagemaker-user/LRD/results/executed_nb/Qwen2.5-1.5B-Instruct/04_E3_residuals.ipynb --ExecutePreprocessor.timeout=86400 --ExecutePreprocessor.kernel_name=python3
+[NbConvertApp] Converting notebook /home/sagemaker-user/LRD/results/executed_nb/Qwen2.5-1.5B-Instruct/04_E3_residuals.ipynb to notebook
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+[NbConvertApp] Writing 25785 bytes to /home/sagemaker-user/LRD/results/executed_nb/Qwen2.5-1.5B-Instruct/04_E3_residuals.ipynb
+----- 04_E3_residuals rc=0 in 273s -----
+
+===== extract_trough.py @ 2026-07-16 08:55:47 =====
+$ /home/sagemaker-user/LRD/.venv/bin/python -B /home/sagemaker-user/LRD/scripts/extract_trough.py --model Qwen/Qwen2.5-1.5B-Instruct --n 7500
+[extract_trough] Qwen2.5-1.5B-Instruct: trough layer 16 (rho=0.4781, n=7500) -> /home/sagemaker-user/LRD/results/trough_Qwen2.5-1.5B-Instruct.json
+----- extract_trough.py rc=0 in 0s -----
+
+===== 06_E5_benchmarks @ 2026-07-16 08:55:47 =====
+$ /home/sagemaker-user/LRD/.venv/bin/python -m jupyter nbconvert --to notebook --execute --inplace /home/sagemaker-user/LRD/results/executed_nb/Qwen2.5-1.5B-Instruct/06_E5_benchmarks.ipynb --ExecutePreprocessor.timeout=86400 --ExecutePreprocessor.kernel_name=python3
+[NbConvertApp] Converting notebook /home/sagemaker-user/LRD/results/executed_nb/Qwen2.5-1.5B-Instruct/06_E5_benchmarks.ipynb to notebook
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+[NbConvertApp] Writing 123893 bytes to /home/sagemaker-user/LRD/results/executed_nb/Qwen2.5-1.5B-Instruct/06_E5_benchmarks.ipynb
+----- 06_E5_benchmarks rc=0 in 1677s -----
+
+===== 07_E5_replication @ 2026-07-16 09:23:44 =====
+$ /home/sagemaker-user/LRD/.venv/bin/python -m jupyter nbconvert --to notebook --execute --inplace /home/sagemaker-user/LRD/results/executed_nb/Qwen2.5-1.5B-Instruct/07_E5_replication.ipynb --ExecutePreprocessor.timeout=86400 --ExecutePreprocessor.kernel_name=python3
+[NbConvertApp] Converting notebook /home/sagemaker-user/LRD/results/executed_nb/Qwen2.5-1.5B-Instruct/07_E5_replication.ipynb to notebook
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+
+===== 04_E3_residuals @ 2026-07-16 12:33:34 =====
+$ /home/sagemaker-user/LRD/.venv/bin/python -m jupyter nbconvert --to notebook --execute --inplace /home/sagemaker-user/LRD/results/executed_nb/Qwen2.5-1.5B-Instruct/04_E3_residuals.ipynb --ExecutePreprocessor.timeout=86400 --ExecutePreprocessor.kernel_name=python3
+[NbConvertApp] Converting notebook /home/sagemaker-user/LRD/results/executed_nb/Qwen2.5-1.5B-Instruct/04_E3_residuals.ipynb to notebook
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+[NbConvertApp] Writing 25785 bytes to /home/sagemaker-user/LRD/results/executed_nb/Qwen2.5-1.5B-Instruct/04_E3_residuals.ipynb
+----- 04_E3_residuals rc=0 in 272s -----
+
+===== extract_trough.py @ 2026-07-16 12:38:06 =====
+$ /home/sagemaker-user/LRD/.venv/bin/python -B /home/sagemaker-user/LRD/scripts/extract_trough.py --model Qwen/Qwen2.5-1.5B-Instruct --n 7500
+[extract_trough] Qwen2.5-1.5B-Instruct: trough layer 16 (rho=0.4781, n=7500) -> /home/sagemaker-user/LRD/results/trough_Qwen2.5-1.5B-Instruct.json
+----- extract_trough.py rc=0 in 0s -----
+
+===== 06_E5_benchmarks @ 2026-07-16 12:38:07 =====
+$ /home/sagemaker-user/LRD/.venv/bin/python -m jupyter nbconvert --to notebook --execute --inplace /home/sagemaker-user/LRD/results/executed_nb/Qwen2.5-1.5B-Instruct/06_E5_benchmarks.ipynb --ExecutePreprocessor.timeout=86400 --ExecutePreprocessor.kernel_name=python3
+[NbConvertApp] Converting notebook /home/sagemaker-user/LRD/results/executed_nb/Qwen2.5-1.5B-Instruct/06_E5_benchmarks.ipynb to notebook
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+[NbConvertApp] Writing 42472 bytes to /home/sagemaker-user/LRD/results/executed_nb/Qwen2.5-1.5B-Instruct/06_E5_benchmarks.ipynb
+----- 06_E5_benchmarks rc=0 in 1151s -----
+
+===== 07_E5_replication @ 2026-07-16 12:57:17 =====
+$ /home/sagemaker-user/LRD/.venv/bin/python -m jupyter nbconvert --to notebook --execute --inplace /home/sagemaker-user/LRD/results/executed_nb/Qwen2.5-1.5B-Instruct/07_E5_replication.ipynb --ExecutePreprocessor.timeout=86400 --ExecutePreprocessor.kernel_name=python3
+[NbConvertApp] Converting notebook /home/sagemaker-user/LRD/results/executed_nb/Qwen2.5-1.5B-Instruct/07_E5_replication.ipynb to notebook
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+[NbConvertApp] Writing 37062 bytes to /home/sagemaker-user/LRD/results/executed_nb/Qwen2.5-1.5B-Instruct/07_E5_replication.ipynb
+----- 07_E5_replication rc=0 in 8288s -----
+
+===== 08_E5_diffpca_headtohead @ 2026-07-16 15:15:26 =====
+$ /home/sagemaker-user/LRD/.venv/bin/python -m jupyter nbconvert --to notebook --execute --inplace /home/sagemaker-user/LRD/results/executed_nb/Qwen2.5-1.5B-Instruct/08_E5_diffpca_headtohead.ipynb --ExecutePreprocessor.timeout=86400 --ExecutePreprocessor.kernel_name=python3
+[NbConvertApp] Converting notebook /home/sagemaker-user/LRD/results/executed_nb/Qwen2.5-1.5B-Instruct/08_E5_diffpca_headtohead.ipynb to notebook
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
