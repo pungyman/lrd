@@ -172,12 +172,12 @@ verifies `.pt` + sidecar, sizes the eval batch from detected VRAM, sets the E7 e
 execs `e5_scaleout.py`, which chains per model:
 
 ```
-P0 (manual!) ── smoke_model.py / post-hoc G0 check ──────────── you, not the driver
+P0   smoke_model.py ── arch/template/G0 floor/EOS (GATES the model; --no-smoke skips) ── minutes
 P1a  nb04    ── E3 ρ sweep at n=7500 ────────────────────────── ~5 min
 P1b  extract_trough.py ── trough_<tag>.json ─────────────────── seconds
 P1c  nb06    ── clean baselines on the test halves ──────────── ~20 min
 P2   nb07    ── alg1 replication: tuned + paper-fixed ───────── ~2–2.5 h
-P3   nb08    ── the DiffPCA head-to-head + rank machinery ───── ~5 h + rank sweep ~11–12 h
+P3   nb08    ── the DiffPCA head-to-head + rank machinery ───── ~5 h + rank sweep ~6–9 h (post-dedup)
      nb08 §6 ── Fig-3/Fig-4 strength+layer sweeps on TEST ───── ~5–10 h full; E7_SWEEP_LANGS trims
      nb09    ── figures from the phase CSVs ─────────────────── minutes
 P4   e6_phase2_behavioral.py ── the 10-arm operator matrix ──── the other big block
@@ -187,13 +187,19 @@ P4   e6_phase2_behavioral.py ── the 10-arm operator matrix ──── the 
 that model's chain; models are independent. **Nothing is resumable** — re-running a model re-runs
 every phase; re-run failed models *by name*.)
 
-### Step 0 — P0 preflight (manual, not chained)
+### Step 0 — P0 preflight (CHAINED as of 2026-07-17)
 
-`smoke_model.py --model <id>`: architecture assert, template/`<think>` boundary dump, massive-
-activation report, tiny clean hi-resource MGSM, EOS check. **No driver runs this.** The G0 floor
-(clean en/de/es/fr mean ≥ 0.4) must be checked by you — either up front, or post-hoc from
-`E5_phase1_clean_agg_<tag>.csv` once nb06 lands. An absent G0 verdict is not a pass. G2 needs no
-runtime check (pinned in the registry).
+`e5_scaleout.py --smoke` (the default) now runs `smoke_model.py --n-shot 8` per model before P1:
+architecture/hook-path assert (`model.model.layers` — the exact path the intervention hooks walk),
+template/`<think>` boundary dump, an 8-shot clean hi-resource MGSM (4 langs × 20 items) against the
+**G0 ≥ 0.4 floor**, and the EOS-before-cap check. **A FAIL stops that model's chain** (arch assert
+or floored baseline = a template/parse bug that would invalidate every downstream delta) — the
+model shows `FAILED` in the driver summary, and the traceback/floor numbers are in its scaleout
+log. `--no-smoke` restores the old manual behavior; the post-hoc cross-check (clean en/de/es/fr
+mean in `E5_phase1_clean_agg_<tag>.csv`) stays valid either way. 8-shot matters: the script's
+zero-shot default legitimately dips below 0.4 on small models. Cost ≈ model load + 80 short
+generations — and it front-loads the HF download, so gated-model/token failures surface before any
+GPU-hour is spent. G2 still needs no runtime check (pinned in the registry).
 
 ### Step 1 — P1: measure the trough (nb04 + extract_trough)
 
@@ -244,22 +250,32 @@ bn/sw/te/th read (MGSM is parallel: the 4 translations of problem i resample tog
 iid CI is reported alongside as `*_iid` so the design effect is visible); the **angular-vs-raw**
 paired read; the optuna **warm-start provenance** CSV.
 
-**§4 The retuned rank sweep (H3)** — `rank_sweep_retuned`, the E7 unification: for each MGSM lang ×
-each rank in `{1,2,3,5,8,10,15,20,30,50,100}` (or `E7_RANK_GRID`, self-flagged `grid_reduced`):
-rebuild the DiffPCA span at rank r → **re-tune λ from scratch on dev** (coordinate, 9 evals) →
-score the frozen spec on **test**. So every rank competes at its own best schedule — and so does
-the **Haar-random r-dim floor**, re-tuned per rank alongside (H3's direction-specificity control:
-DiffPCA must clear a floor that isn't dose-handicapped). Each rank also logs its **dose** at its
-own λ*. Curve rows are TEST; `keep_items=True` stashes the per-rank **dev** per-item correctness —
-strictly for §4a. Also evaluated: the frozen r=10 alg1 spec on test (the reference line).
-Artifacts: `rankcurve` (mean over langs + `acc_random` + `dose` + `grid_reduced`),
+**§4 The retuned rank sweep (H3; group-deduped 2026-07-17)** — the E7 unification, looping
+**tune-groups** rather than languages: per group × each rank in `{1,2,3,5,8,10,15,20,30,50,100}`
+(or `E7_RANK_GRID`, self-flagged `grid_reduced`): build the DiffPCA span at rank r (cached per
+rank) → **re-tune λ from scratch on the group dev** (coordinate, 9 evals) → one pooled-dev
+per-item read (the §4a substrate, stashed per group) → then each member language pays **only its
+own 125-item test eval** under the frozen λ\*(r). Under `--pool-dev low` the old per-language
+`rank_sweep_retuned` calls re-ran the identical pooled-group search four times (~2 h each at the
+trimmed budget — the bn=131 min L40S lesson); sw/te/th now cost minutes, not hours. Every rank
+competes at its own best schedule — and so does the **Haar-random r-dim floor**, re-tuned per rank
+alongside (H3's direction-specificity control: DiffPCA must clear a floor that isn't
+dose-handicapped). Each rank logs its **dose** at its own λ\*. Curve rows are TEST. Also evaluated
+per language: the frozen r=10 alg1 spec (the §2 optuna reference) **and** a search-matched alg1
+retune (`alg1_rankref_tuned` — the same coordinate search the curve uses, tuned once per group), so
+no read off this section compares a coordinate-retuned DiffPCA against a stronger-searched
+incumbent. Artifacts: `rankcurve` (mean over langs + `acc_random` + `dose` + `grid_reduced`),
 `rankcurve_perlang`, `rankfloor_perlang`.
 
 **§4a r\* (the honest rank headline).** Pool the low-resource **dev** per-item correctness across
-ranks (dedup by tune-group), cluster-bootstrap the SE at the dev argmax, and take **the smallest
-rank within 1 SE of the dev max** (`select_rank_1se`, Breiman's rule). Re-tune r\* per lang at its
-own λ, read on **test** vs the alg1 incumbent and vs r=10. Selection touches dev only; the reported
-read is test-only. Artifact: `rstar`.
+ranks (stashed per tune-group by §4), cluster-bootstrap the SE at the dev argmax, and take **the
+smallest rank within 1 SE of the dev max** (`select_rank_1se`, Breiman's rule). r\* is re-tuned per
+tune-group at its own λ (memoized) and read on **test** against *both* alg1 incumbents — the §2
+optuna spec and the search-matched retune — and vs r=10. When the 1-SE rule picks a smaller rank
+than the dev argmax, the **dev-argmax rank is also frozen and test-read** (`diffpca_rargmax_tuned`)
+— the maximum *claimable* selection, chosen on dev, never off the test curve; supplementary only,
+the §4b confirmatory family is unchanged. Selection touches dev only; every read is test-only.
+Artifact: `rstar`.
 
 **§4b Holm.** One-sided problem-cluster bootstrap p per low-resource lang for the family
 {diffpca−alg1, r\*−alg1, angular−raw} → Holm step-down → `holm` CSV. This is the multiplicity-
@@ -331,7 +347,7 @@ arm differs from the incumbent in *only* the intended ingredient.
 
 | claim | decided from | rule (all CI-based, never point dominance) |
 |---|---|---|
-| **G0** sanity | `E5_phase1_clean_agg` (or smoke) — **manual** | clean en/de/es/fr mean ≥ 0.4, else stop the model |
+| **G0** sanity | chained `smoke_model.py` (8-shot; `--no-smoke` opts out) + post-hoc `E5_phase1_clean_agg` | clean en/de/es/fr mean ≥ 0.4; a FAIL stops the model in-chain |
 | **G2** angular | registry, pre-pinned | forced ⇒ no raw arms anywhere |
 | **H1** trough/capture | `E3_headline_by_layer_*_n7500` + `trough_*.json` | DiffPCA ρ ≥ Alg1 at band layers; legible trough seeds bands (fallback 0.6·depth degrades seeding only) |
 | **H2** diffpca ≥ alg1 @ r=10 | `E5_phase3_diffpca_paired` + `lowres` + `holm` | paired Δ ≥ 0 overall AND low-resource pooled cluster-CI > 0; Holm for the confirmatory family |
@@ -353,7 +369,7 @@ default budget (`n_dev_gen=125`, `n_trials=40`, full 11-rank grid):
 | nb07 alg1 | ~10k | 11 × (9 coord evals × 60 dev) + 11 × 3 conds × 125 test |
 | nb08 §2 tuning | **120k** | 8 groups × 3 arms × 40 trials × 125 dev |
 | nb08 §2 test | 5.5k | 11 × 4 conds × 125 |
-| nb08 §4 rank sweep | **~330k** | 11 langs × 11 ranks × 2 arms × (9 coord evals × 125 dev) + test/keep reads |
+| nb08 §4 rank sweep | **~240k** | 8 tune-groups × 11 ranks × 2 arms × (9 coord evals × 125 dev) + 8×11 dev-keep reads + 11 langs × 11 ranks × 2 arms × 125 test *(~330k before the 2026-07-17 group dedup)* |
 | nb08 §4a r\* | ~15k | 11 × (9 × 125 dev) + 11 × 125 test |
 | nb08 §6 fig sweeps | **~44k** | 11 langs × 2 geoms × (9 strengths + ~8 band starts) × 125 test |
 | P4 tuning | **400k** | 8 groups × 10 arms × 40 trials × 125 dev |
@@ -364,8 +380,9 @@ self-flags `grid_reduced`), `--n-dev-gen` (linear in every tuning block; noisier
 (linear in nb08 §2 + P4; noisier λ\*), and `E7_SWEEP_LANGS` (linear in the §6 fig sweeps —
 e.g. `bn,en,zh` cuts them to ~27%, `none` drops them; no tuning noise cost, only figure coverage).
 Note the fig sweeps are pure test evals at frozen λ — trimming dev budget does **not** shrink them. The L40S calibration (1.5B, 50/20/4-rank trim): nb06 19 min,
-nb07 2h18m, nb08 §2–3 ~5 h, rank sweep ≈ 11–12 h (bn alone 131 min — floored langs generate to the
-full 512-token cap on nearly every item), projected model total 27–30 h trimmed / 60–75 h untrimmed.
+nb07 2h18m, nb08 §2–3 ~5 h, rank sweep ≈ 11–12 h **pre-dedup** (bn alone 131 min — floored langs generate to the
+full 512-token cap on nearly every item; the 2026-07-17 group dedup removes the 3 redundant ~2 h
+low-group re-tunes, ≈ 3–5 h back per model), projected model total 27–30 h trimmed / 60–75 h untrimmed.
 Bigger models cost more per token but are *less* floored (fewer cap-length generations), so
 per-model time does not scale purely with parameter count. The reasoning tier's 16384-token cap ×
 sampling is its own regime — expect the 6 reasoning models to dominate total tier-2 wall-clock.
@@ -409,13 +426,49 @@ So nobody reads absence as failure:
 - **No matched-dose ladder rows** (`E6_LADDER_K=1`): `doseladder`/`ladderpaired` are skeletons;
   dose lives as a column on agg/searchlog for post-hoc slicing. Export `E6_LADDER_K=4` for the
   equal-dose supplement.
-- **No automated G0 verdict** — check it per model, by hand.
+- ~~No automated G0 verdict~~ **Chained 2026-07-17**: `smoke_model.py` gates each model in-chain (`--no-smoke` opts out, and then the manual check is back on you).
 - **Raw arms absent on Qwen2.5-7B / Qwen3-8B / R1-7B / R1-14B** — the guardrail, not a gap.
 - At 1.5B, expect **H2's predicted fail-branch** (confirmed by the 2026-07-16 partial: Δ=−0.020
   overall, low-pool 0.000) — the hypothesis's own scale prediction puts the action at 7B+; and the
   H100 7B history says the interesting surviving results are **specificity (shrink ≠ alg1)** and
   **bn as the operator case study**, with fidelity (alg1 0.684 vs diffpca 0.991 at 1.5B) the
   sleeper finding to watch across the ladder.
+
+## 10 · Q&A (running log of execution-flow questions)
+
+**Q1 — When the gentle operators consume DiffPCA, do we cross them with both raw *and* angular
+DiffPCA? And at one rank or many?**
+Both spans, where raw exists: P4 builds four cross arms on the 9 non-forced models —
+`diffpca⊕oblique` / `diffpca⊕wiener` (the **angular** span injected into LEACE/Wiener) plus
+`diffpca_raw⊕oblique` / `diffpca_raw⊕wiener` (the **raw** span injected). On the 4
+massive-activation models (Qwen2.5-7B, Qwen3-8B, R1-7B/14B) there is no raw span at all, so only
+the two angular crosses run. Rank: **r=10 only, everywhere in P4** — the injected basis is the
+identical `(d, 10)` matrix the `diffpca` projection arm uses, and the native LEACE/Wiener mean-span
+is rank L−1=10 by construction, so every cell of the operator matrix is rank-matched and H5 turns
+*only* the operator knob ([E7 §8](E7_diffpca_x_operator.md) rank fairness). Multiple ranks exist in
+exactly one place — nb08 §4's sweep — and that sweep is hard-projection DiffPCA (+ the random
+floor) only; nobody sweeps rank for operators or crosses.
+
+**Q2 — Is λ tuning per-language while rank tuning is per-language?**
+Neither is "per-language vs not" — **both follow the same tune-group structure**: under the E7
+default `--pool-dev low`, the 4 low-resource langs share one pooled dev slice and one λ\* per arm
+(in §2, in the §4 per-rank retunes, and in P4 alike), while the 7 high-resource langs each tune on
+their own dev — and since the 2026-07-17 dedup, §4 searches each group **once**, not once per
+member language. Every *reported* number is per-language regardless (each lang's own 125 test items
+under its group's spec). `--pool-dev ""` flips everything to true per-language tuning — 4× the
+low-resource tuning cost and a noisier λ\* per lang (the noise is why pooling exists), no code
+change needed.
+
+**Q3 — Is Holm worth it? Zhao didn't use it.**
+Holm is post-processing arithmetic on p-values the run already computed — **~2 seconds of CPU,
+zero GPU, zero generations**. It exists because the ledger makes many simultaneous low-resource
+claims (the nb08 family + up to 26 cross cells in P4); at α=0.05, roughly one uncorrected cell is
+*expected* to be a false positive, and reviewer 2 checks. Zhao didn't need multiplicity control
+because they made one claim per model — and their λ was tuned **on the test benchmark itself**
+(their App F / `grid_search_analyzer.py`), which is precisely the bar this pipeline is built to
+clear. Keeping Holm costs nothing; dropping it costs the confirmatory framing.
+
+---
 
 ## Related
 
