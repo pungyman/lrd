@@ -22,8 +22,9 @@
 #   scripts/run_e7_multigpu.sh --no-pull --tier non-thinking                   # caches already local
 # Env overrides: NGPU (default = detected GPUs), HEADROOM_GB (default 20), EVAL_BATCH /
 #   EVAL_MAX_TOKENS (default sized from the detected per-GPU VRAM; 16/4096 on 24 GB or unknown
-#   cards), SKIP_WARMUP (1 to skip the serial dataset warmup), S3_ACTS_URI,
-#   LANE_THREADS (per-lane BLAS/OMP cap; default = vCPU / NGPU).
+#   cards), E5_TASKS (DEFAULT mgsm — the E7 MGSM-only mode; comma list overrides, e.g.
+#   mgsm,mmlu,xwinograd for the full set), SKIP_WARMUP (1 to skip the serial dataset warmup),
+#   S3_ACTS_URI, LANE_THREADS (per-lane BLAS/OMP cap; default = vCPU / NGPU).
 # NOTE: the reasoning tier does NOT fit 24 GB (R1-14B bf16 ~30 GB) — this driver targets non-thinking.
 set -euo pipefail
 set -m                                                   # each & lane in its own process group (clean kill)
@@ -107,6 +108,11 @@ done
 
 [[ -x "$PY" ]] || { echo "ERROR: $PY not found — create the venv first." >&2; exit 1; }
 mkdir -p "$ACTS_DIR" "$LOGDIR"
+
+# E5_TASKS DEFAULTS to mgsm (2026-07-18 — the E7 protocol is MGSM-only; every headline reads MGSM).
+# Exported BEFORE the §3 warmup, which imports src/benchmarks.py and warms exactly TASKS. A caller's
+# export/prefix overrides; full set: E5_TASKS=mgsm,mmlu,xwinograd.
+export E5_TASKS="${E5_TASKS:-mgsm}"
 
 # ---- resolve the full HF ids + short tags this run needs (reuse the models.py tier map) -----------
 # A typo'd tier MUST fail loudly: silently falling back to LADDER_13 would pull ~500 GB and dispatch
@@ -252,7 +258,8 @@ BUDGET_GB=$(( TOTAL_GB - HEADROOM_GB ))
 NCPU="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 48)"
 LANE_THREADS="${LANE_THREADS:-$(( NCPU / NGPU ))}"; [[ "$LANE_THREADS" -ge 1 ]] || LANE_THREADS=1
 echo "== scheduler: NGPU=$NGPU | RAM ${TOTAL_GB}G - ${HEADROOM_GB}G headroom = budget ${BUDGET_GB}G |" \
-     "eval-batch ${EVAL_BATCH}/${EVAL_MAX_TOKENS} | ${LANE_THREADS} BLAS threads/lane of ${NCPU} vCPU =="
+     "eval-batch ${EVAL_BATCH}/${EVAL_MAX_TOKENS} | ${LANE_THREADS} BLAS threads/lane of ${NCPU} vCPU |" \
+     "tasks=${E5_TASKS} =="
 
 # pending models, largest-cache-first (long poles start early; small ones fill the gaps)
 PENDING=()

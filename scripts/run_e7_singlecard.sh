@@ -27,10 +27,11 @@
 #   scripts/run_e7_singlecard.sh --pull-only --tier non-thinking  # stage + VERIFY caches, then exit (idempotent)
 #   scripts/run_e7_singlecard.sh Qwen/Qwen2.5-7B-Instruct         # one model (flagship first run)
 #   scripts/run_e7_singlecard.sh --no-pull --tier all             # skip the S3 pull (caches already local)
-#   E5_TASKS=mgsm scripts/run_e7_singlecard.sh --tier non-thinking   # MGSM-only, every phase
+#   E5_TASKS=mgsm,mmlu,xwinograd scripts/run_e7_singlecard.sh --tier non-thinking   # full 3-benchmark set
 # Env overrides: S3_ACTS_URI, EVAL_BATCH / EVAL_MAX_TOKENS (override the VRAM-derived defaults),
-#   E5_TASKS (comma-separated subset of mgsm,mmlu,xwinograd — resolved in src/benchmarks.py, so it
-#   narrows nb06/nb07/nb08 AND e6_phase2 together), E7_RANK_SEARCH (default coordinate), E7_RANK_GRID,
+#   E5_TASKS (DEFAULT mgsm — the E7 MGSM-only mode; a comma-separated subset of mgsm,mmlu,xwinograd
+#   overrides, resolved in src/benchmarks.py so it narrows nb06/nb07/nb08 AND e6_phase2 together),
+#   E7_RANK_SEARCH (default coordinate), E7_RANK_GRID,
 #   E7_RANK_GRID_REASONING, E5_N_DEV_GEN, E6_LADDER_K (export =4 to re-enable the dose ladder),
 #   E7_SWEEP_LANGS (nb08 §6 Fig-3/Fig-4 strength+layer sweeps: comma list trims the langs,
 #   "none" skips both — the ~44k-generations/model cost knob; default = all eval langs),
@@ -219,9 +220,11 @@ fi
 #         reasoning-cap speed lever (models.py §6) and re-applies it to reasoning models only —
 #         unsetting it here silently ran every reasoning model at the full 16384 cap. E6_LADDER_K
 #         default = 1 (dose off) is baked into e5_scaleout's env block; export it here too so a direct
-#         read is unambiguous. E5_TASKS is deliberately NOT set here — it is the caller's knob and is
-#         inherited (both `export E5_TASKS=mgsm` and the `E5_TASKS=mgsm scripts/...` prefix form
-#         reach the exec below, and src/benchmarks.py resolves it once for every phase).
+#         read is unambiguous. E5_TASKS DEFAULTS to mgsm (2026-07-18 — the E7 protocol is MGSM-only;
+#         every headline reads MGSM and the 3-benchmark set was a silent 2-3x cost + the historical
+#         §4a crash mode): a caller's export/prefix still overrides, and src/benchmarks.py resolves
+#         it once for every phase. Full set: E5_TASKS=mgsm,mmlu,xwinograd.
+export E5_TASKS="${E5_TASKS:-mgsm}"
 unset E5_ENABLE_THINKING E5_MAX_NEW_TOKENS 2>/dev/null || true
 if [[ -n "${E5_TROUGH:-}" ]]; then
   echo "WARNING: inherited E5_TROUGH=${E5_TROUGH} — it OUTRANKS every model's fresh trough" >&2

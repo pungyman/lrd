@@ -37,9 +37,11 @@ Three data objects, three non-negotiable roles ([E7 §2](E7_diffpca_x_operator.m
 
 Notes that matter operationally:
 
-- With `E5_TASKS=mgsm` (the E7 run mode), `src/benchmarks.py` narrows `TASKS` **once at import** for
-  every phase — nb06/07/08 and `e6_phase2` all see MGSM only. Unset, the full three-benchmark set
-  (MGSM generative + M-MMLU/XWinograd likelihood) runs everywhere.
+- `E5_TASKS=mgsm` (the E7 run mode) is the **default in both wrappers** (2026-07-18):
+  `src/benchmarks.py` narrows `TASKS` **once at import** for every phase — nb06/07/08 and
+  `e6_phase2` all see MGSM only. A caller's export overrides (`E5_TASKS=mgsm,mmlu,xwinograd`
+  restores the full MGSM generative + M-MMLU/XWinograd likelihood set); only a direct
+  `e5_scaleout.py` launch still sees the unset-→-full-set default.
 - `cfg.rank = L − 1 = 10` — the Alg1 structural cap and the rank-matched operating point.
 - The 4 `angular="forced"` models (Qwen2.5-7B, Qwen3-8B, R1-7B, R1-14B) never build a raw-DiffPCA
   span; every raw arm and raw cross silently disappears for them **by design** (the collapse is the
@@ -213,7 +215,8 @@ knob (see Step 3).
 Either wrapper (`run_e7_singlecard.sh` / `run_e7_multigpu.sh`) pulls that model's cache from S3,
 verifies `.pt` + sidecar, sizes the eval batch from the detected per-GPU VRAM (both wrappers since
 2026-07-18; explicit `EVAL_BATCH`/`EVAL_MAX_TOKENS` exports still win), applies the decode-hygiene
-unsets (`E5_REASON_MAX_NEW_TOKENS` deliberately survives as the reasoning-cap speed lever), and
+unsets (`E5_REASON_MAX_NEW_TOKENS` deliberately survives as the reasoning-cap speed lever),
+defaults `E5_TASKS=mgsm` (a caller's export overrides — §1), and
 drives `e5_scaleout.py`. The rest of the E7 env block (`E5_N_SAMPLES=7500`, `E6_LADDER_K=1`,
 `E7_RANK_SEARCH=coordinate`) is exported by the singlecard wrapper; the multigpu wrapper leans on
 `e5_scaleout.py`/nb08 carrying the same defaults — and `e5_scaleout.py` re-derives the decode env
