@@ -407,6 +407,104 @@ def test_coordinate_search_no_boundary_for_interior_and_ablate_only():
     assert log.attrs["boundary"] == {"lam_mid": False, "lam_high": False}
 
 
+# --- boundary-triggered escalation (E7 Q&A Q5): widen only the pinned side, clamped to caps ------
+
+def test_coordinate_search_escalates_past_pinned_grid_edges():
+    d, r, n_layers = 16, 4, 28
+    subspaces = {l: _orthonormal(d, r, seed=l) for l in range(n_layers)}
+    # true optimum outside BOTH default grids (mid ceiling 0.5, high floor -0.3): the base sweep pins
+    # at the edges, one escalation pass extends mid by (0.75, 1.0) and high by (-0.45, -0.6)
+    stub = _toy_eval_factory(subspaces, target_mid=0.75, target_high=-0.45)
+    spec, log = coordinate_search(model=None, tok=None, dev_items=[object()], subspaces=subspaces,
+                                  n_layers=n_layers, model_tag="Qwen2.5-7B-Instruct", eval_fn=stub,
+                                  escalate=1)
+    assert {v for v in spec.lam.values() if v > 0} == {0.75}
+    assert {v for v in spec.lam.values() if v < 0} == {-0.45}
+    assert log.attrs["escalation"]["passes"] == 1
+    assert max(log.attrs["escalation"]["lam_mid_grid"]) == 1.0
+    assert min(log.attrs["escalation"]["lam_high_grid"]) == -0.6
+    assert log.attrs["boundary"] == {"lam_mid": False, "lam_high": False}   # interior after widening
+    assert {"lam_mid_esc", "lam_high_esc"} <= set(log["step"])
+
+
+def test_coordinate_search_escalation_clamps_at_cap_and_stops():
+    d, r, n_layers = 16, 4, 28
+    subspaces = {l: _orthonormal(d, r, seed=l) for l in range(n_layers)}
+    stub = _toy_eval_factory(subspaces, target_mid=2.0, target_high=0.0)   # wants far more ablation
+    # cap 0.6 < the 1.5x/2x continuation: the single extension point is the cap itself, the argmax
+    # stays pinned there, and a second allowed pass cannot grow (break branch) — passes stays 1
+    spec, log = coordinate_search(model=None, tok=None, dev_items=[object()], subspaces=subspaces,
+                                  n_layers=n_layers, model_tag="Qwen2.5-7B-Instruct", eval_fn=stub,
+                                  escalate=2, lam_mid_cap=0.6)
+    assert {v for v in spec.lam.values() if v > 0} == {0.6}
+    assert log.attrs["escalation"]["passes"] == 1
+    assert max(log.attrs["escalation"]["lam_mid_grid"]) == 0.6
+    assert log.attrs["boundary"]["lam_mid"] is True     # honest: still pinned, at the physical cap
+
+
+def test_coordinate_search_escalate_default_off_is_old_behavior():
+    d, r, n_layers = 16, 4, 28
+    subspaces = {l: _orthonormal(d, r, seed=l) for l in range(n_layers)}
+    stub = _toy_eval_factory(subspaces, target_mid=0.75, target_high=-0.45)
+    spec, log = coordinate_search(model=None, tok=None, dev_items=[object()], subspaces=subspaces,
+                                  n_layers=n_layers, model_tag="Qwen2.5-7B-Instruct", eval_fn=stub)
+    assert {v for v in spec.lam.values() if v > 0} == {0.5}                 # pinned at the old ceiling
+    assert len(log) == 9                                                    # 5 mids + 4 highs, no extras
+    assert log.attrs["escalation"]["passes"] == 0
+    assert log.attrs["boundary"] == {"lam_mid": True, "lam_high": True}
+
+
+def _pinning_optuna_eval_factory(subspaces):
+    """Monotone-in-λ_mid scorer: the enqueued geometry seed (λ_mid = range top when the range tops
+    below 0.4) is deterministically the accuracy champion, so the boundary flag must fire."""
+    def stub(model, tok, items, *, hooks=None, mask_holder=None, device=None, model_name=None, **kw):
+        lams = {l: _recover_lam(fn, subspaces[l]) for l, fn in hooks.items()}
+        lam_mid = max([v for v in lams.values() if v > 1e-9], default=0.0)
+        return pd.DataFrame([{"model": "stub", "task": "mgsm", "lang": "en",
+                              "correct": min(1.0, lam_mid), "output_lang": "en"}])
+    return stub
+
+
+def test_optuna_search_escalates_pinned_range_and_merges_passes():
+    d, r, n_layers = 16, 3, 12
+    subspaces = {l: _orthonormal(d, r, seed=l) for l in range(n_layers)}
+    stub = _pinning_optuna_eval_factory(subspaces)
+    # seed λ_mid = clamp(0.4 into (0.1, 0.4)) = 0.4 = the range top; seed λ_high = -0.3 = the range
+    # floor -> both sides flagged, both widened by one span (mid 0.4->0.7, high -0.3->-0.6)
+    study, specs = optuna_search(
+        model=None, tok=None, dev_items=[object()], subspaces=subspaces, n_layers=n_layers,
+        model_tag="Test-Model", n_trials=8, eval_fn=stub, seed=0,
+        lam_mid_range=(0.1, 0.4), lam_high_range=(-0.3, 0.0), escalate=1,
+    )
+    esc = study.user_attrs["escalation"]
+    assert esc["passes"] == 1
+    assert esc["lam_mid_range"] == [0.1, 0.7] and esc["lam_high_range"] == [-0.6, 0.0]
+    assert len(study.trials) == 16                       # pass-2 trials + pass-1 merged back in
+    champ = max(study.best_trials, key=lambda t: t.values[0])
+    assert champ.params["lam_mid"] >= 0.4 - 1e-9         # never worse than the pinned champion
+    assert len(specs) >= 1
+    # Group-G provenance still points at the TRUE geometry seed, not the escalation warm-start
+    from tuning import optuna_warmstart_delta
+    prov = optuna_warmstart_delta(study, champ)
+    assert (prov["warm_a_start"], prov["warm_a_end"], prov["warm_i_start"], prov["warm_i_end"]) == (5, 9, 9, 12)
+    assert abs(prov["warm_acc"] - 0.4) < 1e-6            # the seed's own dev acc, preserved through the merge (fp32 hooks)
+
+
+def test_optuna_search_escalate_default_off_records_zero_passes():
+    d, r, n_layers = 16, 3, 12
+    subspaces = {l: _orthonormal(d, r, seed=l) for l in range(n_layers)}
+    stub = _pinning_optuna_eval_factory(subspaces)
+    study, _ = optuna_search(
+        model=None, tok=None, dev_items=[object()], subspaces=subspaces, n_layers=n_layers,
+        model_tag="Test-Model", n_trials=8, eval_fn=stub, seed=0,
+        lam_mid_range=(0.1, 0.4), lam_high_range=(-0.3, 0.0),
+    )
+    assert study.user_attrs["escalation"]["passes"] == 0
+    assert study.user_attrs["escalation"]["lam_mid_range"] == [0.1, 0.4]
+    assert len(study.trials) == 8
+    assert study.user_attrs["boundary"]["lam_mid"] is True   # flagged but not acted on
+
+
 def test_rank_sweep_keep_items_captures_per_item_ids_and_correct():
     d, n_layers = 16, 28
     lam = make_schedule(6, 10, 0.3, n_layers, -0.2, n_layers)

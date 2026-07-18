@@ -119,6 +119,15 @@ RANGES_BY_ARM = {"alg1": _PROJ_RANGE, "diffpca": _PROJ_RANGE, "shrink": _PROJ_RA
                  "leace": _GENTLE_RANGE, "wiener": _GENTLE_RANGE,
                  "diffpca_oblique": _GENTLE_RANGE, "diffpca_wiener": _GENTLE_RANGE,
                  "diffpca_raw_oblique": _GENTLE_RANGE, "diffpca_raw_wiener": _GENTLE_RANGE}  # raw × operator
+# Boundary-triggered escalation (tuning.py; E7 execution-flow Q&A Q5): when an arm's frozen champion
+# pins at a λ edge, the search window widens on exactly that side and re-runs, warm-started. The
+# projection family's λ_mid cap IS its range top (λ>1 reflects — anti-language injection, not more
+# ablation), so only its λ_high side can widen; gentle operators may escalate λ_mid to 1.5× their
+# ceiling. E6_ESCALATE=0 disables (grid search has no escalation path — unused in E7).
+ESCALATE = int(os.environ.get("E6_ESCALATE", "1"))
+_PROJ_CAPS, _GENTLE_CAPS = (1.0, -1.0), (2.25, -1.0)
+CAPS_BY_ARM = {arm: (_PROJ_CAPS if RANGES_BY_ARM[arm] == _PROJ_RANGE else _GENTLE_CAPS)
+               for arm in RANGES_BY_ARM}
 SEARCH = os.environ.get("E6_SEARCH", "coordinate")
 N_TRIALS = int(os.environ.get("E6_N_TRIALS", "40"))
 DOSE_ROWS = 256    # cached-row subsample per layer for the unit-λ energy table
@@ -296,9 +305,11 @@ def _search(name, mapping, dev_tune):
     """Per-arm search dispatch (E6_SEARCH env), with the arm's own λ grid/ranges."""
     common = dict(model_tag=MODEL_TAG, scope="prompt_only", device=device,
                   model_name=cfg.model_name)
+    mid_cap, high_cap = CAPS_BY_ARM[name]
     if SEARCH == "coordinate":
         return coordinate_search(model, tok, dev_tune, mapping, n_layers,
-                                 grids=GRIDS_BY_ARM[name], **common)
+                                 grids=GRIDS_BY_ARM[name], escalate=ESCALATE,
+                                 lam_mid_cap=mid_cap, lam_high_cap=high_cap, **common)
     if SEARCH == "grid":
         return grid_search(model, tok, dev_tune, mapping, n_layers,
                            grids=GRIDS_BY_ARM[name], **common)
@@ -306,7 +317,8 @@ def _search(name, mapping, dev_tune):
         mid_r, high_r = RANGES_BY_ARM[name]
         study, specs = optuna_search(model, tok, dev_tune, mapping, n_layers,
                                      n_trials=N_TRIALS, lam_mid_range=mid_r,
-                                     lam_high_range=high_r, **common)
+                                     lam_high_range=high_r, escalate=ESCALATE,
+                                     lam_mid_cap=mid_cap, lam_high_cap=high_cap, **common)
         best = study.best_trials
         champ_i = max(range(len(best)), key=lambda i: best[i].values[0])
         spec = specs[champ_i]

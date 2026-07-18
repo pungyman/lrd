@@ -220,11 +220,17 @@ The 5-stage per-model DOE front-loads cheap cache-only screens so GPU budget hit
   (`coordinate_search`), paired on test MGSM; the **unified** `rank_sweep_retuned` (**H3**) — λ
   **re-tuned per rank** over the two-sided grid {1,2,3,5,8,10,15,20,30,50,100} on **all eval
   languages**, reported on test, plus the dev 1-SE r\* selection (folded in — no separate manual
-  below-10 script). Also the two Fig-clone sweeps:
+  below-10 script) **and the §4a′ rank-invest pass** (2026-07-17: full optuna re-tunes, search-
+  matched to the §2 incumbents, spent only at ranks whose *dev* curve beats r=10 —
+  `E7_RANK_INVEST{,_TOPK}`). Also the two Fig-clone sweeps:
   `tuning.strength_sweep` (signed λ, `LAM_SWEEP_SYMMETRIC` −0.4..+0.4 — the Fig-3 axis) and
-  `tuning.layer_sweep` (band-start over depth — the Fig-4 axis).
+  `tuning.layer_sweep` (band-start over depth — the Fig-4 axis). All nb08 searches run λ windows
+  range-aligned with P4's projection ranges + **boundary-triggered escalation** (a dose-ceiling-
+  pinned argmax widens its window one side at a time, ≤`E7_ESCALATE` passes; projection λ_mid is
+  hard-capped at the λ=1 reflection wall — see the execution-flow doc §4/Q5).
 - **Artifacts:** `results/E5_phase3_diffpca_{agg,paired,searchlog,rankcurve}_<tag>.csv`,
-  `results/E5_layer_sweep_<tag>.csv`, `results/E5_strength_sweep_<tag>.csv`. **Gate: G3.**
+  `results/E5_phase3_rankinvest{,_paired}_<tag>.csv` (conditional — absent when no rank beats r=10
+  on dev), `results/E5_layer_sweep_<tag>.csv`, `results/E5_strength_sweep_<tag>.csv`. **Gate: G3.**
 
 ### P4 — Operators × DiffPCA full matrix + north-star (S4)
 - **Runner:** [`scripts/e6_phase2_behavioral.py`](../../scripts/e6_phase2_behavioral.py) (extended
@@ -232,7 +238,9 @@ The 5-stage per-model DOE front-loads cheap cache-only screens so GPU budget hit
 - **Does:** the full §1 target×operator matrix — `clean`, `alg1`, `diffpca`, `leace`, `wiener`,
   `diffpca⊕oblique`, `diffpca⊕wiener`, `shrink`, **plus the two raw crosses** `diffpca_raw⊕oblique`
   / `diffpca_raw⊕wiener` (non-forced models only) — every arm **dose-annotated**
-  (\(\sum_\ell \lambda_\ell^2 e_\ell\), `operators.edit_energy`), per-arm λ grids, paired deltas
+  (\(\sum_\ell \lambda_\ell^2 e_\ell\), `operators.edit_energy`), per-arm λ grids **with per-arm
+  escalation caps** (`CAPS_BY_ARM`: projection λ_mid capped at the 1.0 reflection wall, gentle arms
+  may escalate to 2.25; `E6_ESCALATE=0` disables), paired deltas
   vs both parents + clean on test. **Headline read-out = the best-λ raw-accuracy verdict** (each
   operator/cross − the hard-projection incumbent, at each arm's own best λ) under the G3 response-
   fidelity guard — **dose-matched or not** (`E6_LADDER_K=1` disables the matched-dose ladder;

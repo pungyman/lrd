@@ -292,6 +292,7 @@ def coordinate_search(
     model, tok, dev_items, subspaces: dict[int, "object"], n_layers: int, *,
     model_tag: str, grids: dict | None = None, scope: str = "prompt_only",
     device=None, model_name: str | None = None, half_width: int | None = None, eval_fn=None,
+    escalate: int = 0, lam_mid_cap: float = 1.0, lam_high_cap: float = -1.0,
 ) -> tuple[InterventionSpec, pd.DataFrame]:
     """Coordinate/greedy λ search on the **dev** split; returns `(frozen spec*, per-step log)`.
 
@@ -300,6 +301,15 @@ def coordinate_search(
     candidate is scored by mean dev accuracy via `run_eval`; output-language fidelity is logged
     alongside so accuracy isn't bought by output-language collapse (E5 §7). Touches dev only —
     `subspaces` is built on parallel MATH (E5 §2 data roles).
+
+    `escalate > 0` adds up to that many boundary-triggered widening passes (pass iii): when the
+    argmax sits at its dose ceiling (`_boundary_flag`), the grid is extended on exactly the pinned
+    side — 1.5× and 2× the pinned edge, clamped to `lam_mid_cap`/`lam_high_cap` — and the sweep
+    continues on the new points only. `lam_mid_cap` defaults to 1.0 because a hard projection at
+    λ>1 *reflects* (injects the anti-language component) rather than removes more — a different
+    treatment, not a bigger dose; gentle-operator callers pass a higher cap. Dev-only and
+    deterministic; `attrs["escalation"]` records the passes taken + final grids so a widened-window
+    λ* is self-describing in the ledger (E7 execution-flow Q&A Q5).
 
     `eval_fn` defaults to `evaluate.run_eval` (injectable for tests). `grids` may override
     `{"lam_mid": [...], "lam_high": [...]}`.
@@ -338,12 +348,63 @@ def coordinate_search(
         if acc > best_high_acc:
             best_high_acc, best_high = acc, lam_high
 
+    # (iii) boundary-triggered one-sided escalation (opt-in; see docstring). Extension points ride
+    # the same log with step="lam_mid_esc"/"lam_high_esc"; if an extension moves the λ_mid argmax,
+    # λ_high is re-swept at the new λ_mid (those combos are all unseen — pass ii swept the old one).
+    n_esc = 0
+    boundary = _boundary_flag(best_mid, best_high, lam_mid_grid, lam_high_grid)
+    while n_esc < escalate and (boundary["lam_mid"] or boundary["lam_high"]):
+        grew = False
+        if boundary["lam_mid"]:
+            hi = max(lam_mid_grid)
+            ext = tuple(dict.fromkeys(round(min(v, lam_mid_cap), 4) for v in (1.5 * hi, 2.0 * hi)))
+            ext = tuple(v for v in ext if v > hi)
+            if ext:
+                grew = True
+                for lam_mid in ext:                      # same ablate-only protocol as pass (i)
+                    lam = make_schedule(mid_start, mid_end, lam_mid, high_end, 0.0, n_layers)
+                    _, acc, fid, rea = _eval(lam)
+                    log.append({"step": "lam_mid_esc", "lam_mid": lam_mid, "lam_high": 0.0,
+                                "acc": acc, "fidelity": fid, "reasoning_fidelity": rea})
+                    if acc > best_mid_acc:
+                        best_mid_acc, best_mid = acc, lam_mid
+                lam_mid_grid = lam_mid_grid + ext
+                if best_mid in ext:                      # argmax moved -> λ_high re-sweep at new λ_mid
+                    best_high, best_high_acc = 0.0, float("-inf")
+                    for lam_high in lam_high_grid:
+                        lam = make_schedule(mid_start, mid_end, best_mid, high_end, lam_high, n_layers)
+                        _, acc, fid, rea = _eval(lam)
+                        log.append({"step": "lam_high_esc", "lam_mid": best_mid, "lam_high": lam_high,
+                                    "acc": acc, "fidelity": fid, "reasoning_fidelity": rea})
+                        if acc > best_high_acc:
+                            best_high_acc, best_high = acc, lam_high
+        if boundary["lam_high"]:
+            lo = min(lam_high_grid)
+            ext = tuple(dict.fromkeys(round(max(v, lam_high_cap), 4) for v in (1.5 * lo, 2.0 * lo)))
+            ext = tuple(v for v in ext if v < lo)
+            if ext:
+                grew = True
+                for lam_high in ext:
+                    lam = make_schedule(mid_start, mid_end, best_mid, high_end, lam_high, n_layers)
+                    _, acc, fid, rea = _eval(lam)
+                    log.append({"step": "lam_high_esc", "lam_mid": best_mid, "lam_high": lam_high,
+                                "acc": acc, "fidelity": fid, "reasoning_fidelity": rea})
+                    if acc > best_high_acc:
+                        best_high_acc, best_high = acc, lam_high
+                lam_high_grid = lam_high_grid + ext
+        if not grew:
+            break                                        # pinned side(s) already at the physical cap
+        n_esc += 1
+        boundary = _boundary_flag(best_mid, best_high, lam_mid_grid, lam_high_grid)
+
     final_lam = make_schedule(mid_start, mid_end, best_mid, high_end, best_high, n_layers)
     spec = _final_spec(subspaces, final_lam, scope)
     log_df = pd.DataFrame(log)
     log_df.attrs["bands"] = {"trough": trough, "mid_start": mid_start, "mid_end": mid_end,
                              "high_end": high_end, "lam_mid": best_mid, "lam_high": best_high}
-    log_df.attrs["boundary"] = _boundary_flag(best_mid, best_high, lam_mid_grid, lam_high_grid)
+    log_df.attrs["boundary"] = boundary
+    log_df.attrs["escalation"] = {"passes": n_esc, "lam_mid_grid": list(lam_mid_grid),
+                                  "lam_high_grid": list(lam_high_grid)}
     return spec, log_df
 
 
@@ -592,6 +653,7 @@ def optuna_search(
     per_layer_range: tuple[float, float] = (-0.5, 0.5),
     scope: str = "prompt_only", device=None, model_name: str | None = None,
     seed: int = 0, eval_fn=None,
+    escalate: int = 0, lam_mid_cap: float = 1.0, lam_high_cap: float = -1.0,
 ) -> tuple["object", list[InterventionSpec]]:
     """Multi-objective search that **searches the layers**, not just the λs (E5 lever 2, un-frozen).
 
@@ -608,13 +670,24 @@ def optuna_search(
     (sample-efficient at E5's small dev-eval budget). `per_layer=True` searches a free λ per layer
     instead (dimension ≈ `n_layers`) — the reparameterization-audit flavour, reachable by passing e.g.
     a `CmaEsSampler`. Dev-only (E5 §2); `eval_fn` defaults to `evaluate.run_eval`.
+
+    `escalate > 0` (band mode only) adds up to that many boundary-triggered widening passes: when
+    the frozen accuracy-champion sits at a λ range edge (`_boundary_flag`, rel_tol=1e-3), the range
+    is widened on exactly the pinned side by one span (clamped to `lam_mid_cap`/`lam_high_cap` —
+    the projection family's mid cap is 1.0, the reflection wall; see `coordinate_search`), a fresh
+    study warm-starts from the pinned champion, and the prior pass's trials are merged back in
+    (`add_trials`) so `trials_dataframe`/`best_trials` span every pass. `user_attrs["escalation"]`
+    records the passes taken + final ranges (E7 execution-flow Q&A Q5).
     """
     import optuna  # core dep, but imported lazily so the coordinate/grid path stays import-light
     if eval_fn is None:
         from evaluate import run_eval as eval_fn  # local import: keep tuning import-light + stubbable
     optuna.logging.set_verbosity(optuna.logging.WARNING)
-    if sampler is None:
+    _default_sampler = sampler is None
+    if _default_sampler:
         sampler = optuna.samplers.TPESampler(multivariate=True, seed=seed)
+    # working λ windows — rebound by the escalation loop; `objective` reads the current binding
+    mid_range, high_range = tuple(lam_mid_range), tuple(lam_high_range)
 
     def objective(trial):
         if per_layer:
@@ -626,8 +699,8 @@ def optuna_search(
             i_start = trial.suggest_int("i_start", a_end, n_layers - 1)
             i_end = trial.suggest_int("i_end", i_start + 1, n_layers)
             p = {"a_start": a_start, "a_end": a_end, "i_start": i_start, "i_end": i_end,
-                 "lam_mid": trial.suggest_float("lam_mid", *lam_mid_range),
-                 "lam_high": trial.suggest_float("lam_high", *lam_high_range)}
+                 "lam_mid": trial.suggest_float("lam_mid", *mid_range),
+                 "lam_high": trial.suggest_float("lam_high", *high_range)}
         lam = lam_from_params(p, n_layers, per_layer)
         _, acc, fid, _rea = _score_schedule(eval_fn, model, tok, dev_items, subspaces, lam,
                                             scope=scope, device=device, model_name=model_name)
@@ -641,11 +714,47 @@ def optuna_search(
         a_end = min(max(a_start + 1, mid_end), n_layers - 1)
         i_start = min(max(a_end, mid_end), n_layers - 1)
         i_end = min(max(i_start + 1, high_end), n_layers)
-        lam_mid0 = min(max(lam_mid_range[0], 0.4), lam_mid_range[1])
-        lam_high0 = min(max(lam_high_range[0], -0.3), lam_high_range[1])
+        lam_mid0 = min(max(mid_range[0], 0.4), mid_range[1])
+        lam_high0 = min(max(high_range[0], -0.3), high_range[1])
         study.enqueue_trial({"a_start": a_start, "a_end": a_end, "i_start": i_start,
                              "i_end": i_end, "lam_mid": lam_mid0, "lam_high": lam_high0})
     study.optimize(objective, n_trials=n_trials)
+
+    # Capture the geometry warm-start NOW: after an escalation pass the merged study's trials[0] is
+    # the escalation warm-start (the pass-1 champion), not the ρ-trough seed — the Group-G
+    # warm-start provenance must keep pointing at the true seed (optuna_warmstart_delta prefers
+    # this attr over trials[0]).
+    _geom_seed = None
+    if not per_layer and study.trials:
+        _t0 = study.trials[0]
+        _geom_seed = {"params": dict(_t0.params), "values": [float(v) for v in (_t0.values or [])]}
+
+    # Boundary-triggered one-sided window escalation (opt-in; see docstring). Each pass widens only
+    # the pinned side by one span (clamped to its cap), re-searches with the pinned champion
+    # enqueued, then merges the prior trials back so the log + Pareto set are cumulative.
+    n_esc = 0
+    while not per_layer and n_esc < escalate and study.best_trials:
+        champ = max(study.best_trials, key=lambda t: t.values[0])
+        b = _boundary_flag(champ.params["lam_mid"], champ.params["lam_high"],
+                           mid_range, high_range, rel_tol=1e-3)
+        new_mid = ((mid_range[0], round(min(lam_mid_cap, mid_range[1] + (mid_range[1] - mid_range[0])), 4))
+                   if b["lam_mid"] else mid_range)
+        new_high = ((round(max(lam_high_cap, high_range[0] - (high_range[1] - high_range[0])), 4), high_range[1])
+                    if b["lam_high"] else high_range)
+        if (new_mid, new_high) == (mid_range, high_range):
+            break                                       # not pinned, or pinned side already at its cap
+        mid_range, high_range = new_mid, new_high
+        prev = study
+        esc_sampler = (optuna.samplers.TPESampler(multivariate=True, seed=seed + 100 + n_esc)
+                       if _default_sampler else sampler)
+        study = optuna.create_study(directions=["maximize", "maximize"], sampler=esc_sampler)
+        study.enqueue_trial(dict(champ.params))         # warm start: the pinned champion
+        study.optimize(objective, n_trials=n_trials)
+        study.add_trials(prev.get_trials(deepcopy=False))
+        n_esc += 1
+
+    if _geom_seed is not None:
+        study.set_user_attr("geometry_seed", _geom_seed)
 
     # Boundary-argmax flag for the accuracy-champion trial (the spec a driver freezes): stored on the
     # study so the driver — which rebuilds its own searchlog from `study.trials_dataframe` — can
@@ -654,7 +763,9 @@ def optuna_search(
         champ = max(study.best_trials, key=lambda t: t.values[0])
         study.set_user_attr("boundary", _boundary_flag(
             champ.params["lam_mid"], champ.params["lam_high"],
-            lam_mid_range, lam_high_range, rel_tol=1e-3))
+            mid_range, high_range, rel_tol=1e-3))
+        study.set_user_attr("escalation", {"passes": n_esc, "lam_mid_range": list(mid_range),
+                                           "lam_high_range": list(high_range)})
 
     specs = [_final_spec(subspaces, lam_from_params(t.params, n_layers, per_layer), scope)
              for t in study.best_trials]
@@ -664,34 +775,39 @@ def optuna_search(
 def optuna_warmstart_delta(study, chosen_trial) -> dict:
     """Provenance: compare the enqueued geometry warm-start (trial 0) to the `chosen_trial` kept.
 
-    `optuna_search` enqueues the ρ-trough `place_bands` seed as the first trial, so `study.trials[0]`
-    is the geometry prior and `chosen_trial` is what the search actually selected. Returns a flat
-    provenance dict — the warm/chosen ablate+inject band edges, the signed ablate-band-center shift
-    (`band_shift`), whether the search departed the seed band at all (`left_trough`), and the two
-    accuracy objectives (`warm_acc`, `chosen_acc`) so a driver can log `chosen_acc − warm_acc` ("did
-    leaving the geometry seed buy accuracy"). Band mode only — returns `{}` for a per-layer study,
-    which has no band edges to compare. This makes "did the geometry warm-start survive the search"
-    a reportable artifact.
+    `optuna_search` enqueues the ρ-trough `place_bands` seed as the first trial and (band mode)
+    stashes it as `user_attrs["geometry_seed"]` — preferred here over `study.trials[0]`, because
+    after a boundary-escalation pass the merged study's first trial is the escalation warm-start
+    (the pass-1 champion), not the geometry seed. `chosen_trial` is what the search actually
+    selected. Returns a flat provenance dict — the warm/chosen ablate+inject band edges, the signed
+    ablate-band-center shift (`band_shift`), whether the search departed the seed band at all
+    (`left_trough`), and the two accuracy objectives (`warm_acc`, `chosen_acc`) so a driver can log
+    `chosen_acc − warm_acc` ("did leaving the geometry seed buy accuracy"). Band mode only —
+    returns `{}` for a per-layer study, which has no band edges to compare. This makes "did the
+    geometry warm-start survive the search" a reportable artifact.
     """
-    warm = study.trials[0]
+    _ga = getattr(study, "user_attrs", {}).get("geometry_seed")
+    if _ga:
+        warm_params, warm_values = _ga["params"], list(_ga.get("values") or [])
+    else:                                                  # pre-escalation studies: trial 0 IS the seed
+        warm_params, warm_values = study.trials[0].params, list(study.trials[0].values or [])
     edges = ("a_start", "a_end", "i_start", "i_end")
-    if any(e not in warm.params for e in edges) or any(e not in chosen_trial.params for e in edges):
+    if any(e not in warm_params for e in edges) or any(e not in chosen_trial.params for e in edges):
         return {}                                          # per-layer search: no band edges
     def _center(p):
         return 0.5 * (p["a_start"] + p["a_end"])
-    def _acc(t):
-        return float(t.values[0]) if t.values else float("nan")
-    moved = any(warm.params[e] != chosen_trial.params[e] for e in edges)
+    moved = any(warm_params[e] != chosen_trial.params[e] for e in edges)
     return {
-        "warm_a_start": int(warm.params["a_start"]), "warm_a_end": int(warm.params["a_end"]),
-        "warm_i_start": int(warm.params["i_start"]), "warm_i_end": int(warm.params["i_end"]),
+        "warm_a_start": int(warm_params["a_start"]), "warm_a_end": int(warm_params["a_end"]),
+        "warm_i_start": int(warm_params["i_start"]), "warm_i_end": int(warm_params["i_end"]),
         "chosen_a_start": int(chosen_trial.params["a_start"]),
         "chosen_a_end": int(chosen_trial.params["a_end"]),
         "chosen_i_start": int(chosen_trial.params["i_start"]),
         "chosen_i_end": int(chosen_trial.params["i_end"]),
-        "band_shift": float(_center(chosen_trial.params) - _center(warm.params)),
+        "band_shift": float(_center(chosen_trial.params) - _center(warm_params)),
         "left_trough": bool(moved),
-        "warm_acc": _acc(warm), "chosen_acc": _acc(chosen_trial),
+        "warm_acc": float(warm_values[0]) if warm_values else float("nan"),
+        "chosen_acc": float(chosen_trial.values[0]) if chosen_trial.values else float("nan"),
     }
 
 
