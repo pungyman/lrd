@@ -5,7 +5,8 @@
 model of the 13-model ladder, **precisely what sequence of computations executes, on which data,
 tuning what, reporting what** — so you can predict and audit a multi-GPU run rather than reverse-
 engineer it from logs. Everything here was verified against the code on branch `shaanil`
-(2026-07-17), not restated from the design docs; file/function references are the ground truth.
+(2026-07-17; re-verified 2026-07-18 by the pre-launch doc-vs-code audit, whose fixes are folded
+in below), not restated from the design docs; file/function references are the ground truth.
 
 ---
 
@@ -53,7 +54,9 @@ All arms — projection, gentle operators, crosses, controls — are the *same* 
 1. **A per-layer edit.** Either a `(d, 10)` orthonormal basis `M_s` (projection arms) or a factored
    `AffineEdit` (everything else). The unified form is
    `h ← h − λ·δ(h)`, with `δ(h) = diag·z + (z@V)@Uᵀ + b`, `z = h − c`
-   ([intervene.py:146](../../src/intervene.py)). A plain projection is the special case `U = V = M_s`.
+   ([intervene.py:146](../../src/intervene.py)); the code's form also carries an optional full-rank
+   `z@denseᵀ` term that no E7 arm builds (only the retired E6 transports use it). A plain
+   projection is the special case `U = V = M_s`.
 2. **A per-layer λ schedule** `{layer → λ}` — the *only* thing tuning ever changes. Sign convention:
    `λ > 0` removes (ablate band, mid layers), `λ < 0` **re-injects** (adds the component back, high
    layers — the trick that buys output-language fidelity back), `λ = 0`/absent = untouched layer.
@@ -69,7 +72,11 @@ All arms — projection, gentle operators, crosses, controls — are the *same* 
 5. **Scoring** (`evaluate._run_generative`): `strip_reasoning` drops everything up to the last
    `</think>` (a truncated, unclosed trace scores as no answer — a number inside the reasoning can
    never score); `extract_mgsm_answer` parses the numeric answer; `detlang(answer)` →
-   `response_fidelity`, `detlang(trace)` → `reasoning_fidelity` (reasoning models only); a row that
+   `response_fidelity`, `detlang(trace)` → `reasoning_fidelity` (trace-bearing rows only — the gate
+   is `</think>`/`<think>` presence OR the thinking-enabled flag resolved from `spec.is_reasoning`,
+   so a truncated tag-less trace on a reasoning model still counts, and a stray literal think-tag
+   on a non-reasoning model would too; under the default protocol that is exactly the reasoning
+   models); a row that
    fills the whole cap with no EOS is flagged `truncated` (the differential-truncation instrument).
 
 **The single quantity every hypothesis is computed from** is the per-item `correct` column of
@@ -113,8 +120,10 @@ uses (per layer, via `build_layer_edits(..., basis_by_layer=...)`). So along
 `diffpca → diffpca⊕oblique → diffpca⊕wiener` the span is *held fixed* and only the operator moves;
 along `leace → diffpca⊕oblique` the operator is held and the span moves. That factorization is what
 makes H5 ("do they compound?") answerable. The raw crosses do the same with the raw span (non-forced
-models only). Each cross is a *single* per-layer `AffineEdit` — same hook path, same λ-schedule
-semantics, same tuner as every other arm.
+models only). Each cross is a *single* per-layer `AffineEdit` — the same λ-schedule semantics and
+the same tuner as every other arm, and the same hook *semantics* as the projection arms (affine
+arms run through `build_affine_hooks`, a mirrored builder whose scope/mask logic is byte-equivalent
+to the projections' `build_layer_hooks` — two parallel implementations, one behavior).
 
 ---
 
@@ -127,13 +136,15 @@ carrying `λ_mid > 0` and a **re-inject band** `[i_start, i_end)` carrying `λ_h
 **geometry-seeded**: the ablate band is centered on the model's measured E3 ρ trough (±~0.15·L
 layers, `place_bands`), the re-inject band runs from the ablate end to the top. The trough resolves
 by precedence `E5_TROUGH env → E5_TROUGH_JSON (the fresh P1 measurement) → TROUGH_LAYER dict →
-0.6·depth` — a driver run always uses the measurement.
+0.6·depth` — a driver run seeds from the measurement whenever P1 succeeded (P1 failure is
+non-fatal and falls back to the dict/0.6·depth; and a stale `E5_TROUGH` shell export outranks the
+measurement for *every* model — the wrappers warn loudly when one is set).
 
 ### The three searches (all dev-only, all return a frozen spec + a search log)
 
 | search | what moves | budget | where used in E7 |
 |---|---|---|---|
-| `coordinate` | bands **frozen** at trough; greedy: sweep λ_mid over its grid ablate-only, then λ_high at best λ_mid | 5+4 = 9 dev evals | nb07 (always); **the per-rank re-tuner** in nb08 §4 (`E7_RANK_SEARCH=coordinate` default) |
+| `coordinate` | bands **frozen** at trough; greedy: sweep λ_mid over its grid ablate-only, then λ_high at best λ_mid | 5+4 = 9 dev evals | nb07 (always — but escalation-free: nb07 passes no `escalate` and never surfaces the boundary flag); **the per-rank re-tuner** in nb08 §4 (`E7_RANK_SEARCH=coordinate` default) |
 | `grid` | bands frozen; full λ_mid × λ_high product | 20 dev evals | opt-in |
 | `optuna` | **band edges too** (`a_start<a_end≤i_start<i_end` — a gap of untouched layers is allowed) + continuous λs; 2-objective TPE (dev acc, dev response-fidelity); the trough-seeded schedule is enqueued as trial 0 (a warm start the search may leave) | `--n-trials` (default 40) dev evals | nb08 §2 arms + all 10 P4 arms (the driver exports `E5_SEARCH=E6_SEARCH=optuna`) |
 
@@ -143,16 +154,22 @@ its λ ceiling ⇒ `WARNING ... argmax at dose ceiling` in the progress log — 
 visible, not silent) and the **optuna warm-start delta** (did the search leave the geometry seed;
 `band_shift`, `warm_acc → chosen_acc`).
 
-**Boundary escalation (wired 2026-07-17; Q&A Q5).** The flag is now *acted on*, not just logged:
-when the frozen champion pins at a λ edge, the search widens the window **on exactly that side**
+**Boundary escalation (wired 2026-07-18; Q&A Q5).** In nb08 and P4 the flag is now *acted on*, not
+just logged (nb07's replication searches are the deliberate exception — escalation-free, no
+boundary warning; the §2 optuna alg1 supersedes them): when the frozen champion pins at a λ edge,
+the search widens the window **on exactly that side**
 and re-runs, warm-started — coordinate appends 1.5×/2× the pinned grid edge and continues the
 greedy sweep; optuna widens the pinned range by one span, enqueues the pinned champion into a
 fresh study, and merges the prior trials back so the searchlog + Pareto set span every pass. At
 most `E7_ESCALATE`/`E6_ESCALATE` passes (default 1; 0 disables). One side is a **physical wall,
 not a budget**: the projection family's λ_mid caps at 1.0 — a hard projection at λ>1 *reflects*
 (injects the anti-language component), a different treatment, not more ablation — while gentle
-arms may escalate λ_mid to 2.25 and every arm's λ_high may widen to −1.0. Dev-only, deterministic,
-and self-describing (`attrs/user_attrs["escalation"]`: passes + final windows); a champion still
+arms may escalate λ_mid to 2.25 and every arm's λ_high may widen to −1.0. Dev-only and
+deterministic; the `attrs/user_attrs["escalation"]` record (passes + final windows) is in-process
+only — CSV writes drop DataFrame attrs. In the *persisted* optuna searchlogs (nb08 §2, P4) an
+escalation is visible as the merged extra trials; the coordinate paths that escalate under the
+default protocol (the §4 rank sweep, §4a′'s trigger read) discard their search logs entirely, so a
+coordinate escalation leaves no artifact trace beyond the changed λ\* itself. A champion still
 pinned *at its cap* stays flagged — honest, with nowhere legitimate left to go. On the L40S run
 this machinery would have fired exactly once (nb08 §2 ru/alg1, λ_high pinned at −0.3): ~1 extra
 search per model-phase, noise-level cost.
@@ -163,14 +180,15 @@ At equal λ the gentle operators move 10–40× less energy than the projection,
 designed operating point (full guardedness / full posterior removal) while it is destructive for a
 projection. So (`e6_phase2_behavioral.py`): projection arms (`alg1`, `diffpca`, `diffpca_raw`,
 `shrink`) search λ_mid ∈ (0.05, 1.0]; gentle arms + all crosses search λ_mid ∈ (0.25, 1.5].
-Since 2026-07-17 **nb08's optuna calls use the same projection window** (`OPT_LAM_RANGES` =
+Since 2026-07-18 **nb08's optuna calls use the same projection window** (`OPT_LAM_RANGES` =
 (0.05, 1.0] / [−0.5, 0]) instead of the narrower tuning.py defaults ((0.1, 0.5] / [−0.3, 0]) —
 the ru/alg1 dose-ceiling firing on the L40S run was pinned at that old −0.3 floor, and P4 had
 already given the *same arms* the wider window; the two phases no longer disagree about the
 projection family's allowed dose.
-Every searchlog row and frozen spec is annotated with its **dose** `Σ_l λ_l²·e_l` (`e_l` = unit-λ
-edit-energy fraction at layer l, measured on 256 cached rows) — logged, **not gated** (E7 change #5;
-`E6_LADDER_K=1` keeps the matched-dose ladder off).
+In P4 every searchlog row and frozen spec is annotated with its **dose** `Σ_l λ_l²·e_l` (`e_l` =
+unit-λ edit-energy fraction at layer l, measured on 256 cached rows); in nb08 the dose column rides
+the §4 rank-curve and §4a′ rank-invest rows (the §2 searchlog carries none) — logged, **not gated**
+(E7 change #5; `E6_LADDER_K=1` keeps the matched-dose ladder off).
 
 ### Dev grouping (**per-language default since 2026-07-18**; `--pool-dev low` opts into pooling)
 
@@ -185,16 +203,21 @@ groups of one), **only tuning is ever grouped, and every reported test number st
 per-language** (each lang's own 125 test items under its group's spec). §4a's r\* selection pools
 the low-resource *dev stashes* across groups in both modes — that is rank *selection*, not λ
 fitting. Dev subsample cap = `--n-dev-gen` (default 125 = the full dev half; the L40S run used 50,
-pooled).
+pooled). nb07 is the one exception: it hardcodes its own 60-item dev subsample and ignores the
+knob (see Step 3).
 
 ---
 
 ## 5 · THE SEQUENCE — what runs for one model, in order
 
-The wrapper (`run_e7_singlecard.sh` / `run_e7_multigpu.sh`) pulls that model's cache from S3,
-verifies `.pt` + sidecar, sizes the eval batch from detected VRAM, sets the E7 env
-(`E5_N_SAMPLES=7500`, `E6_LADDER_K=1`, `E7_RANK_SEARCH=coordinate`, decode-hygiene unsets), and
-execs `e5_scaleout.py`, which chains per model:
+Either wrapper (`run_e7_singlecard.sh` / `run_e7_multigpu.sh`) pulls that model's cache from S3,
+verifies `.pt` + sidecar, sizes the eval batch from the detected per-GPU VRAM (both wrappers since
+2026-07-18; explicit `EVAL_BATCH`/`EVAL_MAX_TOKENS` exports still win), applies the decode-hygiene
+unsets (`E5_REASON_MAX_NEW_TOKENS` deliberately survives as the reasoning-cap speed lever), and
+drives `e5_scaleout.py`. The rest of the E7 env block (`E5_N_SAMPLES=7500`, `E6_LADDER_K=1`,
+`E7_RANK_SEARCH=coordinate`) is exported by the singlecard wrapper; the multigpu wrapper leans on
+`e5_scaleout.py`/nb08 carrying the same defaults — and `e5_scaleout.py` re-derives the decode env
+from the registry per model under both. The chain per model:
 
 ```
 P0   smoke_model.py ── arch/template/G0 floor/EOS (GATES the model; --no-smoke skips) ── minutes
@@ -208,8 +231,13 @@ P3   nb08    ── the DiffPCA head-to-head + rank machinery ───── ~5
 P4   e6_phase2_behavioral.py ── the 10-arm operator matrix ──── the other big block
 ```
 
-(Wall-clocks are the measured L40S/1.5B trimmed-budget calibration — see §7. A phase failure stops
-that model's chain; models are independent. **Nothing is resumable** — re-running a model re-runs
+(Wall-clocks are the measured L40S/1.5B trimmed-budget calibration — see §7. A P0/nb06/07/08/09/P4
+failure stops that model's chain; the P1a/P1b trough measurement is deliberately **non-fatal** — on
+failure the chain continues with `TROUGH_LAYER`-dict/0.6·depth band seeding and the model still
+ends `ok`, so check the log for `trough: MEASUREMENT FAILED` before reading a model's bands as
+measurement-seeded. Models are independent. For `--e4-models` — default Qwen/Qwen2.5-7B-Instruct —
+a non-fatal, cache-only `e4_phase0_geometry.py` gate also runs between P1b and P1c (absent from the
+table because it evaluates nothing). **Nothing is resumable** — re-running a model re-runs
 every phase; re-run failed models *by name*.)
 
 ### Step 0 — P0 preflight (CHAINED as of 2026-07-17)
@@ -279,7 +307,8 @@ paired read; the optuna **warm-start provenance** CSV.
 **§4 The retuned rank sweep (H3; group-deduped 2026-07-17)** — the E7 unification, looping
 **tune-groups** rather than languages: per group × each rank in `{1,2,3,5,8,10,15,20,30,50,100}`
 (or `E7_RANK_GRID`, self-flagged `grid_reduced`): build the DiffPCA span at rank r (cached per
-rank) → **re-tune λ from scratch on the group dev** (coordinate, 9 evals) → one group-dev
+rank) → **re-tune λ from scratch on the group dev** (coordinate, 9 evals — up to ~17 when
+boundary escalation fires on a pinned λ) → one group-dev
 per-item read (the §4a substrate, stashed per group) → then each member language pays **only its
 own 125-item test eval** under the frozen λ\*(r). Under the per-language default the groups are
 the 11 singletons and the dedup is a free no-op; under `--pool-dev low` it is what removed the
@@ -296,15 +325,16 @@ incumbent. Artifacts: `rankcurve` (mean over langs + `acc_random` + `dose` + `gr
 
 **§4a r\* (the honest rank headline).** Pool the low-resource **dev** per-item correctness across
 ranks (stashed per tune-group by §4), cluster-bootstrap the SE at the dev argmax, and take **the
-smallest rank within 1 SE of the dev max** (`select_rank_1se`, Breiman's rule). r\* is re-tuned per
-tune-group at its own λ (memoized) and read on **test** against *both* alg1 incumbents — the §2
+smallest rank within 1 SE of the dev max** (`select_rank_1se`, Breiman's rule). r\* keeps its §4
+per-(rank, tune-group) λ\* spec (reused from the sweep's stash since 2026-07-18 — §4a re-searches
+nothing) and is read on **test** against *both* alg1 incumbents — the §2
 optuna spec and the search-matched retune — and vs r=10. When the 1-SE rule picks a smaller rank
 than the dev argmax, the **dev-argmax rank is also frozen and test-read** (`diffpca_rargmax_tuned`)
 — the maximum *claimable* selection, chosen on dev, never off the test curve; supplementary only,
 the §4b confirmatory family is unchanged. Selection touches dev only; every read is test-only.
 Artifact: `rstar`.
 
-**§4a′ Rank-invest (wired 2026-07-17; Q&A Q4).** Optuna trials are invested **only where the dev
+**§4a′ Rank-invest (wired 2026-07-18; Q&A Q4).** Optuna trials are invested **only where the dev
 curve says there is something to gain**: per tune-group, every rank whose §4 coordinate-retuned
 *dev* accuracy beats r=10's is a candidate; the top `E7_RANK_INVEST_TOPK` (default 3) get the full
 §2 treatment — optuna at `N_TRIALS` with the aligned λ windows + boundary escalation, i.e.
@@ -334,7 +364,9 @@ each sweep, `reasoning_fidelity` joins on reasoning models only (Zhao's green li
 `E7_SWEEP_LANGS` (comma list trims the languages; `none` skips both sweeps). The CSVs are rewritten
 after **every language**, so — unlike the rank sweep that died in kernel memory on the L40S — a
 killed run keeps its completed languages. Artifacts: `E5_strength_sweep_<tag>.csv`,
-`E5_layer_sweep_<tag>.csv` (both carry `split="test"` + frozen-λ provenance columns), figs
+`E5_layer_sweep_<tag>.csv` (both carry `split="test"`; the layer CSV also carries the frozen
+λ\*/width provenance columns — the strength CSV's provenance is the swept band itself,
+`band_start`/`band_end`, since λ is its swept axis), figs
 `E5.5_strength_sweep_<tag>.png` / `E5.6_layer_sweep_<tag>.png`.
 
 ### Step 5 — nb09: figures
@@ -366,14 +398,17 @@ with its dose. Then the reads, all from `paired_delta` on identical items:
 - `diffpca − diffpca_raw` (the P4-side angular-vs-raw);
 - `classify_crosses` → the **G4 verdict** per (task, lang, cross): CI-based intersection-union —
   *compounds* iff both cross−parent CIs are strictly > 0; *interferes* iff either CI < 0;
-  *redundant* iff both CIs inside ±MDE (`E6_MDE`, default 0 ⇒ strict, can't say "redundant");
+  *redundant* iff both CIs inside ±MDE (`E6_MDE`, default 0 ⇒ strict — only the degenerate case of
+  two exactly-zero CIs can read "redundant", since the bounds are inclusive);
   else *indeterminate*. Stamped `rung=-1` (the best-λ read; the matched-dose ladder is off);
 - the cross **Holm family**: per cross cell, p_IUT = the worse of the two one-sided cluster-
   bootstrap parent p's, Holm across all cells → `reject_holm`;
 - the low-resource pooled summary per headline contrast.
 
 Artifacts: `E6_phase2_{items,agg,paired,searchlog,crossverdict,lowres,doseladder,ladderpaired,
-optuna_provenance}_<tag>.csv` (the two ladder files are skeletons when `E6_LADDER_K=1`).
+optuna_provenance}_<tag>.csv` (the two ladder files are skeletons when `E6_LADDER_K=1`;
+`optuna_provenance` is written only under the optuna search mode — the chained default, so absent
+only if an operator overrides `--search`).
 
 **This step answers H4, H5, and G4 — the E7 headline.** Everything before it exists to make its
 comparisons fair: the trough seeds its bands, nb06's clean is its baseline convention, nb08
@@ -411,14 +446,15 @@ parenthesized values:
 | nb08 §2 tuning | **165k** *(pooled: 120k)* | 11 groups × 3 arms × 40 trials × 125 dev |
 | nb08 §2 test | 5.5k | 11 × 4 conds × 125 |
 | nb08 §4 rank sweep | **~320k** *(pooled: ~240k)* | 11 tune-groups × 11 ranks × 2 arms × (9 coord evals × 125 dev) + 11×11 dev-keep reads + 11 langs × 11 ranks × 2 arms × 125 test — per-language mode pays what the pre-dedup sweep paid; the 2026-07-17 dedup only bites when groups pool |
-| nb08 §4a r\* | ~15k | 11 × (9 × 125 dev) + 11 × 125 test |
+| nb08 §4a r\* | ~1.5–3k | 11 langs × 125 test (+ the rargmax read when ≠ r\*) — the λ\*(r\*) spec is reused from §4's stash (2026-07-18), so §4a re-searches nothing |
 | nb08 §4a′ rank-invest | **0–~165k** (conditional; *pooled: ≤~120k*) | ≤ 11 groups × TOPK(3) × 40 trials × 125 dev + member-lang test evals — spent **only** on ranks beating r=10 on dev; a flat/declining dev curve costs nothing |
 | nb08 §6 fig sweeps | **~44k** | 11 langs × 2 geoms × (9 strengths + ~8 band starts) × 125 test |
 | P4 tuning | **550k** *(pooled: 400k)* | 11 groups × 10 arms × 40 trials × 125 dev |
 | P4 test | 15k | 11 × 11 conds × 125 |
 
 Five levers cut this at known cost: `E7_RANK_GRID` (11→4 ranks ≈ −64% of the sweep, curve
-self-flags `grid_reduced`), `--n-dev-gen` (linear in every tuning block; noisier λ\*), `--n-trials`
+self-flags `grid_reduced`), `--n-dev-gen` (linear in every tuning block except nb07's hardcoded
+60; noisier λ\*), `--n-trials`
 (linear in nb08 §2 + P4; noisier λ\*), `E7_SWEEP_LANGS` (linear in the §6 fig sweeps —
 e.g. `bn,en,zh` cuts them to ~27%, `none` drops them; no tuning noise cost, only figure coverage),
 and `--pool-dev low` (−~270k generations/model across the three group-scaled rows, at the
@@ -531,9 +567,12 @@ optuna), and that test-side gap *is* the price of frozen bands, per model. Flip 
 with `E7_RANK_SEARCH=optuna` if a model's gap says it's worth it.
 
 **Q5 — The argmax keeps hitting the λ grid edge; can a second pass widen the grid?**
-Yes — wired 2026-07-17 as **boundary-triggered escalation** (§4 above): the search widens the
+Yes — wired 2026-07-18 as **boundary-triggered escalation** (§4 above; nb08 + P4, not nb07's
+replication searches): the search widens the
 window on exactly the pinned side and re-runs warm-started, ≤ `E7_ESCALATE`/`E6_ESCALATE` passes
-(default 1). Dev-only, deterministic, logged (`escalation` attrs), so it is pre-registration-safe.
+(default 1). Dev-only and deterministic — pre-registration safety rests on that rule, not on an
+artifact trail: the `escalation` attrs record is in-process only (§4 above says what a persisted
+searchlog does and does not show).
 Two structural notes: the projection family's λ_mid stops at **1.0 by physics, not budget** (a
 hard projection at λ>1 reflects — it *injects anti-language* — so "wants more than 1.0" means
 "wants full removal", already granted); and nb08's optuna windows are now range-aligned with P4's

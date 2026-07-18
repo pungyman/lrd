@@ -63,15 +63,42 @@ while [[ $# -gt 0 ]]; do
     -h|--help)   usage ;;
     --tier)      [[ $# -ge 2 ]] || { echo "ERROR: --tier needs a value (non-thinking|reasoning|all)" >&2; exit 2; }
                  TIER="$2"; shift 2 ;;
+    --tier=*)    TIER="${1#*=}"                           # equals form must NOT fall to the `-*)` arm:
+                                                          # TIER would stay empty and the wrapper would
+                                                          # pull/gate the FULL 13-model cache set
+                 [[ -n "$TIER" ]] || { echo "ERROR: --tier= needs a value (non-thinking|reasoning|all)" >&2; exit 2; }
+                 shift ;;
+    # --models feeds the wrapper's OWN model list (it drives the S3 pull + cache gate), so it must
+    # NOT fall through to PASS: a bare passthrough `--models` (its value stranded in MODELS) makes
+    # argparse last-occurrence-win an EMPTY --models and silently run the whole --tier all ladder.
+    # Zero ids must fail LOUDLY — an empty $MODEL_LIST shell var would otherwise silently dispatch
+    # the default (largest) ladder.
+    --models|--models=*)
+                 _nm=${#MODELS[@]}
+                 if [[ "$1" == *=* && -n "${1#*=}" ]]; then MODELS+=("${1#*=}"); fi
+                 shift
+                 while [[ $# -gt 0 && "$1" != -* ]]; do MODELS+=("$1"); shift; done
+                 [[ ${#MODELS[@]} -gt "$_nm" ]] || { echo "ERROR: --models needs at least one model id" >&2; exit 2; } ;;
+    # multi-value (nargs="*") e5_scaleout flags: consume EVERY following non-flag token. argparse
+    # does NOT split commas, so the old "--flag=a,b" advice fed a single bogus comma-joined value
+    # (--notebooks: FileNotFoundError mid-model; --e4-models: gate silently skipped).
+    --notebooks|--e4-models)
+                 PASS+=("$1"); shift
+                 while [[ $# -gt 0 && "$1" != -* ]]; do PASS+=("$1"); shift; done ;;
     # value-taking e5_scaleout flags: consume the following token too, so the SPACE form works.
     # Without this the value (e.g. the `0.01` of `--mde 0.01`) falls to the `*)` arm and becomes a
     # bogus model id, silently discarding --tier.
-    # (list mirrors every value-taking flag in e5_scaleout.py's argparse — keep in sync with
-    #  run_e7_multigpu.sh's copy. The nargs="*" ones (--notebooks/--e4-models) only consume ONE value
-    #  here; use the --flag=a,b form for more.)
-    --n-samples|--batch-size|--eval-batch-size|--eval-max-batch-tokens|--n-dev-gen|--n-trials|--pool-dev|--search|--mde|--notebooks|--timeout|--e4-models|--s3-uri)
+    # (list mirrors every single-value flag in e5_scaleout.py's argparse — keep in sync with
+    #  run_e7_multigpu.sh's copy.)
+    --n-samples|--batch-size|--eval-batch-size|--eval-max-batch-tokens|--n-dev-gen|--n-trials|--pool-dev|--search|--mde|--timeout|--s3-uri)
                  [[ $# -ge 2 ]] || { echo "ERROR: $1 needs a value" >&2; exit 2; }
+                 # keep the wrapper's own n in lockstep: the S3 pull, the presence gate, and the
+                 # E5_N_SAMPLES export all derive from N_SAMPLES — a diverging passthrough would pass
+                 # the n7500 gate and then silently re-extract every cache at the other n.
+                 if [[ "$1" == "--n-samples" ]]; then N_SAMPLES="$2"; fi
                  PASS+=("$1" "$2"); shift 2 ;;
+    --n-samples=*)                                        # equals form must sync N_SAMPLES too
+                 N_SAMPLES="${1#*=}"; PASS+=("$1"); shift ;;
     -*)          PASS+=("$1"); shift ;;                   # boolean / already =value flag
     *)           MODELS+=("$1"); shift ;;                 # bare HF ids -> one --models id1 id2 ...
   esac
@@ -132,6 +159,9 @@ else                                SCALEOUT_ARGS+=(--tier all); fi             
 # Empty -> 0 -> the conservative 16/4096 branch, which is also the right answer for an unknown card.
 VRAM_MB="$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits 2>/dev/null | head -1 | tr -d ' ' || true)"
 VRAM_MB="${VRAM_MB:-0}"
+# nvidia-smi error text lands on STDOUT ("No devices were found" / NVML init failures) — a
+# non-numeric VRAM_MB reaches `-ge` as a variable NAME and set -u makes that a fatal shell error.
+[[ "$VRAM_MB" =~ ^[0-9]+$ ]] || VRAM_MB=0
 if   [[ "$VRAM_MB" -ge 80000 ]]; then _EB=64; _ET=32768   # H100 / GB202 (80-96 GB)
 elif [[ "$VRAM_MB" -ge 40000 ]]; then _EB=32; _ET=16384   # L40S / A100-40 (40-48 GB)
 else                                  _EB=16; _ET=4096    # A10G / L4 (24 GB) — also the safe unknown
@@ -184,12 +214,20 @@ if [[ "$PULL_ONLY" -eq 1 ]]; then
 fi
 
 # ---- 3) E7 environment. Decode-hygiene vars are UNSET so per-model spec.is_reasoning resolves
-#         thinking-ON + the 16384 cap (e5_scaleout re-derives them from the registry). E6_LADDER_K
+#         thinking-ON + the 16384 cap (e5_scaleout re-derives them from the registry).
+#         E5_REASON_MAX_NEW_TOKENS is deliberately NOT unset: e5_scaleout snapshots it as the
+#         reasoning-cap speed lever (models.py §6) and re-applies it to reasoning models only —
+#         unsetting it here silently ran every reasoning model at the full 16384 cap. E6_LADDER_K
 #         default = 1 (dose off) is baked into e5_scaleout's env block; export it here too so a direct
 #         read is unambiguous. E5_TASKS is deliberately NOT set here — it is the caller's knob and is
 #         inherited (both `export E5_TASKS=mgsm` and the `E5_TASKS=mgsm scripts/...` prefix form
 #         reach the exec below, and src/benchmarks.py resolves it once for every phase).
-unset E5_ENABLE_THINKING E5_MAX_NEW_TOKENS E5_REASON_MAX_NEW_TOKENS 2>/dev/null || true
+unset E5_ENABLE_THINKING E5_MAX_NEW_TOKENS 2>/dev/null || true
+if [[ -n "${E5_TROUGH:-}" ]]; then
+  echo "WARNING: inherited E5_TROUGH=${E5_TROUGH} — it OUTRANKS every model's fresh trough" >&2
+  echo "         measurement (precedence: E5_TROUGH > E5_TROUGH_JSON) and applies ONE global layer" >&2
+  echo "         index to every model. unset it unless that is deliberate." >&2
+fi
 export E5_N_SAMPLES="$N_SAMPLES"
 export E6_LADDER_K="${E6_LADDER_K:-1}"
 export E7_RANK_SEARCH="${E7_RANK_SEARCH:-coordinate}"

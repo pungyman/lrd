@@ -22,7 +22,8 @@ below returns a per-layer `intervene.AffineEdit` — a factored affine map `h <-
 Plus `uniform_shrink_edit` (the energy-matched nonspecific control) and `projection_edit`
 (wraps an existing `(d, r)` subspace so alg1/diffpca run through the identical hook path).
 
-Estimation conventions match candidates.py: fit on the TRAIN half of the parallel corpus only,
+Estimation conventions match candidates.py: fit on the full parallel construction corpus (the
+benchmark-disjoint MATH cache — disjointness, not an internal split, protects the eval),
 numerics in numpy float64 on CPU, factors returned as fp32 tensors. Full-covariance estimators
 (`leace`, `wiener`, `gaussian_ot`) do one or more `d x d` eigendecompositions per layer —
 seconds at d=1536, ~10-30 s at d=3584 — so build them for the intervention band, not all layers,

@@ -187,7 +187,7 @@ def prog(msg):
 
 prog(f"=== E6 P2 start | {MODEL_TAG} | full={FULL} | langs {sorted(LANG_SUBSET)} ===")
 
-# ---- construction corpus: fit every estimator on the TRAIN problem half only ---------------------
+# ---- construction corpus: fit every estimator on the FULL parallel-MATH cache --------------------
 model, tok = load_model_and_tokenizer(cfg, device)
 acts = load_or_extract_acts(cfg)
 n_layers = int(next(iter(acts.values())).shape[1])

@@ -223,7 +223,12 @@ def main() -> int:
     ap.add_argument("--search", default="optuna", choices=("coordinate", "grid", "optuna"),
                     help="Lever-2 search for BOTH drivers (E5_SEARCH + E6_SEARCH). Default optuna = "
                          "the uniform treatment (searches ablate/inject band PLACEMENT, not just λ).")
-    ap.add_argument("--n-dev-gen", type=int, default=125,
+    ap.add_argument("--n-dev-gen", type=int,
+                    # default from the env so an exported E5_N_DEV_GEN survives: the child env below
+                    # unconditionally sets E5_N_DEV_GEN from this arg, which used to clobber the
+                    # export the wrappers advertise as a knob. An explicit --n-dev-gen still wins.
+                    # `or "125"`: empty export = unset (the notebooks' own convention).
+                    default=int(os.environ.get("E5_N_DEV_GEN") or "125"),
                     help="MGSM dev items for tuning (E5_N_DEV_GEN). Default 125 — the dev bump that "
                          "keeps optuna from overfitting a tiny dev slice.")
     ap.add_argument("--pool-dev", default="", choices=("", "low", "lowhigh"),
@@ -266,6 +271,11 @@ def main() -> int:
             "MPLBACKEND": "Agg",
             "TOKENIZERS_PARALLELISM": "false",
         }
+        # Reasoning-tier rank-grid override: the 16384-cap sampling regime makes nb08 §4 the run's
+        # largest cost, so an exported E7_RANK_GRID_REASONING replaces E7_RANK_GRID for reasoning
+        # models only (non-reasoning models keep E7_RANK_GRID / the full default grid).
+        if spec.is_reasoning and os.environ.get("E7_RANK_GRID_REASONING"):
+            env["E7_RANK_GRID"] = os.environ["E7_RANK_GRID_REASONING"]
         # Pop before branching (same hygiene as the decode keys below): env={**os.environ,...} inherits
         # the shell, so a stale exported E5_FULL would survive --subset and silently upgrade the
         # documented smoke to the full 11-lang / 250-per-lang / N_LIK=2000 profile. Consumers test

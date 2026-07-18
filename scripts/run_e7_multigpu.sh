@@ -20,8 +20,9 @@
 #   scripts/run_e7_multigpu.sh Qwen/Qwen2.5-7B-Instruct google/gemma-2-2b-it   # specific models
 #   NGPU=2 scripts/run_e7_multigpu.sh --tier non-thinking --subset             # 2-lane smoke
 #   scripts/run_e7_multigpu.sh --no-pull --tier non-thinking                   # caches already local
-# Env overrides: NGPU (default = detected GPUs), HEADROOM_GB (default 20), EVAL_BATCH (default 16),
-#   EVAL_MAX_TOKENS (default 4096), SKIP_WARMUP (1 to skip the serial dataset warmup), S3_ACTS_URI,
+# Env overrides: NGPU (default = detected GPUs), HEADROOM_GB (default 20), EVAL_BATCH /
+#   EVAL_MAX_TOKENS (default sized from the detected per-GPU VRAM; 16/4096 on 24 GB or unknown
+#   cards), SKIP_WARMUP (1 to skip the serial dataset warmup), S3_ACTS_URI,
 #   LANE_THREADS (per-lane BLAS/OMP cap; default = vCPU / NGPU).
 # NOTE: the reasoning tier does NOT fit 24 GB (R1-14B bf16 ~30 GB) — this driver targets non-thinking.
 set -euo pipefail
@@ -35,12 +36,26 @@ S3_ACTS_URI="${S3_ACTS_URI:-s3://echome-tts-project/LRD/h100-2026-07-11/activati
 N_SAMPLES=7500
 HEADROOM_GB="${HEADROOM_GB:-20}"
 OVERHEAD_GB=10                                            # per-process interpreter + torch/CUDA host ctx
-EVAL_BATCH="${EVAL_BATCH:-16}"                            # 24 GB / 7-8B bf16 (token cap is the real guard)
-EVAL_MAX_TOKENS="${EVAL_MAX_TOKENS:-4096}"
+# Per-lane eval batch sized from the DETECTED per-GPU VRAM (same ladder as run_e7_singlecard.sh §0;
+# lanes are one-model-per-GPU, so per-card VRAM is the right basis). Explicit EVAL_BATCH /
+# EVAL_MAX_TOKENS exports still win. `|| true`: pipefail + no nvidia-smi (CPU staging box) must not
+# kill --pull-only; empty -> 0 -> the conservative 16/4096 branch.
+VRAM_MB="$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits 2>/dev/null | head -1 | tr -d ' ' || true)"
+VRAM_MB="${VRAM_MB:-0}"
+# nvidia-smi error text lands on STDOUT ("No devices were found" / NVML init failures) — a
+# non-numeric VRAM_MB reaches `-ge` as a variable NAME and set -u makes that a fatal shell error.
+[[ "$VRAM_MB" =~ ^[0-9]+$ ]] || VRAM_MB=0
+if   [[ "$VRAM_MB" -ge 80000 ]]; then _EB=64; _ET=32768   # H100 / GB202 (80-96 GB)
+elif [[ "$VRAM_MB" -ge 40000 ]]; then _EB=32; _ET=16384   # L40S / A100-40 (40-48 GB)
+else                                  _EB=16; _ET=4096    # A10G / L4 (24 GB) — also the safe unknown
+fi
+EVAL_BATCH="${EVAL_BATCH:-$_EB}"
+EVAL_MAX_TOKENS="${EVAL_MAX_TOKENS:-$_ET}"
 
 # $REPO-anchored, not BASH_SOURCE: usage() runs after the `cd "$REPO"` above, so a relative
 # invocation path (e.g. `bash LRD/scripts/run_e7_multigpu.sh --help`) would no longer resolve.
-usage() { sed -n '17,26p' "$REPO/scripts/run_e7_multigpu.sh" >&2; exit 2; }   # the "Usage:"..NOTE block
+# Pattern-addressed (not line numbers) so the block survives edits above it.
+usage() { sed -n '/^# Usage:/,/^set -euo/p' "$REPO/scripts/run_e7_multigpu.sh" | sed '$d' >&2; exit 2; }
 
 # ---- args: --no-pull / --pull-only / --tier X / bare model ids / passthrough flags ----------------
 PULL=1; PULL_ONLY=0; TIER=""; MODELS=(); PASS=()
@@ -51,14 +66,40 @@ while [[ $# -gt 0 ]]; do
     -h|--help)   usage ;;
     --tier)      [[ $# -ge 2 ]] || { echo "ERROR: --tier needs a value (non-thinking|reasoning|all)" >&2; exit 2; }
                  TIER="$2"; shift 2 ;;
+    --tier=*)    TIER="${1#*=}"                           # equals form must NOT fall to the `-*)` arm:
+                                                          # TIER would stay empty and the run silently
+                                                          # dispatch the DEFAULT tier instead of the asked one
+                 [[ -n "$TIER" ]] || { echo "ERROR: --tier= needs a value (non-thinking|reasoning|all)" >&2; exit 2; }
+                 shift ;;
+    # --models feeds the wrapper's OWN model list (pull + gate + per-lane dispatch), so it must NOT
+    # fall through to PASS: each lane already passes `--models <its model>`, and a stray bare
+    # `--models` in PASS would argparse-last-win to an EMPTY list -> every lane runs the full ladder,
+    # racing the same per-tag artifacts. Zero ids must fail LOUDLY (an empty shell var would
+    # otherwise silently dispatch the default tier).
+    --models|--models=*)
+                 _nm=${#MODELS[@]}
+                 if [[ "$1" == *=* && -n "${1#*=}" ]]; then MODELS+=("${1#*=}"); fi
+                 shift
+                 while [[ $# -gt 0 && "$1" != -* ]]; do MODELS+=("$1"); shift; done
+                 [[ ${#MODELS[@]} -gt "$_nm" ]] || { echo "ERROR: --models needs at least one model id" >&2; exit 2; } ;;
+    # multi-value (nargs="*") e5_scaleout flags: consume EVERY following non-flag token. argparse
+    # does NOT split commas, so the old "--flag=a,b" advice fed a single bogus comma-joined value.
+    --notebooks|--e4-models)
+                 PASS+=("$1"); shift
+                 while [[ $# -gt 0 && "$1" != -* ]]; do PASS+=("$1"); shift; done ;;
     # value-taking e5_scaleout flags: consume the following token too, so the SPACE form works.
     # Without this the value (e.g. the `16` of `--eval-batch-size 16`) falls to the `*)` arm and
     # becomes a bogus model id, silently discarding --tier.
-    # (list mirrors every value-taking flag in e5_scaleout.py's argparse — keep in sync. The nargs="*"
-    #  ones (--notebooks/--e4-models) only consume ONE value here; use the --flag=a,b form for more.)
-    --n-samples|--batch-size|--eval-batch-size|--eval-max-batch-tokens|--n-dev-gen|--n-trials|--pool-dev|--search|--mde|--notebooks|--timeout|--e4-models|--s3-uri)
+    # (list mirrors every single-value flag in e5_scaleout.py's argparse — keep in sync with
+    #  run_e7_singlecard.sh's copy.)
+    --n-samples|--batch-size|--eval-batch-size|--eval-max-batch-tokens|--n-dev-gen|--n-trials|--pool-dev|--search|--mde|--timeout|--s3-uri)
                  [[ $# -ge 2 ]] || { echo "ERROR: $1 needs a value" >&2; exit 2; }
+                 # keep the wrapper's n in lockstep with a passthrough --n-samples: pull, gate and
+                 # the lanes' E5_N_SAMPLES all derive from N_SAMPLES (see singlecard for the trap).
+                 if [[ "$1" == "--n-samples" ]]; then N_SAMPLES="$2"; fi
                  PASS+=("$1" "$2"); shift 2 ;;
+    --n-samples=*)                                        # equals form must sync N_SAMPLES too
+                 N_SAMPLES="${1#*=}"; PASS+=("$1"); shift ;;
     -*)          PASS+=("$1"); shift ;;                   # boolean / already =value flag
     *)           MODELS+=("$1"); shift ;;                 # bare HF ids
   esac
@@ -189,6 +230,16 @@ if bad:
              "  the CohereLabs/Global-MMLU dataset terms on huggingface.co." % (len(bad), "\n    ".join(bad)))
 print("warmup done", flush=True)
 PY
+fi
+
+# ---- decode hygiene + trough-seed guard (parity with run_e7_singlecard.sh §3). e5_scaleout
+#      re-derives the decode env per model from the registry either way; E5_REASON_MAX_NEW_TOKENS
+#      deliberately survives as the reasoning-cap speed lever (models.py §6).
+unset E5_ENABLE_THINKING E5_MAX_NEW_TOKENS 2>/dev/null || true
+if [[ -n "${E5_TROUGH:-}" ]]; then
+  echo "WARNING: inherited E5_TROUGH=${E5_TROUGH} — it OUTRANKS every lane's fresh trough measurement" >&2
+  echo "         (precedence: E5_TROUGH > E5_TROUGH_JSON) and applies ONE global layer index to every" >&2
+  echo "         model. unset it unless that is deliberate." >&2
 fi
 
 # ---- 4) RAM-budgeted GPU-pool scheduler ----------------------------------------------------------
