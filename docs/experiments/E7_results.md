@@ -5,7 +5,7 @@ Companion to the spec [E7_diffpca_x_operator.md](E7_diffpca_x_operator.md), mirr
 [`scripts/smoke_model.py`](../../scripts/smoke_model.py) (P0),
 [`notebooks/04_E3_residuals.ipynb`](../../notebooks/04_E3_residuals.ipynb) +
 [`scripts/extract_trough.py`](../../scripts/extract_trough.py) (P1),
-[`scripts/e6_phase01_operators.py`](../../scripts/e6_phase01_operators.py) (P2, cache-only CPU),
+[`scripts/e6_phase01_operators.py`](../../scripts/e6_phase01_operators.py) (P2, cache-only CPU — **opt-in `--with-screen`, off in the canonical E7 chain**),
 [`notebooks/08_E5_diffpca_headtohead.ipynb`](../../notebooks/08_E5_diffpca_headtohead.ipynb) (P3),
 [`scripts/e6_phase2_behavioral.py`](../../scripts/e6_phase2_behavioral.py) (P4, model on GPU). All
 artifacts model-stamped (`<tag>` = `name.split("/")[-1]`), chained per model by
@@ -24,10 +24,10 @@ and never pool a `partial_*` artifact with a pristine row.
 
 | File | Phase | Contents | Status |
 |---|---|---|---|
-| stdout preflight + `results/E6_phase0_massive_<tag>.csv` | P0 | arch assert / template dump / massive loadings / G0 floor / EOS check | pending |
+| stdout preflight — **no CSV** (`smoke_model.py`) | P0 | arch/hook-path assert / template + `<think>` boundary dump / clean-MGSM G0 floor / EOS-before-cap check — all stdout | stdout only (no artifact) |
 | `results/trough_<tag>.json` | P1 | measured E3 ρ trough (seeds λ bands) + capture-ρ curve | pending |
-| `results/E6_phase0_{anova,snr,massive}_<tag>.csv` | P2 | D-battery: ANOVA split / SNR spectra / massive loadings | pending |
-| `results/E6_phase1_frontier_<tag>.csv` | P2 | probe frontier @ λ=1 for {alg1,diffpca,leace,wiener,shrink,wdiffpca,wiener_inst} (G1) | pending |
+| `results/E6_phase0_{anova,snr,massive}_<tag>.csv` | P2 — opt-in `--with-screen` | D-battery: ANOVA split / SNR spectra / massive loadings. **Off in the canonical chain** (sole writer `e6_phase01_operators.py`; `e5_scaleout` runs it only under `--with-screen`) | n/a (screen off by design — [flow §9](E7_execution_flow.md)) |
+| `results/E6_phase1_frontier_<tag>.csv` | P2 — opt-in `--with-screen` | probe frontier @ λ=1 for {alg1,diffpca,leace,wiener,shrink,wdiffpca,wiener_inst} (G1). **Off in the canonical chain** (same screen script) | n/a (screen off by design) |
 | `results/E5_phase3_diffpca_agg_<tag>.csv` | P3 | clean / alg1_tuned / diffpca_tuned (+none/pooled/random) per (task,lang) | pending |
 | `results/E5_phase3_diffpca_paired_<tag>.csv` | P3 | paired DiffPCA−Alg1 per-lang deltas + CIs (H2) | pending |
 | `results/E5_phase3_diffpca_rankcurve_<tag>.csv` | P3 | acc-vs-rank (mean/lang) + `dose` + `acc_random` floor (H3, #4) | pending |
@@ -42,7 +42,7 @@ and never pool a `partial_*` artifact with a pristine row.
 | `results/E6_phase2_ladderpaired_<tag>.csv` | P4 | paired operator−alg1 / cross−parent deltas at each matched dose | pending |
 | `results/E6_phase2_crossverdict_<tag>.csv` | P4 | IUT G4 verdict per cross (rung −1 dev-argmax, ≥0 matched dose) | pending |
 | `results/E5_phase3_diffpca_rankfloor_perlang_<tag>.csv` | P3 | random-r-dim floor per lang, same λ\* (H3 direction control, #4) | pending |
-| `figs/E7.1_acc_vs_dose_<tag>.png` | P4 | north-star: **test-side** accuracy-vs-dose frontier (fidelity 2nd axis) | pending |
+| `results/E6_phase2_agg_<tag>.csv` + `E6_phase2_crossverdict_<tag>.csv` | P4 | north-star: **test-side** accuracy-vs-dose evidence (agg carries acc + `dose` + fidelity; crossverdict carries the IUT compounds/redundant/interferes decision). **No figure is auto-generated** — `figs/E7.1_acc_vs_dose_<tag>.png` was aspirational (no writer in the repo); reconstruct from these CSVs if a plot is wanted | pending |
 
 ## Hypothesis ledger
 
@@ -52,15 +52,15 @@ and never pool a `partial_*` artifact with a pristine row.
 | **H2** | `diffpca_tuned` ≥ `alg1_tuned` @ r=10, edge in low-resource (bn/sw/te/th) | `E5_phase3_diffpca_paired_<tag>.csv` (P3) | pending *(1.5B partial: predicted fail-branch, exploratory — [Run log](#run-log))* |
 | **H3** | DiffPCA acc climbs past r=10 (interaction dims) **or** clean plateau | `E5_phase3_diffpca_rankcurve_<tag>.csv` (P3) | pending *(1.5B sweep killed — NO data; the committed 1.5B rankcurve CSV is E5-era)* |
 | **H4** | a whitened operator reaches Alg1 acc at lower dose (or higher acc at matched dose) | `E6_phase2_{searchlog,agg}_<tag>.csv` (P4) | pending |
-| **H5** | a cross beats **both** parents on the acc-vs-dose frontier (else redundant / interfering) | `E6_phase2_paired_<tag>.csv` + `figs/E7.1_*` (P4) | pending |
+| **H5** | a cross beats **both** parents on the acc-vs-dose frontier (else redundant / interfering) | `E6_phase2_paired_<tag>.csv` + `E6_phase2_crossverdict_<tag>.csv` (P4; the IUT verdict is the read — no E7.1 figure is generated) | pending |
 
 ## Decision-gate ledger
 
 | gate | condition | filled from | status |
 |---|---|---|---|
 | **G0** | clean hi-resource MGSM mean ≥ 0.4 | P0 preflight | pending *(1.5B: **pass 0.51**, checked post-hoc 07-17 from the partial run's clean agg)* |
-| **G1** | operator ties-or-beats alg1 removal at lower edit energy on the P2 frontier | `E6_phase1_frontier_<tag>.csv` | pending |
-| **G2** | massive ratio ≥ ~1000× ⇒ `angular="forced"` (per-model screen) | `E6_phase0_massive_<tag>.csv` | pending (registry pre-marks Qwen2.5-7B / Qwen3-8B / R1-7B / R1-14B `forced`) |
+| **G1** | operator ties-or-beats alg1 removal at lower edit energy on the P2 frontier | `E6_phase1_frontier_<tag>.csv` (opt-in `--with-screen` only) | n/a in the canonical chain (screen off by design — the H4/H5 behavioral reads supersede it) |
+| **G2** | massive ratio ≥ ~1000× ⇒ `angular="forced"` | **registry** (pre-pinned in `src/models.py`); the `E6_phase0_massive_<tag>.csv` confirmation is opt-in `--with-screen` only | decided by registry (Qwen2.5-7B / Qwen3-8B / R1-7B / R1-14B `forced`); no runtime CSV in the canonical chain |
 | **G3** | accuracy not bought by output-language collapse (`response_fidelity` held) | P3/P4 agg + `pareto_front` | pending *(1.5B partial flag: alg1_tuned landed at **0.684** test resp-fidelity vs diffpca 0.991 — [Run log](#run-log))* |
 | **G4** | cross compounds only if it beats **both** parents on the frontier at ≥ fidelity | `E6_phase2_paired_<tag>.csv` | pending |
 
