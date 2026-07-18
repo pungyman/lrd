@@ -1,0 +1,99 @@
+#!/usr/bin/env python
+"""Upload the model-stamped E7 artifacts to a Hugging Face dataset repo (Prajna has no S3 access).
+
+Idempotent and cheap to re-run: one `upload_folder` commit per invocation, repo-relative paths
+preserved, so mid-run syncs and the final sync all land in the same place (the repo history is the
+version trail). Reads LRD_HF_RESULTS_REPO ("namespace/name", or bare "name" -> your namespace) and
+HF_TOKEN from the environment (scripts/prajna/prajna_env.sh sources ~/.lrd_secrets).
+
+  .venv/bin/python scripts/prajna/hf_sync_results.py                # results/figs/logs for LRD_TAG
+  .venv/bin/python scripts/prajna/hf_sync_results.py --acts         # ... plus the ~23 GB acts cache
+  .venv/bin/python scripts/prajna/hf_sync_results.py --tag <tag>    # a different model's artifacts
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--tag", default=os.environ.get("LRD_TAG")
+                    or os.environ.get("LRD_MODEL", "Qwen/Qwen2.5-3B-Instruct").split("/")[-1])
+    ap.add_argument("--repo", default=os.environ.get("LRD_HF_RESULTS_REPO", "LRD-E7-prajna"))
+    ap.add_argument("--acts", action="store_true",
+                    help="also upload the n=7500 activation cache (.pt + .meta.json — large; do "
+                         "this once so the extraction is banked like the S3 caches were).")
+    ap.add_argument("--n-samples", default=os.environ.get("LRD_N_SAMPLES", "7500"))
+    args = ap.parse_args()
+
+    if not (os.environ.get("HF_TOKEN") or os.environ.get("HUGGING_FACE_HUB_TOKEN")):
+        print("ERROR: HF_TOKEN not set (put `export HF_TOKEN=hf_...` in ~/.lrd_secrets).",
+              file=sys.stderr)
+        return 1
+
+    from huggingface_hub import HfApi
+    api = HfApi()
+    repo_id = args.repo if "/" in args.repo else f"{api.whoami()['name']}/{args.repo}"
+    api.create_repo(repo_id=repo_id, repo_type="dataset", private=True, exist_ok=True)
+
+    tag = args.tag
+    patterns = [
+        f"results/*{tag}*",                  # phase CSVs, trough JSON, progress sidecars
+        f"results/executed_nb/{tag}/**",     # the executed per-model notebook copies (provenance)
+        f"results/scaleout_logs/{tag}.log",  # the per-model driver log
+        f"figs/*{tag}*",
+    ]
+    print(f"uploading {tag} artifacts -> {repo_id}")
+    api.upload_folder(
+        folder_path=str(REPO),
+        repo_id=repo_id,
+        repo_type="dataset",
+        allow_patterns=patterns,
+        # never let the scanner wander into the big trees
+        ignore_patterns=[".hf_cache/**", ".venv/**", "data/**", "*.pt"],
+        commit_message=f"sync {tag} artifacts",
+    )
+
+    # Always bank the KB-sized activation meta.json (the exact stratified problem indices + labels the
+    # whole run was fit on — the provenance the E7 ledger's construction row cites). It lives under
+    # data/activations/ which the folder sync excludes, so upload it explicitly, at the REPO-ROOT path
+    # (extract._download_acts_from_hf's convention). Cheap insurance against a /scratch purge losing
+    # the run's problem selection even when nobody remembers the manual --acts step.
+    stem = f"acts_{tag}_n{args.n_samples}_stratified-s0"
+    meta = REPO / "data" / "activations" / f"{stem}.meta.json"
+    if meta.exists():
+        print(f"  provenance: {meta.name} -> repo root")
+        api.upload_file(path_or_fileobj=str(meta), path_in_repo=meta.name,
+                        repo_id=repo_id, repo_type="dataset")
+    else:
+        print(f"  provenance: {meta.name} not found yet (extract not run?) — skipping", file=sys.stderr)
+
+    if args.acts:
+        # Bank the full cache via the CANONICAL banker (extract.upload_acts): it writes both the .pt
+        # and the .meta.json at the REPO ROOT (filename=path.name), the exact layout
+        # extract._download_acts_from_hf reads — so pointing cfg.acts_repo at this dataset later would
+        # re-download this cache instead of silently re-extracting a non-identical one. (A subdir
+        # upload would be invisible to that loader.)
+        sys.path.insert(0, str(REPO / "src"))
+        from config import Config
+        from extract import acts_cache_path, upload_acts
+        cfg = Config(model_name=(os.environ.get("LRD_MODEL") or f"Qwen/{tag}"),
+                     n_samples=int(args.n_samples))
+        pt = acts_cache_path(cfg)
+        if pt.exists():
+            print(f"  acts: banking {pt.name} ({pt.stat().st_size / 1e9:.1f} GB) + sidecar at repo root ...")
+            upload_acts(cfg, repo_id=repo_id, private=True)
+        else:
+            print(f"  acts: {pt.name} not found — skipping", file=sys.stderr)
+
+    print(f"done: https://huggingface.co/datasets/{repo_id}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

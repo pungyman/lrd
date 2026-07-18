@@ -1,0 +1,37 @@
+# Prajna (IIT-B AiML HPC) run configuration for the E7 Qwen2.5-3B single-A100 run.
+# Sourced by setup_prajna.sh, e7_prajna.sbatch, and submit_e7_qwen3b.sh — edit HERE, not there.
+#
+# Secrets (HF_TOKEN, proxy exports if Prajna needs one) live in ~/.lrd_secrets, never in git:
+#   echo 'export HF_TOKEN=hf_...' > ~/.lrd_secrets && chmod 600 ~/.lrd_secrets
+
+export LRD_MODEL="${LRD_MODEL:-Qwen/Qwen2.5-3B-Instruct}"
+export LRD_TAG="${LRD_MODEL##*/}"
+export LRD_N_SAMPLES="${LRD_N_SAMPLES:-7500}"
+
+# Repo root. When SOURCED from a normal shell, derive from this file's location; under sbatch the
+# job script is spooled elsewhere, so the sbatch derives REPO from SLURM_SUBMIT_DIR instead and
+# exports LRD_REPO before sourcing this file.
+if [ -z "${LRD_REPO:-}" ]; then
+  LRD_REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+fi
+export LRD_REPO
+
+# One HF cache for model weights + hub files, shared by login-node prefetch and compute-node runs
+# (both see the same parallel FS). Kept outside git but inside the repo dir so there is a single
+# tree to size/clean. Point it at /scratch/... instead if the repo lives under a tight /home quota.
+export HF_HOME="${HF_HOME:-$LRD_REPO/.hf_cache}"
+
+# HF dataset repo that receives results/figs (the Prajna replacement for the S3 results bucket).
+# "namespace/name", or a bare "name" -> resolved under YOUR HF namespace by hf_sync_results.py.
+export LRD_HF_RESULTS_REPO="${LRD_HF_RESULTS_REPO:-LRD-E7-prajna}"
+
+# Secrets + (if required on this cluster) proxy exports. Compute-node jobs run with --export=NONE,
+# so anything needed at runtime MUST come from this file or ~/.lrd_secrets, not your login shell.
+# NB: this MUST be an `if`, not `[ -f x ] && . x` — the latter returns 1 when the file is absent,
+# and since this is the last line, `source prajna_env.sh` then returns 1, which under the callers'
+# `set -e` kills them silently at the source line (the fresh-box, no-secrets-yet first run).
+# shellcheck disable=SC1090
+if [ -f "$HOME/.lrd_secrets" ]; then
+  . "$HOME/.lrd_secrets"
+fi
+: # force a 0 exit status for `source` under set -e regardless of the branch above

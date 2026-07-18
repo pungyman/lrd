@@ -1,0 +1,2 @@
+# SLURM writes %x-%j.out/.err here (see scripts/prajna/e7_prajna.sbatch #SBATCH --output).
+# Tracked so a direct `sbatch` on a fresh clone has its output dir before slurmd opens the file.
