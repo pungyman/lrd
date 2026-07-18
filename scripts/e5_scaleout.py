@@ -226,9 +226,11 @@ def main() -> int:
     ap.add_argument("--n-dev-gen", type=int, default=125,
                     help="MGSM dev items for tuning (E5_N_DEV_GEN). Default 125 — the dev bump that "
                          "keeps optuna from overfitting a tiny dev slice.")
-    ap.add_argument("--pool-dev", default="low", choices=("", "low", "lowhigh"),
-                    help="Low-resource dev pooling (E5_POOL_DEV). Default 'low' pools the 4 "
-                         "low-resource langs into ONE tuning group; '' = per-language (today).")
+    ap.add_argument("--pool-dev", default="", choices=("", "low", "lowhigh"),
+                    help="Low-resource dev pooling (E5_POOL_DEV). Default '' = per-language tuning "
+                         "everywhere (the E7 default since 2026-07-18 — every lang gets its own "
+                         "λ*/bands); 'low' pools the 4 low-resource langs into ONE tuning group "
+                         "(~-270k generations/model, group-average bias, less dev noise).")
     ap.add_argument("--n-trials", type=int, default=40,
                     help="Optuna trial budget per (arm, task, group) — E5_N_TRIALS + E6_N_TRIALS.")
     ap.add_argument("--mde", type=float, default=0.0,

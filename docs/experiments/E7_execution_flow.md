@@ -143,24 +143,49 @@ its λ ceiling ⇒ `WARNING ... argmax at dose ceiling` in the progress log — 
 visible, not silent) and the **optuna warm-start delta** (did the search leave the geometry seed;
 `band_shift`, `warm_acc → chosen_acc`).
 
+**Boundary escalation (wired 2026-07-17; Q&A Q5).** The flag is now *acted on*, not just logged:
+when the frozen champion pins at a λ edge, the search widens the window **on exactly that side**
+and re-runs, warm-started — coordinate appends 1.5×/2× the pinned grid edge and continues the
+greedy sweep; optuna widens the pinned range by one span, enqueues the pinned champion into a
+fresh study, and merges the prior trials back so the searchlog + Pareto set span every pass. At
+most `E7_ESCALATE`/`E6_ESCALATE` passes (default 1; 0 disables). One side is a **physical wall,
+not a budget**: the projection family's λ_mid caps at 1.0 — a hard projection at λ>1 *reflects*
+(injects the anti-language component), a different treatment, not more ablation — while gentle
+arms may escalate λ_mid to 2.25 and every arm's λ_high may widen to −1.0. Dev-only, deterministic,
+and self-describing (`attrs/user_attrs["escalation"]`: passes + final windows); a champion still
+pinned *at its cap* stays flagged — honest, with nowhere legitimate left to go. On the L40S run
+this machinery would have fired exactly once (nb08 §2 ru/alg1, λ_high pinned at −0.3): ~1 extra
+search per model-phase, noise-level cost.
+
 ### Per-arm λ grids/ranges (P4 — dose comparability)
 
 At equal λ the gentle operators move 10–40× less energy than the projection, and λ=1 is *their*
 designed operating point (full guardedness / full posterior removal) while it is destructive for a
 projection. So (`e6_phase2_behavioral.py`): projection arms (`alg1`, `diffpca`, `diffpca_raw`,
 `shrink`) search λ_mid ∈ (0.05, 1.0]; gentle arms + all crosses search λ_mid ∈ (0.25, 1.5].
+Since 2026-07-17 **nb08's optuna calls use the same projection window** (`OPT_LAM_RANGES` =
+(0.05, 1.0] / [−0.5, 0]) instead of the narrower tuning.py defaults ((0.1, 0.5] / [−0.3, 0]) —
+the ru/alg1 dose-ceiling firing on the L40S run was pinned at that old −0.3 floor, and P4 had
+already given the *same arms* the wider window; the two phases no longer disagree about the
+projection family's allowed dose.
 Every searchlog row and frozen spec is annotated with its **dose** `Σ_l λ_l²·e_l` (`e_l` = unit-λ
 edit-energy fraction at layer l, measured on 256 cached rows) — logged, **not gated** (E7 change #5;
 `E6_LADDER_K=1` keeps the matched-dose ladder off).
 
-### Dev pooling (`--pool-dev low`, the E7 default)
+### Dev grouping (**per-language default since 2026-07-18**; `--pool-dev low` opts into pooling)
 
-Tuning is hoisted from per-language to per **tune-group**: the 4 low-resource langs (bn/sw/te/th)
-share ONE pooled dev slice (≈ cap/4 items each) and one λ* per arm — a 4× cheaper and less noisy
-fit exactly where per-lang dev would be noisiest — while the 7 high-resource langs stay singleton
-groups. **Only tuning pools; every reported test number stays strictly per-language** (each lang's
-own 125 test items under its group's spec). Dev subsample cap = `--n-dev-gen` (default 125 = the
-full dev half; the L40S run used 50).
+Every search is keyed by **tune-group**, and under the E7 default (`--pool-dev ""`) every language
+is its own singleton group: **each of the 11 languages gets its own λ\*/band schedule per arm**,
+fit on its own 125-item dev — unbiased for that language's optimum, at 11 groups' worth of search
+cost. `--pool-dev low` opts into the pooled alternative: bn/sw/te/th share ONE pooled dev slice
+(≈ cap/4 items each) and one schedule per arm — ~270k fewer generations/model and a less noisy
+fit exactly where per-lang dev is weakest (a floored language's 125-item dev is mostly noise),
+bought with a group-average bias. Either way the group machinery is identical (singletons are just
+groups of one), **only tuning is ever grouped, and every reported test number stays strictly
+per-language** (each lang's own 125 test items under its group's spec). §4a's r\* selection pools
+the low-resource *dev stashes* across groups in both modes — that is rank *selection*, not λ
+fitting. Dev subsample cap = `--n-dev-gen` (default 125 = the full dev half; the L40S run used 50,
+pooled).
 
 ---
 
@@ -237,9 +262,10 @@ beats the paper's fixed schedule".
 **§1 Build.** alg1 (r=10), angular diffpca (r=10), and — non-forced models — raw diffpca (r=10),
 per layer, from the same cache. Massive-activation report printed (the §7 sanity).
 
-**§2 Tune + eval.** Groups = {low (pooled), de, en, es, fr, ja, ru, zh}. Per group × arm
+**§2 Tune + eval.** Groups = the 11 languages as singletons (the per-language default; under
+`--pool-dev low`: {low (pooled), de, en, es, fr, ja, ru, zh}). Per group × arm
 (`alg1`, `diffpca`, `diffpca_raw`): one **optuna** search (2-objective, band-placement free,
-`--n-trials`) on the pooled dev slice → frozen spec. Then per language: evaluate `clean` + each
+`--n-trials`) on the group's dev slice → frozen spec. Then per language: evaluate `clean` + each
 arm's *group* spec on that language's own 125 test items. Conditions land as
 `clean / alg1_tuned / diffpca_tuned / diffpca_raw_tuned`.
 
@@ -253,11 +279,12 @@ paired read; the optuna **warm-start provenance** CSV.
 **§4 The retuned rank sweep (H3; group-deduped 2026-07-17)** — the E7 unification, looping
 **tune-groups** rather than languages: per group × each rank in `{1,2,3,5,8,10,15,20,30,50,100}`
 (or `E7_RANK_GRID`, self-flagged `grid_reduced`): build the DiffPCA span at rank r (cached per
-rank) → **re-tune λ from scratch on the group dev** (coordinate, 9 evals) → one pooled-dev
+rank) → **re-tune λ from scratch on the group dev** (coordinate, 9 evals) → one group-dev
 per-item read (the §4a substrate, stashed per group) → then each member language pays **only its
-own 125-item test eval** under the frozen λ\*(r). Under `--pool-dev low` the old per-language
-`rank_sweep_retuned` calls re-ran the identical pooled-group search four times (~2 h each at the
-trimmed budget — the bn=131 min L40S lesson); sw/te/th now cost minutes, not hours. Every rank
+own 125-item test eval** under the frozen λ\*(r). Under the per-language default the groups are
+the 11 singletons and the dedup is a free no-op; under `--pool-dev low` it is what removed the
+old per-language `rank_sweep_retuned` re-runs of the identical pooled-group search (4×, ~2 h each
+at the trimmed budget — the bn=131 min L40S lesson). Every rank
 competes at its own best schedule — and so does the **Haar-random r-dim floor**, re-tuned per rank
 alongside (H3's direction-specificity control: DiffPCA must clear a floor that isn't
 dose-handicapped). Each rank logs its **dose** at its own λ\*. Curve rows are TEST. Also evaluated
@@ -276,6 +303,18 @@ than the dev argmax, the **dev-argmax rank is also frozen and test-read** (`diff
 — the maximum *claimable* selection, chosen on dev, never off the test curve; supplementary only,
 the §4b confirmatory family is unchanged. Selection touches dev only; every read is test-only.
 Artifact: `rstar`.
+
+**§4a′ Rank-invest (wired 2026-07-17; Q&A Q4).** Optuna trials are invested **only where the dev
+curve says there is something to gain**: per tune-group, every rank whose §4 coordinate-retuned
+*dev* accuracy beats r=10's is a candidate; the top `E7_RANK_INVEST_TOPK` (default 3) get the full
+§2 treatment — optuna at `N_TRIALS` with the aligned λ windows + boundary escalation, i.e.
+**search-matched against the §2 incumbents** — then each member language pays only its own
+125-item test eval under the frozen champion. The trigger reads **dev only** (a test-triggered
+spend would re-import Zhao's λ-on-test flaw); zero qualifying ranks ⇒ zero cost (r=10 already has
+its §2 optuna spec). Paired supplements land against *both* §2 optuna incumbents
+(`diffpca_r{r}_opt − alg1_tuned`, `− diffpca_tuned`); `is_rstar`/`is_rargmax` mark the only rows
+quotable as *selected-rank* claims. §4a's selection rule and the §4b family are untouched.
+Artifacts: `rankinvest`, `rankinvest_paired`. `E7_RANK_INVEST=0` disables.
 
 **§4b Holm.** One-sided problem-cluster bootstrap p per low-resource lang for the family
 {diffpca−alg1, r\*−alg1, angular−raw} → Holm step-down → `holm` CSV. This is the multiplicity-
@@ -360,26 +399,33 @@ arm differs from the incumbent in *only* the intended ingredient.
 
 ## 7 · The cost model (why runs take what they take)
 
-Every dollar goes into **MGSM generations**. Per model, MGSM-only, pool_dev=low (8 tune-groups),
-default budget (`n_dev_gen=125`, `n_trials=40`, full 11-rank grid):
+Every dollar goes into **MGSM generations**. Per model, MGSM-only, **per-language tuning (11
+singleton tune-groups — the 2026-07-18 default)**, default budget (`n_dev_gen=125`, `n_trials=40`,
+full 11-rank grid); `--pool-dev low` (8 groups) shrinks the group-scaled rows to the
+parenthesized values:
 
 | block | generations ≈ | formula |
 |---|---|---|
 | nb06 clean | 1,375 | 11 langs × 125 test |
 | nb07 alg1 | ~10k | 11 × (9 coord evals × 60 dev) + 11 × 3 conds × 125 test |
-| nb08 §2 tuning | **120k** | 8 groups × 3 arms × 40 trials × 125 dev |
+| nb08 §2 tuning | **165k** *(pooled: 120k)* | 11 groups × 3 arms × 40 trials × 125 dev |
 | nb08 §2 test | 5.5k | 11 × 4 conds × 125 |
-| nb08 §4 rank sweep | **~240k** | 8 tune-groups × 11 ranks × 2 arms × (9 coord evals × 125 dev) + 8×11 dev-keep reads + 11 langs × 11 ranks × 2 arms × 125 test *(~330k before the 2026-07-17 group dedup)* |
+| nb08 §4 rank sweep | **~320k** *(pooled: ~240k)* | 11 tune-groups × 11 ranks × 2 arms × (9 coord evals × 125 dev) + 11×11 dev-keep reads + 11 langs × 11 ranks × 2 arms × 125 test — per-language mode pays what the pre-dedup sweep paid; the 2026-07-17 dedup only bites when groups pool |
 | nb08 §4a r\* | ~15k | 11 × (9 × 125 dev) + 11 × 125 test |
+| nb08 §4a′ rank-invest | **0–~165k** (conditional; *pooled: ≤~120k*) | ≤ 11 groups × TOPK(3) × 40 trials × 125 dev + member-lang test evals — spent **only** on ranks beating r=10 on dev; a flat/declining dev curve costs nothing |
 | nb08 §6 fig sweeps | **~44k** | 11 langs × 2 geoms × (9 strengths + ~8 band starts) × 125 test |
-| P4 tuning | **400k** | 8 groups × 10 arms × 40 trials × 125 dev |
+| P4 tuning | **550k** *(pooled: 400k)* | 11 groups × 10 arms × 40 trials × 125 dev |
 | P4 test | 15k | 11 × 11 conds × 125 |
 
-Four levers cut this at known cost: `E7_RANK_GRID` (11→4 ranks ≈ −64% of the sweep, curve
+Five levers cut this at known cost: `E7_RANK_GRID` (11→4 ranks ≈ −64% of the sweep, curve
 self-flags `grid_reduced`), `--n-dev-gen` (linear in every tuning block; noisier λ\*), `--n-trials`
-(linear in nb08 §2 + P4; noisier λ\*), and `E7_SWEEP_LANGS` (linear in the §6 fig sweeps —
-e.g. `bn,en,zh` cuts them to ~27%, `none` drops them; no tuning noise cost, only figure coverage).
-Note the fig sweeps are pure test evals at frozen λ — trimming dev budget does **not** shrink them. The L40S calibration (1.5B, 50/20/4-rank trim): nb06 19 min,
+(linear in nb08 §2 + P4; noisier λ\*), `E7_SWEEP_LANGS` (linear in the §6 fig sweeps —
+e.g. `bn,en,zh` cuts them to ~27%, `none` drops them; no tuning noise cost, only figure coverage),
+and `--pool-dev low` (−~270k generations/model across the three group-scaled rows, at the
+group-average-bias cost — §4's dev-grouping trade-off). The §4a′ invest block bounds itself
+(`E7_RANK_INVEST_TOPK`, `E7_RANK_INVEST=0` off), and boundary escalation costs one extra search
+per firing (~1/model-phase on the L40S evidence).
+Note the fig sweeps are pure test evals at frozen λ — trimming dev budget does **not** shrink them. The L40S calibration (1.5B, 50/20/4-rank trim, **pooled-dev run** — scale tuning blocks ×11/8 for the per-language default): nb06 19 min,
 nb07 2h18m, nb08 §2–3 ~5 h, rank sweep ≈ 11–12 h **pre-dedup** (bn alone 131 min — floored langs generate to the
 full 512-token cap on nearly every item; the 2026-07-17 group dedup removes the 3 redundant ~2 h
 low-group re-tunes, ≈ 3–5 h back per model), projected model total 27–30 h trimmed / 60–75 h untrimmed.
@@ -422,6 +468,9 @@ So nobody reads absence as failure:
   frozen λ\*, both geometries, `E7_SWEEP_LANGS`-trimmable. They now appear per model **unless** a
   budget run sets `E7_SWEEP_LANGS=none` — check the CSVs' `lang` column before reading a curve as
   "mean over all 11".
+- **`rankinvest{,_paired}` CSVs are conditional by design** (nb08 §4a′): they exist only when some
+  rank beat r=10 on that model's dev curve. Absence = "the dev curve never cleared the r=10
+  operating point" (expected at 1.5B, where the curve is flat-to-declining) — not a failed phase.
 - **No transports** (failed the 1.5B guardrail; `--with-transports` re-enables).
 - **No matched-dose ladder rows** (`E6_LADDER_K=1`): `doseladder`/`ladderpaired` are skeletons;
   dose lives as a column on agg/searchlog for post-hoc slicing. Export `E6_LADDER_K=4` for the
@@ -450,14 +499,13 @@ exactly one place — nb08 §4's sweep — and that sweep is hard-projection Dif
 floor) only; nobody sweeps rank for operators or crosses.
 
 **Q2 — Is λ tuning per-language while rank tuning is per-language?**
-Neither is "per-language vs not" — **both follow the same tune-group structure**: under the E7
-default `--pool-dev low`, the 4 low-resource langs share one pooled dev slice and one λ\* per arm
-(in §2, in the §4 per-rank retunes, and in P4 alike), while the 7 high-resource langs each tune on
-their own dev — and since the 2026-07-17 dedup, §4 searches each group **once**, not once per
-member language. Every *reported* number is per-language regardless (each lang's own 125 test items
-under its group's spec). `--pool-dev ""` flips everything to true per-language tuning — 4× the
-low-resource tuning cost and a noisier λ\* per lang (the noise is why pooling exists), no code
-change needed.
+Both follow the same tune-group structure — and **since 2026-07-18 the default is fully
+per-language**: all 11 languages are singleton groups, so every arm gets its own λ\*/bands per
+language in §2, the §4 per-rank retunes, §4a′, and P4 alike (the 2026-07-17 dedup still applies:
+each group is searched **once**; with singletons it is simply a no-op). Every *reported* number is
+per-language regardless (each lang's own 125 test items under its group's spec). `--pool-dev low`
+opts back into pooling the 4 low-resource langs into one group — ~270k fewer generations/model,
+one shared schedule for bn/sw/te/th, less dev noise, group-average bias.
 
 **Q3 — Is Holm worth it? Zhao didn't use it.**
 Holm is post-processing arithmetic on p-values the run already computed — **~2 seconds of CPU,
@@ -467,6 +515,46 @@ claims (the nb08 family + up to 26 cross cells in P4); at α=0.05, roughly one u
 because they made one claim per model — and their λ was tuned **on the test benchmark itself**
 (their App F / `grid_search_analyzer.py`), which is precisely the bar this pipeline is built to
 clear. Keeping Holm costs nothing; dropping it costs the confirmatory framing.
+
+**Q4 — Shouldn't λ tuning always be optuna, so all the degrees of freedom move?**
+It already is everywhere a headline number is produced — nb08 §2 and every P4 arm search **six**
+free numbers (all four band edges, `i_end` included, plus both λs). Coordinate survives in exactly
+two places, both deliberate: nb07 (the *replication* baseline; superseded by §2's optuna alg1) and
+the §4 rank sweep, where flipping to optuna@40 costs ~176 searches × 31 extra dev evals ≈ **+680k
+generations/model** (more than all of P4's tuning) — and a cost-matched ~9-trial optuna is *worse*
+than coordinate, because TPE doesn't start modeling before ~10 startup trials. The L40S provenance
+does show band freedom is live (optuna left the trough seed in 23/24 §2 searches, shifts up to
+±14.5 layers), so the compromise is **§4a′ rank-invest**: full optuna is spent only at ranks whose
+*dev* curve beats r=10 — search-matched where it can matter, coordinate-cheap where it can't. The
+residual diagnostic is free: the same arm at r=10 exists under both searches (§4 coordinate vs §2
+optuna), and that test-side gap *is* the price of frozen bands, per model. Flip the whole sweep
+with `E7_RANK_SEARCH=optuna` if a model's gap says it's worth it.
+
+**Q5 — The argmax keeps hitting the λ grid edge; can a second pass widen the grid?**
+Yes — wired 2026-07-17 as **boundary-triggered escalation** (§4 above): the search widens the
+window on exactly the pinned side and re-runs warm-started, ≤ `E7_ESCALATE`/`E6_ESCALATE` passes
+(default 1). Dev-only, deterministic, logged (`escalation` attrs), so it is pre-registration-safe.
+Two structural notes: the projection family's λ_mid stops at **1.0 by physics, not budget** (a
+hard projection at λ>1 reflects — it *injects anti-language* — so "wants more than 1.0" means
+"wants full removal", already granted); and nb08's optuna windows are now range-aligned with P4's
+(the one observed firing, ru/alg1 λ_high at −0.3, was partly an artifact of nb08's old narrower
+floor). Cost: one extra search per firing — ~1 per model-phase on current evidence.
+
+**Q6 — Shouldn't we tune (layer, λ) per language instead of pooling?**
+The 7 high-resource langs always tuned per-language (singleton groups); the question only bites
+for bn/sw/te/th, and there it's a bias-variance trade: per-lang tuning is unbiased for each
+language's own optimum but fits 40-trial optuna on a 125-item dev — *at exactly the languages
+sitting nearest the accuracy floor, where dev signal is weakest* (bn at 1.5B is floored; tuning on
+a floored dev selects noise). Pooling accepts a group-average bias to kill that variance, and the
+pooled fit matches the estimand of the headline low-resource claim (itself a pooled read).
+**Decision (2026-07-18): per-language is the E7 default** — unbiasedness wins, the ~+270k
+generations/model is accepted, and the noise risk is mitigated at the *selection* level (§4a's r\*
+still pools the four low-resource dev stashes for the 1-SE rank choice; the low-resource headline
+read stays a pooled cluster-bootstrap CI). `--pool-dev low` remains the documented budget lever
+if a tier run needs the ~270k back. Watch-item for the ledger: if a floored language's per-lang
+λ\* looks pathological (e.g. dev-noise band placements like the L40S de/diffpca layers-1–2
+artifact), that is the predicted per-lang failure mode — compare against the pooled spec before
+reading it as geometry.
 
 ---
 
