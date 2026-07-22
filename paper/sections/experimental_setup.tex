@@ -1,0 +1,23 @@
+\section{Experimental Setup}
+
+\paragraph{Data and models.}
+Language subspaces are fit on an index-aligned multilingual MATH corpus spanning
+11 languages. Behavioral evaluation centers on \MGSM{}
+\cite{shi2022language}; Global MMLU and XWinograd provide complementary
+knowledge and commonsense controls \cite{singh2025global,tikhonov2021heads}.
+
+\paragraph{Protocol.}
+Estimators are fit only on the training half of the parallel corpus. Intervention
+hyperparameters are selected on development problems, and test problems remain
+report-only. We compare conditions on identical prompts and decoding settings,
+report paired accuracy changes, output-language fidelity, edit dose, and
+bootstrap confidence intervals over problems.
+
+\paragraph{Baselines and controls.}
+The subspace ladder includes random, pooled-PCA, centered language means,
+\AlgOne{}, and \DiffPCA{}. Operator comparisons include an energy-matched
+nonspecific shrinkage control. All compared subspaces use matched rank unless a
+rank sweep is explicitly reported.
+
+% TODO: Insert the frozen model list, sample counts, layer bands, ranks, decoding
+% settings, and final hyperparameters from decisions.md and E7 execution logs.

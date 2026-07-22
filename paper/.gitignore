@@ -1,6 +1,11 @@
 *.aux
-*.log
-*.out
 *.bbl
 *.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.pdf
 *.synctex.gz
+*.toc
+overleaf-*.zip

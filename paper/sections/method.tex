@@ -1,0 +1,31 @@
+\section{Method}
+
+\subsection{Translation Vectors and Language Subspaces}
+
+For problem \(i\) and language \(\ell\), let \(h_i^\ell\) denote the final-token
+residual-stream activation at a fixed layer. A translation vector from language
+\(s\) to \(t\) is \(v_i^{s\rightarrow t}=h_i^t-h_i^s\). We measure the fraction
+captured by a rank-\(r\) language subspace \(\langsub\) with projector
+\(\projector=\langsub\langsub^\top\):
+\[
+  \captured{v} =
+  \frac{\lVert \projector v\rVert^2}{\lVert v\rVert^2}.
+\]
+
+\AlgOne{} estimates \(\langsub\) from language means. \DiffPCA{} instead removes
+the per-problem multilingual mean and applies PCA to all residualized instances.
+This construction uses problem alignment to remove shared content before
+estimating language variation.
+
+\subsection{Intervention Operators}
+
+We cross each eligible subspace with operators that differ in geometry.
+Orthogonal projection removes the selected span directly. \LEACE{} uses a
+whitened oblique map designed to erase linear concept information with minimal
+mean-squared distortion \cite{belrose2023leace}. A Wiener-style operator
+attenuates each direction according to its estimated language-to-content signal
+ratio. All operators share the same layer schedule, prompt-only scope, and
+development-set tuning protocol.
+
+% TODO: Add the final algorithm and operator equations.
+% Source map: ../docs/theory.md, shared_methods.md, and E6_planb_operators.md.
