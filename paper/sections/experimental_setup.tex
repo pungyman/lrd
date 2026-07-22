@@ -1,23 +1,43 @@
 \section{Experimental Setup}
 
-\paragraph{Data and models.}
-Language subspaces are fit on an index-aligned multilingual MATH corpus spanning
-11 languages. Behavioral evaluation centers on \MGSM{}
-\cite{shi2022language}; Global MMLU and XWinograd provide complementary
-knowledge and commonsense controls \cite{singh2025global,tikhonov2021heads}.
+\paragraph{Corpus and data roles.}
+Subspaces and operators are estimated on an index-aligned parallel MATH corpus
+spanning $L=11$ languages (bn, de, en, es, fr, ja, ru, sw, te, th, zh), from
+last-prompt-token residual-stream activations. Every estimated object ---
+$\langsub$, the injected \DiffPCA{} basis, $\Sigma$, and the
+variance-decomposition scatters --- is fit on the \emph{full} construction
+corpus, which is disjoint from the evaluation benchmark. It is that
+disjointness, rather than an internal split of the corpus, that protects the
+reported deltas, and all arms share a single fit so that paired contrasts remain
+fair. Intervention hyperparameters are selected on a benchmark development split
+and frozen before test; the test split is report-only and no lever ever sees it.
+
+\paragraph{Benchmark and metrics.}
+Behavioral evaluation is on \MGSM{} \cite{shi2022language} across the same 11
+languages. We report accuracy, response-language fidelity, reasoning-trace
+fidelity where a trace exists, and edit dose, with confidence intervals from a
+bootstrap that resamples problem clusters, so that a problem's parallel
+renderings resample together.
 
 \paragraph{Protocol.}
-Estimators are fit only on the training half of the parallel corpus. Intervention
-hyperparameters are selected on development problems, and test problems remain
-report-only. We compare conditions on identical prompts and decoding settings,
-report paired accuracy changes, output-language fidelity, edit dose, and
-bootstrap confidence intervals over problems.
+Conditions are compared on identical prompts and decoding settings, with paired
+per-item contrasts. Band placement is seeded from each model's measured capture
+trough where one is available, and from a fixed relative depth otherwise; when
+band edges are tuned rather than frozen, that placement is the warm start.
+Response fidelity is recorded for every configuration and reported alongside
+accuracy, and we state for each result whether it was selected by an
+accuracy-only or a bi-objective search.
+Strength grids are per-arm rather than shared: a grid wide enough for the gentle
+operators would carry the hard projection past its reflection point, while a
+grid tight enough for the projection would systematically under-dose the others.
+Dose, not raw $\lambda$, is the cross-arm comparison scale.
 
 \paragraph{Baselines and controls.}
-The subspace ladder includes random, pooled-PCA, centered language means,
-\AlgOne{}, and \DiffPCA{}. Operator comparisons include an energy-matched
-nonspecific shrinkage control. All compared subspaces use matched rank unless a
-rank sweep is explicitly reported.
+The span ladder includes random and pooled-PCA floors, the centered mean span,
+\AlgOne{}, and \DiffPCA{} in both normalized and raw variants. Operator
+comparisons include the energy-matched, direction-free \Shrink{} control and the
+fixed published layer schedule as a labeled baseline. All compared spans use
+matched rank except where a rank sweep is explicitly reported.
 
 % TODO: Insert the frozen model list, sample counts, layer bands, ranks, decoding
-% settings, and final hyperparameters from decisions.md and E7 execution logs.
+% settings, and final hyperparameters once the confirmatory run completes.

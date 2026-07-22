@@ -14,10 +14,16 @@ removes linearly decodable concept information with minimal distortion
 \cite{belrose2023leace}; affine concept editing provides a related view of
 representation control \cite{marshall2024refusal}.
 
-\paragraph{Multilingual evaluation.}
-We use benchmark sources and scoring protocols appropriate to each task,
-including Global MMLU \cite{singh2025global} and XWinograd
-\cite{tikhonov2021heads}, when reporting out-of-domain controls.
+\paragraph{The latent language of multilingual models.}
+Logit-lens readouts \cite{nostalgebraist2020logit} suggest that multilingual
+transformers pass through an intermediate representation closer to English than
+to the input language \cite{wendler2024llamas,schut2025english}, with
+task-relevant computation reported in intermediate layers
+\cite{zhao2024multilingualism} and language-specific machinery concentrated near
+the ends of the stack \cite{tang2024neurons}. Activation patching further shows
+language and concept to be independently manipulable \cite{dumas2025tongue}. We
+take this literature as motivation for \emph{where} to intervene, and test the
+representational claim causally rather than by readout.
 
 % TODO: Expand with representation surgery, steering, and causal tracing.
 % Source map: ../docs/experiments/E6_planb_operators.md, Section 5.
