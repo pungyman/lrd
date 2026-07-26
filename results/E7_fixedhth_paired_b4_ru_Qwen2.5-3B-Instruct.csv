@@ -1,0 +1,4 @@
+model,task,lang,n,acc_a,acc_b,delta,delta_lo,delta_hi,low_resource,contrast
+Qwen2.5-3B-Instruct,mgsm,ru,250,0.608,0.488,-0.12,-0.188,-0.052,False,diffpca-alg1
+Qwen2.5-3B-Instruct,mgsm,ru,250,0.632,0.488,-0.144,-0.2160999999999999,-0.06,False,diffpca-clean
+Qwen2.5-3B-Instruct,mgsm,ru,250,0.632,0.608,-0.024,-0.092,0.044,False,alg1-clean

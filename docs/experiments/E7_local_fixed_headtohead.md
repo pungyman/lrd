@@ -1,7 +1,7 @@
 # E7 — local fixed-λ head-to-head: Alg1 vs DiffPCA (Qwen2.5-3B, no tuning)
 
-**Status:** complete for 7 languages (2026-07-26). Run locally on an Apple M5 Pro (MPS).
-**Artifacts:** `results/E5_E7_fixedhth_b{1,2,3}_*_Qwen2.5-3B-Instruct.csv` (per-item),
+**Status:** complete for 9 languages (2026-07-26). Run locally on an Apple M5 Pro (MPS).
+**Artifacts:** `results/E5_E7_fixedhth_b{1,2,3,4,5}_*_Qwen2.5-3B-Instruct.csv` (per-item),
 `results/E7_fixedhth_{paired,lowres}_b*`, figure `results/E7_fixedhth_summary_Qwen2.5-3B-Instruct.png`;
 geometry `results/E7_fixedhth_geometry_{savedbases,components}_*.csv` + `..._geometry_*.png` and the
 canonical `results/E4_phase0_{angles_by_layer,decision_gate}_*_n7500.csv`.
@@ -23,7 +23,7 @@ Three metrics, per item: **accuracy** (numeric answer correct; language-agnostic
 **response fidelity** (answer emitted in the target language), and **joint** (correct AND in target
 language — the "assistant utility" view).
 
-## Results (n=250/lang; 3 high-resource: en, de, zh + th non-floored; 4 low-resource: bn, sw, te, th)
+## Results (n=250/lang; high-resource: en, de, zh, ru, ja; low-resource: bn, sw, te, th — th least floored)
 
 ### Accuracy
 | lang | clean | alg1 | diffpca |
@@ -31,7 +31,9 @@ language — the "assistant utility" view).
 | en | 0.812 | 0.748 | 0.692 |
 | zh | 0.712 | 0.640 | 0.464 |
 | de | 0.668 | 0.592 | 0.568 |
+| ru | 0.632 | 0.608 | 0.488 |
 | th | 0.576 | 0.524 | 0.500 |
+| ja | 0.552 | 0.440 | 0.384 |
 | bn | 0.328 | 0.380 | 0.288 |
 | sw | 0.064 | 0.068 | 0.040 |
 | te | 0.052 | 0.132 | 0.096 |
@@ -42,7 +44,9 @@ language — the "assistant utility" view).
 | en | 1.000 | 1.000 | 1.000 |
 | zh | 1.000 | 1.000 | 0.964 |
 | de | 1.000 | 0.040 | 0.012 |
+| ru | 1.000 | 0.000 | 0.000 |
 | th | 0.992 | 0.000 | 0.012 |
+| ja | 0.996 | 0.940 | 0.220 |
 | bn | 1.000 | 0.000 | 0.077 |
 | sw | 1.000 | 0.016 | 0.464 |
 | te | 1.000 | 0.000 | 0.323 |
@@ -53,17 +57,19 @@ language — the "assistant utility" view).
 | en | 0.812 | 0.748 | 0.692 |
 | zh | 0.712 | 0.640 | 0.448 |
 | de | 0.668 | 0.028 | 0.008 |
+| ru | 0.632 | 0.000 | 0.000 |
 | th | 0.572 | 0.000 | 0.004 |
+| ja | 0.552 | 0.420 | 0.048 |
 | bn | 0.328 | 0.000 | 0.008 |
 | sw | 0.064 | 0.004 | 0.016 |
 | te | 0.052 | 0.000 | 0.020 |
 
-## The three findings
+## The findings
 
 **1. On accuracy, Alg1 ≥ DiffPCA everywhere.** diffpca − alg1: en −0.056, zh −0.176 (CI
-[−0.240, −0.120], sig. — the widest gap), de −0.024, th −0.024, bn −0.092 (CI [−0.164, −0.020], sig.),
-sw −0.028, te −0.036. **Low-resource pooled: −0.045 [−0.071, −0.017] (sig.).** DiffPCA never wins the
-accuracy comparison — contrary to the naïve H2 hope.
+[−0.240, −0.120], sig. — the widest gap), ru −0.120 (CI [−0.188, −0.052], sig.), de −0.024, th −0.024,
+ja −0.056, bn −0.092 (CI [−0.164, −0.020], sig.), sw −0.028, te −0.036. **Low-resource pooled: −0.045
+[−0.071, −0.017] (sig.).** DiffPCA never wins the accuracy comparison — contrary to the naïve H2 hope.
 
 **2. On the joint metric, the low-resource verdict FLIPS to DiffPCA.** diffpca − alg1 (joint):
 te +0.020 [+0.004, +0.040] (sig.), bn +0.008 [0, +0.020], th +0.004 [0, +0.012], sw +0.012
@@ -95,6 +101,19 @@ This is the **untuned fixed schedule.** The fidelity collapse is precisely what 
 Untuned, it is not doing its job. So finding #3 indicts *the untuned fixed schedule*, not tuned
 DiffPCA/Alg1. **Open question (the natural next step, cluster-scale): does per-language λ tuning buy
 the fidelity back, and does the joint-metric verdict survive tuning?** That is the nb08 machinery.
+
+**5. The joint metric's verdict is just *which arm collapses fidelity*, and it flips both ways.**
+Across 9 languages the fidelity behavior sorts into four regimes: **both hold** (en, zh — Qwen's
+strongest), **both collapse** (de, ru, th), **Alg1 collapses / DiffPCA holds** (bn, sw, te — floored),
+and **Alg1 holds / DiffPCA collapses** (ja). ja is the *mirror* of the low-resource case: DiffPCA
+collapses Japanese output into Chinese (output-lang under diffpca: zh 0.64, ja 0.22, en 0.14 — a real
+shift toward the dominant CJK neighbor, since clean is 100% ja), driving the **largest joint gap of any
+language, diffpca − alg1 = −0.372 [−0.432, −0.308]** — pointing the *opposite* direction from te
+(+0.020). So neither method is a consistent fidelity-preserver: DiffPCA saves the floored langs but
+wrecks Japanese; Alg1 wrecks the floored langs but saves ja/en/zh. The low-resource pool's joint-flip
+to DiffPCA (finding #2) is a low-resource-specific effect, not a general edge — **ja is the standing
+counterexample**, and it says the fidelity gap is about how each span sits relative to the model's
+dominant-language attractors, not about one method being intrinsically gentler.
 
 ## Subspace geometry (why the two arms differ at all)
 
