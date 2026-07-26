@@ -2,10 +2,13 @@
 
 **Status:** complete for 6 languages (2026-07-26). Run locally on an Apple M5 Pro (MPS).
 **Artifacts:** `results/E5_E7_fixedhth_b{1,2}_*_Qwen2.5-3B-Instruct.csv` (per-item),
-`results/E7_fixedhth_{paired,lowres}_b*`, figure `results/E7_fixedhth_summary_Qwen2.5-3B-Instruct.png`.
+`results/E7_fixedhth_{paired,lowres}_b*`, figure `results/E7_fixedhth_summary_Qwen2.5-3B-Instruct.png`;
+geometry `results/E7_fixedhth_geometry_{savedbases,components}_*.csv` + `..._geometry_*.png` and the
+canonical `results/E4_phase0_{angles_by_layer,decision_gate}_*_n7500.csv`.
 **Reproduce:** `HTH_LANGS=<langs> HTH_BATCH=<tag> uv run python scripts/e7_fixed_headtohead.py`
 (loads the cached rank-10 bases `results/E7_fixedhth_subs_..._n7500.pt`); report with
-`uv run python scripts/e7_fixed_report.py`.
+`uv run python scripts/e7_fixed_report.py`; geometry with `uv run --with matplotlib python
+scripts/e7_fixed_geometry.py`.
 
 ## What this is (and is NOT)
 
@@ -78,6 +81,29 @@ This is the **untuned fixed schedule.** The fidelity collapse is precisely what 
 Untuned, it is not doing its job. So finding #3 indicts *the untuned fixed schedule*, not tuned
 DiffPCA/Alg1. **Open question (the natural next step, cluster-scale): does per-language λ tuning buy
 the fidelity back, and does the joint-metric verdict survive tuning?** That is the nb08 machinery.
+
+## Subspace geometry (why the two arms differ at all)
+
+`scripts/e7_fixed_geometry.py` (and the canonical `scripts/e4_phase0_geometry.py`, which agrees to
+3 decimals) quantify how similar the Alg1 and DiffPCA (angular, r=10) spans are, per layer. Overlap =
+mean cos²θ of the principal angles (1 = identical span; a random rank-10 pair in 2048-dim ≈ 0.005).
+
+- **Highly overlapping in absolute terms.** Per-layer overlap mean **0.82** (range 0.57–0.99), vs the
+  random baseline ≈ 0.005 — ~100–200× more aligned than chance. Both methods largely recover the same
+  language subspace; they share a near-common direction at every layer (min principal angle ~1°).
+- **Divergence peaks at the ablation center.** Overlap falls monotonically across the ablate band
+  (13→25) to its **minimum 0.58 at the ρ-trough (layer 25)** — mean principal angle ~40°, tail
+  directions near-orthogonal. The schedule removes language through the mid-layer directions where the
+  two spans disagree most — the mechanism behind the different intervention qualities.
+- **Near-identical at the top.** Layers 31–35: overlap 0.99, angles 1–3°. Re-injection there adds back
+  almost the same component for both arms; the differentiation is a mid-layer (ablation) effect.
+- **Component-level** (`E7_fixedhth_geometry_components_*.csv`). The two top PCs are *not* the same
+  vector (PC0-vs-PC0 = 49–50° at mid/trough). But **DiffPCA's PC0 lives inside Alg1's span** (≤5° at
+  every layer) while **Alg1's PC0 sticks ~25–28° out of DiffPCA's span** in the ablation band, and the
+  divergence concentrates in the *tail* (low-variance) components (Alg1 comps 6–9 point 44–75° out at
+  the trough). The spans agree on the strong directions and disagree on the weak ones.
+
+Figure: `results/E7_fixedhth_geometry_<tag>.png` (overlap by layer + top-PC-to-span asymmetry).
 
 ## Methodological note (why 3 metrics, not a combined one)
 
