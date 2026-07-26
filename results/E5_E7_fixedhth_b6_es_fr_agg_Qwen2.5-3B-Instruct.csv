@@ -1,0 +1,7 @@
+model,task,lang,n,acc,acc_lo,acc_hi,cond,undetectable_rate,response_fidelity,response_fidelity_lo,response_fidelity_hi,truncation_rate
+Qwen2.5-3B-Instruct,mgsm,es,250,0.704,0.648,0.756,clean,0.004,1.0,1.0,1.0,0.028
+Qwen2.5-3B-Instruct,mgsm,fr,250,0.628,0.572,0.684,clean,0.0,1.0,1.0,1.0,0.012
+Qwen2.5-3B-Instruct,mgsm,es,250,0.636,0.576,0.692,alg1_paperfixed,0.0,0.0,0.0,0.0,0.044
+Qwen2.5-3B-Instruct,mgsm,fr,250,0.612,0.548,0.668,alg1_paperfixed,0.0,0.004,0.0,0.012,0.064
+Qwen2.5-3B-Instruct,mgsm,es,250,0.58,0.52,0.64,diffpca_paperfixed,0.004,0.020080321285140562,0.004016064257028112,0.03624497991967862,0.052
+Qwen2.5-3B-Instruct,mgsm,fr,250,0.564,0.5039000000000001,0.624,diffpca_paperfixed,0.008,0.06451612903225806,0.036290322580645164,0.0967741935483871,0.036

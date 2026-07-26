@@ -1,7 +1,7 @@
 # E7 — local fixed-λ head-to-head: Alg1 vs DiffPCA (Qwen2.5-3B, no tuning)
 
-**Status:** complete for 9 languages (2026-07-26). Run locally on an Apple M5 Pro (MPS).
-**Artifacts:** `results/E5_E7_fixedhth_b{1,2,3,4,5}_*_Qwen2.5-3B-Instruct.csv` (per-item),
+**Status:** complete — all 11 MGSM languages (2026-07-26). Run locally on an Apple M5 Pro (MPS).
+**Artifacts:** `results/E5_E7_fixedhth_b{1,2,3,4,5,6}_*_Qwen2.5-3B-Instruct.csv` (per-item),
 `results/E7_fixedhth_{paired,lowres}_b*`, figure `results/E7_fixedhth_summary_Qwen2.5-3B-Instruct.png`;
 geometry `results/E7_fixedhth_geometry_{savedbases,components}_*.csv` + `..._geometry_*.png` and the
 canonical `results/E4_phase0_{angles_by_layer,decision_gate}_*_n7500.csv`.
@@ -23,15 +23,24 @@ Three metrics, per item: **accuracy** (numeric answer correct; language-agnostic
 **response fidelity** (answer emitted in the target language), and **joint** (correct AND in target
 language — the "assistant utility" view).
 
-## Results (n=250/lang; high-resource: en, de, zh, ru, ja; low-resource: bn, sw, te, th — th least floored)
+**Bottom line (all 11 langs).** At this untuned fixed schedule, DiffPCA never beats Alg1 on accuracy
+(11/11 negative), and under the joint "correct-and-in-language" metric neither arm beats `clean` on any
+language (11/11 net-negative) — the intervention is a net loss once in-language output is required. Only
+en and zh (Qwen's strongest) keep fidelity; the rest collapse regardless of script (competence, not
+script). The joint metric's DiffPCA-vs-Alg1 verdict just tracks which arm collapses fidelity less and
+flips by language — ja (DiffPCA → Chinese) is the standing counterexample to any DiffPCA edge.
+
+## Results (n=250/lang; high-resource: en, de, zh, ru, ja, es, fr; low-resource: bn, sw, te, th — th least floored)
 
 ### Accuracy
 | lang | clean | alg1 | diffpca |
 |---|---|---|---|
 | en | 0.812 | 0.748 | 0.692 |
 | zh | 0.712 | 0.640 | 0.464 |
+| es | 0.704 | 0.636 | 0.580 |
 | de | 0.668 | 0.592 | 0.568 |
 | ru | 0.632 | 0.608 | 0.488 |
+| fr | 0.628 | 0.612 | 0.564 |
 | th | 0.576 | 0.524 | 0.500 |
 | ja | 0.552 | 0.440 | 0.384 |
 | bn | 0.328 | 0.380 | 0.288 |
@@ -43,8 +52,10 @@ language — the "assistant utility" view).
 |---|---|---|---|
 | en | 1.000 | 1.000 | 1.000 |
 | zh | 1.000 | 1.000 | 0.964 |
+| es | 1.000 | 0.000 | 0.020 |
 | de | 1.000 | 0.040 | 0.012 |
 | ru | 1.000 | 0.000 | 0.000 |
+| fr | 1.000 | 0.004 | 0.065 |
 | th | 0.992 | 0.000 | 0.012 |
 | ja | 0.996 | 0.940 | 0.220 |
 | bn | 1.000 | 0.000 | 0.077 |
@@ -56,8 +67,10 @@ language — the "assistant utility" view).
 |---|---|---|---|
 | en | 0.812 | 0.748 | 0.692 |
 | zh | 0.712 | 0.640 | 0.448 |
+| es | 0.700 | 0.000 | 0.012 |
 | de | 0.668 | 0.028 | 0.008 |
 | ru | 0.632 | 0.000 | 0.000 |
+| fr | 0.628 | 0.000 | 0.044 |
 | th | 0.572 | 0.000 | 0.004 |
 | ja | 0.552 | 0.420 | 0.048 |
 | bn | 0.328 | 0.000 | 0.008 |
@@ -68,7 +81,7 @@ language — the "assistant utility" view).
 
 **1. On accuracy, Alg1 ≥ DiffPCA everywhere.** diffpca − alg1: en −0.056, zh −0.176 (CI
 [−0.240, −0.120], sig. — the widest gap), ru −0.120 (CI [−0.188, −0.052], sig.), de −0.024, th −0.024,
-ja −0.056, bn −0.092 (CI [−0.164, −0.020], sig.), sw −0.028, te −0.036. **Low-resource pooled: −0.045
+ja −0.056, es −0.056, fr −0.048, bn −0.092 (CI [−0.164, −0.020], sig.), sw −0.028, te −0.036. **Low-resource pooled: −0.045
 [−0.071, −0.017] (sig.).** DiffPCA never wins the accuracy comparison — contrary to the naïve H2 hope.
 
 **2. On the joint metric, the low-resource verdict FLIPS to DiffPCA.** diffpca − alg1 (joint):
