@@ -20,7 +20,8 @@ df = pd.concat([pd.read_csv(f) for f in files], ignore_index=True).drop_duplicat
 ol = df["output_lang"].astype(str)
 df["joint"] = df["correct"] & (ol == df["lang"])
 
-order = ["en", "de", "th", "bn", "sw", "te"]          # ~descending clean accuracy
+order = df[df.cond == "clean"].groupby("lang")["correct"].mean() \
+          .sort_values(ascending=False).index.tolist()   # descending clean accuracy (all langs present)
 def perlang(col, cond):
     return df[df.cond == cond].groupby("lang")[col].mean()
 def delta(col):

@@ -1,0 +1,4 @@
+model,task,lang,n,acc,acc_lo,acc_hi,cond,undetectable_rate,response_fidelity,response_fidelity_lo,response_fidelity_hi,truncation_rate
+Qwen2.5-3B-Instruct,mgsm,zh,250,0.712,0.656,0.768,clean,0.0,1.0,1.0,1.0,0.0
+Qwen2.5-3B-Instruct,mgsm,zh,250,0.64,0.584,0.704,alg1_paperfixed,0.0,1.0,1.0,1.0,0.02
+Qwen2.5-3B-Instruct,mgsm,zh,250,0.464,0.404,0.528,diffpca_paperfixed,0.0,0.964,0.94,0.984,0.008

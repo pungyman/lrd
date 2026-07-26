@@ -36,7 +36,7 @@ from extract import load_model_and_tokenizer, load_or_extract_acts
 from candidates import build_layer_subspaces
 from benchmarks import eval_languages, load_benchmark
 from intervene import InterventionSpec, MaskHolder, build_layer_hooks
-from evaluate import run_eval, aggregate, paired_delta, low_resource_summary, write_results
+from evaluate import run_eval, aggregate, paired_delta, low_resource_summary, write_results, LOW_RESOURCE
 from tuning import paper_fixed_schedule
 
 set_seeds(0)
