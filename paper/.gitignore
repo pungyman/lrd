@@ -6,6 +6,7 @@
 *.log
 *.out
 *.pdf
+!figures/*.pdf
 *.synctex.gz
 *.toc
 overleaf-*.zip

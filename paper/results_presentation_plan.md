@@ -394,6 +394,10 @@ replication-and-extension framing the Method sets up.
 Three floats REPRESENT one model. A reviewer reads curation unless you state a rule **fixed before
 test** in the caption. Recommended slate:
 
+> **⚠️ Superseded by §8.3 (2026-07-24).** Once results landed, **Llama-3.1-8B was excluded** for
+> language-coverage; the primary anchor is now **Qwen2.5-7B** with **gemma-2-2b** the operator
+> showcase. The pre-results reasoning below is kept for the record only.
+
 - **Primary (7B+, non-forced): `Llama-3.1-8B-Instruct`.** 86× massive ratio → angular *default*, not
   forced, so the **raw-DiffPCA / raw-cross story stays visible in main text**; non-reasoning → clean
   greedy paired deltas. Anchors `tab:perlang`, `fig:operator`, and the bold curves in `fig:geometry`.
@@ -470,3 +474,97 @@ numbers, in this order (cheapest signal → most load-bearing):
 
 Every metric this plan asks for already exists as a column in the E7 artifacts (per
 `E7_execution_flow.md` §5–6); nothing here requires a new run beyond the optional dose ladder.
+
+---
+
+# 8 · Reality check against `results-formatted/` (greedy tier) — the plan, revised
+
+The first real results landed in `results-formatted/` (2026-07-24) for **5 greedy / non-reasoning
+models**, of which **3 are valid** — gemma-2-2b, Qwen2.5-3B, Qwen2.5-7B — each with `H2H.csv`,
+`operator.csv` (pooled high/low Δ-vs-alg1 + bootstrap CIs), `crossverdict.csv`, `rank_sweep.csv`
+(gemma + Qwen2.5-7B), and rendered geometry figs (E3.1 ρ-vs-layer, E3.3 lang×layer heatmap).
+**Llama-3.1-8B and Mistral-7B are excluded** (2026-07-24): their official language coverage omits
+most benchmark languages, so the translation-vector subspace was estimated over languages the models
+do not natively process and is unreliable (te floored to 0; Llama's "operators hurt" reversal is a
+subspace-noise artifact, not a real counterexample). **Telugu (te) is dropped** from the
+low-resource pool (floored / out-of-coverage on several models) — the low pool is now **bn/sw/th**.
+This section records what the data says and **how the architecture above must change.** The reasoning
+tier and the recommended-sampling variants (`results-recommended/`) are still pending.
+
+## 8.1 · What the data says (per hypothesis)
+
+| H | plan assumed | data (greedy tier) | verdict |
+|---|---|---|---|
+| **H1** geometry | subspace real, shared trough, DiffPCA dominates | E3.1/E3.3 confirm it on all 3 valid models | ✅ holds |
+| **H2** DiffPCA ≥ mean-span | turns on at 7B+, low-resource | pooled `diffpca−alg1` low-res: **only Qwen2.5-7B +0.060 (CI excl 0)**; others incl 0; DiffPCA *hurts* high-res (gemma −0.043) | ⚠️ **mostly wash**, 1 clean win |
+| **H3** rank climbs past r=10 | climb ⇒ >L−1 dims | **optimum at r≤5**; nothing climbs past 10 | ↩️ **plateau branch** — cap not binding, low-rank suffices |
+| **H4** operators > projection | acc↑ no fidelity cost | **Wiener beats alg1 low-res on all 3** (gemma **+0.156**, Qwen2.5-7B +0.054, Qwen3B +0.054); LEACE on 2/3 (gemma, Qwen2.5-7B) | ✅ **the robust win, no counterexample** (fidelity unverified) |
+| **H5** crosses compound | compound / redundant / interfere | **1 of 100 cells compounds** (Qwen2.5-7B/bn, D×Wiener beats both parents +0.14/+0.16); all others interfere or indeterminate | ↩️ **near-null**, one striking exception |
+
+**The narrative reframe (author's decision, 2026-07-24): lead with operators.** The whitened
+operator (Wiener/LEACE) low-resource recovery is the robust positive result; the DiffPCA *span* is
+demoted to a geometry/supporting contribution; H3 (low-rank) and H5 (near-null) are honest
+dissection findings, not failures. The one place *everything* fires — DiffPCA span win, operator
+win, **and** the sole compounding cell — is **Qwen2.5-7B on Bengali**, which becomes a natural
+case-study anchor.
+
+## 8.2 · Revised float architecture (operator-led)
+
+| # | float | was | now |
+|---|---|---|---|
+| 1 | `fig:geometry` (H1) | beat 1 | **unchanged** — reuse E3.1/E3.3 PNGs; still opens on "the subspace is real" |
+| 2 | **`fig_operator`** (H4) | beat 4 | **promoted to the hero** — arm×model×{high,low} forest vs alg1, CIs, hollow=null. Built: `paper/figures/fig_operator.pdf` |
+| 3 | `tab_perlang` (H2) | beat 2 | **supporting** — Qwen2.5-7B per-lang acc; the span head-to-head grounded, with te floored flagged. Built: `paper/figures/tab_perlang.tex` |
+| 4 | **`fig_rank`** (H3) | beat 3 | **reframed** — small-multiples, peak≤5, r=10=L−1 line; "rank freedom past the cap buys nothing." Built: `paper/figures/fig_rank.pdf` |
+| 5 | **`fig_crossverdict`** (H5) | operator Panel B | **its own float** — verdict heatmap, the single green cell visible; "a null is a result." Built: `paper/figures/fig_crossverdict.pdf` |
+
+The `fig:span-scale` 13-model forest is **deferred** — the ladder is only 5 non-reasoning models and
+the accuracy Δ is mostly null, so a scale-crossover forest would over-promise; revisit when the
+reasoning tier lands. The (Δacc, Δfidelity) **scatter cannot be built** — no per-arm fidelity (§8.4).
+
+## 8.3 · Representative-model switch (important)
+
+The plan named **Llama-3.1-8B primary — but Llama is excluded** (§8 intro: it does not natively
+support most benchmark languages, so its subspace is noise). Revised slate:
+- **Operating-point / span anchor: `Qwen2.5-7B`** — the only model where H2 low-resource is
+  significant and where operators + the lone compounding cell all fire. Caveat: angular-forced, so
+  no raw arms (its `operator.csv` has 6 rows, no raw crosses) — a limitation to state, not hide.
+- **Operator showcase: `gemma-2-2b`** — the most dramatic low-resource operator lift (+0.14/+0.16).
+- **Breadth: `Qwen2.5-3B`** — the third valid model; also shows the Wiener low-resource lift, so the
+  operator win is consistent across the whole valid tier (no counterexample to explain away).
+
+> **Consistency call (resolved 2026-07-24).** The "does the model natively support the language" test
+> that removed Llama was applied to **Mistral-7B** too (Euro-centric; te floored, bn/sw very low) — it
+> is **excluded**. **Telugu (te) is dropped** from the low-resource pool (now **bn/sw/th**). gemma
+> keeps real (non-floored) low-resource accuracy, so its showcase result is not a coverage artifact.
+> One residue: the pooled `operator.csv` low-resource CIs were bootstrapped over bn/sw/te/th and
+> **cannot be re-pooled to bn/sw/th from the exports** (no per-language operator accuracies) — the
+> per-language table and cross-verdict drop te cleanly, but the pooled operator forest needs a
+> re-aggregation (§8.4, checklist P0). te is floored on Qwen2.5-7B, so its removal only *strengthens*
+> those deltas.
+
+## 8.4 · Blocking gaps before any float is final
+
+1. **Fidelity is almost entirely missing** — only an 11-lang mean in `rank_sweep.csv`. Every
+   "weld fidelity to accuracy" element and the fidelity-protection sleeper are **unbuildable** from
+   these exports. This is the #1 blocker (see `results_data_checklist.md`).
+2. **Pooled operator forest still includes te.** te is now dropped from `tab_perlang` and
+   `fig_crossverdict` (per-language, trivially), but `operator.csv`'s pooled low-resource CIs were
+   bootstrapped over bn/sw/te/th and **cannot be re-pooled to bn/sw/th from the exports** (no
+   per-language operator accuracies). `fig_operator`'s low panel therefore carries a $\ddagger$
+   caveat; **needs a re-aggregation export** (`operator.csv` re-run with the low pool = bn/sw/th).
+   te is floored on Qwen2.5-7B, so the re-pool only *strengthens* the deltas.
+3. **Rank figure lacks controls** — no random-direction floor, no r\*, no CIs, no per-language /
+   low-resource overlay; the mean is still over 11 langs (incl. te). The current `fig_rank` is honest
+   but thin.
+4. **No reasoning tier / reasoning fidelity** — 3 valid non-reasoning models only; the scale-ladder
+   and reasoning-split stories are not yet tellable.
+5. **Provenance to confirm** — whether these are the test split (assumed; operator CIs suggest so)
+   and the per-language n.
+
+## 8.5 · Generated artifacts (this pass)
+
+- `paper/figures/make_figs.py` — regenerates everything from the CSVs.
+- `paper/figures/fig_operator.{pdf,png}` · `fig_rank.*` · `fig_crossverdict.*` · `tab_perlang.tex`.
+- `paper/sections/results.tex` — honest results prose (operator-led; nulls reported as results).
+- `paper/results_data_checklist.md` — the exact missing exports to finalize the section.
