@@ -23,7 +23,7 @@ import numpy as np
 import pandas as pd
 import torch
 
-from config import RESULTS_DIR, get_device
+from config import get_device, results_path
 from corpus import build_chat_inputs
 from extract import _mps_empty_cache, _pack_batches
 from geometry import bootstrap_ci, bootstrap_ci_cluster
@@ -480,12 +480,21 @@ def holm_adjust(pvalues, *, alpha: float = 0.05) -> pd.DataFrame:
 
 def write_results(
     df: pd.DataFrame, agg: pd.DataFrame, model_tag: str, *, phase: str = "phase1_clean",
-    results_dir=RESULTS_DIR,
+    results_dir=None,
 ) -> tuple:
-    """Emit model-stamped tidy CSVs: per-item and aggregated. Returns the two paths."""
-    results_dir.mkdir(parents=True, exist_ok=True)
-    item_path = results_dir / f"E5_{phase}_{model_tag}.csv"
-    agg_path = results_dir / f"E5_{phase}_agg_{model_tag}.csv"
+    """Emit model-stamped tidy CSVs: per-item and aggregated. Returns the two paths.
+
+    Routed to results/<experiment>/<model_tag>/ by `results_path`; pass an explicit
+    `results_dir` to write flat somewhere else instead.
+    """
+    item_name = f"E5_{phase}_{model_tag}.csv"
+    agg_name = f"E5_{phase}_agg_{model_tag}.csv"
+    if results_dir is None:
+        item_path = results_path(item_name, model_tag)
+        agg_path = results_path(agg_name, model_tag)
+    else:
+        results_dir.mkdir(parents=True, exist_ok=True)
+        item_path, agg_path = results_dir / item_name, results_dir / agg_name
     df.to_csv(item_path, index=False)
     agg.to_csv(agg_path, index=False)
     return item_path, agg_path

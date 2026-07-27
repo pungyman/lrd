@@ -46,6 +46,7 @@ LOG_DIR = REPO / "results" / "scaleout_logs"
 
 sys.path.insert(0, str(REPO / "src"))
 from models import LADDER_13, TIERS, MODEL_REGISTRY, ModelSpec  # noqa: E402  (path set just above)
+from config import results_path  # noqa: E402
 
 # Default ladder — the full 13-model ladder, tier-ordered: the 7 non-reasoning models first
 # (tier 1: cheaper, no thinking-mode variance — the primary correctness bar), then the 6 reasoning
@@ -149,7 +150,7 @@ def run_trough(model: str, n_samples: int, batch_size: int, env: dict, log_path:
         return None
     if run_script("extract_trough.py", ["--model", model, "--n", str(n_samples)], env, log_path) != 0:
         return None
-    return REPO / "results" / f"trough_{model.split('/')[-1]}.json"
+    return results_path(f"trough_{model.split('/')[-1]}.json")
 
 
 def s3_upload_cache(model: str, n_samples: int, s3_uri: str) -> None:

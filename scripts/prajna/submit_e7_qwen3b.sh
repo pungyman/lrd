@@ -40,5 +40,5 @@ echo "submitted p4    : $p4   ($p4_dep — the operator x span matrix, the E7 pa
 echo
 echo "watch:   squeue --me"
 echo "logs:    tail -f slurm_logs/e7-core-3b-$core.out"
-echo "live:    tail -f results/E5_phase*_progress_${LRD_TAG}.log results/E6_phase2_progress_${LRD_TAG}.log"
+echo "live:    tail -f results/E5/${LRD_TAG}/E5_phase*_progress_${LRD_TAG}.log results/E6/${LRD_TAG}/E6_phase2_progress_${LRD_TAG}.log"
 echo "sync:    .venv/bin/python scripts/prajna/hf_sync_results.py   # from the login node, any time"

@@ -5,17 +5,17 @@ Writes a CSV (MultiIndex header) + a self-contained heat-mapped HTML. Read-only,
   -> results/E7_fixedhth_table_<tag>.csv   (reload: pd.read_csv(p, header=[0,1], index_col=0))
      results/E7_fixedhth_table_<tag>.html  (open in any browser)
 """
-import sys, pathlib, glob
+import sys, pathlib
 _root = pathlib.Path("/Users/shaanilpunglia/Projects/LRD"); sys.path.insert(0, str(_root / "src"))
 import pandas as pd
-from config import RESULTS_DIR
+from config import results_glob, results_path
 
 TAG = "Qwen2.5-3B-Instruct"
 CONDS = [("clean", "no intervention"), ("alg1_paperfixed", "Zhao subspace (Alg1)"),
          ("diffpca_paperfixed", "DiffPCA")]
 METRICS = ["accuracy", "fidelity", "joint"]
 
-files = [f for f in glob.glob(str(RESULTS_DIR / f"E5_E7_fixedhth_b*_{TAG}.csv")) if "_agg_" not in f]
+files = [f for f in results_glob(f"E5_E7_fixedhth_b*_{TAG}.csv") if "_agg_" not in f.name]
 df = pd.concat([pd.read_csv(f) for f in files], ignore_index=True).drop_duplicates(
     subset=["model", "task", "lang", "id", "cond"], keep="last")
 ol = df["output_lang"].astype(str)
@@ -34,7 +34,7 @@ t = t.reindex(columns=pd.MultiIndex.from_product([[c for c, _ in CONDS], METRICS
 t = t.rename(columns=dict(CONDS), level=0)
 order = r[r.cond == "clean"].set_index("lang")["accuracy"].sort_values(ascending=False).index
 t = t.reindex(order); t.columns.names = ["condition", "metric"]; t.index.name = "lang"
-t.to_csv(RESULTS_DIR / f"E7_fixedhth_table_{TAG}.csv")
+t.to_csv(results_path(f"E7_fixedhth_table_{TAG}.csv", TAG))
 
 def color(v):
     return "#eee" if v != v else f"hsl({v*120:.0f},70%,87%)"   # 0 red -> 1 green
@@ -79,5 +79,5 @@ clean accuracy. Only <b>en</b>/<b>zh</b> keep fidelity under intervention; <b>ja
 Alg1 holds (0.94) but DiffPCA collapses (0.22, → Chinese). DiffPCA never beats Alg1 on accuracy, and under
 joint neither beats no-intervention on any language.</div>
 </body></html>"""
-(RESULTS_DIR / f"E7_fixedhth_table_{TAG}.html").write_text(html)
+results_path(f"E7_fixedhth_table_{TAG}.html", TAG).write_text(html)
 print("wrote", f"E7_fixedhth_table_{TAG}.csv", "+", f"E7_fixedhth_table_{TAG}.html")

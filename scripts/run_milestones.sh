@@ -18,11 +18,11 @@ w() { # w <label> <test-command...>
 have_lines() { [ -f "$1" ] && [ "$(wc -l < "$1")" -ge "$2" ]; }
 
 w "M1 cache extracted ($TAG n$N)" test -f "data/activations/acts_${TAG}_n${N}_stratified-s0.meta.json"
-w "M2 trough measured -> results/trough_${TAG}.json" test -f "results/trough_${TAG}.json"
-cat "results/trough_${TAG}.json" 2>/dev/null
-w "M3 first accuracies streaming (E5_phase1_progress_${TAG}.log)" have_lines "results/E5_phase1_progress_${TAG}.log" 2
-w "M4 nb06 clean baselines -> E5_phase1_clean_agg_${TAG}.csv" test -f "results/E5_phase1_clean_agg_${TAG}.csv"
-w "M5 nb07 alg1 replication (tuned vs paperfixed) -> E5_phase2_alg1_agg_${TAG}.csv" test -f "results/E5_phase2_alg1_agg_${TAG}.csv"
-w "M6 HEADLINE-1 diffpca paired -> E5_phase3_diffpca_paired_${TAG}.csv" test -f "results/E5_phase3_diffpca_paired_${TAG}.csv"
-w "M7 HEADLINE-2 E6 arms+shrink -> E6_phase2_paired_${TAG}.csv" test -f "results/E6_phase2_paired_${TAG}.csv"
+w "M2 trough measured -> results/shared/trough_${TAG}.json" test -f "results/shared/trough_${TAG}.json"
+cat "results/shared/trough_${TAG}.json" 2>/dev/null
+w "M3 first accuracies streaming (E5_phase1_progress_${TAG}.log)" have_lines "results/E5/${TAG}/E5_phase1_progress_${TAG}.log" 2
+w "M4 nb06 clean baselines -> E5_phase1_clean_agg_${TAG}.csv" test -f "results/E5/${TAG}/E5_phase1_clean_agg_${TAG}.csv"
+w "M5 nb07 alg1 replication (tuned vs paperfixed) -> E5_phase2_alg1_agg_${TAG}.csv" test -f "results/E5/${TAG}/E5_phase2_alg1_agg_${TAG}.csv"
+w "M6 HEADLINE-1 diffpca paired -> E5_phase3_diffpca_paired_${TAG}.csv" test -f "results/E5/${TAG}/E5_phase3_diffpca_paired_${TAG}.csv"
+w "M7 HEADLINE-2 E6 arms+shrink -> E6_phase2_paired_${TAG}.csv" test -f "results/E6/${TAG}/E6_phase2_paired_${TAG}.csv"
 echo "$(date -u '+%F %T') all milestones fired for $TAG"

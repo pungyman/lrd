@@ -5,16 +5,16 @@ Two panels:
   B. response fidelity (alg1 vs diffpca) per language — why it flips (Alg1's language collapse).
 Saves results/E7_fixedhth_summary_<tag>.png.
 """
-import sys, pathlib, glob
+import sys, pathlib
 _root = pathlib.Path("/Users/shaanilpunglia/Projects/LRD"); sys.path.insert(0, str(_root / "src"))
 import numpy as np, pandas as pd
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from config import RESULTS_DIR
+from config import results_glob, results_path
 from evaluate import LOW_RESOURCE
 
 TAG = "Qwen2.5-3B-Instruct"
-files = [f for f in sorted(glob.glob(str(RESULTS_DIR / f"E5_E7_fixedhth_b*_{TAG}.csv"))) if "_agg_" not in f]
+files = [f for f in results_glob(f"E5_E7_fixedhth_b*_{TAG}.csv") if "_agg_" not in f.name]
 df = pd.concat([pd.read_csv(f) for f in files], ignore_index=True).drop_duplicates(
     subset=["model", "task", "lang", "id", "cond"], keep="last")
 ol = df["output_lang"].astype(str)
@@ -56,6 +56,6 @@ axB.set_ylabel("fidelity"); axB.legend(fontsize=8, loc="upper right")
 fig.suptitle("Qwen2.5-3B · fixed Zhao schedule (untuned) · rank 10 · MGSM n=250   (* = low-resource)",
              fontsize=11, y=1.00)
 fig.tight_layout()
-out = RESULTS_DIR / f"E7_fixedhth_summary_{TAG}.png"
+out = results_path(f"E7_fixedhth_summary_{TAG}.png", TAG)
 fig.savefig(out, dpi=150, bbox_inches="tight")
 print("wrote", out)

@@ -9,14 +9,14 @@ Three metric views per language:
 Prints per-language tables, the diffpca−alg1 head-to-head under BOTH accuracy and joint, each arm vs
 clean under both, and the low-resource pooled cluster-bootstrap. Run after each batch.
 """
-import sys, pathlib, glob
+import sys, pathlib
 _root = pathlib.Path("/Users/shaanilpunglia/Projects/LRD"); sys.path.insert(0, str(_root / "src"))
 import pandas as pd
 from evaluate import paired_delta, low_resource_summary, LOW_RESOURCE
-from config import RESULTS_DIR
+from config import results_glob
 
 TAG = "Qwen2.5-3B-Instruct"
-files = [f for f in sorted(glob.glob(str(RESULTS_DIR / f"E5_E7_fixedhth_b*_{TAG}.csv"))) if "_agg_" not in f]
+files = [f for f in results_glob(f"E5_E7_fixedhth_b*_{TAG}.csv") if "_agg_" not in f.name]
 if not files:
     sys.exit("no batch item CSVs found yet (E5_E7_fixedhth_b*_...csv)")
 print("combining batches:", *[pathlib.Path(f).name for f in files], sep="\n  ")

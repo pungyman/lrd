@@ -16,10 +16,10 @@ _root = pathlib.Path("/Users/shaanilpunglia/Projects/LRD"); sys.path.insert(0, s
 import numpy as np, torch, pandas as pd
 from geometry import principal_angles, projector_distance, subspace_overlap
 from tuning import trough_layer
-from config import RESULTS_DIR
+from config import results_path
 
 TAG = "Qwen2.5-3B-Instruct"
-blob = torch.load(RESULTS_DIR / f"E7_fixedhth_subs_{TAG}_r10_n7500.pt")
+blob = torch.load(results_path(f"E7_fixedhth_subs_{TAG}_r10_n7500.pt", TAG))
 A, D, nL = blob["alg1"], blob["diffpca"], blob["n_layers"]
 rank = A[0].shape[1]; maxd = float(np.sqrt(2 * rank))
 
@@ -45,8 +45,8 @@ for k in range(nL):
     comp.append(row)
 
 geo_df, comp_df = pd.DataFrame(geo), pd.DataFrame(comp)
-p_geo = RESULTS_DIR / f"E7_fixedhth_geometry_savedbases_{TAG}.csv"
-p_comp = RESULTS_DIR / f"E7_fixedhth_geometry_components_{TAG}.csv"
+p_geo = results_path(f"E7_fixedhth_geometry_savedbases_{TAG}.csv", TAG)
+p_comp = results_path(f"E7_fixedhth_geometry_components_{TAG}.csv", TAG)
 geo_df.to_csv(p_geo, index=False); comp_df.to_csv(p_comp, index=False)
 print("wrote", p_geo.name, "and", p_comp.name)
 print(f"overlap mean {geo_df.overlap.mean():.3f} (min {geo_df.overlap.min():.3f} @ layer "
@@ -72,5 +72,5 @@ ax2.set_ylabel("angle of top PC\nto other span (°)"); ax2.set_xlabel("layer"); 
 ax2.set_title("B. Each span's dominant direction vs the other's span  (low = contained)", fontsize=10, loc="left")
 fig.suptitle(f"Alg1 vs DiffPCA (angular, r=10) subspace geometry · {TAG} · n=7500", fontsize=11, y=0.995)
 fig.tight_layout()
-out = RESULTS_DIR / f"E7_fixedhth_geometry_{TAG}.png"
+out = results_path(f"E7_fixedhth_geometry_{TAG}.png", TAG)
 fig.savefig(out, dpi=150, bbox_inches="tight"); print("wrote", out.name)

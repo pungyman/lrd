@@ -30,7 +30,7 @@ import numpy as np
 import pandas as pd
 import torch
 
-from config import Config, set_seeds, get_device, RESULTS_DIR
+from config import Config, set_seeds, get_device, results_path
 from extract import load_model_and_tokenizer, load_or_extract_acts
 from benchmarks import load_benchmark, split_dev_test
 from candidates import build_layer_subspaces
@@ -57,7 +57,7 @@ BETAS = (0.25, 0.5, 1.0)
 SEARCH_GRIDS = None if FULL else {"lam_mid": (0.2, 0.4), "lam_high": (0.0, -0.2)}
 LADDER = ("meanshift_en", "adain_en", "gaussian_ot_en", "translator_en", "meanshift_bary")
 
-PROG = RESULTS_DIR / f"E6_phase3_progress_{MODEL_TAG}.log"
+PROG = results_path(f"E6_phase3_progress_{MODEL_TAG}.log", MODEL_TAG)
 def prog(msg):
     line = f"{time.strftime('%H:%M:%S')}  {msg}"
     print(line, flush=True)
@@ -131,7 +131,7 @@ for lang in [l for l in LANGS if l != "en"]:
         oracle_rows.append(dict(lang=lang, beta=beta, acc=float(np.mean(cor)), n=len(cor)))
         prog(f"oracle {lang}: beta={beta} dev {oracle_rows[-1]['acc']:.3f}")
 oracle_df = pd.DataFrame(oracle_rows)
-oracle_df.to_csv(RESULTS_DIR / f"E6_phase3_oracle_{MODEL_TAG}.csv", index=False)
+oracle_df.to_csv(results_path(f"E6_phase3_oracle_{MODEL_TAG}.csv", MODEL_TAG), index=False)
 prog(f"oracle written\n{oracle_df.to_string(index=False)}")
 
 
@@ -196,9 +196,9 @@ for cond in LADDER:
     pairs.append(d)
 paired = pd.concat(pairs, ignore_index=True)
 
-items_df.to_csv(RESULTS_DIR / f"E6_phase3_items_{MODEL_TAG}.csv", index=False)
-agg.to_csv(RESULTS_DIR / f"E6_phase3_agg_{MODEL_TAG}.csv", index=False)
-paired.to_csv(RESULTS_DIR / f"E6_phase3_paired_{MODEL_TAG}.csv", index=False)
+items_df.to_csv(results_path(f"E6_phase3_items_{MODEL_TAG}.csv", MODEL_TAG), index=False)
+agg.to_csv(results_path(f"E6_phase3_agg_{MODEL_TAG}.csv", MODEL_TAG), index=False)
+paired.to_csv(results_path(f"E6_phase3_paired_{MODEL_TAG}.csv", MODEL_TAG), index=False)
 prog(f"=== E6 P3 done | rows {len(items_df)} ===")
 print(agg.to_string(index=False))
 print(paired.to_string(index=False))

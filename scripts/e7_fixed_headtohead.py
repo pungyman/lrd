@@ -31,7 +31,7 @@ sys.path.insert(0, str(_root / "src"))
 import torch
 import pandas as pd
 
-from config import Config, set_seeds, get_device, RESULTS_DIR, ACTS_DIR
+from config import Config, set_seeds, get_device, results_path, ACTS_DIR
 from extract import load_model_and_tokenizer, load_or_extract_acts
 from candidates import build_layer_subspaces
 from benchmarks import eval_languages, load_benchmark
@@ -57,8 +57,8 @@ N_SHOT = 8
 BATCH = os.environ.get("HTH_BATCH", "")
 _sfx = f"_{BATCH}" if BATCH else ""
 
-PROG = RESULTS_DIR / f"E7_fixedhth_progress{_sfx}_{TAG}.log"
-PROGBAR = RESULTS_DIR / f"E7_fixedhth_bar_{TAG}.txt"           # FIXED path (the live-relay target), overwritten each batch
+PROG = results_path(f"E7_fixedhth_progress{_sfx}_{TAG}.log", TAG)
+PROGBAR = results_path(f"E7_fixedhth_bar_{TAG}.txt", TAG)           # FIXED path (the live-relay target), overwritten each batch
 def prog(msg):
     line = f"{time.strftime('%H:%M:%S')}  {msg}"
     with open(PROG, "a") as f:
@@ -69,7 +69,7 @@ prog(f"=== E7 fixed-λ head-to-head | {TAG} | device {device} | dtype {_DT} | ra
      f"| langs {LANGS} | n/lang {N_ITEMS or 'all(250)'} ===")
 
 # --- subspaces: build once from the big cache, then cache to disk (bases are tiny) --------------
-subs_file = RESULTS_DIR / f"E7_fixedhth_subs_{TAG}_r{RANK}_n{cfg.n_samples}.pt"
+subs_file = results_path(f"E7_fixedhth_subs_{TAG}_r{RANK}_n{cfg.n_samples}.pt", TAG)
 if subs_file.exists():
     blob = torch.load(subs_file)
     subs_alg1, subs_diff, n_layers = blob["alg1"], blob["diffpca"], blob["n_layers"]
@@ -189,11 +189,11 @@ d_ac = paired_delta(items_df, "alg1_paperfixed", "clean")
 paired = pd.concat([d.assign(contrast=name) for d, name in
                     [(d_hth, "diffpca-alg1"), (d_dc, "diffpca-clean"), (d_ac, "alg1-clean")]],
                    ignore_index=True)
-paired_path = RESULTS_DIR / f"E7_fixedhth_paired{_sfx}_{TAG}.csv"
+paired_path = results_path(f"E7_fixedhth_paired{_sfx}_{TAG}.csv", TAG)
 paired.to_csv(paired_path, index=False)
 
 # low-resource pooled summary only makes sense when the batch actually contains low-resource langs
-lowres_path = RESULTS_DIR / f"E7_fixedhth_lowres{_sfx}_{TAG}.csv"
+lowres_path = results_path(f"E7_fixedhth_lowres{_sfx}_{TAG}.csv", TAG)
 if any(l in LOW_RESOURCE for l in LANGS):
     lowres = low_resource_summary(d_hth, items_df, cond_b="diffpca_paperfixed", cond_a="alg1_paperfixed")
     lowres.to_csv(lowres_path, index=False)

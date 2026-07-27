@@ -63,7 +63,7 @@ import numpy as np
 import pandas as pd
 import torch
 
-from config import Config, set_seeds, get_device, RESULTS_DIR
+from config import Config, set_seeds, get_device, results_path
 from extract import load_model_and_tokenizer, load_or_extract_acts, print_massive_activation_report
 from candidates import build_layer_subspaces, layer_slice, pooled_long_form
 from benchmarks import TASKS, eval_languages, load_benchmark, split_dev_test
@@ -178,7 +178,7 @@ def _resolve_mde():
 
 MDE = _resolve_mde()                                    # 0.0 => strict CI verdict (E7 deferred #7)
 
-PROG = RESULTS_DIR / f"E6_phase2_progress_{MODEL_TAG}.log"
+PROG = results_path(f"E6_phase2_progress_{MODEL_TAG}.log", MODEL_TAG)
 def prog(msg):
     line = f"{time.strftime('%H:%M:%S')}  {msg}"
     print(line, flush=True)
@@ -661,16 +661,16 @@ for cb, ca in _lowres_contrasts:
 lowres = pd.concat(_lowres_rows, ignore_index=True) if _lowres_rows else pd.DataFrame()
 provenance = pd.DataFrame(provenance_rows)                # optuna warm-start provenance (Group G)
 
-items_df.to_csv(RESULTS_DIR / f"E6_phase2_items_{MODEL_TAG}.csv", index=False)
-agg.to_csv(RESULTS_DIR / f"E6_phase2_agg_{MODEL_TAG}.csv", index=False)
-paired.to_csv(RESULTS_DIR / f"E6_phase2_paired_{MODEL_TAG}.csv", index=False)
-search_log.to_csv(RESULTS_DIR / f"E6_phase2_searchlog_{MODEL_TAG}.csv", index=False)
-ladder_df.to_csv(RESULTS_DIR / f"E6_phase2_doseladder_{MODEL_TAG}.csv", index=False)
-ladder_paired.to_csv(RESULTS_DIR / f"E6_phase2_ladderpaired_{MODEL_TAG}.csv", index=False)
-cross_verdict.to_csv(RESULTS_DIR / f"E6_phase2_crossverdict_{MODEL_TAG}.csv", index=False)
-lowres.to_csv(RESULTS_DIR / f"E6_phase2_lowres_{MODEL_TAG}.csv", index=False)
+items_df.to_csv(results_path(f"E6_phase2_items_{MODEL_TAG}.csv", MODEL_TAG), index=False)
+agg.to_csv(results_path(f"E6_phase2_agg_{MODEL_TAG}.csv", MODEL_TAG), index=False)
+paired.to_csv(results_path(f"E6_phase2_paired_{MODEL_TAG}.csv", MODEL_TAG), index=False)
+search_log.to_csv(results_path(f"E6_phase2_searchlog_{MODEL_TAG}.csv", MODEL_TAG), index=False)
+ladder_df.to_csv(results_path(f"E6_phase2_doseladder_{MODEL_TAG}.csv", MODEL_TAG), index=False)
+ladder_paired.to_csv(results_path(f"E6_phase2_ladderpaired_{MODEL_TAG}.csv", MODEL_TAG), index=False)
+cross_verdict.to_csv(results_path(f"E6_phase2_crossverdict_{MODEL_TAG}.csv", MODEL_TAG), index=False)
+lowres.to_csv(results_path(f"E6_phase2_lowres_{MODEL_TAG}.csv", MODEL_TAG), index=False)
 if not provenance.empty:
-    provenance.to_csv(RESULTS_DIR / f"E6_phase2_optuna_provenance_{MODEL_TAG}.csv", index=False)
+    provenance.to_csv(results_path(f"E6_phase2_optuna_provenance_{MODEL_TAG}.csv", MODEL_TAG), index=False)
 prog(f"=== E6 P2 done | rows {len(items_df)} | conds {sorted(items_df['cond'].unique())} | "
      f"ladder rungs {len(ladder_df)} | verdicts {len(cross_verdict)} ===")
 print(agg.to_string(index=False))
