@@ -217,7 +217,7 @@ condition label so paired before/after rows are taggable.
   intervention edits only context tokens; the scored continuation tokens pass through untouched.
 - **Aggregation:** `aggregate(df)` reduces the per-item frame to per-(model, task, language) mean
   accuracy with `geometry.bootstrap_ci`; `write_results(...)` emits **model-stamped** tidy CSVs
-  (`results/E5_phase1_clean_<model>.csv` per item and `..._agg_<model>.csv`), matching the E3/E4
+  (`results/E5/<model>/E5_phase1_clean_<model>.csv` per item and `..._agg_<model>.csv`), matching the E3/E4
   convention. Paired Alg1-vs-DiffPCA deltas and figures come with P2–P4.
 
 ## 7. Testing

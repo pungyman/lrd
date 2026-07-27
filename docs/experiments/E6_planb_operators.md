@@ -75,21 +75,21 @@ and its correction is input-dependent.
   split (content/language/interaction) raw + unit-rows; language SNR spectra (generalized
   eigenvalues, band layers); massive-coordinate loadings of every candidate; pivot-convergence
   under each edit at the trough. Repo protocol: train/test split by problem, floors where
-  probes are involved. Artifacts: `results/E6_phase0_anova_<model>.csv`,
+  probes are involved. Artifacts: `results/E6/<model>/E6_phase0_anova_<model>.csv`,
   `E6_phase0_snr_<model>.csv`, `E6_phase0_massive_<model>.csv`.
 - **P1 — probe frontier (cache-only, CPU).** E4-P2 clone at the trough layer: language +
   content decodability (leave-problems-out CV over held-out problems only; operators fit on the
   train half) plus edit size and mean-removal for {alg1, diffpca, leace, wiener, shrink} at
   λ=1 (the removal operating point — the λ-response curve is P2's job); shuffled-label floor.
-  Artifact: `results/E6_phase1_frontier_<model>.csv`. **Gate G1:** leace must tie-or-beat alg1
+  Artifact: `results/E6/<model>/E6_phase1_frontier_<model>.csv`. **Gate G1:** leace must tie-or-beat alg1
   here or it is dropped from P2. Runner: `scripts/e6_phase01_operators.py`.
 - **P2 — behavioral head-to-head (1.5B local, then H100).** E5-P3 protocol verbatim (fast
   subset locally; dev-only λ search via the same `coordinate_search`, paired deltas + fidelity
   on test): conditions clean / alg1_tuned / leace_tuned / wiener_tuned / shrink_matched.
-  Artifacts mirror E5 P3 (`results/E6_phase2_*_<model>.csv`).
+  Artifacts mirror E5 P3 (`results/E6/<model>/E6_phase2_*_<model>.csv`).
 - **P3 — transport ladder + oracle (1.5B local).** Oracle first (G2), then
   meanshift/adain/gaussian_ot/translator to barycenter on the same subset, target-language
-  transports for the swap story. Artifacts: `results/E6_phase3_*_<model>.csv`.
+  transports for the swap story. Artifacts: `results/E6/<model>/E6_phase3_*_<model>.csv`.
 
 ## 5. Pitfalls & controls
 

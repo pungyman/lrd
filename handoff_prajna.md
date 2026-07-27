@@ -61,7 +61,7 @@ independent given core (p4 reads nothing nb08 writes); `PARALLEL=1 submit_e7_qwe
 concurrently if the QOS allows 2 GPUs.
 
 **Trough seeding is measured once, in `core`.** `core` runs nb04 and writes
-`results/trough_Qwen2.5-3B-Instruct.json`; `nb08` and `p4` seed their λ-bands from that file
+`results/shared/trough_Qwen2.5-3B-Instruct.json`; `nb08` and `p4` seed their λ-bands from that file
 (`E5_TROUGH_JSON`, via `--no-measure-trough`) instead of re-measuring — so all three phases share
 one provenance-identical trough (this is what a monolithic run does), the `PARALLEL=1` race on the
 shared nb04 artifacts is gone, and each phase saves a redundant ~15-min measurement. If `core`'s
@@ -78,8 +78,8 @@ unlisted model would hit the 0.6·depth fallback)** — the same seed `core` its
   notebook, in the `core` job). `trough: MEASUREMENT FAILED` is non-fatal but means `core`'s bands
   fell back to the `TROUGH_LAYER` dict (layer 25) and nb08/p4 will too — note it in the ledger
   before reading any band as measurement-seeded.
-- `tail -f results/E5_phase2_progress_Qwen2.5-3B-Instruct.log` (nb07),
-  `..._phase3_...` (nb08), `results/E6_phase2_progress_Qwen2.5-3B-Instruct.log` (p4) — live
+- `tail -f results/E5/Qwen2.5-3B-Instruct/E5_phase2_progress_Qwen2.5-3B-Instruct.log` (nb07),
+  `..._phase3_...` (nb08), `results/E6/Qwen2.5-3B-Instruct/E6_phase2_progress_Qwen2.5-3B-Instruct.log` (p4) — live
   per-language accuracies stream here. `WARNING ... argmax at dose ceiling` lines are the boundary
   flag; with escalation (default 1 pass) the search widens and re-runs — one extra search per
   firing is normal, a *still*-pinned champion after escalation stays flagged (honest, expected).
@@ -115,7 +115,7 @@ unlisted model would hit the 0.6·depth fallback)** — the same seed `core` its
 ## Interpreting results (first-pass, before the user reads them)
 
 Decision map: [E7_execution_flow.md §6](docs/experiments/E7_execution_flow.md). Artifacts are all
-`results/*_Qwen2.5-3B-Instruct.csv` + `figs/*Qwen2.5-3B-Instruct*`. Calibrated expectations at 3B:
+`results/*/Qwen2.5-3B-Instruct/*.csv` + `figs/*Qwen2.5-3B-Instruct*`. Calibrated expectations at 3B:
 
 - 3B sits between the 1.5B H2 fail-branch (Δ=-0.020 measured) and the predicted 7B+ action zone —
   **a null H2 is a result, record it**; check `E5_phase3_diffpca_paired` + `lowres` + `holm`.
@@ -132,7 +132,7 @@ Decision map: [E7_execution_flow.md §6](docs/experiments/E7_execution_flow.md).
 - **Two E7_results.md ledger rows will never resolve — do NOT read them as failures** (pre-existing
   doc drift, unrelated to this run): (a) `figs/E7.1_acc_vs_dose_<tag>.png` (P4 north-star row) has
   **no writer in the repo** — reconstruct the frontier from `E6_phase2_agg/paired_<tag>.csv` instead;
-  (b) `results/E6_phase0_massive_<tag>.csv` (attributed to P0/G2) is written only by the opt-in E6
+  (b) `results/E6/<tag>/E6_phase0_massive_<tag>.csv` (attributed to P0/G2) is written only by the opt-in E6
   screen (`--with-screen`), which this chain does not run — G2 is settled by the registry
   (`angular="forced"` is pre-pinned), and the P0 smoke writes no CSV, so that row staying `pending`
   is correct.

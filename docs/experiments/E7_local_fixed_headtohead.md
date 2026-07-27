@@ -1,12 +1,12 @@
 # E7 — local fixed-λ head-to-head: Alg1 vs DiffPCA (Qwen2.5-3B, no tuning)
 
 **Status:** complete — all 11 MGSM languages (2026-07-26). Run locally on an Apple M5 Pro (MPS).
-**Artifacts:** `results/E5_E7_fixedhth_b{1,2,3,4,5,6}_*_Qwen2.5-3B-Instruct.csv` (per-item),
-`results/E7_fixedhth_{paired,lowres}_b*`, figure `results/E7_fixedhth_summary_Qwen2.5-3B-Instruct.png`;
-geometry `results/E7_fixedhth_geometry_{savedbases,components}_*.csv` + `..._geometry_*.png` and the
-canonical `results/E4_phase0_{angles_by_layer,decision_gate}_*_n7500.csv`.
+**Artifacts:** `results/E7/Qwen2.5-3B-Instruct/E5_E7_fixedhth_b{1,2,3,4,5,6}_*_Qwen2.5-3B-Instruct.csv` (per-item),
+`results/E7/Qwen2.5-3B-Instruct/E7_fixedhth_{paired,lowres}_b*`, figure `results/E7/Qwen2.5-3B-Instruct/E7_fixedhth_summary_Qwen2.5-3B-Instruct.png`;
+geometry `results/E7/Qwen2.5-3B-Instruct/E7_fixedhth_geometry_{savedbases,components}_*.csv` + `..._geometry_*.png` and the
+canonical `results/E4/Qwen2.5-3B-Instruct/E4_phase0_{angles_by_layer,decision_gate}_*_n7500.csv`.
 **Reproduce:** `HTH_LANGS=<langs> HTH_BATCH=<tag> uv run python scripts/e7_fixed_headtohead.py`
-(loads the cached rank-10 bases `results/E7_fixedhth_subs_..._n7500.pt`); report with
+(loads the cached rank-10 bases `results/E7/Qwen2.5-3B-Instruct/E7_fixedhth_subs_..._n7500.pt`); report with
 `uv run python scripts/e7_fixed_report.py`; geometry with `uv run --with matplotlib python
 scripts/e7_fixed_geometry.py`.
 
@@ -149,7 +149,7 @@ mean cos²θ of the principal angles (1 = identical span; a random rank-10 pair 
   divergence concentrates in the *tail* (low-variance) components (Alg1 comps 6–9 point 44–75° out at
   the trough). The spans agree on the strong directions and disagree on the weak ones.
 
-Figure: `results/E7_fixedhth_geometry_<tag>.png` (overlap by layer + top-PC-to-span asymmetry).
+Figure: `results/E7/Qwen2.5-3B-Instruct/E7_fixedhth_geometry_<tag>.png` (overlap by layer + top-PC-to-span asymmetry).
 
 ## Methodological note (why 3 metrics, not a combined one)
 

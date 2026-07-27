@@ -183,7 +183,7 @@ The 5-stage per-model DOE front-loads cheap cache-only screens so GPU budget hit
 - > **CHAINED (2026-07-17).** `e5_scaleout.py --smoke` (the default) runs `smoke_model.py
   > --n-shot 8` per model before P1; rc≠0 (arch assert or a floored G0) **stops that model's
   > chain**. `--no-smoke` restores the manual behavior; the post-hoc check (clean hi-resource
-  > en/de/es/fr mean in `results/E5_phase1_clean_agg_<tag>.csv` ≥ 0.4) remains valid either way. **G2 does not
+  > en/de/es/fr mean in `results/E5/<tag>/E5_phase1_clean_agg_<tag>.csv` ≥ 0.4) remains valid either way. **G2 does not
   > depend on it** — `angular="forced"` is already pinned per model in
   > [`src/models.py`](../../src/models.py)'s registry, not decided at runtime.
 
@@ -193,7 +193,7 @@ The 5-stage per-model DOE front-loads cheap cache-only screens so GPU budget hit
 - **Does:** measures the E3 mid-network ρ trough at the run's \(n\); writes it so band placement
   seeds from the *measurement* (`E5_TROUGH_JSON`) rather than the `n=512` `TROUGH_LAYER` dict /
   0.6·depth fallback. Also yields the diffPCA-vs-alg1 capture-ρ curve (**H1**).
-- **Artifacts:** `results/trough_<tag>.json`. **Feeds:** every downstream λ band.
+- **Artifacts:** `results/shared/trough_<tag>.json`. **Feeds:** every downstream λ band.
 
 ### P2 — Cache-only screen (S2, no GPU) — **OPT-IN, OFF BY DEFAULT**
 - **Runner:** [`scripts/e6_phase01_operators.py`](../../scripts/e6_phase01_operators.py) `--models <id>`,
@@ -201,8 +201,8 @@ The 5-stage per-model DOE front-loads cheap cache-only screens so GPU budget hit
 - **Does:** the D-battery (ANOVA split, SNR spectra, massive loadings, pivot convergence) + the
   E4-P2 probe frontier for {`alg1`,`diffpca`,`leace`,`wiener`,`shrink`,`wdiffpca`,`wiener_inst`} at
   λ=1, plus a rank pre-screen.
-- **Artifacts:** `results/E6_phase0_{anova,snr,massive,pivot}_<tag>.csv`,
-  `results/E6_phase1_frontier_<tag>.csv`. **Gate: G1.**
+- **Artifacts:** `results/E6/<tag>/E6_phase0_{anova,snr,massive,pivot}_<tag>.csv`,
+  `results/E6/<tag>/E6_phase1_frontier_<tag>.csv`. **Gate: G1.**
 - > **Dropped from the E7 chain (2026-07-16), for three independent reasons.** (1) **It gated
   > nothing:** it was chained *after* `e6_phase2_behavioral.py`, so its "prune before eval" verdict
   > arrived after the eval it would prune. (2) **Nothing reads it:** no code in the repo consumes any
@@ -228,9 +228,9 @@ The 5-stage per-model DOE front-loads cheap cache-only screens so GPU budget hit
   range-aligned with P4's projection ranges + **boundary-triggered escalation** (a dose-ceiling-
   pinned argmax widens its window one side at a time, ≤`E7_ESCALATE` passes; projection λ_mid is
   hard-capped at the λ=1 reflection wall — see the execution-flow doc §4/Q5).
-- **Artifacts:** `results/E5_phase3_diffpca_{agg,paired,searchlog,rankcurve}_<tag>.csv`,
-  `results/E5_phase3_rankinvest{,_paired}_<tag>.csv` (conditional — absent when no rank beats r=10
-  on dev), `results/E5_layer_sweep_<tag>.csv`, `results/E5_strength_sweep_<tag>.csv`. **Gate: G3.**
+- **Artifacts:** `results/E5/<tag>/E5_phase3_diffpca_{agg,paired,searchlog,rankcurve}_<tag>.csv`,
+  `results/E5/<tag>/E5_phase3_rankinvest{,_paired}_<tag>.csv` (conditional — absent when no rank beats r=10
+  on dev), `results/E5/<tag>/E5_layer_sweep_<tag>.csv`, `results/E5/<tag>/E5_strength_sweep_<tag>.csv`. **Gate: G3.**
 
 ### P4 — Operators × DiffPCA full matrix + north-star (S4)
 - **Runner:** [`scripts/e6_phase2_behavioral.py`](../../scripts/e6_phase2_behavioral.py) (extended
@@ -246,7 +246,7 @@ The 5-stage per-model DOE front-loads cheap cache-only screens so GPU budget hit
   fidelity guard — **dose-matched or not** (`E6_LADDER_K=1` disables the matched-dose ladder;
   `tuning.pareto_front` is the acc-vs-**fidelity** guard, not dose). Dose stays a logged column for
   post-hoc unpacking, but does **not** gate a win.
-- **Artifacts:** `results/E6_phase2_{items,agg,paired,searchlog,crossverdict}_<tag>.csv` (agg +
+- **Artifacts:** `results/E6/<tag>/E6_phase2_{items,agg,paired,searchlog,crossverdict}_<tag>.csv` (agg +
   searchlog carry `dose`). **Gate: G4 (H5) — read at the best-λ (rung −1) verdict.**
 
 ## 6. The 13-model ladder + thinking protocol

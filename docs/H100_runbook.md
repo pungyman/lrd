@@ -113,7 +113,7 @@ python scripts/e5_scaleout.py --batch-size 192 --s3-uri "$LRD_S3_URI"
 ```
 
 Per model the driver now runs, before the E5 notebooks: the **E3 ρ-trough measurement at the
-run's n** (nb04 + `scripts/extract_trough.py` → `results/trough_<model>.json`, consumed by all
+run's n** (nb04 + `scripts/extract_trough.py` → `results/shared/trough_<model>.json`, consumed by all
 downstream phases via `E5_TROUGH_JSON` — so band placement is measured, not the n=512 dict or
 the 0.6·depth guess), and the **E4 phase-0 geometry gate** for `--e4-models` (default: the 7B).
 Both are non-fatal: on failure the chain proceeds with the historical dict/fraction seeding and
@@ -145,12 +145,12 @@ Useful flags:
 
 ```bash
 tail -f results/scaleout_logs/Qwen2.5-7B-Instruct.log        # per-model driver log
-tail -f results/E5_phase3_progress_Qwen2.5-7B-Instruct.log   # live per-language E5 progress
-tail -f results/E6_phase2_progress_Qwen2.5-7B-Instruct.log   # live E6 arms + doses
+tail -f results/E5/Qwen2.5-7B-Instruct/E5_phase3_progress_Qwen2.5-7B-Instruct.log   # live per-language E5 progress
+tail -f results/E6/Qwen2.5-7B-Instruct/E6_phase2_progress_Qwen2.5-7B-Instruct.log   # live E6 arms + doses
 scripts/run_milestones.sh Qwen2.5-7B-Instruct 7500           # blocking ticker: M1 cache → M2
                                                              # trough → M3 first accs → M4 clean
                                                              # → M5 alg1 → M6/M7 headline CSVs
-cat results/trough_Qwen2.5-7B-Instruct.json                  # the measured n=7500 trough
+cat results/shared/trough_Qwen2.5-7B-Instruct.json                  # the measured n=7500 trough
 ```
 
 With `LRD_S3_URI` set and `s3_watch.sh` running, everything under `results/` and `figs/` (plus
@@ -170,13 +170,13 @@ on CUDA.
 
 ## 6. What to look at first (morning-after checklist)
 
-1. `results/E5_phase3_diffpca_paired_Qwen2.5-7B-Instruct.csv` — the paired diffPCA−Alg1
+1. `results/E5/Qwen2.5-7B-Instruct/E5_phase3_diffpca_paired_Qwen2.5-7B-Instruct.csv` — the paired diffPCA−Alg1
    deltas (H2/H3): the original bet, settled.
-2. `results/E6_phase2_paired_Qwen2.5-7B-Instruct.csv` — leace/wiener/**shrink** vs alg1 and
+2. `results/E6/Qwen2.5-7B-Instruct/E6_phase2_paired_Qwen2.5-7B-Instruct.csv` — leace/wiener/**shrink** vs alg1 and
    vs clean. **The single most important cell: does shrink still match alg1 at 7B?**
-3. `results/E6_phase2_searchlog_*.csv` — plot `acc` vs `dose` per cond: the dose–response
+3. `results/E6/*/E6_phase2_searchlog_*.csv` — plot `acc` vs `dose` per cond: the dose–response
    frontier (the headline figure).
-4. `results/E6_phase1_frontier_Qwen2.5-7B-Instruct.csv` at n=7500 — does the probe-level
+4. `results/E6/Qwen2.5-7B-Instruct/E6_phase1_frontier_Qwen2.5-7B-Instruct.csv` at n=7500 — does the probe-level
    ordering (leace ≈ alg1 at ~35× less edit; instance target loses everywhere) hold at the
    full corpus size?
 5. Low-resource: `E5_phase3` / MGSM sw-te-th-bn rows — the languages the whole thesis is
@@ -185,6 +185,6 @@ on CUDA.
 ## 7. Sync results back
 
 ```bash
-git add results/*.csv figs/ && git commit -m "H100 ladder: <models>" && git push
+git add results/ figs/ && git commit -m "H100 ladder: <models>" && git push
 python scripts/sync_acts.py push        # optional: upload the n=7500 caches to the HF acts repo
 ```

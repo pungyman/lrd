@@ -61,8 +61,8 @@ metric itself is unchanged.
 
 | File | Contents |
 |---|---|
-| [`results/E3_headline_by_layer_<model>.csv`](../../results/E3_headline_by_layer_Qwen2.5-7B-Instruct.csv) | \(\rho\)-vs-layer per subspace (per-prompt **and** mean-vec), all 28 layers |
-| [`results/E3_tableA_midlayer_<model>.csv`](../../results/E3_tableA_midlayer_Qwen2.5-7B-Instruct.csv) | mid-layer (14) headline \(\rho\) ± bootstrap CI + gap-to-DiffPCA |
+| [`results/E3/<model>/E3_headline_by_layer_<model>.csv`](../../results/E3/Qwen2.5-7B-Instruct/E3_headline_by_layer_Qwen2.5-7B-Instruct.csv) | \(\rho\)-vs-layer per subspace (per-prompt **and** mean-vec), all 28 layers |
+| [`results/E3/<model>/E3_tableA_midlayer_<model>.csv`](../../results/E3/Qwen2.5-7B-Instruct/E3_tableA_midlayer_Qwen2.5-7B-Instruct.csv) | mid-layer (14) headline \(\rho\) ± bootstrap CI + gap-to-DiffPCA |
 | `figs/E3.1_rho_vs_layer_<model>.png` | per-prompt \(\rho\) vs layer, five subspaces, floors shaded |
 | `figs/E3.2_pair_heatmap_<model>.png` | \(L\times L\) per-pair \(\rho\) (alg1) at layers 4 / 14 / 23 |
 | `figs/E3.3_perlang_heatmap_<model>.png` | per-language \(\rho\) × layer (alg1) |

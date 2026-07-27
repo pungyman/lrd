@@ -4,7 +4,7 @@ Companion to the spec [E6_planb_operators.md](E6_planb_operators.md), mirroring
 [E5_results.md](E5_results.md). Runners: [`scripts/e6_phase01_operators.py`](../../scripts/e6_phase01_operators.py)
 (P0/P1, cache-only CPU), [`scripts/e6_phase2_behavioral.py`](../../scripts/e6_phase2_behavioral.py)
 (P2, model on MPS/GPU), [`scripts/e6_phase3_transport.py`](../../scripts/e6_phase3_transport.py)
-(P3 oracle + ladder). All artifacts model-stamped under `results/E6_*`.
+(P3 oracle + ladder). All artifacts model-stamped under `results/E6/<tag>/`.
 
 **Status.** P0/P1 executed locally on the `n=512` caches (1.5B done; 3B/7B running); P2/P3 are
 local 1.5B fast-subset passes (same caveats as E5's local pass: under-powered, plumbing +
@@ -148,7 +148,7 @@ Same caveats as before (N=15/75, 8-item dev tuning, one model). The H100 questio
 now precisely posed: does the alg1-vs-shrink identity persist at 7B (where alg1's edit is
 massive-coordinate-heavy), and does leace's dose-frontier cross alg1's anywhere on the ladder?
 
-Artifacts: `results/E6_phase2_{items,agg,paired,searchlog}_Qwen2.5-1.5B-Instruct.csv`
+Artifacts: `results/E6/Qwen2.5-1.5B-Instruct/E6_phase2_{items,agg,paired,searchlog}_Qwen2.5-1.5B-Instruct.csv`
 (searchlog + agg carry `dose`; agg carries the frozen λ schedule).
 
 ## P3 — transport ladder + patching oracle (1.5B, MGSM zh + sw)
@@ -188,7 +188,7 @@ Reads:
    re-enables it). If revisited: much smaller λ grids for full-rank maps, a real inverse-map
    re-anchor at top layers, and a strong-language (not en) target.
 
-Artifacts: `results/E6_phase3_{oracle,items,agg,paired}_Qwen2.5-1.5B-Instruct.csv`.
+Artifacts: `results/E6/Qwen2.5-1.5B-Instruct/E6_phase3_{oracle,items,agg,paired}_Qwen2.5-1.5B-Instruct.csv`.
 
 ## Decision-gate ledger
 

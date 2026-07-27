@@ -490,7 +490,7 @@ pipelines whose CSVs fill the E7_results ledger row by row.
 Ops expectations, learned the expensive way (RUN_NOTES of the 2026-07-16 partial):
 `source .venv/bin/activate` before launch (conda's huggingface_hub crashes the kernel);
 warm the MGSM datasets before burning GPU; `HF_TOKEN` up front for gemma/Llama (gated);
-watch the progress sidecars (`results/E5_phase*_progress_<tag>.log`, `E6_phase2_progress_<tag>.log`)
+watch the progress sidecars (`results/E5/<tag>/E5_phase*_progress_<tag>.log`, `E6_phase2_progress_<tag>.log`)
 — per-lang accuracies and dose-ceiling warnings stream there live; and remember the chain is
 **not resumable** — a kill mid-notebook loses everything in that kernel's memory (the L40S rank
 sweep died with 5/11 languages computed and zero rows written).

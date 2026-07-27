@@ -37,14 +37,14 @@ test should be re-run at scale.
 
 | File | Contents |
 |---|---|
-| [`results/E4_phase0_decision_gate_<model>.csv`](../../results/E4_phase0_decision_gate_Qwen2.5-1.5B-Instruct.csv) | the collinearity gate metrics at the intervention layer |
+| [`results/E4/<model>/E4_phase0_decision_gate_<model>.csv`](../../results/E4/Qwen2.5-1.5B-Instruct/E4_phase0_decision_gate_Qwen2.5-1.5B-Instruct.csv) | the collinearity gate metrics at the intervention layer |
 | `figs/E4.0_geometry_preflight_<model>.png` | (a) projector-distance heatmap across the five subspaces; (b) Alg1-vs-DiffPCA principal angles across depth; (c) DiffPCA scree at layer 14 |
 | [`scripts/e4_diffpca_angular_vs_raw_geom.py`](../../scripts/e4_diffpca_angular_vs_raw_geom.py) | reproduces the angular-vs-raw DiffPCA geometry reconciliation below |
-| [`results/E4_phase2_frontier_<model>.csv`](../../results/E4_phase2_frontier_Qwen2.5-1.5B-Instruct.csv) | Phase-2 language/content probe accuracy per subspace × λ |
-| [`results/E4_phase2_tableA_<model>.csv`](../../results/E4_phase2_tableA_Qwen2.5-1.5B-Instruct.csv) | Table E4.A — raw vs full-ablation (λ=1) probe accuracy per subspace |
+| [`results/E4/<model>/E4_phase2_frontier_<model>.csv`](../../results/E4/Qwen2.5-1.5B-Instruct/E4_phase2_frontier_Qwen2.5-1.5B-Instruct.csv) | Phase-2 language/content probe accuracy per subspace × λ |
+| [`results/E4/<model>/E4_phase2_tableA_<model>.csv`](../../results/E4/Qwen2.5-1.5B-Instruct/E4_phase2_tableA_Qwen2.5-1.5B-Instruct.csv) | Table E4.A — raw vs full-ablation (λ=1) probe accuracy per subspace |
 | `figs/E4.1_disentanglement_frontier_<model>.png` | Fig E4.1 — content-vs-language frontier (bottom-right = ideal), λ as a path per subspace |
-| [`results/E4_phase3_behavioral_<model>.csv`](../../results/E4_phase3_behavioral_Qwen2.5-1.5B-Instruct.csv) | Phase-3 per-generation records (correct, output script/lang) |
-| [`results/E4_phase3_tableB_<model>.csv`](../../results/E4_phase3_tableB_Qwen2.5-1.5B-Instruct.csv) | Table E4.B — paired accuracy deltas vs clean with bootstrap CIs |
+| [`results/E4/<model>/E4_phase3_behavioral_<model>.csv`](../../results/E4/Qwen2.5-1.5B-Instruct/E4_phase3_behavioral_Qwen2.5-1.5B-Instruct.csv) | Phase-3 per-generation records (correct, output script/lang) |
+| [`results/E4/<model>/E4_phase3_tableB_<model>.csv`](../../results/E4/Qwen2.5-1.5B-Instruct/E4_phase3_tableB_Qwen2.5-1.5B-Instruct.csv) | Table E4.B — paired accuracy deltas vs clean with bootstrap CIs |
 | `figs/E4.2_accuracy_vs_lambda_<model>.png` | Fig E4.2 — MATH accuracy vs λ, Alg1 vs DiffPCA |
 | `figs/E4.3_per_language_accuracy_<model>.png` | Fig E4.3 — per-language accuracy, clean vs ablate (λ=1) |
 

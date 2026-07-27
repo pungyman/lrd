@@ -52,9 +52,9 @@ Chained per model, all artifacts model-stamped (`<tag> = id.split('/')[-1]`):
 
 | phase | what | key artifacts |
 |---|---|---|
-| **P1** trough | E3 ρ trough at n=7500 (band seed) | `results/trough_<tag>.json` |
-| **P3** head-to-head (nb08) | diffpca−alg1 (H2) + **the unified retuned rank sweep** (λ re-tuned per rank, both sides of 10, all langs — **the dominant cost**) + r\* | `results/E5_phase3_diffpca_{paired,rankcurve,searchlog}_<tag>.csv` |
-| **P4** operators×DiffPCA (e6_phase2) | full matrix incl. the **2 raw crosses**, best-λ verdict | `results/E6_phase2_{items,agg,paired,crossverdict,searchlog}_<tag>.csv` |
+| **P1** trough | E3 ρ trough at n=7500 (band seed) | `results/shared/trough_<tag>.json` |
+| **P3** head-to-head (nb08) | diffpca−alg1 (H2) + **the unified retuned rank sweep** (λ re-tuned per rank, both sides of 10, all langs — **the dominant cost**) + r\* | `results/E5/<tag>/E5_phase3_diffpca_{paired,rankcurve,searchlog}_<tag>.csv` |
+| **P4** operators×DiffPCA (e6_phase2) | full matrix incl. the **2 raw crosses**, best-λ verdict | `results/E6/<tag>/E6_phase2_{items,agg,paired,crossverdict,searchlog}_<tag>.csv` |
 
 > **The E6 P0/P1 cache screen (`e6_phase01_operators.py`) is NOT in this run.** It is opt-in
 > (`--with-screen`), and off. It was chained *after* the eval its G1 verdict is meant to promote into
@@ -173,13 +173,13 @@ tail -f results/scaleout_logs/mgpu_<tag>.log
 tail -f results/scaleout_logs/<tag>.log
 
 # Live per-phase progress sidecars (the best signal that a lane is ALIVE and advancing):
-tail -f results/E5_phase3_progress_<tag>.log     # P3 incl. the rank sweep, per language
-tail -f results/E6_phase2_progress_<tag>.log     # P4 arms
+tail -f results/E5/<tag>/E5_phase3_progress_<tag>.log     # P3 incl. the rank sweep, per language
+tail -f results/E6/<tag>/E6_phase2_progress_<tag>.log     # P4 arms
 
 watch -n5 nvidia-smi          # a healthy P3/P4 lane is ~80-100% util; an idle 4th GPU is BY DESIGN (§1)
 free -g                       # watch "available", not "free" (page cache is not pressure)
 df -h . ~                     # BOTH filesystems (caches vs HF weights)
-ls -t results/*.csv | head    # newest artifacts landing
+ls -t results/*/*/*.csv | head    # newest artifacts landing
 ```
 **Expect P3 (nb08) to dominate wall-clock** — the retuned rank sweep is 11 ranks × 11 langs × 2
 (DiffPCA + retuned random floor) × a dev λ-search each.
@@ -204,13 +204,13 @@ the tail rather than hide under it**.
 
 ## 8. Done when
 
-- Each model has `results/E5_phase3_diffpca_paired_<tag>.csv` (H2) + `..._rankcurve_<tag>.csv` (spans
-  all 11 ranks, each row carrying its own `lam`) + `results/E6_phase2_paired_<tag>.csv` +
+- Each model has `results/E5/<tag>/E5_phase3_diffpca_paired_<tag>.csv` (H2) + `..._rankcurve_<tag>.csv` (spans
+  all 11 ranks, each row carrying its own `lam`) + `results/E6/<tag>/E6_phase2_paired_<tag>.csv` +
   `E6_phase2_crossverdict_<tag>.csv` (the best-λ rung −1 verdict).
 - Driver printed `== all lanes complete ==` (not `== FAILED lanes ==`).
 - **G0 checked MANUALLY** (it is not automated — §2): per model, either run
   `scripts/smoke_model.py --model <id>`, or eyeball the clean hi-resource (en/de/es/fr) MGSM mean in
-  `results/E5_phase1_clean_agg_<tag>.csv` against the ≥0.4 floor. A floored clean baseline is a
+  `results/E5/<tag>/E5_phase1_clean_agg_<tag>.csv` against the ≥0.4 floor. A floored clean baseline is a
   template/parse mismatch — **a real finding to report, not a pass**.
 - First reads: `E5_phase3_diffpca_paired_*` (diffpca−alg1, low-resource sw/te/th/bn) and
   `E6_phase2_paired_*` (leace/wiener/crosses − alg1 — does a gentle operator beat the hard projection?).

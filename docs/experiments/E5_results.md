@@ -42,16 +42,16 @@ vs +0.027 at 1.5B/3B). The load-bearing numbers come from the **H100 scale-out**
 
 | File | Contents |
 |---|---|
-| [`results/E5_phase1_clean_agg_<model>.csv`](../../results/E5_phase1_clean_agg_Qwen2.5-1.5B-Instruct.csv) | P1 — clean per-(task,lang) accuracy + bootstrap CI |
-| [`results/E5_phase2_alg1_agg_<model>.csv`](../../results/E5_phase2_alg1_agg_Qwen2.5-1.5B-Instruct.csv) | P2 — clean / alg1_tuned / alg1_paperfixed per (task,lang) |
-| `results/E5_phase2_alg1_searchlog_<model>.csv` | P2 — the dev λ-sweep log (acc + fidelity per candidate) |
-| [`results/E5_phase3_diffpca_agg_<model>.csv`](../../results/E5_phase3_diffpca_agg_Qwen2.5-1.5B-Instruct.csv) | P3 — clean / alg1_tuned / diffpca_tuned per (task,lang) |
-| `results/E5_phase3_diffpca_paired_<model>.csv` | P3 — paired DiffPCA−Alg1 per-language deltas + CIs (H2/H3) |
-| `results/E5_phase3_diffpca_rankcurve_<model>.csv` | P3 — DiffPCA accuracy-vs-rank on MGSM dev (H5) |
+| [`results/E5/<model>/E5_phase1_clean_agg_<model>.csv`](../../results/E5/Qwen2.5-1.5B-Instruct/E5_phase1_clean_agg_Qwen2.5-1.5B-Instruct.csv) | P1 — clean per-(task,lang) accuracy + bootstrap CI |
+| [`results/E5/<model>/E5_phase2_alg1_agg_<model>.csv`](../../results/E5/Qwen2.5-1.5B-Instruct/E5_phase2_alg1_agg_Qwen2.5-1.5B-Instruct.csv) | P2 — clean / alg1_tuned / alg1_paperfixed per (task,lang) |
+| `results/E5/<model>/E5_phase2_alg1_searchlog_<model>.csv` | P2 — the dev λ-sweep log (acc + fidelity per candidate) |
+| [`results/E5/<model>/E5_phase3_diffpca_agg_<model>.csv`](../../results/E5/Qwen2.5-1.5B-Instruct/E5_phase3_diffpca_agg_Qwen2.5-1.5B-Instruct.csv) | P3 — clean / alg1_tuned / diffpca_tuned per (task,lang) |
+| `results/E5/<model>/E5_phase3_diffpca_paired_<model>.csv` | P3 — paired DiffPCA−Alg1 per-language deltas + CIs (H2/H3) |
+| `results/E5/<model>/E5_phase3_diffpca_rankcurve_<model>.csv` | P3 — DiffPCA accuracy-vs-rank on MGSM dev (H5) |
 | `figs/E5.1_figure1_clone_<model>.png` | Fig E5.1 — benchmark × condition grouped bars, Δ% vs clean |
 | `figs/E5.2_low_resource_<model>.png` | Fig E5.2 — per-language paired Δ (DiffPCA−Alg1; each vs clean), low-resource highlighted |
 | `figs/E5.3_rank_curve_<model>.png` / `E5.4_lambda_frontier_<model>.png` | Fig E5.3 rank curve (H5), Fig E5.4 accuracy/fidelity λ frontier (H4) |
-| [`results/E5_tableA_<model>.csv`](../../results/E5_tableA_Qwen2.5-1.5B-Instruct.csv) | Table E5.A — beat-the-paper scaffold (paper columns fill on 7B scale-out) |
+| [`results/E5/<model>/E5_tableA_<model>.csv`](../../results/E5/Qwen2.5-1.5B-Instruct/E5_tableA_Qwen2.5-1.5B-Instruct.csv) | Table E5.A — beat-the-paper scaffold (paper columns fill on 7B scale-out) |
 
 ## P1 — clean baselines (scorer gate)
 

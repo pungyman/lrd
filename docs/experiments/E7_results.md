@@ -25,24 +25,24 @@ and never pool a `partial_*` artifact with a pristine row.
 | File | Phase | Contents | Status |
 |---|---|---|---|
 | stdout preflight — **no CSV** (`smoke_model.py`) | P0 | arch/hook-path assert / template + `<think>` boundary dump / clean-MGSM G0 floor / EOS-before-cap check — all stdout | stdout only (no artifact) |
-| `results/trough_<tag>.json` | P1 | measured E3 ρ trough (seeds λ bands) + capture-ρ curve | pending |
-| `results/E6_phase0_{anova,snr,massive}_<tag>.csv` | P2 — opt-in `--with-screen` | D-battery: ANOVA split / SNR spectra / massive loadings. **Off in the canonical chain** (sole writer `e6_phase01_operators.py`; `e5_scaleout` runs it only under `--with-screen`) | n/a (screen off by design — [flow §9](E7_execution_flow.md)) |
-| `results/E6_phase1_frontier_<tag>.csv` | P2 — opt-in `--with-screen` | probe frontier @ λ=1 for {alg1,diffpca,leace,wiener,shrink,wdiffpca,wiener_inst} (G1). **Off in the canonical chain** (same screen script) | n/a (screen off by design) |
-| `results/E5_phase3_diffpca_agg_<tag>.csv` | P3 | clean / alg1_tuned / diffpca_tuned (+none/pooled/random) per (task,lang) | pending |
-| `results/E5_phase3_diffpca_paired_<tag>.csv` | P3 | paired DiffPCA−Alg1 per-lang deltas + CIs (H2) | pending |
-| `results/E5_phase3_diffpca_rankcurve_<tag>.csv` | P3 | acc-vs-rank (mean/lang) + `dose` + `acc_random` floor (H3, #4) | pending |
-| `results/E5_phase3_diffpca_searchlog_<tag>.csv` | P3 | dev λ-sweep log (acc + both fidelities per candidate) | pending |
-| `results/E5_strength_sweep_<tag>.csv` | P3 | signed-λ sweep −0.4..+0.4 — Zhao Fig-3 axis | pending |
-| `results/E5_layer_sweep_<tag>.csv` | P3 | band-start-vs-depth sweep — Zhao Fig-4 axis | pending |
-| `results/E6_phase2_items_<tag>.csv` | P4 | per-item rows, all 8 arms | pending |
-| `results/E6_phase2_agg_<tag>.csv` | P4 | per (task,lang,cond) acc + CI + **dose** | pending |
-| `results/E6_phase2_paired_<tag>.csv` | P4 | crosses − each parent, and − clean (H5/G4) | pending |
-| `results/E6_phase2_searchlog_<tag>.csv` | P4 | dev λ-sweep per arm, dose-annotated (selection diagnostic) | pending |
-| `results/E6_phase2_doseladder_<tag>.csv` | P4 | **test-side** matched-dose frontier: acc + dose_mid/high per (arm,rung) (#1) | pending |
-| `results/E6_phase2_ladderpaired_<tag>.csv` | P4 | paired operator−alg1 / cross−parent deltas at each matched dose | pending |
-| `results/E6_phase2_crossverdict_<tag>.csv` | P4 | IUT G4 verdict per cross (rung −1 dev-argmax, ≥0 matched dose) | pending |
-| `results/E5_phase3_diffpca_rankfloor_perlang_<tag>.csv` | P3 | random-r-dim floor per lang, same λ\* (H3 direction control, #4) | pending |
-| `results/E6_phase2_agg_<tag>.csv` + `E6_phase2_crossverdict_<tag>.csv` | P4 | north-star: **test-side** accuracy-vs-dose evidence (agg carries acc + `dose` + fidelity; crossverdict carries the IUT compounds/redundant/interferes decision). **No figure is auto-generated** — `figs/E7.1_acc_vs_dose_<tag>.png` was aspirational (no writer in the repo); reconstruct from these CSVs if a plot is wanted | pending |
+| `results/shared/trough_<tag>.json` | P1 | measured E3 ρ trough (seeds λ bands) + capture-ρ curve | pending |
+| `results/E6/<tag>/E6_phase0_{anova,snr,massive}_<tag>.csv` | P2 — opt-in `--with-screen` | D-battery: ANOVA split / SNR spectra / massive loadings. **Off in the canonical chain** (sole writer `e6_phase01_operators.py`; `e5_scaleout` runs it only under `--with-screen`) | n/a (screen off by design — [flow §9](E7_execution_flow.md)) |
+| `results/E6/<tag>/E6_phase1_frontier_<tag>.csv` | P2 — opt-in `--with-screen` | probe frontier @ λ=1 for {alg1,diffpca,leace,wiener,shrink,wdiffpca,wiener_inst} (G1). **Off in the canonical chain** (same screen script) | n/a (screen off by design) |
+| `results/E5/<tag>/E5_phase3_diffpca_agg_<tag>.csv` | P3 | clean / alg1_tuned / diffpca_tuned (+none/pooled/random) per (task,lang) | pending |
+| `results/E5/<tag>/E5_phase3_diffpca_paired_<tag>.csv` | P3 | paired DiffPCA−Alg1 per-lang deltas + CIs (H2) | pending |
+| `results/E5/<tag>/E5_phase3_diffpca_rankcurve_<tag>.csv` | P3 | acc-vs-rank (mean/lang) + `dose` + `acc_random` floor (H3, #4) | pending |
+| `results/E5/<tag>/E5_phase3_diffpca_searchlog_<tag>.csv` | P3 | dev λ-sweep log (acc + both fidelities per candidate) | pending |
+| `results/E5/<tag>/E5_strength_sweep_<tag>.csv` | P3 | signed-λ sweep −0.4..+0.4 — Zhao Fig-3 axis | pending |
+| `results/E5/<tag>/E5_layer_sweep_<tag>.csv` | P3 | band-start-vs-depth sweep — Zhao Fig-4 axis | pending |
+| `results/E6/<tag>/E6_phase2_items_<tag>.csv` | P4 | per-item rows, all 8 arms | pending |
+| `results/E6/<tag>/E6_phase2_agg_<tag>.csv` | P4 | per (task,lang,cond) acc + CI + **dose** | pending |
+| `results/E6/<tag>/E6_phase2_paired_<tag>.csv` | P4 | crosses − each parent, and − clean (H5/G4) | pending |
+| `results/E6/<tag>/E6_phase2_searchlog_<tag>.csv` | P4 | dev λ-sweep per arm, dose-annotated (selection diagnostic) | pending |
+| `results/E6/<tag>/E6_phase2_doseladder_<tag>.csv` | P4 | **test-side** matched-dose frontier: acc + dose_mid/high per (arm,rung) (#1) | pending |
+| `results/E6/<tag>/E6_phase2_ladderpaired_<tag>.csv` | P4 | paired operator−alg1 / cross−parent deltas at each matched dose | pending |
+| `results/E6/<tag>/E6_phase2_crossverdict_<tag>.csv` | P4 | IUT G4 verdict per cross (rung −1 dev-argmax, ≥0 matched dose) | pending |
+| `results/E5/<tag>/E5_phase3_diffpca_rankfloor_perlang_<tag>.csv` | P3 | random-r-dim floor per lang, same λ\* (H3 direction control, #4) | pending |
+| `results/E6/<tag>/E6_phase2_agg_<tag>.csv` + `E6_phase2_crossverdict_<tag>.csv` | P4 | north-star: **test-side** accuracy-vs-dose evidence (agg carries acc + `dose` + fidelity; crossverdict carries the IUT compounds/redundant/interferes decision). **No figure is auto-generated** — `figs/E7.1_acc_vs_dose_<tag>.png` was aspirational (no writer in the repo); reconstruct from these CSVs if a plot is wanted | pending |
 
 ## Hypothesis ledger
 
@@ -123,7 +123,7 @@ report-only; the unused 75 dev items stay dev — recorded decision, do not prom
   guardrail for massive-activation models, not a universal win.
 - **H3: NO DATA.** The rank sweep finished bn (131 min) / de / en / es and was killed 27 min into
   fr (5/11); per-lang results lived in kernel memory and **nothing was written**. The committed
-  `results/E5_phase3_diffpca_rankcurve_Qwen2.5-1.5B-Instruct.csv` is the **old E5-era artifact**
+  `results/E5/Qwen2.5-1.5B-Instruct/E5_phase3_diffpca_rankcurve_Qwen2.5-1.5B-Instruct.csv` is the **old E5-era artifact**
   (grid 10–100) — not from this run. nb08 §4a–5, nb09, and P4 never ran.
 - **Dev-side flag (recorded by design):** `mgsm/ru: alg1 argmax at dose ceiling {lam_high: True}`.
 - **Cost calibration (why it was killed):** tuned arm×lang 10–60 min (floored langs generate to the
