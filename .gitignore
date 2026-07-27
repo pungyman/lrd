@@ -30,10 +30,12 @@ data/benchmarks/
 /reference_repo
 /reference_vectors
 
-# --- E5/E6 transient run logs (progress sidecars + ladder-driver per-model logs, not results) ---
+# --- E5/E6/E7 transient run logs (progress sidecars + ladder-driver per-model logs, not results) ---
 # (root-anchored: curated copies under results/partial_*/ ARE committed — they are the run record)
 results/E5_phase*_progress_*.log
 results/E6_phase*_progress_*.log
+results/E7_*_progress_*.log
+results/E7_*_bar_*.txt
 results/scaleout_logs/
 
 # --- Raw synced GPU-run bundles (S3 is authoritative; curated subsets live in results/partial_*) ---
@@ -41,5 +43,6 @@ runs/
 
 # --- OS ---
 .DS_Store
+__MACOSX/
 
 food_for_thought.md
