@@ -48,3 +48,8 @@ runs/
 __MACOSX/
 
 food_for_thought.md
+
+# E8 joint-metric working copies of per-item CSVs (canonical copies live on
+# origin/e7-mgsm-results-2026-07-23; regenerate with the git show recipe in
+# scripts/e8_joint_metric_smoke.py)
+results/E8/items/

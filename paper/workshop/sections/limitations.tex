@@ -1,0 +1,71 @@
+\section{Limitations}
+\label{sec:limitations}
+
+\paragraph{One benchmark, one task family.} Every number here is \MGSM{}. The failure mode we
+describe requires a scoring function that ignores the response language, which \MGSM{} has and
+which most final-answer multilingual reasoning benchmarks share --- but we have not demonstrated
+it elsewhere, and a benchmark scored on generated text rather than an extracted answer would not
+exhibit it in this form.
+
+\paragraph{No reasoning-mode models.} All six models are decoded greedily and none produces an
+explicit reasoning trace, so reasoning-trace fidelity --- the language of the intermediate
+reasoning, as distinct from the final response --- is not measured anywhere in this paper. Methods
+in this family report results on reasoning models too. We expect the mechanism to carry over,
+since it is a property of the metric rather than of the decode mode, but we do not show it, and
+comparing a greedy tier against a sampled reasoning tier would confound the decode regime with
+scale.
+
+\paragraph{The bound is one model.} The oracle patch, the clamp factorial and the
+difference-in-differences test are Qwen2.5-7B only, on the development half, on three
+low-resource languages, and at the last prompt token. They bound this setting; they are not a
+general impossibility result for representational interventions.
+
+\paragraph{Language identification is the instrument, and it is imperfect.} Our central
+construct depends on deciding what language a response is in. We report two detectors, they agree
+on all 24 headline contrasts, and the stricter one is less favourable to us --- but 9.8--27.1\%
+of responses receive an out-of-set label, because short arithmetic answers mixed with digits and
+\LaTeX{} are hard for sentence-level language identification. Effects smaller than that
+disagreement rate should not be read from these tables. A token-level or generation-conditioned
+language measure would be a better instrument and we do not have one.
+
+\paragraph{Telugu is excluded, and exclusions are choices.} Telugu sits at or near the accuracy
+floor on most of these models and, under one intervention, none of its responses is classifiable
+by either detector. We exclude it from both pools and report it fully in the appendix rather than
+letting a floored language drive a pooled low-resource contrast in either direction. Readers who
+prefer it included can recompute from the released per-response tables; we note that on the model
+where it moves most, including it \emph{widens} the deltas we report.
+
+\paragraph{Truncation confounds some cells.} A 512-token cap means some arms lose answers to
+truncation rather than to the edit. We gate every contrast on a truncation-rate difference of
+$0.05$ and mark failures as confounded, but the gate is a filter, not a correction; Phi-3.5-mini
+in particular is truncation-dominated (0.23--0.44 across arms) and we do not treat it as
+headline evidence.
+
+\paragraph{Strength selection is examined on development data.} The frontier analysis in
+\S\ref{sec:selection} re-selects strengths over logged development sweeps. That is the right data
+for the question --- it is where selection happened --- and development and test fidelity agree
+closely where both exist (e.g.\ 0.293 vs.\ 0.317 for one arm), but the fidelity-locked settings
+are confirmed on test for a subset of arms and models only.
+
+\paragraph{We characterise a family, not every possible method.} Our claims cover interventions
+that remove a low-rank subspace estimated from per-language activation means, applied to a band of
+mid-network residual-stream activations. Interventions that act elsewhere --- at the tokeniser
+interface, on attention routing, during decoding, or through fine-tuning --- are outside both our
+evidence and our bound, and the localisation results in \S\ref{sec:bound} are precisely an
+argument that such places are where the remaining headroom lives.
+
+\section{Ethical considerations}
+
+The effect we document has a distributional character worth naming: the substitution runs
+\emph{from} lower-resource languages \emph{toward} English, and the benchmark credit accrues to
+the intervention. A pipeline tuned against such a benchmark is therefore selected, silently, for
+answering speakers of low-resource languages in a language they did not use. Where the deployment
+is learning-facing, that is not a neutral metric artifact but a direct harm to the users the
+method is nominally intended to help. We report the joint criterion partly for this reason.
+
+We audited a publicly released implementation as part of this work. We report specific
+divergences between that code and the method its accompanying paper describes because they are
+material to interpreting published numbers, we pin the exact commit we examined, we release a
+standalone script that reproduces each observation, and we contacted the authors before
+submission. We note that this audit was only possible because they released their code, which the
+majority of comparable work does not.

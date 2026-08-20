@@ -10,3 +10,9 @@
 *.synctex.gz
 *.toc
 overleaf-*.zip
+
+# Generated figure PDFs are the paper's actual floats — small, vector, and regenerated from
+# results/ by figures/make_figs*.py. Track them despite the *.pdf rule above, or \includegraphics
+# silently falls back to the PNG and the submission ships raster figures. Build output (main.pdf)
+# stays ignored.
+!workshop/figures/*.pdf

@@ -1,0 +1,56 @@
+\section{Background}
+\label{sec:background}
+
+\paragraph{Language subspaces from parallel corpora.}
+Let $\mathcal{L}$ be a set of $L$ languages and let a corpus be \emph{index-aligned}: item $i$
+appears as a translation in every language. Writing $h^{(k)}_{\ell,i} \in \mathbb{R}^d$ for the
+residual stream at layer $k$ on the final prompt token of item $i$ in language $\ell$, the
+per-language mean $m^{(k)}_\ell = \mathbb{E}_i[h^{(k)}_{\ell,i}]$ summarises where that language
+sits. Differences between these means are \emph{translation vectors}. Two estimators of a
+language subspace follow.
+
+\emph{Mean span} (\AlgOne{}). Stack the (centred) language means as columns,
+$W^{(k)} = [\,m^{(k)}_1 \mid \cdots \mid m^{(k)}_L\,]$, and orthonormalise. Because the columns
+sum to zero after centring, the span has rank at most $L-1$; with $L=11$ this caps the subspace
+at rank 10. This is a census of where the languages are, and nothing more.
+
+\emph{Difference-of-means PCA} (\DiffPCA{}). Form the pairwise (or against-anchor) difference
+vectors $m^{(k)}_\ell - m^{(k)}_{\ell'}$ and take their leading principal directions. This
+targets the directions along which translations of the same content differ, and --- unlike the
+mean span --- is not capped at $L-1$, so it can in principle capture interaction structure that
+the census cannot.
+
+\paragraph{Operators.} Given a subspace with orthonormal basis $M \in \mathbb{R}^{d \times r}$,
+the intervention needs an \emph{operator} that acts on it. Three are relevant here.
+\emph{Orthogonal projection} removes the component outright,
+$h \mapsto h - \lambda M M^\top h$. \emph{\LEACE{}-style erasure} projects obliquely in the
+covariance-whitened geometry, so that the post-edit language means coincide and no linear probe
+can recover language above chance, at a smaller mean-squared edit than the orthogonal projector
+for the same guarantee. \emph{\Wiener{} shrinkage} treats the language component as a random
+effect and removes its posterior mean, $\Sigma_g (\Sigma_g + \Sigma_\epsilon)^{-1}(h-\mu)$,
+which attenuates rather than deletes and so edits low-signal directions gently. The subspace and
+the operator are separable choices, and crossing them is what lets a result be attributed to one
+axis rather than to a single recipe.
+
+\paragraph{Placement and strength.} Methods in this family edit a band of middle layers, where
+language and content are most entangled, and some re-inject with the opposite sign in a higher
+band to restore surface form. The intervention is thus parameterised by a layer band and a
+strength $\lambda$ per band. Both matter a great deal, and how they are chosen is part of the
+result: strengths tuned to maximise accuracy on the evaluation set itself will differ from
+strengths frozen on a held-out split.
+
+\paragraph{The two metrics, and why only one of them is scored.}
+\MGSM{} accuracy extracts a numeric answer and compares it to gold. It is invariant to the
+language of the surrounding text --- deliberately, since it was built to measure reasoning
+transfer rather than generation quality. Alongside it, work in this area reports
+\emph{response fidelity}: the fraction of responses in the language of the prompt, obtained from
+an off-the-shelf language identifier. Crucially, the two are reported as separate columns and
+the headline comparison is made on accuracy. Nothing in that presentation reveals whether an
+accuracy gain and a fidelity loss fall on the \emph{same responses}. Defining
+\[
+  \joint = \Pr\!\left[\text{answer correct} \;\wedge\; \text{response in the prompt's language}\right]
+\]
+resolves that at the level of the individual response, and is the quantity a user of a
+multilingual system actually experiences. Note $\joint \le \min(\acc, \fid)$, with equality only
+when the two events coincide; the gap between $\acc$ and $\joint$ is exactly the accuracy that
+is being collected in the wrong language.

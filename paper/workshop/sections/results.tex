@@ -1,0 +1,85 @@
+\section{The gains are language substitution}
+\label{sec:results}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig_joint}
+  \caption{Paired change in \joint{} accuracy (correct \emph{and} in the prompt's language)
+  relative to the unmodified model, per model and arm, with problem-cluster bootstrap intervals;
+  hollow markers have intervals containing zero. Almost every arm on every model lies to the
+  \emph{left} of zero. The exception is gemma-2-2b, whose untouched baseline already answers
+  low-resource prompts in English 95\% of the time --- there the projections move
+  \emph{right}, restoring the target language, and pay for it in accuracy.}
+  \label{fig:joint}
+\end{figure*}
+
+\begin{table}[t]
+  \centering\small
+  \input{figures/tab_perlang}
+  \caption{Per-language \joint{} accuracy with plain accuracy in parentheses; the gap between
+  them is accuracy earned in the wrong language. $\dagger$ marks the low-resource pool.
+  Note Qwen2.5-7B \AlgOne{} on Russian (0.02 vs.\ 0.76) and \Wiener{} on Japanese (0.04 vs.\
+  0.66): near-total language collapse at undiminished accuracy. gemma-2-2b is the mirror ---
+  its \emph{untouched} rows already show the gap, and the projections are the only arms that
+  close it.}
+  \label{tab:perlang}
+\end{table}
+
+Figure~\ref{fig:joint} is the central result. Of the 114 (model, arm, pool) contrasts against the
+unmodified model, \textbf{four} show a significant \joint{} improvement after Holm correction,
+and all four are on gemma-2-2b. On the other five models the count is zero, on both resource
+pools; significant \emph{losses} outnumber gains 56 to 4. Read arm by arm, the pattern is that
+the whitened operators --- the strongest arms on accuracy --- are the largest \joint{} losses:
+Qwen2.5-3B \LEACE{} $-0.267$ and \Wiener{} $-0.213$ on the low-resource pool, Qwen2.5-7B
+\LEACE{} $-0.173$ and \Wiener{} $-0.213$.
+
+\paragraph{Accuracy gains and fidelity losses are the same event.} The three largest low-resource
+accuracy gains in the entire matrix are Llama-3.1-8B \DiffPCA{} ($+0.056$, interval
+$[+0.008, +0.104]$), Llama \AlgOne{} ($+0.050$) and Qwen2.5-3B \Wiener{} ($+0.048$,
+$[-0.000, +0.099]$). Their response fidelities are $0.699$, $0.504$ and $0.317$, against untouched
+baselines of $1.000$, $1.000$ and $0.995$. Scored jointly the same three arms are $-0.131$,
+$-0.251$ and $-0.213$. The per-response view makes the mechanism explicit: under Qwen2.5-3B
+\Wiener{}, Bengali prompts are answered in English 90 times out of 125, Swahili 89 of 125 and
+Russian 123 of 125. At the accuracy-selected strength this operator is, behaviourally, a switch
+that makes the model answer in English.
+
+Table~\ref{tab:perlang} shows this is not confined to low-resource languages. Qwen2.5-7B
+\AlgOne{} scores $0.76$ accuracy on Russian and $0.02$ jointly; \Wiener{} scores $0.66$ on
+Japanese and $0.04$ jointly. Whether a language collapses tracks how strongly the model holds it
+--- English and Chinese hold on Qwen models while German, Russian and Japanese do not --- rather
+than tracking script or resource tier.
+
+\paragraph{A note on the accuracy claim itself.} Once Telugu is excluded and the bootstrap
+respects the parallel-problem clustering, most of the accuracy gains this family reports are not
+significant on the low-resource pool either: of the three largest, only Llama \DiffPCA{} excludes
+zero. We flag this because it changes what needs explaining. The accuracy improvements are
+smaller and less certain than the headline framing suggests, and what remains of them is
+concentrated where fidelity is lost.
+
+\paragraph{The mirror case, and what it tells us.} gemma-2-2b answers low-resource prompts in
+English 95\% of the time with \emph{no intervention}: its untouched low-resource fidelity is
+$0.112$ (and $0.101$ under the stricter detector), verified by reading the generations, which are
+plainly English prose for Bengali and Swahili prompts. Table~\ref{tab:perlang} shows the same
+collapse on its Russian ($0.02$ vs.\ $0.47$) and Chinese ($0.02$ vs.\ $0.43$) rows.
+
+On this model the interventions run \emph{backwards}. \AlgOne{} and \DiffPCA{} raise fidelity from
+$0.112$ to $0.984$ and $0.997$ and lower accuracy from $0.320$ to $0.200$ and $0.192$; jointly
+they \emph{gain} ($+0.173$ and $+0.197$). \DiffPCA{} is the cleanest illustration: on gemma its
+accuracy and \joint{} scores are identical to two decimals in all ten languages, because the
+model always answers in the language it was asked. Meanwhile the operators, which on other models
+trade language for accuracy, here have no language left to spend and simply fail
+($\LEACE{}$ $-0.013$, $\Wiener{}$ $-0.019$).
+
+Same subspace, same operators, opposite sign --- determined by which side of the trade the
+baseline starts on. This is the clearest evidence that what these interventions modulate is
+response language, not reasoning: a mechanism that improved reasoning would not reverse direction
+when the baseline's output language changes. (These gemma low-resource gains also fail our
+truncation gate and are reported as confounded rather than as wins; the argument here rests on
+the direction of the trade, not on their magnitude.)
+
+\paragraph{What survives.} On Llama-3.1-8B and Mistral-7B the operators hold fidelity at
+$0.997$--$1.000$ and land within $0.035$ of the untouched model jointly. That is the honest
+reading of the operator axis: whitened operators are the members of this family that do not
+purchase accuracy with language identity --- and correspondingly they do not deliver an accuracy
+gain either. \Shrink{}, the energy-matched control, behaves the same way, which suggests the
+gentleness rather than the erasure guarantee is what preserves fidelity.

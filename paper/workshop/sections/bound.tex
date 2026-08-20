@@ -1,0 +1,83 @@
+\section{How far could any edit of this form go?}
+\label{sec:bound}
+
+The preceding sections show that the reported gains are language substitution and that this is a
+property of the whole strength frontier rather than of a selected point. That still leaves the
+motivating hypothesis open: perhaps a \emph{better} subspace, or a better operator, would
+disentangle language from reasoning properly. This section argues not, with three experiments on
+Qwen2.5-7B whose conclusions do not depend on any strength selection.
+
+\paragraph{An oracle upper bound.} Every method in this family edits a band of mid-network
+residual-stream activations toward what those activations would be if the language were different.
+We can hand it the answer. For each \MGSM{} development problem we extract the activations of the
+\emph{same problem's English translation} --- its English twin --- and replace the corresponding
+band of the low-resource run with them, at the last prompt token. No estimator can beat this: it
+is the exact target that every subspace method approximates.
+
+The bound is low. Against a baseline of 0.504 on Bengali (English: 0.832, so a 0.328 gap), the
+best oracle configuration reaches 0.584 --- 24\% of the gap. On Swahili, baseline 0.168 against a
+0.664 gap, the best is 0.184, essentially nothing. An English self-patch control moves English
+from 0.832 to 0.816, confirming the patching harness is a no-op when it should be.
+
+Two details sharpen this. First, \textbf{every recovering configuration is out-of-language}:
+in-language rate 0.000 for all mid- and late-band patches on Bengali and Telugu. The one
+configuration that preserves the language (an early-band patch, in-language 0.824) recovers
+$+0.024$. Even with oracle information, the accuracy is obtained by translating. Second, a rank
+titration --- projecting the twin difference onto the top $r$ \DiffPCA{} directions for
+$r \in \{1,4,16,64,256\}$ --- is \emph{flat}: on Bengali, 0.568 at $r{=}1$, 0.584 at $r{=}4$,
+0.560 at $r{=}256$. Rank one captures the whole effect. The low-rank assumption is not what
+limits these methods, so relaxing it cannot be what rescues them.
+
+\paragraph{What the subspace is actually carrying.} If the language subspace held a removable
+``language tag'' orthogonal to content, clamping its coordinates to a language-independent value
+should be harmless-to-helpful. We test four clamps of the form
+$h \mapsto h - \lambda M (M^\top h - c)$ at layers 14--21, varying only the target $c$:
+(A1) the English mean, (A2) the prompt's \emph{own} language mean --- a variance-removal placebo
+that changes no language identity, (A3) the per-item English twin's coordinates, and
+(A4) the own-mean clamp applied in a random subspace of the same rank.
+
+The contrasts are informative in three ways. A1 minus A2 is large and positive
+($0.520$ vs.\ $0.400$ on Bengali at $\lambda{=}0.5$), so the \emph{direction} matters --- but A1
+sits at in-language 0.000 against A2's 0.848, so again the gain is translation. A3 minus A1 is
+approximately zero ($0.528$ vs.\ $0.520$): per-item English coordinates add nothing over the
+English mean, so whatever the subspace encodes is mean-level, not conditioned on the problem
+content --- consistent with the rank-1 titration above. Most tellingly, A2 minus A4 is strongly
+\emph{negative} and frame-specific: clamping each language's coordinates to their own mean costs
+$-0.064$ at $\lambda{=}0.5$ and $-0.376$ at $\lambda{=}1.0$ on Bengali (and $-0.176$ on both
+Swahili and Telugu at $\lambda{=}1.0$), while the same clamp in a random subspace of equal rank
+is harmless or mildly helpful. Since A2 preserves the response language (in-language
+0.848--1.000), this is not a language flip: \textbf{the per-prompt variation inside the
+``language subspace'' is doing computational work}, and removing it degrades reasoning. That is
+the opposite of the premise that this subspace is a nuisance direction.
+
+\paragraph{Is the accuracy-relevant direction even in the frame?} Finally we ask whether the
+activation direction associated with \emph{failing} lies in the estimated language subspace at
+all. For each language and layer we form a difference-in-differences contrast --- the mean
+activation shift between English-solved/target-failed and English-solved/target-solved problems
+--- and test it against an exact permutation null.
+
+The signature is real but uneven: on Bengali it is significant at $p<0.05$ in 27 of 28 layers,
+on Thai in 9 of 28, and on Swahili in \emph{none} --- Swahili's failures carry no consistent
+activation signature at all, which is itself a caution against treating these languages as one
+phenomenon. Where the signature does exist, its alignment with the rank-10 language frame at
+middle layers is $0.284$ (Bengali) and $0.204$ (Thai) against a chance level of $0.053$: four to
+five times chance, and therefore not unrelated --- but with roughly three quarters to four
+fifths of its energy \emph{outside} the subspace these methods estimate and remove. An
+intervention confined to that frame can only reach a minority of the structure that separates
+success from failure.
+
+\paragraph{Reading these together.} A better estimator of this objective is not the missing
+ingredient. The directions are already estimated essentially noise-free at
+$n{=}7500$ (a stability analysis puts the top-10 spectrum at $\approx 0.999$), rank one already
+saturates the oracle patch, the in-frame variation is load-bearing rather than nuisance, and most
+of the failure-relevant structure lies outside the frame. The ceiling is the objective, not the
+estimator --- which is why we report the bound alongside the re-scoring rather than proposing yet
+another subspace.
+
+\paragraph{Caveats.} These three experiments are on one model, on the development half, and on
+three low-resource languages; the bound should be read as an existence result for this setting
+rather than a general law. The difference-in-differences contrast grows toward the late layers,
+where an activation difference is as plausibly a consequence of failing as a cause of it, so we
+draw no causal direction from it --- only the alignment claim, which is layer-local. And the
+oracle patch replaces the last prompt token's band; a patch over more positions, or over decode
+steps, is a different and looser bound.

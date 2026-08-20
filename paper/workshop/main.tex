@@ -1,0 +1,44 @@
+% Workshop paper: language substitution in language-subspace ablation.
+%
+% VENUE NOT YET FIXED (as of 2026-08-18). Multi-LLL 2026 requires the official ACL
+% style template; this skeleton is deliberately venue-neutral so the sections drop into
+% either acl.sty or the existing AAAI project without edits. When the venue is settled:
+%   1. swap the documentclass/usepackage block for the target template,
+%   2. keep \input{macros} and the \input{sections/...} lines exactly as they are.
+% Nothing in sections/ contains a venue-specific command.
+\documentclass[11pt]{article}
+\usepackage[hyphens]{url}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{natbib}
+\usepackage[margin=1in]{geometry}
+\graphicspath{{figures/}}
+\input{macros}
+
+\title{Language Substitution, Not Language Disentanglement:\\
+       Re-scoring Subspace Interventions for Multilingual Reasoning}
+\author{Anonymous}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\input{sections/abstract}
+\end{abstract}
+
+\input{sections/introduction}
+\input{sections/background}
+\input{sections/setup}
+\input{sections/results}
+\input{sections/selection}
+% \input{sections/prompt}       % §6 -- pending C3 on the cluster
+\input{sections/bound}
+% \input{sections/reproducibility} % §8 -- pending D1/D2 on the cluster
+\input{sections/limitations}
+
+\bibliographystyle{plainnat}
+\bibliography{../references}
+\end{document}
