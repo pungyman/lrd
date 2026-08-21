@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """B1 -- offline fidelity-aware lambda re-selection from the dev search logs (CPU, no model).
 
-Task B1 of docs/workshop_proposal_and_plan.md. Answers the strongest objection to the paper:
+Task B1 of docs/workshop/proposal_and_plan.md. Answers the strongest objection to the paper:
 
     "You selected lambda to maximise accuracy, so of course response fidelity collapsed.
      Select with fidelity in the objective and your critique evaporates."

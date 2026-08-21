@@ -41,7 +41,9 @@ flowchart LR
    committed notebooks.
 3. [experiments/](experiments/README.md) — proposed experiments (E3 steering-vector residuals,
    E4 DiffPCA subspace, E5 multi-benchmark intervention) that build on the core machinery.
-4. The per-module pages below for full API reference.
+4. [workshop/](workshop/README.md) — the Multi-LLL 2026 submission: the claim, the trade-off
+   grid run spec, its design rationale and implementation notes.
+5. The per-module pages below for full API reference.
 
 ## Module map
 

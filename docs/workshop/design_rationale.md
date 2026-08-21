@@ -1,6 +1,6 @@
-# E9 · design rationale
+# Trade-off grid — design rationale
 
-**Written 2026-08-21.** Why the [E9 grid](E9_tradeoff_grid.md) is shaped the way it is. One
+**Written 2026-08-21.** Why the [trade-off grid](tradeoff_grid.md) is shaped the way it is. One
 section per choice a reviewer (or supervisor) will question. Nothing here is a run instruction.
 
 ## Why the layer band is not swept

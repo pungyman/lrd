@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """C3 -- the prompt-level control: what does a one-line prompt change buy, with no intervention?
 
-Task C3 of docs/workshop_proposal_and_plan.md. The paper argues that language-subspace ablation
+Task C3 of docs/workshop/proposal_and_plan.md. The paper argues that language-subspace ablation
 raises MGSM accuracy by moving the model toward answering in English. The obvious question a
 reviewer asks next is: how much of that could you get by simply *asking*? If a prompt change
 matches the intervention's accuracy gain, the intervention's accuracy story is fully deflated,

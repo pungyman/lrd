@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """Joint-metric smoke read over the E6 phase-2 per-item CSVs (CPU only, no model).
 
-Produced every number in docs/workshop_proposal_and_plan.md §1.2. This is the *starting point*
+Produced every number in docs/workshop/proposal_and_plan.md §1.2. This is the *starting point*
 for task A1 (which adds problem-cluster bootstrap CIs, Holm correction, both '?' conventions,
 and per-language rows) -- not the finished analysis.
 

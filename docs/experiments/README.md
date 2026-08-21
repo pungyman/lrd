@@ -60,11 +60,13 @@ estimate of the same language directions. That tension is the payoff of E4.
    E6 varies the operator; E7 crosses them on the 13-model ladder (thinking-ON reasoning eval per
    Zhao et al.) and asks whether span-quality and operator-quality compound. Executed results in
    [E7_results.md](E7_results.md).
-7. [E9_tradeoff_grid.md](E9_tradeoff_grid.md) — the workshop paper's **frontier**: sweep
-   rank and λ (band held at Zhao's) across all six {Alg1, DiffPCA} × {projection, LEACE, Wiener} families
-   and plot every arm in (response fidelity, accuracy) against the untouched model. Framing in
-   [../workshop_paper_thoughts.md](../workshop_paper_thoughts.md); design choices defended in
-   [E9_design_rationale.md](E9_design_rationale.md).
+7. The workshop paper's **frontier** run — sweep rank and λ (band held at Zhao's) across all six
+   {Alg1, DiffPCA} × {projection, LEACE, Wiener} families and plot every arm in (response
+   fidelity, accuracy) against the untouched model — now lives with the other workshop docs:
+   [../workshop/tradeoff_grid.md](../workshop/tradeoff_grid.md), with
+   [design_rationale.md](../workshop/design_rationale.md),
+   [implementation.md](../workshop/implementation.md) and
+   [paper_thoughts.md](../workshop/paper_thoughts.md).
 8. [decisions.md](decisions.md) — resolved study-design choices (sample size `n`, models,
    dataset, train/test split, sampling/diversity) with rationale and open action items.
 

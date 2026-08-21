@@ -11,7 +11,7 @@
 #
 # Per-model, because each model needs its own cache. Default is the three models where the
 # fidelity/accuracy trade is forced (Qwen2.5-7B, Qwen2.5-3B, gemma-2-2b — see §1.2b of
-# docs/workshop_proposal_and_plan.md); override with E8_MODELS.
+# docs/workshop/proposal_and_plan.md); override with E8_MODELS.
 #
 # Qwen2.5-3B doubles as the re-extraction sanity check: its n=7500 cache was also built on the
 # H100 box, so comparing the rebuilt basis against the banked one verifies that re-deriving here

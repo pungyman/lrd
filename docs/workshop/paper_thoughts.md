@@ -1,9 +1,10 @@
 # Workshop paper — thoughts
 
 **Written 2026-08-21.** Short, standing note. Supersedes nothing; the long salvage argument is
-[`docs/workshop_proposal_and_plan.md`](workshop_proposal_and_plan.md), the run plan is
-[`docs/experiments/E9_tradeoff_grid.md`](experiments/E9_tradeoff_grid.md), with the design
-choices defended in [`E9_design_rationale.md`](experiments/E9_design_rationale.md).
+[`proposal_and_plan.md`](proposal_and_plan.md), the run plan is
+[`tradeoff_grid.md`](tradeoff_grid.md), with the design choices defended in
+[`design_rationale.md`](design_rationale.md) and the code notes in
+[`implementation.md`](implementation.md).
 
 ## Claim
 

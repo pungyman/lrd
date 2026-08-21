@@ -63,7 +63,7 @@ Four things changed today.
    in git**. No GPU, no re-generation.
 
 2. **The re-read inverts the draft's headline.** Scoring `correct AND answered-in-the-target-
-   language`, the operator gains that [`paper/sections/results.tex`](../paper/sections/results.tex)
+   language`, the operator gains that [`paper/sections/results.tex`](../../paper/sections/results.tex)
    calls "the central result" do not survive. Qwen2.5-3B `wiener_tuned` low-resource accuracy
    0.397 vs clean 0.349 comes with fidelity **0.317 vs 0.995** — joint **−0.213**. Across all six
    models, **no arm improves joint accuracy over the untouched model**, on either resource pool,
@@ -328,7 +328,7 @@ edit family can do much better.
 | **C2** | **The mirrored trade.** The intervention exchanges accuracy against language identity in whichever direction the baseline leaves room for; gemma is the mirror case. | same | **In hand** |
 | **C3** | **Prompt-level deflation.** A one-line "answer in English" instruction is the cheap baseline the accuracy gains must beat. | not yet run | **needs GPU (small)** |
 | **C4** | **Selection-independent bound.** Oracle English-twin patching caps the family near zero; DiD shows 80–95% of the failure-relevant direction lies outside the rank-10 frame; the clamp factorial shows the in-subspace variation is load-bearing. | `results/estimators/{ceiling,clampfact,did}_Qwen2.5-7B*` | **In hand (n=1 model)** |
-| **C5** | **Reproducibility note on the reference implementation.** λ selected per-language on test; a double-increment applies layer *2a+1*'s projector at layer *a* (~0.07–0.11 overlap); hooks fire during decode contra App F; different fidelity instrument. | [`validate_zhao_hook.py`](../validate_zhao_hook.py) + [`scripts/e7_lambda_grid.py`](../scripts/e7_lambda_grid.py) | **Audit done; quantification needs GPU (small)** |
+| **C5** | **Reproducibility note on the reference implementation.** λ selected per-language on test; a double-increment applies layer *2a+1*'s projector at layer *a* (~0.07–0.11 overlap); hooks fire during decode contra App F; different fidelity instrument. | [`validate_zhao_hook.py`](../../validate_zhao_hook.py) + [`scripts/e7_lambda_grid.py`](../../scripts/e7_lambda_grid.py) | **Audit done; quantification needs GPU (small)** |
 
 C1+C2 are the paper. C4 is the backbone that makes it more than a metrics complaint — and
 crucially it is **λ-selection-independent**, so it survives the objection in §1.4 intact.
@@ -476,7 +476,7 @@ intervention arms' accuracy gains. *Sizing:* 2 × 11 langs × 125 × 3 models �
 intervention, the paper's argument closes completely. High value per GPU-hour — arguably the
 single best experiment in the slate.
 
-**D1 · Zhao λ-grid replication.** [`scripts/e7_lambda_grid.py`](../scripts/e7_lambda_grid.py)
+**D1 · Zhao λ-grid replication.** [`scripts/e7_lambda_grid.py`](../../scripts/e7_lambda_grid.py)
 is already written and never run (no shards under `results/E7/*/lambda_grid/`). Runs their 4×4
 grid with their selection rule so the comparison is apples-to-apples. *Sizing:* as written,
 3 langs × 2 arms × 15 cells × 50 items ≈ **4.5k generations**; expand to 6 langs × 100 items
@@ -570,7 +570,7 @@ Appendix (unlimited): full 6-model × 11-arm × 11-language tables, both fidelit
 truncation audit, per-language CIs, the gemma baseline crosstab, `validate_zhao_hook.py` output.
 
 **Figure budget: 3 figures, 1 table.** Every one is generated from a CSV by a committed script
-— reuse the [`paper/figures/make_figs.py`](../paper/figures/make_figs.py) pattern.
+— reuse the [`paper/figures/make_figs.py`](../../paper/figures/make_figs.py) pattern.
 
 ---
 
@@ -606,7 +606,7 @@ truncation audit, per-language CIs, the gemma baseline crosstab, `validate_zhao_
 - Sep 11–12: internal read for the reviewer objections in §7 below.
 - Sep 13: anonymization pass (repo/branch names, S3 URIs, `Co-Authored-By` trailers,
   session URLs in commit messages — several commits carry `claude.ai/code/session_*` links).
-- Sep 14: reproducibility checklist ([`paper/ReproducibilityChecklist.tex`](../paper/ReproducibilityChecklist.tex) already exists).
+- Sep 14: reproducibility checklist ([`paper/ReproducibilityChecklist.tex`](../../paper/ReproducibilityChecklist.tex) already exists).
 - **Sep 15 AoE / Sep 16 17:30 IST — submit.** Target Sep 14 to leave a day of slack.
 
 ### Decision gates
@@ -645,7 +645,7 @@ truncation audit, per-language CIs, the gemma baseline crosstab, `validate_zhao_
 3. **Merge the results branch** into a working branch — you are currently missing all six
    models' per-item data locally.
 4. **Build A1** (the joint-metric table with cluster-bootstrap CIs). Start from
-   [`scripts/e8_joint_metric_smoke.py`](../scripts/e8_joint_metric_smoke.py), which produced
+   [`scripts/e8_joint_metric_smoke.py`](../../scripts/e8_joint_metric_smoke.py), which produced
    every number in §1.2 and is committed as the starting point.
 5. **Answer the two open questions in §9** so Tier 1 can be sized.
 

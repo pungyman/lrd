@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """A1 -- the fidelity-locked results table (CPU only, no model, no GPU).
 
-Task A1 of docs/workshop_proposal_and_plan.md. Reads the E6 phase-2 per-item CSVs and produces
+Task A1 of docs/workshop/proposal_and_plan.md. Reads the E6 phase-2 per-item CSVs and produces
 the paper's results section: accuracy, response fidelity, and the JOINT metric
 (correct AND answered-in-the-target-language) per model x arm x language, with
 

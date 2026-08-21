@@ -1,8 +1,8 @@
-# E9 · The fidelity–accuracy trade-off grid
+# The fidelity–accuracy trade-off grid
 
 **Written 2026-08-21.** Run spec. Why any of it is this way:
-[`E9_design_rationale.md`](E9_design_rationale.md). Paper framing:
-[`../workshop_paper_thoughts.md`](../workshop_paper_thoughts.md).
+[`design_rationale.md`](design_rationale.md). Paper framing:
+[`paper_thoughts.md`](paper_thoughts.md).
 
 Output: per model, per language, a dot plot in (response fidelity, accuracy).
 

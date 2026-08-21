@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """A2 -- re-score response fidelity with Zhao et al.'s own language-ID instrument (CPU, no GPU).
 
-Task A2 of docs/workshop_proposal_and_plan.md. Our fidelity metric uses `scoring.detlang`
+Task A2 of docs/workshop/proposal_and_plan.md. Our fidelity metric uses `scoring.detlang`
 (langdetect + script rules, '?' excluded from the denominator). Zhao et al. use fasttext
 **GlotLID** top-1 against a hardcoded per-language label, on the newline-flattened full text,
 with NO undetectable bucket -- every row gets a label and a mismatch scores 0

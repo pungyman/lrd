@@ -1,7 +1,7 @@
 # Workshop paper — "language substitution"
 
 Draft for the workshop submission described in
-[`docs/workshop_proposal_and_plan.md`](../../docs/workshop_proposal_and_plan.md).
+[`docs/workshop/proposal_and_plan.md`](../../docs/workshop/proposal_and_plan.md).
 Kept separate from the AAAI project in `paper/` so neither clobbers the other.
 
 **Venue not yet fixed.** `main.tex` is deliberately venue-neutral (plain `article`); nothing in
