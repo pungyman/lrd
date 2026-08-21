@@ -151,8 +151,9 @@ paper-faithful scope as the reported setting; the machinery makes each axis a sw
   pass only** (all prompt positions), not on decode steps. The edited prompt is written into the
   KV cache, so every generated token attends over a language-neutralized understanding of the
   problem, **but the generated tokens themselves are untouched** — output-language fidelity is
-  preserved. **All-steps** (edit every decode step too; today's repo default in
-  [intervene.py](../../src/intervene.py)) is a **labeled follow-up condition**, not the headline:
+  preserved. **All-steps** (edit every decode step too; the opt-in
+  `scope="all_steps"` in [intervene.py](../../src/intervene.py) — **not** the default, which is
+  `prompt_only`) is a **labeled follow-up condition**, not the headline:
   it accumulates edits over the sequence and destabilizes output language (the Chinese-attractor
   collapse E4 Phase 3 logged), which is itself a finding. For the **log-likelihood** benchmarks
   (M-MMLU, XWinograd) there is no decode loop, so "prompt-only vs all-steps" becomes a **position

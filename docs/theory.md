@@ -228,16 +228,17 @@ Given an activation \(h \in \mathbb{R}^{d}\) (or a batch), the two core edits li
   \(\alpha\) scales the injected target-language mean (1.0 = full swap).
 
 These are applied in-flight via residual-stream forward hooks on the decoder blocks
-([`interventions`](modules/intervene.md)), so they affect both the prompt pass and every
-generation step.
+([`interventions`](modules/intervene.md)). Which token positions they affect is set by
+`InterventionSpec.scope`, and the default — used for every reported number — is `"prompt_only"`:
+the prefill pass only. See below.
 
 ### Scope of the intervention: which tokens and which layers
 
 A natural worry: we *estimate* `M_s` from the **final token**
 ([`extract_last_token_per_layer`](modules/extract.md)), so do we also only *ablate* the final
 token? **No — estimation and application are separate.** The hook rewrites the block's entire
-output tensor `output[0]` of shape `(batch, seq_len, d)`, so the projection hits **every token
-position**, on the prompt pass *and* every decode step ([intervene.py](../src/intervene.py)).
+output tensor `output[0]` of shape `(batch, seq_len, d)`, so the projection hits **every prompt
+token position**, not just the last one ([intervene.py](../src/intervene.py)).
 
 This matters because of the residual + attention dataflow. If you ablated only the last
 position, every *earlier* token would keep its language component in the KV cache, and the next
@@ -246,16 +247,42 @@ Ablating all positions closes that path. (The *direction* is still estimated fro
 token because that position has attended over the whole prompt and is the most
 language-saturated; only the *application* is broadcast to all positions.)
 
+**Generated tokens are NOT edited under the default scope.** `InterventionSpec.scope` defaults to
+`"prompt_only"`, which is what every reported E5–E8 number uses, and it means *prefill only*:
+
+- **Generative path.** `_layer_fn` returns `h` unchanged when `scope == "prompt_only" and
+  h.shape[-2] == 1` — a sequence length of 1 is exactly a decode step, so the edit applies during
+  the prompt forward and is skipped for every generated token.
+- **Likelihood path.** There is no decode loop, so the scope becomes a position mask over the
+  single `[context + candidate]` forward: `edit_mask` marks the `ctx_len` context positions and
+  leaves the scored continuation untouched.
+- `"all_steps"` is the alternative — every decode step / all positions — and is **currently
+  unused** by any reported result.
+
+So the ablation reshapes how the *question* is represented and then lets the model generate
+freely; it is not a continuous steer during generation. This is a deliberate choice to match
+Zhao et al.'s Appendix F, and it is one of the open questions in [`open.md`](../open.md) (Q2),
+because their released code does not do what their appendix says.
+
 **What Zhao et al. actually do** (confirmed from their released code,
 [`MuyuenLP/Language-Reasoning-Disentangle`](https://github.com/MuyuenLP/Language-Reasoning-Disentangle)).
 Two scoping choices, neither of which is "last token only":
 
-1. **Positions — prompt-level.** Their runner defaults to `steering_level="prompt"`, and the
-   only other mode (`"all"`) is commented out / disabled. The ablation itself
-   (`ForSteeringVLLMMlrs.def_hook_steer_fn`) operates on the full `output[0]` =
+1. **Positions — all prompt tokens, and (contrary to their paper) generated ones too.** The
+   ablation (`ForSteeringVLLMMlrs.def_hook_steer_fn`) operates on the full `output[0]` =
    `(batch, seq_len, d)` — i.e. **all prompt tokens**, never a single last-token slice
-   (last-token slicing appears only in their *extraction* hook, `output[0][0][-1]`). Appendix F
-   states it plainly: *"we ablate activations only on the tokens in the prompt."*
+   (last-token slicing appears only in their *extraction* hook, `output[0][0][-1]`). Their runner
+   also defaults to `steering_level="prompt"`, and the only other mode (`"all"`) is commented out.
+   Appendix F states it plainly: *"we ablate activations only on the tokens in the prompt."*
+
+   **But the released code does not honour that.** `steering_level` selects only *which hook path
+   is installed*; `ForSteeringVLLM.generate_token` then wraps the entire vLLM
+   `self.model.generate(...)` call in `add_hooks`, so the hook also fires on every decode step
+   (where `output[0]` is `(batch, 1, d)`, the single new token). Their effective scope is therefore
+   **prefill + decode**, i.e. our `"all_steps"`, while their paper describes our `"prompt_only"`.
+   Verified by reading the repo verbatim (2026-08-13). We follow their *paper*; the discrepancy and
+   the planned A/B are tracked as Q2 in [`open.md`](../open.md), and it is one of the remaining
+   candidate explanations for the response-fidelity gap between our replication and their Table 1.
 2. **Layers — ablate the middle, *re-inject* the top.** They use a **per-layer** subspace
    (`vector.pt`, indexed by layer) and **two layer bands with opposite-signed strengths**:
    positive at middle layers (remove language) and **negative** at higher layers (add it back).
@@ -267,11 +294,15 @@ Two scoping choices, neither of which is "last token only":
    the model cannot produce fluent target-language output (language fidelity collapses to
    English).
 
-**How this repo differs** (so comparisons stay honest). The current `ablate`/`swap` use a
-**single** `M_s` at the chosen layer(s), applied uniformly to **all positions on the prompt
-*and* every generation step**, with **no re-injection band** by default. That is *more*
-aggressive than the paper on two axes: it edits the generated tokens too, and it lacks the
-top-layer re-injection that preserves fluency. The `interventions` hook *can* express the
+**How this repo differs** (so comparisons stay honest). Two paths must be distinguished here.
+The bare `ablate`/`swap` primitives, registered directly as hooks via `interventions(model, hooks)`
+— the E1–E4 route — carry **no scope logic**, so they use a **single** `M_s` at the chosen layer(s)
+applied uniformly to **all positions on the prompt *and* every generation step**, with **no
+re-injection band**. That is *more* aggressive than the paper on two axes: it edits the generated
+tokens too, and it lacks the top-layer re-injection that preserves fluency. The **E5+ reported
+path** (`InterventionSpec` -> `build_layer_hooks`) is scope-aware and defaults to `"prompt_only"`,
+so it edits the prompt only and *does* use the two-band schedule — that is the path behind every
+number in E5–E8, and the paragraph above applies to it only in the `"all_steps"` condition. The `interventions` hook *can* express the
 paper's scheme — `hooks` is a per-layer `{layer_idx: fn}` map, so you can register `ablate`
 (positive) at mid layers and a negative-coefficient re-injection at high layers — but you must
 construct it. Treat **(a) prompt-only vs all-steps** and **(b) uniform vs
