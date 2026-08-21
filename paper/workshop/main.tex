@@ -6,15 +6,26 @@
 %   1. swap the documentclass/usepackage block for the target template,
 %   2. keep \input{macros} and the \input{sections/...} lines exactly as they are.
 % Nothing in sections/ contains a venue-specific command.
-\documentclass[11pt]{article}
+% Two-column 10pt at approximately ACL geometry (text block 16cm x 24.7cm, 0.6cm column gap),
+% so the page count seen here is the page count that will matter. Swap in the venue's own .sty
+% when the venue is fixed; the sections use no template-specific commands.
+\documentclass[10pt,twocolumn]{article}
 \usepackage[hyphens]{url}
 \usepackage{graphicx}
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{booktabs}
 \usepackage{natbib}
-\usepackage[margin=1in]{geometry}
+\usepackage[letterpaper,textwidth=16cm,textheight=24.7cm,columnsep=0.6cm]{geometry}
 \graphicspath{{figures/}}
+
+% Full-width (figure*) floats in two columns are deferred aggressively under the defaults, which
+% pushed both figures a page or two past the text discussing them. Let a top float occupy more of
+% the page and allow two per page.
+\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\dblfloatpagefraction}{0.7}
+\renewcommand{\textfraction}{0.07}
+\setcounter{dbltopnumber}{2}
 \input{macros}
 
 \title{Language Substitution, Not Language Disentanglement:\\
@@ -30,15 +41,19 @@
 \end{abstract}
 
 \input{sections/introduction}
-\input{sections/background}
 \input{sections/setup}
 \input{sections/results}
 \input{sections/selection}
-% \input{sections/prompt}       % §6 -- pending C3 on the cluster
-\input{sections/bound}
-% \input{sections/reproducibility} % §8 -- pending D1/D2 on the cluster
+% \input{sections/prompt}       % pending C3 on the cluster (prompt-level control)
+% \input{sections/reproducibility} % pending D1/D2 on the cluster
+\input{sections/conclusion}
+
+% Limitations / ethics / appendix sit AFTER the conclusion and, by ACL convention, outside the
+% page limit. The 4-page budget therefore covers abstract..conclusion only.
 \input{sections/limitations}
 
 \bibliographystyle{plainnat}
 \bibliography{../references}
+
+\input{sections/appendix}
 \end{document}

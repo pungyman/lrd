@@ -1,74 +1,32 @@
-\section{Is it just how the strength was chosen?}
+\section{Analysis}
 \label{sec:selection}
 
-\begin{figure*}[t]
-  \centering
-  \includegraphics[width=\textwidth]{fig_frontier}
-  \caption{The development-set accuracy--fidelity frontier on the low-resource languages. Every
-  strength setting in the sweep is one point; the $y$-axis is accuracy relative to that arm's
-  \emph{own} best setting for that language, so the shaded box is ``this arm keeps its own
-  accuracy \emph{and} answers in the target language''. On Qwen2.5-7B no operator setting reaches
-  the box in any language; on Qwen2.5-3B and gemma-2-2b, one of three. On Llama-3.1-8B,
-  Mistral-7B and Phi-3.5-mini the operators reach it everywhere --- and produce no accuracy gain
-  there. The projections reach the box on 2--3 of 3 languages throughout.}
-  \label{fig:frontier}
-\end{figure*}
+\paragraph{Strength selection.} Every arm's strength was selected on development data to maximise
+accuracy, so the observed fidelity loss could be an artifact of that objective;
+\citet{zhao2025less} select with fidelity included, scoring $2\Delta\acc + \Delta\fid$. The
+development sweeps recorded accuracy and fidelity for every candidate strength, so the
+counterfactual can be evaluated directly. Re-selecting under a fidelity floor ($\fid \ge 0.90$)
+separates the family. For the projections the floor is nearly free, costing at most 0.04 accuracy on
+any model. For the whitened operators on the three models that produce the gains it is expensive:
+0.20 for Qwen2.5-7B \Wiener{} and 0.18 for \LEACE{}. Qwen2.5-7B \Wiener{} attains development
+low-resource accuracy 0.356 at fidelity 0.556; constrained to $\fid \ge 0.90$ its accuracy falls to
+0.156, below both the orthogonal projection at 0.256 and the unmodified model.
 
-The natural objection to \S\ref{sec:results} is that we have measured a selection artifact.
-Every arm's strength was chosen on development data to maximise \emph{accuracy}; of course
-fidelity suffered. Put fidelity in the objective --- as the original work's own selection rule
-does, scoring $2\Delta\acc + \Delta\fid$ --- and the criticism might dissolve.
+Figure~\ref{fig:frontier} shows that this is a property of the reachable set. On those three models
+no operator setting in any low-resource language satisfies $\fid \ge 0.90$ while remaining within
+0.02 of that operator's own accuracy optimum. Faithful settings are not scarce: only 3.7\% of
+low-resource cells contain no candidate clearing the floor. They carry no accuracy gain. Since the
+statement quantifies over every swept strength, no selection rule can recover a gain absent from the
+reachable set. On Llama-3.1-8B, Mistral-7B and Phi-3.5-mini the operators satisfy the floor in all
+three low-resource languages at no accuracy cost, and produce no gain there either.
 
-This is answerable without new generation, because the development sweeps logged accuracy,
-fidelity and edit energy for \emph{every} candidate strength, 8--15 per model, language and arm.
-We can therefore re-run the selection under fidelity-aware rules over the same candidate sets:
-a fidelity floor ($\max \acc$ subject to $\fid \ge 0.90$), a joint proxy ($\max \acc \cdot \fid$),
-and fidelity-first ($\max \fid$).
-
-\paragraph{The objection holds for the projections and fails for the operators.} For \AlgOne{}
-and \DiffPCA{}, keeping the language is nearly free: reaching $\fid \ge 0.90$ costs between
-$0.000$ and $0.039$ accuracy across all six models, and on the high-resource pool it is free
-almost everywhere (Llama \AlgOne{} moves from fidelity $0.921$ to $1.000$ for $0.002$ accuracy).
-The accuracy-selected strength was simply not on a knife edge for these arms.
-
-For the whitened operators on the three models that produced the headline gains, the picture
-inverts. The accuracy cost of the fidelity floor on the low-resource pool is $0.200$ for
-Qwen2.5-7B \Wiener{} and $0.178$ for \LEACE{}, $0.067$ and $0.058$ for Qwen2.5-3B, and $0.033$ and
-$0.058$ for gemma. Concretely: Qwen2.5-7B \Wiener{} reaches development low-resource accuracy
-$0.356$ at fidelity $0.556$; constrain fidelity to $0.90$ and accuracy falls to $\mathbf{0.156}$
---- below the \AlgOne{} projection at $0.256$, and below the unmodified model. gemma \Wiener{}
-sits at fidelity $0.006$ at its accuracy optimum and cannot exceed $0.339$ anywhere in the sweep.
-
-\paragraph{It is the frontier, not the point.} Figure~\ref{fig:frontier} makes the structural
-version of this visible. In \emph{no} low-resource language, on any of those three models, does a
-single operator setting hold $\fid \ge 0.90$ while staying within $0.02$ of that same operator's
-unconstrained accuracy optimum. The upper-right region is empty --- not sparsely populated,
-empty. This is not scarcity of faithful settings: only 3.7\% of low-resource cells (6.6\%
-high-resource) contain no candidate clearing the floor at all. Faithful settings are plentiful;
-they simply carry no accuracy gain.
-
-We therefore state the claim as a property of the reachable set rather than of a choice:
-
-\begin{quote}
-Where a whitened operator produces a low-resource accuracy gain, that gain exists only at
-settings that abandon the target language, and no setting in the swept range recovers both. Where
-the operator holds the target language, it produces no accuracy gain.
-\end{quote}
-
-Because this quantifies over every swept strength, no alternative selection rule --- including
-the original work's fidelity-aware objective --- can recover a gain that is not in the reachable
-set. Re-selection changes which point is reported; it cannot add points.
-
-\paragraph{The counterweight.} On Llama-3.1-8B, Mistral-7B and Phi-3.5-mini the operators reach
-the box in all three low-resource languages at zero accuracy cost, because they already sit at
-fidelity $\approx 1.0$. The trade is specific to models and arms, not universal, and we regard
-saying so as what makes the specific claim credible: an effect that appeared everywhere,
-including where fidelity is already perfect, would be evidence of a measurement error rather than
-of a mechanism.
-
-\paragraph{Scope.} These are development-set sweeps --- the correct data for a question about
-selection, since selection happened there --- and development and test fidelity agree closely
-where both exist (Qwen2.5-3B \Wiener{}, low-resource: $0.293$ development, $0.317$ test). We are
-additionally confirming the floor-selected strengths on the frozen test half for the operator arms
-on these three models; the prediction from the frontier is that low-resource accuracy lands at or
-below the unmodified model, and below the \AlgOne{} projection on Qwen2.5-7B.
+\paragraph{An oracle bound.} A remaining possibility is that a better subspace estimator would
+separate language from reasoning. To bound this, we replace the mid-network band of the low-resource
+run with the activations of the same problem's English translation, which is the target every
+estimator in this family approximates. On Qwen2.5-7B this recovers 24\% of the English-to-Bengali
+accuracy gap and essentially none of the Swahili gap, and every recovering configuration is itself
+out-of-language. A rank titration over the oracle difference is flat from $r{=}1$ to $r{=}256$, so
+the rank-$(L{-}1)$ bound on \AlgOne{} is not the limiting factor. Two further experiments
+(Appendix~B) find that the per-prompt variation inside the estimated subspace is load-bearing for
+accuracy rather than nuisance, and that most of the activation direction separating solved from
+failed problems lies outside that subspace.

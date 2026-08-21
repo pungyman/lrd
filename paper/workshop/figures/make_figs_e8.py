@@ -75,17 +75,22 @@ def save(fig, stem: str) -> None:
 
 def fig_joint() -> None:
     s = pd.read_csv(E8 / "joint_summary.csv")
-    s = s[s.cond.isin(ARMS)]
+    # shrink is the energy-matched control: discussed in the text, dropped from the float to keep
+    # the figure inside a 4-page budget. Set E8_FIG_ARMS to override.
+    fig_arms = [a for a in ARMS if a != "shrink_tuned"]
+    if os.environ.get("E8_FIG_ARMS"):
+        fig_arms = os.environ["E8_FIG_ARMS"].split(",")
+    s = s[s.cond.isin(fig_arms)]
     # a header row per model gives clean vertical grouping with no label collisions
     rows: list[tuple[str, str | None]] = []
     for m in MODELS:
-        arms = [a for a in ARMS if not s[(s.model == m) & (s.cond == a)].empty]
+        arms = [a for a in fig_arms if not s[(s.model == m) & (s.cond == a)].empty]
         if arms:
             rows.append((m, None))
             rows += [(m, a) for a in arms]
     y = {ra: i for i, ra in enumerate(reversed(rows))}
 
-    fig, axes = plt.subplots(1, 2, figsize=(7.1, 0.168 * len(rows) + 1.15), sharey=True,
+    fig, axes = plt.subplots(1, 2, figsize=(7.1, 0.130 * len(rows) + 1.05), sharey=True,
                              sharex=True)
     for ax, pool, title in zip(axes, ("high", "low"),
                                ("High-resource (de en es fr ja ru zh)",
@@ -125,13 +130,15 @@ def fig_joint() -> None:
     axes[0].set_ylim(-0.7, len(rows) - 0.3)
     axes[0].tick_params(axis="y", length=0)
 
-    handles = [Line2D([], [], color=c, marker=mk, ls="-", lw=1.6, ms=4.6, label=lab)
-               for lab, (c, mk) in [("mean-span / DiffPCA projection", FAM["projection"]),
-                                    ("whitened operator (LEACE, Wiener)", FAM["operator"]),
-                                    ("energy-matched control", FAM["control"])]]
+    fams_shown = [ARMS[a][1] for a in fig_arms if a in ARMS]
+    legend_for = [("mean-span / DiffPCA projection", "projection"),
+                  ("whitened operator (LEACE, Wiener)", "operator"),
+                  ("energy-matched control", "control")]
+    handles = [Line2D([], [], color=FAM[f][0], marker=FAM[f][1], ls="-", lw=1.6, ms=4.6, label=lab)
+               for lab, f in legend_for if f in fams_shown]
     handles.append(Line2D([], [], color=INK2, marker="o", ls="none", ms=4.6,
                           mfc="white", mec=INK2, label="CI includes zero"))
-    fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False,
+    fig.legend(handles=handles, loc="lower center", ncol=len(handles) + 1, frameon=False,
                handlelength=1.6, bbox_to_anchor=(0.55, -0.035))
     fig.subplots_adjust(wspace=0.06)
     save(fig, "fig_joint")
@@ -157,7 +164,7 @@ def fig_frontier() -> None:
     d["acc_rel"] = d.acc - d.groupby(["model", "lang", "cond"]).acc.transform("max")
 
     present = [m for m in MODELS if m in set(d.model)]
-    fig, axes = plt.subplots(2, 3, figsize=(7.1, 4.3), sharex=True, sharey=True)
+    fig, axes = plt.subplots(2, 3, figsize=(7.1, 3.5), sharex=True, sharey=True)
     for ax, m in zip(axes.ravel(), present):
         g = d[d.model == m]
         # the target region: keeps the language (fid >= 0.9) AND within 0.02 of the best accuracy
@@ -177,21 +184,21 @@ def fig_frontier() -> None:
             ok = {l for l in gg.lang.unique()
                   if ((gg.lang == l) & (gg.fid >= 0.9) & (gg.acc_rel >= -0.02)).any()}
             return f"{len(ok)}/{gg.lang.nunique()}"
-        ax.text(0.035, 0.035,
+        ax.text(0.035, 0.025,
                 "languages reaching the box\n"
                 f"projection {langs_ok('projection')}     operator {langs_ok('operator')}",
                 transform=ax.transAxes, fontsize=6.6, color=INK2, ha="left", va="bottom",
-                linespacing=1.5)
+                linespacing=1.5,
+                bbox=dict(facecolor="white", edgecolor="none", alpha=0.9, pad=1.6))
         ax.set_xlim(-0.04, 1.06)
-        ax.set_ylim(-0.36, 0.045)
+        ax.set_ylim(-0.46, 0.045)   # lower bound leaves a clear band for the annotation
         ax.grid(color=GRID, lw=0.4, alpha=0.6, zorder=0)
         ax.set_axisbelow(True)
         for sp in ("top", "right"):
             ax.spines[sp].set_visible(False)
-    for ax in axes[-1]:
-        ax.set_xlabel("response fidelity on dev")
-    for ax in axes[:, 0]:
-        ax.set_ylabel("accuracy, relative to the\nbest setting for that language")
+    fig.supxlabel("response fidelity on dev", fontsize=8.5, y=0.06)
+    fig.supylabel("accuracy, relative to that arm's best setting for the language",
+                  fontsize=8.5, x=0.012)
     handles = [Line2D([], [], color=c, marker=mk, ls="none", ms=4.4, mec="white", mew=0.4,
                       label=lab)
                for lab, (c, mk) in [("projection (Alg1, DiffPCA)", FAM["projection"]),
@@ -199,8 +206,8 @@ def fig_frontier() -> None:
     handles.append(Line2D([], [], color=AQUA, marker="s", ls="none", ms=6, alpha=0.4,
                           mec="none", label=r"keeps language $\wedge$ accuracy"))
     fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False,
-               handlelength=1.2, bbox_to_anchor=(0.55, -0.045))
-    fig.subplots_adjust(wspace=0.08, hspace=0.24)
+               handlelength=1.2, bbox_to_anchor=(0.55, -0.055))
+    fig.subplots_adjust(wspace=0.08, hspace=0.22, bottom=0.14, left=0.105)
     save(fig, "fig_frontier")
 
 

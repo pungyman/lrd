@@ -1,0 +1,78 @@
+\appendix
+\section{Per-language results}
+
+\begin{table*}[t]
+  \centering\small
+  \input{figures/tab_perlang}
+  \caption{Per-language \joint{} accuracy with plain accuracy in parentheses; the gap is accuracy
+  earned in the wrong language. $\dagger$ marks the low-resource pool. Note Qwen2.5-7B \AlgOne{} on
+  Russian (0.02 against 0.76) and \Wiener{} on Japanese (0.04 against 0.66), both near-total
+  language collapse at undiminished accuracy. gemma-2-2b's \emph{untouched} rows already show the
+  gap, and the projections are the only arms that close it.}
+  \label{tab:perlang}
+\end{table*}
+
+Tables for all six models, all eleven arms and all eleven languages including Telugu, under both
+language identifiers and with truncation rates and per-language intervals, are released with the
+code alongside the per-response records from which they are computed.
+
+\section{The oracle bound in full}
+
+For each development problem we replace the mid-network band of the low-resource run's last prompt
+token with the activations of the \emph{same problem's English translation}. No estimator in this
+family can beat that, since it is the exact target they approximate. Against a Bengali baseline of
+$0.504$ (English $0.832$, so a $0.328$ gap) the best oracle configuration reaches $0.584$, or 24\% of
+the gap; on Swahili, $0.168 \rightarrow 0.184$ against a $0.664$ gap. An English self-patch control
+moves English $0.832 \rightarrow 0.816$, confirming the harness is a no-op when it should be. Every
+recovering configuration is out-of-language (in-language rate $0.000$ for all mid- and late-band
+patches; the one language-preserving early-band patch recovers $+0.024$). A rank titration over the
+top $r$ \DiffPCA{} directions is flat: $0.568$ at $r{=}1$, $0.584$ at $r{=}4$, $0.560$ at
+$r{=}256$. Rank one captures the whole effect.
+
+\section{Two further bound experiments}
+
+\paragraph{Clamp factorial.} At layers 14--21 we clamp $h \mapsto h - \lambda M(M^\top h - c)$,
+varying only the target $c$: the English mean (A1), the prompt's \emph{own} language mean (A2, a
+variance-removal placebo that changes no language identity), the per-item English twin (A3), and
+the own-mean clamp in a random subspace of equal rank (A4). A1$-$A2 is large and positive on
+Bengali ($0.520$ vs.\ $0.400$ at $\lambda{=}0.5$) but A1 sits at in-language $0.000$ against A2's
+$0.848$, so the gain is again translation. A3$-$A1 $\approx 0$ ($0.528$ vs.\ $0.520$): per-item
+English coordinates add nothing over the English mean, so the encoding is mean-level, not
+conditioned on problem content. A2$-$A4 is strongly negative and frame-specific ($-0.064$ at
+$\lambda{=}0.5$, $-0.376$ at $\lambda{=}1.0$ on Bengali; $-0.176$ on Swahili and Telugu at
+$\lambda{=}1.0$) while the random-subspace clamp is harmless. A2 preserves the response
+language (in-language $0.848$--$1.000$), so this is not a language flip. The per-prompt variation
+inside the ``language subspace'' does computational work.
+
+\paragraph{Difference-in-differences.} Per language and layer we contrast the mean activation shift
+between English-solved/target-failed and English-solved/target-solved problems, against an exact
+permutation null. The signature is significant at $p<0.05$ in 27 of 28 layers on Bengali, 9 of 28
+on Thai, and \emph{none} on Swahili, whose failures carry no consistent activation signature at
+all. That is a caution against treating these languages as one phenomenon. Where it exists, its alignment
+with the rank-10 language frame at middle layers is $0.284$ (Bengali) and $0.204$ (Thai) against
+chance $0.053$: four to five times chance, but with three quarters to four fifths of its energy
+outside the subspace these methods remove.
+
+\section{Statistics and language identification in full}
+
+Pools are unweighted means over languages. Bootstrap intervals resample problem \emph{indices}
+rather than responses: \MGSM{} is parallel, so one index is a cluster spanning every language in a
+pool, and resampling responses independently understates the interval. Paired contrasts are formed
+on the same resampled problems so that variance from problem difficulty cancels. Holm correction is
+applied within each model's arm family. Any contrast between arms whose truncation rates differ by
+more than 0.05 in a cell is marked confounded rather than reported as an effect; Phi-3.5-mini
+exceeds this threshold on most arms (truncation 0.23--0.44) and therefore contributes only here.
+
+Our language identifier combines a general-purpose identifier with script rules, restricted to the
+eleven evaluation languages, and excludes unclassifiable responses from the fidelity denominator.
+\citet{zhao2025less} use fasttext GlotLID top-1 against a fixed per-language label on the
+newline-flattened response, admitting no unclassifiable outcome, so a mismatch scores zero. Scoring
+every response under both, the binary in-language decisions agree for 79.3--99.0\% of responses and
+all 24 headline contrasts agree in sign. Disagreements are 97\% attributable to GlotLID assigning a
+label outside the eleven evaluation languages, which under its own rule counts as a failure;
+consequently GlotLID returns lower fidelity on every model (0.482 against 0.678 on gemma-2-2b,
+0.651 against 0.665 on Qwen2.5-3B). Between 9.8\% and 27.1\% of responses receive such an
+out-of-set label, because short arithmetic responses containing digits and \LaTeX{} are difficult
+for sentence-level language identification. This affects both instruments and bounds the resolution
+of any fidelity-based claim; it does not affect the direction of the effects reported here, which
+are large relative to the disagreement rate.

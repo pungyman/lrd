@@ -1,0 +1,68 @@
+\section{Experimental setup}
+\label{sec:setup}
+
+\paragraph{Models.} Six instruction-tuned models, all decoded greedily:
+gemma-2-2b-it, Qwen2.5-3B-Instruct, Qwen2.5-7B-Instruct, Llama-3.1-8B-Instruct,
+Mistral-7B-Instruct-v0.3 and Phi-3.5-mini-instruct. We report all six rather than a curated
+subset, because two of them are the counterweight to our own claim (\S\ref{sec:results}).
+
+\paragraph{Task and languages.} \MGSM{}, eight-shot, native-language exemplars, generation
+capped at 512 new tokens. Eleven languages, pooled for reporting into
+\emph{high-resource} (de, en, es, fr, ja, ru, zh) and \emph{low-resource} (bn, sw, th).
+Telugu is excluded from both pools: it is at or near the accuracy floor on most of these models
+and, under one intervention, its responses are entirely unclassifiable by either language
+identifier --- an evaluation failure rather than a modelling result. All per-language numbers,
+Telugu included, are in the appendix.
+
+\paragraph{Subspace estimation and data roles.} Subspaces and operator statistics are fit on an
+index-aligned translated-mathematics corpus that is disjoint from \MGSM{}, at $n{=}7500$ items
+per language, so the estimator never sees the evaluation data. \MGSM{} is split into a
+development half used for strength selection and a frozen test half of 125 problems per language
+used only for reporting. Because \MGSM{} is parallel, the same 125 problem indices appear in all
+eleven languages.
+
+\paragraph{Intervention arms.} Up to eleven conditions per model, crossing the subspace axis
+(mean span, \DiffPCA{}, and raw vs.\ angular variants) with the operator axis (orthogonal
+projection, \LEACE{}, \Wiener{}, and an energy-matched \Shrink{} control), plus the unmodified
+model. Layer bands follow each model's measured entanglement trough; per-band strengths are
+selected on the development half. \S\ref{sec:selection} examines that selection directly.
+
+\paragraph{Statistics.} Pools are unweighted means over languages. Because \MGSM{} is parallel,
+one problem index is a \emph{cluster} spanning all languages in a pool, and resampling responses
+independently would understate the intervals; we therefore bootstrap over problem indices
+($B{=}2000$) and form paired contrasts on the same resampled problems, so arm-vs-arm differences
+retain their pairing. Multiplicity across the arm family within each (model, pool, contrast) is
+controlled by Holm. We additionally gate every contrast on truncation: if two arms' truncation
+rates differ by more than $0.05$ in a cell, the contrast is reported as confounded rather than
+as an effect, since a differentially truncated arm loses answers for reasons unrelated to the
+edit. Phi-3.5-mini triggers this gate frequently (its truncation rate ranges from 0.23 to 0.44
+across arms) and contributes to the appendix rather than to headline pools.
+
+\paragraph{Language identification, and why we report two instruments.}
+Our primary detector combines a general-purpose language identifier with script rules, restricted
+to the eleven evaluation languages, and excludes unclassifiable responses from the fidelity
+denominator. The original work uses fasttext GlotLID top-1 against a fixed per-language label,
+on the newline-flattened response, with no unclassifiable bucket --- every response receives a
+label and a mismatch scores zero. Since our central claim is that responses are in the wrong
+language, the instrument is not incidental, so we score every response both ways.
+
+The two agree on the in-language decision for 79.3--99.0\% of responses, and \emph{all} 24
+headline contrasts agree in sign. Where they disagree it is 97\% because GlotLID assigns a label
+outside the eleven evaluation languages, which under its own no-unclassifiable rule counts as a
+failure; consequently GlotLID reports \emph{lower} fidelity than our detector on every model
+(e.g.\ 0.482 vs.\ 0.678 on gemma-2-2b, 0.651 vs.\ 0.665 on Qwen2.5-3B). Our fidelity figures are
+therefore the conservative ones, and the fidelity losses we report are, if anything,
+understated. We report our own detector in the main tables and the GlotLID re-scoring alongside
+it in the appendix.
+
+One limitation of the metric itself deserves stating rather than burying: 9.8--27.1\% of
+responses receive an out-of-set label from GlotLID. \MGSM{} responses are short, arithmetic-heavy
+and mixed with digits and \LaTeX{}, which is genuinely hard for sentence-level language
+identification. This affects both instruments and bounds how finely any fidelity-based claim can
+be read; it does not affect the direction of the effects reported here, which are large relative
+to the disagreement rate.
+
+\paragraph{Reproducibility.} All re-scoring in this paper runs on stored generations --- no model
+is loaded --- and each table is produced by a single script from per-response CSVs:
+the joint-metric tables, the strength re-selection, and the GlotLID re-scoring. Both figures are
+generated from those CSVs by one plotting script with no hand-entered values.

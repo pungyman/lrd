@@ -1,74 +1,37 @@
 \section{Introduction}
 
-A multilingual language model solves a grade-school arithmetic word problem stated in English at
-high accuracy, and solves the same problem stated in Swahili much less often. Since the
-arithmetic is identical, the difference is attributed to the language the problem is written in
-rather than to the reasoning it demands. A natural representational reading follows: if language
-identity occupies an identifiable direction --- or low-rank subspace --- of the residual stream,
-and if the reasoning computation is shared, then removing the language component should recover
-the English-level behaviour in every language.
+Multilingual language models answer arithmetic word problems correctly far more often in English
+than in low-resource languages, despite the arithmetic being identical
+\citep{shi2022language,zhao2024multilingualism}. A representational account of this gap holds that
+language identity is encoded in a low-dimensional component of the residual stream, separable from
+the computation that solves the problem. Evidence for such structure is substantial: models appear
+to pivot through English-aligned representations \citep{wendler2024llamas,dumas2025tongue}, language
+identity is linearly decodable and manipulable
+\citep{xie2022discovering,tang2024neurons}, and activation-steering methods edit comparable
+attributes by adding or removing a direction \citep{turner2023steering,rimsky2024steering}.
 
-Several recent methods implement exactly this. Per-language mean activations over an
-index-aligned parallel corpus give translation vectors; the span of those vectors, or a
-principal subspace of their differences, is taken as a \emph{language subspace}; and the
-component of the residual stream lying in that subspace is removed at middle layers, sometimes
-with a compensating re-injection higher in the stack. Reported gains on \MGSM{} are substantial
-and are concentrated in low-resource languages, which is exactly where the hypothesis predicts
-the most headroom.
+Building on this, \citet{zhao2025less} estimate a language subspace from per-language mean
+activations over an index-aligned parallel corpus and ablate it at middle layers, reporting large
+\MGSM{} gains that concentrate in low-resource languages. Variants differ along two axes: how the
+subspace is estimated, and which operator acts on it, with concept-erasure operators
+\citep{belrose2023leace} an alternative to orthogonal projection.
 
-Our starting point is a property of the measurement rather than of the method. \MGSM{} is scored
-by extracting the final numeric answer and comparing it to the gold value. The comparison is
-language-agnostic: a response is correct if the number is right, whatever language surrounds it.
-An intervention that removes ``language identity'' from the residual stream can therefore be
-rewarded for a behaviour that is not improved reasoning at all --- shifting the model toward
-answering in a language it handles better, typically English. Under a language-agnostic answer
-check the two are indistinguishable.
+We examine the measurement rather than the mechanism. \MGSM{} extracts a final numeric answer and
+compares it to a gold value, independently of the language in which the response is written
+\citep{shi2022language}. An intervention that removes language identity from the residual stream can
+therefore be credited for a behaviour that is not improved reasoning: producing the answer in a
+language the model handles better. Under a language-invariant answer check the two are
+indistinguishable, and benchmark-validity concerns of this kind are known to affect multilingual
+evaluation more broadly \citep{singh2025global}.
 
-We test this directly. Every response of six instruction-tuned models on eleven \MGSM{}
-languages, under up to eleven intervention variants spanning both the subspace axis (mean-span
-vs.\ difference-of-means PCA) and the operator axis (orthogonal projection, \LEACE{} erasure,
-\Wiener{} shrinkage), was already generated and stored with a per-response language label. We
-re-score all of it --- $\sim$87k responses, no new generation --- under a \joint{} criterion:
-a response counts only if it is both correct and in the language of the question.
+We test the distinction on generations that already exist. Six instruction-tuned models, eleven
+\MGSM{} languages and up to eleven intervention variants spanning both design axes were evaluated
+with each response stored alongside a label for the language it was written in. We re-score this
+corpus under a joint criterion, requiring a response to be both correct and in the language of the
+prompt, and add two controls that isolate strength selection and language identification. No new
+generation is required.
 
-\paragraph{Findings.}
-\begin{enumerate}
-  \item \textbf{The gains do not survive the criterion.} Of 114 (model, arm, resource-pool)
-    comparisons against the unmodified model, four show a significant \joint{} improvement, and
-    all four are on one model (\S\ref{sec:results}). The three largest low-resource accuracy
-    gains in the matrix carry response fidelity of 0.50, 0.70 and 0.32 against untouched
-    baselines near 1.0.
-  \item \textbf{The trade is directional, and the baseline sets the direction.} gemma-2-2b
-    answers low-resource prompts in English 95\% of the time \emph{with no intervention}. On
-    that model the same interventions run backwards: they restore the target language and give
-    up accuracy. The knob is a language knob, not a reasoning knob.
-  \item \textbf{It is not a selection artifact.} Re-running the tuning sweep with fidelity in
-    the objective (\S\ref{sec:selection}), on the three models that produce the operator gains,
-    \emph{no} strength setting in the swept range holds the language while retaining the
-    accuracy; settings that hold the language carry no gain. This is a property of the frontier,
-    not of the point selected on it.
-  \item \textbf{It is not a measurement artifact.} Re-scoring with the stricter language
-    identifier used by the original work leaves all 24 headline contrasts unchanged in sign,
-    and reports \emph{lower} fidelity than our own detector throughout (\S\ref{sec:setup}).
-  \item \textbf{A bound, not just a critique.} Oracle patching --- replacing a band of the
-    residual stream with the activations of the same problem's English twin --- caps what any
-    edit of this family can recover, and the recovering configurations are themselves in the
-    wrong language (\S\ref{sec:bound}).
-\end{enumerate}
-
-\paragraph{What we are not claiming.} We do not claim the language subspace is not real; it is
-recoverable and mid-network, and we use it throughout. We do not claim the original results are
-irreproducible; they follow from the code and selection rule that produced them, and we document
-the specific differences we found rather than disputing the numbers. And we do not claim
-whitened operators are useless: on two of six models they hold response fidelity near 1.0, which
-makes them the honest members of the family --- accuracy-neutral rather than
-accuracy-by-substitution.
-
-\paragraph{Why it matters beyond this benchmark.} The failure mode is a property of the
-\emph{evaluation}, not of one method: any benchmark whose scoring function ignores the response
-language will reward language substitution, and multilingual reasoning benchmarks that grade a
-final answer generally do. In a learning-facing setting --- tutoring, feedback, explanation ---
-a system that answers a learner's Bengali question correctly in English has not partially
-succeeded; it has failed at the task while scoring full marks. We therefore report the joint
-criterion as the default, and release the re-scoring code and per-response tables so that
-existing results can be re-read without regenerating them.
+Our contributions are: a joint accuracy-and-language re-scoring of this intervention family across
+six models, which reverses its reported result; evidence that the effect is a property of the
+reachable accuracy-fidelity frontier rather than of the selected strength; and a released
+re-scoring pipeline that allows existing results to be re-read without regeneration.
