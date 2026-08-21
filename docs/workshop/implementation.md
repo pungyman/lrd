@@ -45,7 +45,7 @@ clean under `.venv`; `E5_ENGINE` unset still reports HF; the guard raises on hoo
 ## Scripts to write
 
 | script | what | notes |
-|---|---|---|
+| --- | --- | --- |
 | `scripts/e9_dose_calibrate.py` | per-language dose→λ solve | CPU, off the `n=7500` cache, no generation. Emits `(lang, arm, rung) → lambda, dose_target, dose_measured`. |
 | `scripts/e9_tradeoff_grid.py` | the sweep | reuses `build_layer_subspaces` + the three operators; passes `intervention_spec` so it runs on vLLM; emits per-item CSVs shaped like `results/E8/items/<model>__<arm>.csv` so `e8_joint_metric.py` and the figure code read them unchanged. |
 | `fig_tradeoff()` patch | per-language faceting | currently pools languages per panel. |

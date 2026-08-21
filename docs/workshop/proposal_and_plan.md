@@ -17,6 +17,7 @@ models we have data for.
 
 **Evidence (already on disk, no GPU needed).** 6 models × 11 languages × 125 parallel problems
 × 8–11 intervention arms.
+
 - Of 114 arm × pool cells, **four** show a significant joint-metric gain over the untouched
   model — all on gemma-2-2b, all of them arms restoring target-language output on a model that
   defaults to English. On the other five models: **zero**. Significant losses outnumber wins 56:4.
@@ -97,7 +98,7 @@ Per-item artifacts on `origin/e7-mgsm-results-2026-07-23`, path
 `results/shards/<model>/{all,s1,s2,s3}/E6_phase2_items_<model>.csv`:
 
 | model | langs | arms | n/cell | truncation (low-res) | clean fidelity (low-res) |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | gemma-2-2b-it | 11 | 11 | 125 | 0.013 | **0.112** ⚠ |
 | Qwen2.5-3B-Instruct | 11 | 11 | 125 | 0.237 | 0.995 |
 | Qwen2.5-7B-Instruct | 11 | 8 (s1+s2+s3) | 125 | 0.181 | 0.989 |
@@ -126,7 +127,7 @@ floored or fully undetectable). `fid` = `output_lang == lang`. `joint` = correct
 Point estimates below; the CI'd verdict is §1.2a.
 
 | model | arm | acc LO | fid LO | joint LO | Δjoint LO vs clean |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | Qwen2.5-3B | clean | 0.349 | 0.995 | 0.347 | — |
 | | alg1_tuned | 0.325 | 0.984 | 0.323 | −0.024 |
 | | diffpca_tuned | 0.312 | 0.995 | 0.312 | −0.035 |
@@ -211,7 +212,7 @@ it needs the (0,0) clean cell and the logs contain no zero-dose candidate.
 cell the paper's claim is about.** Accuracy given up to reach fidelity ≥ 0.90, bn/sw/th pool:
 
 | arm family | models | accuracy price of keeping the language | languages where both are reachable |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | alg1 / DiffPCA projections | all six | **0.000–0.039** | 33–100% |
 | LEACE / Wiener operators | Llama, Mistral, Phi | **0.000** (already at fidelity ≈1.0) | 100% |
 | LEACE / Wiener operators | **Qwen2.5-7B, Qwen2.5-3B, gemma** | **0.033–0.200** | **0–33%** |
@@ -251,7 +252,7 @@ no undetectable bucket. Artifacts: `results/E8/glotlid_{items,perlang}_<model>.c
 `glotlid_compare.csv`, `glotlid_agreement.csv`.
 
 | model | in-language agreement | mean fidelity, `detlang` | mean fidelity, **GlotLID** |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Llama-3.1-8B | 0.990 | 0.856 | 0.847 |
 | Qwen2.5-7B | 0.988 | 0.707 | 0.699 |
 | Mistral-7B | 0.986 | 0.886 | 0.875 |
@@ -298,12 +299,15 @@ one detector.
 ### 1.4 Still open — do not write these down as facts
 
 - ~~No CIs on any joint-metric number.~~ **RESOLVED 2026-08-18** — see §1.2a.
-- ~~The λ-selection objection is unanswered.~~ **ANSWERED on dev 2026-08-18, §1.2b** (test-side confirmation B2 still pending). Original note: Every `*_tuned` arm had λ chosen on dev for
+- ~~The λ-selection objection is unanswered.~~ **ANSWERED on dev 2026-08-18, §1.2b**
+  (test-side confirmation B2 still pending). Original note: Every `*_tuned` arm had λ chosen on
+  dev for
   *accuracy*. A reviewer will say: of course fidelity fell; tune for fidelity and the critique
   evaporates. This is the single strongest objection to the paper and tasks B1/B2 exist for it.
 - **Truncation differentials are unaudited.** Phi-3.5 truncates 23–44% depending on arm;
   Qwen2.5-3B 15–32%. Any delta between arms with different truncation rates is confounded.
-- ~~Whether `detlang` and Zhao's GlotLID agree.~~ **RESOLVED 2026-08-18, §1.2c** — they agree on all 24 headline contrasts; GlotLID is the stricter instrument.
+- ~~Whether `detlang` and Zhao's GlotLID agree.~~ **RESOLVED 2026-08-18, §1.2c** — they agree
+  on all 24 headline contrasts; GlotLID is the stricter instrument.
 - **The Qwen2.5-7B arm set is 8, not 11** — `diffpca_raw_*` variants are missing there.
 - **Nothing about the reasoning tier.** No data, and none planned (§4, cut list).
 
@@ -323,7 +327,7 @@ edit family can do much better.
 ### 2.2 Contributions
 
 | # | Contribution | Evidence | Status |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **C1** | **Joint-metric re-read.** 6 models × 11 langs × up to 11 arms, cluster-bootstrap CIs. Gains are language substitution. | `results/E8/joint_summary.csv` | **DONE 2026-08-18 (§1.2a)** |
 | **C2** | **The mirrored trade.** The intervention exchanges accuracy against language identity in whichever direction the baseline leaves room for; gemma is the mirror case. | same | **In hand** |
 | **C3** | **Prompt-level deflation.** A one-line "answer in English" instruction is the cheap baseline the accuracy gains must beat. | not yet run | **needs GPU (small)** |
@@ -411,7 +415,7 @@ measures "did it answer in the learner's language."
 ### 3.4 Alternatives
 
 | venue | status |
-|---|---|
+| --- | --- |
 | **MRL 2026** (Multilingual Representation Learning, EMNLP, Budapest) — the natural home; scope explicitly includes "probing and analysis of multilingual representations" | **CLOSED — deadline was 10 Aug 2026** |
 | Other AACL-IJCNLP 2026 workshops (MMLow, WAT, GeBNLP, MultiPsyche, DASH, RARA, …) | No better fit; MMLow is multimodal-first |
 | **ARR** (rolling) | Open, no fixed date; submit and commit to a later venue. Slower, but the paper is main-conference-shaped if C1+C4 both land |
@@ -443,7 +447,8 @@ family, and the bn/sw/th re-pool that the old checklist called impossible.
 *Output:* `results/E8/joint_<model>.csv` + the paper's Table 1 and Figure 1.
 *Decides:* whether C1/C2 are real with CIs. **This is the whole results section. Do it first.**
 
-**A2 · Re-score fidelity with GlotLID. — DONE 2026-08-18, see §1.2c.** *Question:* is our 27%-vs-91% gap an instrument
+**A2 · Re-score fidelity with GlotLID. — DONE 2026-08-18, see §1.2c.** *Question:* is our
+27%-vs-91% gap an instrument
 artifact? *Method:* run fasttext GlotLID over the stored `output` column (already in the CSVs)
 with Zhao's hardcoded label map; report both instruments side by side. CPU, minutes.
 *Decides:* whether C5's fidelity comparison is quantitative or hand-wavy. Cheap insurance.
@@ -452,7 +457,8 @@ with Zhao's hardcoded label map; report both instruments side by side. CPU, minu
 < ε per language before trusting a delta; flag every cell that fails. Phi-3.5 will mostly fail;
 say so rather than dropping it silently.
 
-**B1 · Offline fidelity-aware λ re-selection. — DONE 2026-08-18, see §1.2b.** *Question:* would a fidelity-aware selection
+**B1 · Offline fidelity-aware λ re-selection. — DONE 2026-08-18, see §1.2b.** *Question:* would
+a fidelity-aware selection
 rule have picked a different λ? *Method:* the dev searchlogs carry `acc`, `fidelity`, `dose` per
 candidate. Re-argmax under (i) Zhao's own objective `2Δacc + Δfid`, (ii) a fidelity floor
 `fid ≥ 0.9` then max acc, (iii) max joint proxy `acc × fid`. Report how far λ moves and the
@@ -465,7 +471,8 @@ candidate. Re-argmax under (i) Zhao's own objective `2Δacc + Δfid`, (ii) a fid
 **B2 · Test-side confirmation at fidelity-locked λ.** Now a *sharp prediction* from B1:
 evaluate the `floor90`-selected λ on the frozen test half for LEACE/Wiener on Qwen2.5-7B,
 Qwen2.5-3B and gemma — B1 predicts low-resource accuracy lands **at or below clean**, and below
-the alg1 projection on Qwen2.5-7B. Falsifiable, and it is the experiment a reviewer will demand. *Sizing:* 3 models × 11 langs × 4 arms × 125 items ≈
+the alg1 projection on Qwen2.5-7B. Falsifiable, and it is the experiment a reviewer will
+demand. *Sizing:* 3 models × 11 langs × 4 arms × 125 items ≈
 **16.5k generations**. *Decides:* whether the operator win survives honest selection — the
 answer either way is publishable, and this is the experiment a reviewer will demand.
 
@@ -537,7 +544,8 @@ are declared phases that **fail fast with a pointer** — `scripts/e8_locked_eva
 Every Tier-1 item needs either the banked `n=7500` caches
 (`s3://echome-tts-project/LRD/h100-2026-07-11/activations/`) or the pre-built bases. Locally you
 have `data/activations/acts_Qwen2.5-3B-Instruct_n7500_stratified-s0.pt` (22.66 GB) and
-`results/E7/Qwen2.5-3B-Instruct/E7_fixedhth_subs_*_r10_n7500.pt` (~6 MB). **S3 verified live 2026-08-18** after `aws sso login` — all 13 caches intact
+`results/E7/Qwen2.5-3B-Instruct/E7_fixedhth_subs_*_r10_n7500.pt` (~6 MB). **S3 verified live
+2026-08-18** after `aws sso login` — all 13 caches intact
 (gemma 19.8 GB, 3B 24.3 GB, 7B 33.1 GB). Prajna cannot reach S3, so caches are re-extracted there
 instead of transferred — if they don't, the Tier-1 slate collapses to Qwen2.5-3B
 only, which is survivable but changes C3/D1/D2 from multi-model to single-model.
@@ -553,9 +561,8 @@ refs): abstract, §1 Introduction, §2 Background, §3 Setup, §4 Results, §5 S
 Only §6 (prompt control, needs C3) and §8 (reproducibility note, needs D1/D2) are outstanding,
 both GPU-gated. ~5.7k words ≈ 6.5–7 two-column pages; see `paper/workshop/README.md`.
 
-
 | § | pages | content | fed by |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 1 Introduction | 1.0 | The Bengali-question-answered-in-English framing; the benchmark cannot see it; three contributions | — |
 | 2 Background | 0.75 | Language subspaces, Alg1/DiffPCA, LEACE/Wiener, MGSM scoring, what fidelity means | — |
 | 3 Setup | 0.75 | 6 models, 11 langs, 125 parallel test problems, benchmark-disjoint estimation, dev/test discipline, both fidelity instruments | A2, A3 |
@@ -581,7 +588,8 @@ truncation audit, per-language CIs, the gemma baseline crosstab, `validate_zhao_
 - **Day 1.** Send the scope email to the Multi-LLL organizers. Verify S3 credentials. Merge
   `origin/e7-mgsm-results-2026-07-23` into a working branch (it has 27 commits you don't have
   locally, including all six models' item CSVs and the whole estimator panel).
-- ~~Days 2–3. Build A1.~~ **DONE 2026-08-18** — `scripts/e8_joint_metric.py`, verdict in §1.2a. Gate 1 passes on the strong branch.
+- ~~Days 2–3. Build A1.~~ **DONE 2026-08-18** — `scripts/e8_joint_metric.py`, verdict in §1.2a.
+  Gate 1 passes on the strong branch.
 - **Day 4.** **A2** + **A3**. Now every number has an instrument and a truncation flag.
 - **Day 5.** **B1** offline λ re-selection. You now know whether §1.4's objection bites.
 - **Day 6.** **Gate 1** (below). Write the introduction and §4 against real numbers.
@@ -606,7 +614,9 @@ truncation audit, per-language CIs, the gemma baseline crosstab, `validate_zhao_
 - Sep 11–12: internal read for the reviewer objections in §7 below.
 - Sep 13: anonymization pass (repo/branch names, S3 URIs, `Co-Authored-By` trailers,
   session URLs in commit messages — several commits carry `claude.ai/code/session_*` links).
-- Sep 14: reproducibility checklist ([`paper/ReproducibilityChecklist.tex`](../../paper/ReproducibilityChecklist.tex) already exists).
+- Sep 14: reproducibility checklist
+  ([`paper/ReproducibilityChecklist.tex`](../../paper/ReproducibilityChecklist.tex) already
+  exists).
 - **Sep 15 AoE / Sep 16 17:30 IST — submit.** Target Sep 14 to leave a day of slack.
 
 ### Decision gates
@@ -625,7 +635,7 @@ truncation audit, per-language CIs, the gemma baseline crosstab, `validate_zhao_
 ## 7 · Reviewer objections, anticipated
 
 | objection | answer |
-|---|---|
+| --- | --- |
 | "You tuned λ for accuracy, so of course fidelity fell." | §5 (B1+B2): fidelity-aware selection, including Zhao's own objective. Plus §7's bound is selection-independent. **This is the objection to over-prepare for.** |
 | "Answering in English is fine — math is math." | The claim under test is language-*disentangled* reasoning; substitution is a different mechanism. Zhao et al. report fidelity themselves, so it matters by their own standard. And §6 shows a prompt gets the same thing for free. |
 | "gemma-2-2b is a broken model; drop it." | It is the mirror case and it is the most informative model in the set. Report the clean-baseline crosstab up front and let it be a finding. |

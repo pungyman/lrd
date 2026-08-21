@@ -20,7 +20,7 @@ Centre = Zhao's schedule: rank 10 (= L − 1), their bands, their published glob
 axis, hold the other at centre.
 
 | axis | values | cells (Alg1 / DiffPCA) |
-|---|---|---|
+| --- | --- | --- |
 | rank | 1, 4, **10** — DiffPCA only: + 32 | 3 / 4 |
 | λ, dose-matched per language | 0.5, **1.0**, 1.5, 2.0 × centre dose | 4 / 4 |
 | layer band | Zhao's, fixed — *not swept* | 1 / 1 |
@@ -39,13 +39,14 @@ exists for an arm, plot it as an extra annotated dot ("our tuned point"), not as
 DiffPCA + orthogonal projection, one model, one language: **7 dots.**
 
 | dots | cells |
-|---|---|
+| --- | --- |
 | 1 | centre — rank 10, λ at 1.0× dose |
 | 3 | rank axis — rank 1, 4, 32, at centre λ |
 | 3 | λ axis — 0.5×, 1.5×, 2.0× dose, at rank 10 |
 
-Alg1 family on the same panel: **6** (no rank-32 cell). Whole panel: 39 family dots + reference
-+ any annotated tuned points. Facet into six mini-panels per language if that is too dense.
+Alg1 family on the same panel: **6** (no rank-32 cell). Whole panel: 39 family dots +
+reference + any annotated tuned points. Facet into six mini-panels per language if that is
+too dense.
 
 ## Sizing
 
@@ -60,7 +61,7 @@ truncation rate; if te is floored for real, drop it at analysis time, not at gen
 **Cut order:**
 
 | step | languages / arms | generations |
-|---|---|---|
+| --- | --- | --- |
 | full | 11 langs × 39 arms | 107k |
 | −5 high-resource (keep en, de, ru, bn, sw, th) | 6 × 39 | 58.5k |
 | −de, ru (keep en, bn, sw, th) | 4 × 39 | 39k |
@@ -73,7 +74,7 @@ stage, so every stage is a complete figure.
 ## Runs
 
 | id | what | model(s) | status |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | C3 | prompt control — clean / en-CoT / en-translated, no intervention | Qwen2.5-3B | **running on Prajna** |
 | C3 | same | Qwen2.5-7B + 2 more non-thinking | queued after 3B lands |
 | extract | rebuild the `n=7500` cache + bases on Prajna | Qwen2.5-7B | prerequisite for E9 |

@@ -1,0 +1,11 @@
+// Markdown lint config for this repo. The docs are written to a 100-column ruler (matching the
+// Python line length in pyproject.toml), not markdownlint's 80-column default, and tables and
+// fenced code are exempt because wrapping either changes what they mean.
+{
+  "config": {
+    "MD013": { "line_length": 100, "tables": false, "code_blocks": false },
+    "MD024": { "siblings_only": true },   // repeated sub-headings under different parents are fine
+    "MD033": false,                       // inline HTML (mermaid/details blocks in docs/)
+    "MD041": false                        // not every doc opens with a top-level heading
+  }
+}
