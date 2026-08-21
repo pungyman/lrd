@@ -48,6 +48,46 @@ def _hook_ctx(model, hooks):
     return interventions(model, hooks) if hooks else contextlib.nullcontext()
 
 
+# ---- vLLM engine routing (opt-in via E5_ENGINE=vllm) --------------------------------------------
+# A vLLM engine costs ~1-2 min to construct, but a λ-search makes hundreds of run_eval calls, so the
+# engine MUST be built once per process and reused. This module-level lazy singleton (keyed by the
+# full model name) is that reuse: the FIRST run_eval that needs it builds the engine, every later
+# call — every search trial, every clean/ladder eval — shares the warm one. Default E5_ENGINE=hf
+# leaves the entire path byte-identical; nothing below imports vllm unless the flag is on.
+_VLLM_RUNNERS: dict = {}
+
+
+def _use_vllm() -> bool:
+    """True when the generative MGSM path should run on the vLLM engine (E5_ENGINE=vllm)."""
+    return os.environ.get("E5_ENGINE", "hf").strip().lower() == "vllm"
+
+
+def _get_vllm_runner(model_name: str):
+    """Warm vLLM engine for `model_name`, built once per process and cached (see block comment).
+
+    KV-cache window (`max_model_len`) and VRAM budget are env-tunable so a driver/SLURM job can size
+    them per card without code edits: E5_VLLM_MAX_MODEL_LEN (default from VllmRunner = 8192 — the
+    8-shot MGSM prompt is ~2k tokens in English but up to 5.7k in Telugu on byte-fallback BPEs;
+    4096 silently zeroed every te generation), E5_VLLM_GPU_MEM_UTIL, E5_VLLM_TP (tensor-parallel
+    size), E5_VLLM_ENFORCE_EAGER. run_eval_vllm fail-fasts if a prompt cannot fit the window.
+    """
+    runner = _VLLM_RUNNERS.get(model_name)
+    if runner is None:
+        from vllm_backend import VllmRunner  # heavy (imports vllm); only when the flag is on
+        kw: dict = {}
+        if os.environ.get("E5_VLLM_MAX_MODEL_LEN"):
+            kw["max_model_len"] = int(os.environ["E5_VLLM_MAX_MODEL_LEN"])
+        if os.environ.get("E5_VLLM_GPU_MEM_UTIL"):
+            kw["gpu_memory_utilization"] = float(os.environ["E5_VLLM_GPU_MEM_UTIL"])
+        if os.environ.get("E5_VLLM_TP"):
+            kw["tensor_parallel_size"] = int(os.environ["E5_VLLM_TP"])
+        if os.environ.get("E5_VLLM_ENFORCE_EAGER") not in (None, "", "0"):
+            kw["enforce_eager"] = True
+        runner = VllmRunner(model_name, **kw)
+        _VLLM_RUNNERS[model_name] = runner
+    return runner
+
+
 def _model_tag(model, model_name: str | None) -> str:
     """Short model tag for artifact stamping (e.g. 'Qwen2.5-1.5B-Instruct')."""
     name = model_name or getattr(getattr(model, "config", None), "_name_or_path", "") or "model"
@@ -205,7 +245,7 @@ def run_eval(
     model, tok, items, *, hooks=None, batch_size: int | None = None, max_new_tokens: int | None = None,
     device=None, max_batch_tokens: int | None = None, model_name: str | None = None,
     mask_holder=None, cond: str | None = None,
-    spec=None, enable_thinking: bool | None = None, gen=None,
+    spec=None, enable_thinking: bool | None = None, gen=None, intervention_spec=None,
 ) -> pd.DataFrame:
     """Evaluate `items` (any mix of tasks/languages) into one tidy per-item `DataFrame`.
 
@@ -220,6 +260,16 @@ def run_eval(
     `E5_EVAL_BATCH` / `E5_EVAL_MAX_BATCH_TOKENS` env vars (set by scripts/e5_scaleout.py for the
     big-VRAM boxes); otherwise the local-box defaults 16 / 4096. No call site in the repo passes
     them, so the env is the single knob for every search/eval in a driver run.
+
+    Engine (`E5_ENGINE`, default "hf"): "vllm" routes the generative MGSM path to a warm, process-
+    wide vLLM engine (continuous batching — much faster on floored languages where HF's straggler
+    batching idles most of the batch). On that path the HF `model` is ignored; the intervention is
+    applied from `intervention_spec` (an `InterventionSpec`/`AffineSpec`, the same object the search
+    freezes) via `VllmRunner.interventions`, not the HF forward `hooks`. Pass `intervention_spec`
+    alongside `hooks` — both are built from one spec, so the HF path (hooks) and the vLLM path
+    (spec) stay in lock-step. The output DataFrame schema is identical across engines; only the
+    generation kernel differs (greedy decoding diverges in the last bits across engines — the
+    scripts/validate_vllm_* first-token gate is what established semantic equivalence).
     """
     if batch_size is None:
         batch_size = int(os.environ.get("E5_EVAL_BATCH", "16"))
@@ -246,7 +296,36 @@ def run_eval(
         raise ValueError(f"no eval path for task(s) {unknown}")
 
     rows: list[dict] = []
-    if gen_items:
+    gen_frame = None                                     # set only on the vLLM generative path
+    if gen_items and _use_vllm():
+        # Fail LOUD, not silent: the vLLM engine applies edits from `intervention_spec`, not from
+        # HF forward `hooks`. A caller that passed real hooks but no spec (e.g. phase3's bespoke
+        # oracle-transport hooks, which have no InterventionSpec form) would otherwise get CLEAN
+        # generation silently mislabeled as intervened — exactly the kind of drift the vLLM gate
+        # exists to prevent. Clean evals (hooks=None) and spec-carrying evals are unaffected.
+        if intervention_spec is None and hooks:
+            raise ValueError(
+                "E5_ENGINE=vllm: this run_eval call passed HF forward `hooks` but no "
+                "`intervention_spec`; the vLLM engine can't apply raw hooks, so the "
+                "intervention would vanish silently. Pass intervention_spec=<the frozen "
+                "InterventionSpec/AffineSpec>, or run this path with E5_ENGINE=hf (non-spec "
+                "hooks such as phase3 oracle transport are unsupported on vLLM).")
+        # vLLM generative path: reuse the warm process-wide engine singleton (built once, keyed by
+        # model name). The HF `model` object is ignored here — the intervention is applied per-spec
+        # inside VllmRunner.interventions(intervention_spec), and run_eval_vllm reuses
+        # build_chat_inputs + the same scoring helpers, so the returned df's schema (columns +
+        # order) matches _run_generative exactly. hooks/mask_holder (HF-model forward hooks) do not
+        # apply on this engine and are ignored.
+        from vllm_backend import run_eval_vllm
+        full_name = (model_name
+                     or getattr(getattr(model, "config", None), "_name_or_path", None) or tag)
+        runner = _get_vllm_runner(full_name)
+        gen_frame = run_eval_vllm(
+            runner, tok, gen_items, spec=intervention_spec, cond=cond,
+            max_new_tokens=max_new_tokens, model_name=full_name,
+            enable_thinking=enable_thinking, gen=gen,
+        )
+    elif gen_items:
         rows += _run_generative(
             model, tok, gen_items, hooks=hooks, batch_size=batch_size,
             max_new_tokens=max_new_tokens, device=device, max_batch_tokens=max_batch_tokens,
@@ -257,9 +336,19 @@ def run_eval(
             model, tok, lik_items, hooks=hooks, device=device, mask_holder=mask_holder
         )
 
-    df = pd.DataFrame(rows)
-    df.insert(0, "model", tag)
-    df["cond"] = cond
+    if rows:                                             # HF-gen and/or likelihood rows
+        df = pd.DataFrame(rows)
+        df.insert(0, "model", tag)
+        df["cond"] = cond
+        # vLLM gen (already model/cond-stamped) precedes any likelihood rows, matching the HF-path
+        # order (generative rows first, then likelihood); columns align by name under concat.
+        df = pd.concat([gen_frame, df], ignore_index=True) if gen_frame is not None else df
+    elif gen_frame is not None:                          # vLLM generative only (the E7/E9 MGSM case)
+        df = gen_frame
+    else:                                                # no items: preserve the empty-df shape
+        df = pd.DataFrame(rows)
+        df.insert(0, "model", tag)
+        df["cond"] = cond
     _mps_empty_cache()   # release the MPS shape-keyed cache so reserved memory can't ratchet across
                          # the many run_eval calls a dev-split lever search makes (tuning.py)
     return df

@@ -31,6 +31,7 @@ class GenConfig:
     temperature: float | None = None
     top_p: float | None = None
     top_k: int | None = None
+    repetition_penalty: float | None = None   # vLLM path only (run_eval_vllm passes it through)
     seed: int = GEN_SEED
 
 
