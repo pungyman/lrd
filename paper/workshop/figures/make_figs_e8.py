@@ -21,6 +21,7 @@ Usage: python paper/workshop/figures/make_figs_e8.py
 """
 from __future__ import annotations
 
+import glob
 import os
 import pathlib
 
@@ -211,7 +212,96 @@ def fig_frontier() -> None:
     save(fig, "fig_frontier")
 
 
+# ------------------------------------------------------------------ Figure 3
+
+# Three families, three validated categorical hues. A cross (DiffPCA span fed to a whitened
+# operator) is grouped with the operators, since that is the axis it varies. The baseline is ink,
+# not a fourth hue: it is a reference, not a series.
+TRADEOFF_FAM = {
+    "alg1_tuned":                ("mean-span projection", BLUE,   "o"),
+    "diffpca_tuned":             ("DiffPCA projection",   ORANGE, "s"),
+    "diffpca_raw_tuned":         ("DiffPCA projection",   ORANGE, "s"),
+    "leace_tuned":               ("whitened operator",    AQUA,   "^"),
+    "wiener_tuned":              ("whitened operator",    AQUA,   "^"),
+    "shrink_tuned":              ("whitened operator",    AQUA,   "^"),
+    "diffpca_wiener_tuned":      ("whitened operator",    AQUA,   "^"),
+    "diffpca_oblique_tuned":     ("whitened operator",    AQUA,   "^"),
+    "diffpca_raw_wiener_tuned":  ("whitened operator",    AQUA,   "^"),
+    "diffpca_raw_oblique_tuned": ("whitened operator",    AQUA,   "^"),
+}
+FAM_ORDER = ["mean-span projection", "DiffPCA projection", "whitened operator"]
+FAM_STYLE = {"mean-span projection": (BLUE, "o"), "DiffPCA projection": (ORANGE, "s"),
+             "whitened operator": (AQUA, "^")}
+
+
+def fig_tradeoff() -> None:
+    """Accuracy against response fidelity, per model, on the frozen test set.
+
+    One large ink marker per panel is the unmodified model, pooled over languages. Small
+    translucent points are individual (arm, language) cells; the large outlined marker of each
+    colour is that family's pooled position. Spread within a family is across languages and arms,
+    not across intervention strength: the test-side lambda ladders were never populated (that run
+    set E6_LADDER_K=1), so only each arm's tuned point exists. The dev-side strength sweep is
+    Figure 2.
+    """
+    items_dir = os.environ.get("E8_ITEMS_DIR", "results/E8/items")
+    frames = []
+    for m in MODELS:
+        fs = sorted(glob.glob(f"{items_dir}/{m}__*.csv"))
+        if fs:
+            frames.append(pd.concat([pd.read_csv(f) for f in fs], ignore_index=True).assign(model=m))
+    d = pd.concat(frames, ignore_index=True)
+    # Default: all ten evaluation languages (te excluded everywhere in E8). Set E8_TRADEOFF_LANGS
+    # to restrict -- e.g. "bn,sw,th" to match the low-resource pool the tables report.
+    langs = os.environ.get("E8_TRADEOFF_LANGS")
+    d = d[d.lang.isin(langs.split(","))] if langs else d[d.lang != "te"]
+    suffix = "_low" if langs else ""
+    d["correct"] = d.correct.astype(float)
+    d["fid"] = (d.output_lang == d.lang).astype(float)
+    cell = d.groupby(["model", "cond", "lang"])[["correct", "fid"]].mean().reset_index()
+    cell["family"] = cell.cond.map(lambda c: TRADEOFF_FAM.get(c, (None,))[0])
+
+    present = [m for m in MODELS if m in set(cell.model)]
+    fig, axes = plt.subplots(2, 3, figsize=(7.1, 4.6), sharex=True, sharey=True)
+    for ax, m in zip(axes.ravel(), present):
+        g = cell[cell.model == m]
+        base = g[g.cond == "clean"]
+        bx, by = base.fid.mean(), base.correct.mean()
+        ax.axvline(bx, color=INK2, lw=0.7, ls=(0, (4, 2)), zorder=1)
+        ax.axhline(by, color=INK2, lw=0.7, ls=(0, (4, 2)), zorder=1)
+        for fam in FAM_ORDER:
+            gg = g[g.family == fam]
+            if not len(gg):
+                continue
+            col, mk = FAM_STYLE[fam]
+            ax.scatter(gg.fid, gg.correct, s=13, marker=mk, c=col, alpha=0.30,
+                       edgecolors="none", zorder=2)                      # per (arm, language)
+            ax.scatter([gg.fid.mean()], [gg.correct.mean()], s=62, marker=mk, c=col,
+                       edgecolors="white", linewidths=1.0, zorder=4)     # family centroid
+        ax.scatter([bx], [by], s=150, marker="*", c=INK, edgecolors="white", linewidths=0.8,
+                   zorder=6)                                            # the reference
+        ax.set_title(SHORT[m], color=INK)
+        ax.set_xlim(-0.05, 1.07)
+        ax.set_ylim(-0.04, 1.0)
+        ax.grid(color=GRID, lw=0.4, alpha=0.6, zorder=0)
+        ax.set_axisbelow(True)
+        for sp in ("top", "right"):
+            ax.spines[sp].set_visible(False)
+    fig.supxlabel("responds in the language it was asked in", fontsize=8.5, y=0.075)
+    fig.supylabel("accuracy", fontsize=8.5, x=0.02)
+
+    handles = [Line2D([], [], color=INK, marker="*", ls="none", ms=11, mec="white", mew=0.6,
+                      label="no intervention (pooled)")]
+    handles += [Line2D([], [], color=FAM_STYLE[f][0], marker=FAM_STYLE[f][1], ls="none", ms=6,
+                       mec="white", mew=0.6, label=f) for f in FAM_ORDER]
+    fig.legend(handles=handles, loc="lower center", ncol=len(handles), frameon=False,
+               handlelength=1.0, bbox_to_anchor=(0.55, -0.045))
+    fig.subplots_adjust(wspace=0.09, hspace=0.22, bottom=0.16, left=0.09)
+    save(fig, f"fig_tradeoff{suffix}")
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     fig_joint()
     fig_frontier()
+    fig_tradeoff()
