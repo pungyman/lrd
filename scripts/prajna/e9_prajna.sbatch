@@ -1,0 +1,174 @@
+#!/bin/bash
+# E9 ("fidelity-accuracy trade-off grid") job for Prajna — single A100 on the dgx partition.
+# Submit FROM THE REPO ROOT via scripts/prajna/submit_e9.sh, or directly:
+#   sbatch scripts/prajna/e9_prajna.sbatch <extract|calib|smoke|grid> [huggingface/model-id]
+#
+# The optional 2nd argument sets the model. Pass it POSITIONALLY — this job runs --export=NONE, so
+# `LRD_MODEL=... sbatch ...` is silently dropped and every job would run the prajna_env default.
+#
+# Phases:
+#
+#   extract  build the n=7500 activation cache for $LRD_MODEL (no-op if already present). Prajna
+#            has no S3 access, so the H100-era caches are re-derived here. ~33 GB at 7B.
+#   calib    scripts/e9_dose_calibrate.py — the per-language dose->lambda solve. CPU-bound (d x d
+#            covariances + eigendecompositions per layer); needs the cache and lots of RAM, no GPU.
+#            Writes results/E9/<tag>/E9_calib_<tag>.csv + e9_specs/. Idempotent: re-running
+#            overwrites, and nothing downstream reads a partial write (the CSV is written last).
+#   smoke    the pre-grid gate. ONE language, three conds (clean / the centre arm / its 1.5x dose
+#            rung) on BOTH engines, so it doubles as the 7B HF-vs-vLLM parity check. The 1.5x rung
+#            is what makes this exercise the dose solve — the centre alone runs Zhao's lambda
+#            verbatim and would not catch a calibration bug until full scale.
+#   grid     scripts/e9_tradeoff_grid.py — the sweep. Shards per (lang, arm) and SKIPS existing
+#            shards, so a walltime kill is resumed by resubmitting this same phase. Runs under the
+#            vLLM env when E5_ENGINE=vllm (the default here).
+#
+# Phase granularity is the checkpointing everywhere EXCEPT grid, which resumes per shard.
+#
+# NOTE sbatch spools this script, so paths derive from SLURM_SUBMIT_DIR, not $0.
+#SBATCH --job-name=lrd-e9
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=16
+#SBATCH --mem=192G
+#SBATCH --gres=gpu:1
+#SBATCH --partition=dgx
+#SBATCH --qos=dgx
+#SBATCH --time=12:00:00
+#SBATCH --output=slurm_logs/%x-%j.out
+#SBATCH --error=slurm_logs/%x-%j.err
+#SBATCH --export=NONE
+set -euo pipefail
+
+PHASE="${1:?usage: sbatch e9_prajna.sbatch <extract|calib|smoke|grid> [model]}"
+MODEL_ARG="${2:-}"
+
+# --export=NONE gives a clean env, so no stale E5_*/E9_* export from the login shell can leak in
+# (the E5_TROUGH class of bug). Everything needed is re-established below.
+REPO="${SLURM_SUBMIT_DIR:?SLURM_SUBMIT_DIR unset — submit with sbatch, from the repo root}"
+[[ -f "$REPO/scripts/prajna/prajna_env.sh" ]] || {
+  echo "ERROR: $REPO does not look like the LRD repo root — sbatch from the repo root." >&2; exit 2; }
+export LRD_REPO="$REPO"
+# The model MUST arrive positionally, not as an env var: this job is --export=NONE, so an exported
+# LRD_MODEL is dropped and prajna_env.sh would silently fall back to its default model.
+[[ -n "$MODEL_ARG" ]] && export LRD_MODEL="$MODEL_ARG"
+# shellcheck disable=SC1091
+source "$REPO/scripts/prajna/prajna_env.sh"
+cd "$REPO"
+
+PY="$REPO/.venv/bin/python"
+# vLLM 0.7.3 pins an older transformers than the main venv, so it lives in its own env (see
+# scripts/prajna/validate_vllm.sbatch). Override with E9_VLLM_PY if that path moves.
+VPY="${E9_VLLM_PY:-/home/vis-comp/vaibhav.rathore/miniconda3/envs/vllm-lrd/bin/python}"
+[[ -x "$PY" ]] || { echo "ERROR: $PY missing — run scripts/prajna/setup_prajna.sh first." >&2; exit 1; }
+
+echo "========================================================"
+echo "SLURM JOB ${SLURM_JOB_ID:-<not-under-slurm>} | phase=$PHASE | node=$(hostname) | GPU=${CUDA_VISIBLE_DEVICES:-?}"
+nvidia-smi --query-gpu=name,memory.total --format=csv,noheader || true
+echo "model=$LRD_MODEL tag=$LRD_TAG n=$LRD_N_SAMPLES repo=$REPO HF_HOME=$HF_HOME"
+echo "========================================================"
+
+# Force HF offline for compute (rationale in e7_prajna.sbatch: a MITM'd-but-reachable hub makes
+# extract's download path raise an uncaught SSLError, whereas offline raises the
+# LocalEntryNotFoundError that IS caught and falls through to extraction). The sync re-enables it.
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_DATASETS_OFFLINE=1
+"$PY" scripts/prajna/prefetch_prajna.py --check --model "$LRD_MODEL"
+
+# Decode settings shared by every generative phase. Batch/token caps are the 40 GB-A100-safe values
+# from the E8 job; raise E5_EVAL_MAX_BATCH_TOKENS if nvidia-smi shows headroom.
+export E5_TASKS=mgsm
+export E5_EVAL_BATCH="${E5_EVAL_BATCH:-32}"
+export E5_EVAL_MAX_BATCH_TOKENS="${E5_EVAL_MAX_BATCH_TOKENS:-16384}"
+export E5_MODEL="$LRD_MODEL"
+export E5_N_SAMPLES="$LRD_N_SAMPLES"
+# vLLM hygiene + the context-window floor. At 4096 vLLM admits over-long te prompts and returns
+# zero tokens with finish_reason="length" — silent empties, not an error. e9_tradeoff_grid.py sizes
+# the window from the actual prompts and floors it at 8192; this is the belt-and-braces default.
+export VLLM_LOGGING_LEVEL="${VLLM_LOGGING_LEVEL:-WARNING}"
+export TOKENIZERS_PARALLELISM=false
+export VLLM_WORKER_MULTIPROC_METHOD=spawn
+
+CACHE="$REPO/data/activations/acts_${LRD_TAG}_n${LRD_N_SAMPLES}_stratified-s0.pt"
+CALIB="$REPO/results/E9/${LRD_TAG}/E9_calib_${LRD_TAG}.csv"
+
+require_cache() {
+  [[ -s "$CACHE" ]] || { echo "ERROR: activation cache missing: $CACHE" >&2
+    echo "       run the 'extract' phase for this model first." >&2; exit 3; }
+  echo "using activation cache $CACHE ($(du -h "$CACHE" | cut -f1))"
+}
+
+require_calib() {
+  [[ -s "$CALIB" ]] || { echo "ERROR: calibration missing: $CALIB" >&2
+    echo "       run the 'calib' phase for this model first." >&2; exit 3; }
+  echo "using calibration $CALIB ($(wc -l < "$CALIB") lines)"
+}
+
+require_vllm() {
+  [[ -x "$VPY" ]] || { echo "ERROR: vLLM interpreter not found: $VPY" >&2
+    echo "       set E9_VLLM_PY, or run this phase with E5_ENGINE=hf." >&2; exit 5; }
+  "$VPY" -c 'import vllm, torch; print("vllm", vllm.__version__, "| torch", torch.__version__)'
+}
+
+rc=0
+case "$PHASE" in
+  extract)
+    "$PY" scripts/e5_scaleout.py --extract-only --models "$LRD_MODEL" \
+          --n-samples "$LRD_N_SAMPLES" --batch-size 128 || rc=$?
+    ;;
+
+  calib)
+    require_cache
+    # CPU only — the GPU allocation is incidental (this partition has no CPU-only queue we use).
+    E9_DOSE_ROWS="${E9_DOSE_ROWS:-512}" E9_DOSE_POOL="${E9_DOSE_POOL:-geo}" \
+      "$PY" scripts/e9_dose_calibrate.py || rc=$?
+    ;;
+
+  smoke)
+    require_calib
+    # ONE language x three conds, on BOTH engines. The centre arm runs Zhao's lambda verbatim; the
+    # d150 rung is dose-calibrated, so this covers the solve too.
+    #
+    # Each engine writes its OWN shard dir via E9_SHARD_DIR. The alternative -- both writing the
+    # grid's dir and moving it aside between engines -- would silently relocate a COMPLETED grid's
+    # shards if anyone re-ran the smoke afterwards. 750 duplicated generations (about a minute on
+    # vLLM) is a cheap price for a phase that cannot damage the grid.
+    SM_LANG="${E9_SMOKE_LANG:-sw}"
+    SM_ARMS="${E9_SMOKE_ARMS:-clean,e9_alg1_proj_r10_d100,e9_alg1_proj_r10_d150}"
+    echo "== smoke 1/2: HF engine | lang=$SM_LANG | arms=$SM_ARMS =="
+    E5_ENGINE=hf E9_SHARD_DIR=e9_grid_smoke_hf E9_LANGS="$SM_LANG" E9_ARMS="$SM_ARMS" \
+      "$PY" scripts/e9_tradeoff_grid.py || rc=$?
+    if [[ "$rc" == "0" ]]; then
+      echo "== smoke 2/2: vLLM engine (isolated env), same lang + arms =="
+      require_vllm
+      E5_ENGINE=vllm E9_SHARD_DIR=e9_grid_smoke_vllm E9_LANGS="$SM_LANG" E9_ARMS="$SM_ARMS" \
+        "$VPY" scripts/e9_tradeoff_grid.py || rc=$?
+    fi
+    if [[ "$rc" == "0" ]]; then
+      echo "== smoke: HF vs vLLM per-item agreement =="
+      "$PY" scripts/e9_smoke_compare.py \
+        "$REPO/results/E9/${LRD_TAG}/e9_grid_smoke_hf" \
+        "$REPO/results/E9/${LRD_TAG}/e9_grid_smoke_vllm" || rc=$?
+    fi
+    ;;
+
+  grid)
+    require_calib
+    ENGINE="${E5_ENGINE:-vllm}"
+    if [[ "$ENGINE" == "vllm" ]]; then
+      require_vllm
+      E5_ENGINE=vllm "$VPY" scripts/e9_tradeoff_grid.py || rc=$?
+    else
+      E5_ENGINE=hf "$PY" scripts/e9_tradeoff_grid.py || rc=$?
+    fi
+    ;;
+
+  *)
+    echo "ERROR: unknown phase '$PHASE' (want extract|calib|smoke|grid)" >&2; exit 2 ;;
+esac
+
+# Push artifacts to the HF results repo (the Prajna stand-in for the S3 results bucket). Explicitly
+# online. Non-fatal: on an air-gapped compute node, re-run from the login node afterwards.
+HF_HUB_OFFLINE=0 TRANSFORMERS_OFFLINE=0 HF_DATASETS_OFFLINE=0 "$PY" scripts/prajna/hf_sync_results.py \
+  || echo "WARN: HF results sync failed (air-gapped node or missing HF_TOKEN) — run hf_sync_results.py from the login node."
+
+echo "phase $PHASE finished rc=$rc"
+exit "$rc"
