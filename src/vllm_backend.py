@@ -262,4 +262,5 @@ def run_eval_vllm(runner: VllmRunner, tok, items, *, spec=None, cond: str | None
     df = pd.DataFrame(rows)
     df.insert(0, "model", tag)
     df["cond"] = cond
+    df["engine"] = "vllm"        # open.md Q1: engine provenance, stamped at the source
     return df

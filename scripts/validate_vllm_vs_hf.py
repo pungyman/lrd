@@ -122,8 +122,12 @@ def compare(args):
         if len(common) == 0:
             print(f"[FAIL] no shared items for arm {arm}")
             return 1
-        agree_pred = float((a.loc[common, "pred"].astype(str)
-                            == b.loc[common, "pred"].astype(str)).mean())
+        # `.astype(str)` alone leaves a missing answer as float nan, and nan != nan -- so two
+        # engines that BOTH failed to parse an answer scored as disagreeing. On a floored language
+        # that is most of the items. Fold missing to one sentinel first.
+        _pa = a.loc[common, "pred"].astype("string").fillna("<none>").astype(str)
+        _pb = b.loc[common, "pred"].astype("string").fillna("<none>").astype(str)
+        agree_pred = float((_pa.values == _pb.values).mean())
         d_acc = float(b.loc[common, "correct"].mean() - a.loc[common, "correct"].mean())
         arm_ok = (agree_pred >= args.min_agree) and (abs(d_acc) <= args.max_acc_delta)
         ok &= arm_ok

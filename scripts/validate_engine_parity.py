@@ -150,9 +150,10 @@ def _run_arm(engine, args, cfg, tok, model, device, spec, subs, n_layers):
     dev = _items(cfg, langs[-1], args.n)                 # the floored lang (bn) — where vLLM wins most
     grids = {"lam_mid": (0.2, 0.4), "lam_high": (0.0, -0.2)}
     t0 = time.perf_counter()
+    # NB no `label=` here: coordinate_search takes no such kwarg and has no **kwargs, so passing
+    # one raised TypeError *after* the model load, the engine build and every per-language eval.
     _spec, log = coordinate_search(model, tok, dev, subs, n_layers, model_tag=tag,
-                                   grids=grids, device=device, model_name=args.model,
-                                   label=f"parity/{engine}")
+                                   grids=grids, device=device, model_name=args.model)
     dt = time.perf_counter() - t0
     n_evals = len(log)
     timing["_search"] = {"seconds": round(dt, 2), "n_evals": int(n_evals),

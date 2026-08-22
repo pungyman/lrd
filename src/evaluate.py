@@ -340,6 +340,8 @@ def run_eval(
         df = pd.DataFrame(rows)
         df.insert(0, "model", tag)
         df["cond"] = cond
+        df["engine"] = "hf"      # open.md Q1: engine provenance, stamped at the source. A mixed
+                                 # run (vLLM gen + HF likelihood) keeps each source's own label.
         # vLLM gen (already model/cond-stamped) precedes any likelihood rows, matching the HF-path
         # order (generative rows first, then likelihood); columns align by name under concat.
         df = pd.concat([gen_frame, df], ignore_index=True) if gen_frame is not None else df
@@ -349,6 +351,7 @@ def run_eval(
         df = pd.DataFrame(rows)
         df.insert(0, "model", tag)
         df["cond"] = cond
+        df["engine"] = "vllm" if _use_vllm() else "hf"
     _mps_empty_cache()   # release the MPS shape-keyed cache so reserved memory can't ratchet across
                          # the many run_eval calls a dev-split lever search makes (tuning.py)
     return df
