@@ -42,12 +42,22 @@ clean under `.venv`; `E5_ENGINE` unset still reports HF; the guard raises on hoo
 - Run `validate_engine_parity` on the 7B before the grid — the A1 arms the E9 dots sit beside may be
   HF-produced (open.md Q1).
 
-## Scripts to write
+## Scripts (landed)
 
 | script | what | notes |
 | --- | --- | --- |
-| `scripts/e9_dose_calibrate.py` | per-language dose→λ solve | CPU, off the `n=7500` cache, no generation. Emits `(lang, arm, rung) → lambda, dose_target, dose_measured`. |
-| `scripts/e9_tradeoff_grid.py` | the sweep | reuses `build_layer_subspaces` + the three operators; passes `intervention_spec` so it runs on vLLM; emits per-item CSVs shaped like `results/E8/items/<model>__<arm>.csv` so `e8_joint_metric.py` and the figure code read them unchanged. |
-| `fig_tradeoff()` patch | per-language faceting | currently pools languages per panel. |
+| `src/e9_grid.py` | the arm set | ONE definition, imported by both scripts, so the calibrator and the sweep cannot enumerate different cells. 37 arms over 19 distinct `(basis, operator, rank)` edit-sets. |
+| `src/dose.py` | the dose scale | `edit_energy_by_lang` (per-**language** `e_l`; the E6 table pooled them), `schedule_dose`, `scale_schedule`, `solve_alpha`, `pool_dose`. Promoted out of `e6_phase2_behavioral.py`, which loads a model at module level and so is not importable. |
+| `operators.build_family_edits` | the (basis × operator) join | `projection_edit` cannot live in `_BUILDERS` (it takes a prebuilt subspace, not activations), so nothing joined the two halves; `e6_phase2_behavioral.py:245` papered over it with an `isinstance` test. Refuses the two algebraically absent cells via `family_cell_absent`. |
+| `operators.layer_whitener` | covariance reuse | `Σ`, `W_sqrt`, `W_inv`, `S_inv_*` depend on neither `rank` nor `basis`, but `leace_edit`/`wiener_edit` recomputed them per call — 19 cells × 18 layers of redundant `d x d` eigendecompositions. Passed as `whiten=`; byte-identical to recomputing (tested). |
+| `scripts/e9_dose_calibrate.py` | per-language dose→λ solve | CPU, off the `n=7500` cache, no generation. The only step that touches the big cache. Emits `results/E9/<tag>/E9_calib_<tag>.csv` + frozen edit-sets under `e9_specs/`. Measured 11 s/layer on an n=512 cache. |
+| `scripts/e9_tradeoff_grid.py` | the sweep | reads the frozen specs — never the cache. Passes `hooks=` **and** `intervention_spec=` so one call site drives both engines. Shards per `(lang, arm)`, skips existing, `E9_REDUCE_ONLY=1` re-reduces. |
+| `scripts/e9_smoke_compare.py` | the pre-grid gate | HF vs vLLM per-item agreement on the arms E9 will actually run, plus **no-op detection**: an intervened arm that matches `clean` on both engines is a FAIL, not a PASS. |
+| `fig_tradeoff_grid()` | per-language faceting | new, alongside `fig_tradeoff()`. E9 conds are parameterized, so families are **parsed** (`e9_grid.parse_arm`) — the existing hardcoded `TRADEOFF_FAM` map would have silently dropped all 37 arms. |
 
-New artifacts get an `engine` column (open.md Q1).
+Every new per-item row carries an `engine` column, stamped at the source in `evaluate.run_eval` and
+`vllm_backend.run_eval_vllm` (open.md Q1), so C3/D1/D2 inherit it too.
+
+**Fixed on the way:** `scripts/validate_engine_parity.py` passed `label=` to `coordinate_search`,
+which has no such parameter and no `**kwargs` — the gate this doc asks for below died with
+`TypeError` after the model load, the engine build and every per-language eval.

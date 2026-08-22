@@ -18,14 +18,51 @@ So there is nothing to inherit per language, and inventing a λ_ℓ and attribut
 be wrong.
 
 Instead: take the centre = their global fixed λ, measure its **dose** (relative change in the
-residual stream) per language, and solve for the λ hitting 0.5 / 1.5 / 2.0 × that dose in each
-language. This gives a per-language λ grid with a single published anchor, and the rungs then mean
-the same *size* of edit in bn as in de — which raw λ does not. Dose needs no generation, so the
-solve is a cheap CPU pre-pass off the activation cache; `dose` is already a logged column in the
-existing searchlogs.
+residual stream) per language, and calibrate the other rungs against it. Dose needs no generation,
+so the solve is a cheap CPU pre-pass off the activation cache; `dose` is already a logged column in
+the existing searchlogs.
+
+### Why the centre is anchored and the rungs are absolute
+
+An earlier draft of this section asked for two things that cannot both hold at the centre. `dose` is
+quadratic in a uniform rescale — `dose(αλ) = α²·dose(λ)` — so "the λ hitting k × *that language's
+own* centre dose" solves to `α = √k` identically, i.e. **one λ for every language**. That keeps the
+published anchor but delivers no cross-language comparability at all: it is exactly what raw λ
+already gives. Conversely, making every rung an absolute cross-language dose target does deliver
+"the same *size* of edit in bn as in de", but then the centre is no longer Zhao's published number
+in any language.
+
+We keep the anchor and match doses around it (**hybrid**):
+
+- the **centre** is their global λ verbatim in every language — the grid's anchor stays a number we
+  did not choose;
+- the **0.5 / 1.5 / 2.0 rungs** each target one absolute dose, the rung multiple of the
+  cross-language anchor (the geometric mean, since dose is a ratio, over the 11 languages of the
+  centre dose at rank L−1). λ genuinely varies per language there.
+
+The cost, which belongs in the caption rather than a footnote: the centre deliberately sits off its
+own rungs' absolute dose scale. And a cell whose rescale hits the `[0.3, 3.0]` α clamp did not reach
+its target; it is recorded as `lambda_source=..._clamped` and ringed in the figure rather than drawn
+as if it had.
 
 Our own E6 per-language dev selections go on the plot as annotated extra dots, never as the
 centre, so the grid's anchor stays a number we did not choose.
+
+## Why Alg1 × Wiener has no rank axis
+
+The same *kind* of reason as the rank-10 cap below, found in the code rather than on paper.
+`operators.wiener_edit(sigma_g="means")` estimates the language covariance as `Σ_g = FFᵀ` with
+`F = Δ/√L`, and `Δ` — the centered language means — is `(d, L)` by construction. The function never
+reads its `rank` argument. So the mean-span Wiener edit is pinned at rank L−1, and asking it for
+`r=1` returns the `r=10` edit.
+
+Left in, those cells would have been two more identical generations per language, drawn as three
+coincident dots that read as a *flat rank response* for that family — a finding manufactured by a
+duplicate. `operators.family_cell_absent` refuses them, and the grid is 37 arms rather than 39.
+
+Consequence for the caption, same shape as the rank-32 note below: the Alg1 × Wiener family
+contributes one point on the rank axis, not three, so it is absent from any rank comparison rather
+than reading as a plateau.
 
 ## Why Alg1 stops at rank 10
 

@@ -60,6 +60,22 @@ Yes for new/independent runs, no for anything compared against existing arms unt
 pinned. Speed is not the binding constraint on the Sep 15 deadline — engineering and writing time
 is — so this is worth doing only where it is free (it nearly is) and safe (it is not yet).
 
+### Partially settled (E9)
+
+The **recurrence half is closed**: every new per-item row now carries an `engine` column, stamped at
+the source in `evaluate.run_eval` and `vllm_backend.run_eval_vllm`, so no future artifact can lose
+its engine provenance. `results/E8/items/*.csv` remains unstamped — the historical tracing job below
+is still open, and B2 must still be pinned to whatever engine produced the A1 arms.
+
+E9 runs on vLLM under the "yes for new/independent runs" branch: it is scored on all 250 problems
+with its own clean reference, so it shares no evaluation set with the A1 n=125 arms and cannot
+inherit their engine confound. Its `smoke` phase runs one language on **both** engines first
+(`scripts/e9_smoke_compare.py`), which makes the 7B HF-vs-vLLM check a precondition of the grid
+rather than a separate errand — and that gate also fails on a silent no-op, the failure mode the
+`intervention_spec` guard exists to catch. E9 keeps `te` in at generation time and logs its
+truncation rate against `E5_VLLM_MAX_MODEL_LEN >= 8192`, which is the direct test of whether te's
+flooring was a context artifact.
+
 ---
 
 ## Q2 · Prompt tokens only, or prompt + generated tokens?

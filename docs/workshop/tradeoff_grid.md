@@ -26,12 +26,36 @@ axis, hold the other at centre.
 | layer band | Zhao's, fixed — *not swept* | 1 / 1 |
 
 - Alg1 rank caps at L − 1 = 10; `r=32` exists for DiffPCA only.
-- **6 cells per Alg1 family, 7 per DiffPCA family = 39 arms** + clean.
+- **Alg1 × Wiener has no rank axis at all.** `operators.wiener_edit(sigma_g="means")` never reads
+  its `rank` argument: the gain is `Σ_g = FFᵀ` with `F = Δ/√L`, and `Δ` is `(d, L)` by construction,
+  so the edit is pinned at rank L − 1. Its `r=1` / `r=4` cells would be byte-identical
+  re-generations of that family's centre, plotted as a rank plateau that is really one point
+  measured three times. `operators.family_cell_absent` refuses them.
+- **6 cells for Alg1 × {proj, LEACE}, 4 for Alg1 × Wiener, 7 per DiffPCA family — 37 arms plus
+  clean.** (The spec first estimated 39; the two dropped cells are the Alg1 × Wiener rank cells.)
 - Rank and band are global; λ is solved per language (see calib below).
-- Factorial variant, if the cluster allows: 12 + 16 per family = **84 arms**. Decide before launch.
+- Factorial variant, if the cluster allows: 12 + 16 per family = **84 arms**. Decided: **cross**.
 
-Per cell, record: `lambda`, `dose_target`, `dose_measured`,
-`lambda_source = "dose_calibrated_from_zhao_global"`. Where an E6 per-language dev selection
+**The dose solve, settled.** This doc and `design_rationale.md` wanted two things that cannot both
+hold at the centre — an untouched published anchor, and rungs meaning the same *absolute* edit size
+in bn as in de — because `dose(αλ) = α²·dose(λ)` makes a per-language-relative solve collapse to
+`α = √k`, i.e. one λ everywhere. Resolution (**hybrid anchored centre**):
+
+- **Centre rung** = Zhao's global λ verbatim in every language. `lambda_source =
+  "zhao_global_fixed"`. Its dose still differs per language; that difference is the motivation.
+- **Rungs 0.5 / 1.5 / 2.0** target one absolute dose each — the rung multiple of the cross-language
+  anchor (geometric mean over the 11 languages of the centre dose at rank L−1). λ genuinely varies
+  per language there. `lambda_source = "dose_calibrated_from_zhao_global"`.
+- A cell whose `α` hits the `[0.3, 3.0]` clamp did **not** reach its target: it is recorded as
+  `..._clamped` and ringed in the figure. On the n=512 pilot only `diffpca × wiener` on `bn`
+  clamped — that family's centre dose spans **13.7×** across languages, against 1.4–2.4× for every
+  other family.
+
+State in the caption, do not bury: the centre deliberately sits off its own rungs' absolute dose
+scale.
+
+Per cell, record: `lambda_mid`, `lambda_high`, `alpha`, `dose_target`, `dose_measured`,
+`dose_centre`, `clamped`, `lambda_source`. Where an E6 per-language dev selection
 exists for an arm, plot it as an extra annotated dot ("our tuned point"), not as the centre.
 
 ### One panel, worked
@@ -44,15 +68,17 @@ DiffPCA + orthogonal projection, one model, one language: **7 dots.**
 | 3 | rank axis — rank 1, 4, 32, at centre λ |
 | 3 | λ axis — 0.5×, 1.5×, 2.0× dose, at rank 10 |
 
-Alg1 family on the same panel: **6** (no rank-32 cell). Whole panel: 39 family dots +
-reference + any annotated tuned points. Facet into six mini-panels per language if that is
-too dense.
+Alg1 × projection and Alg1 × LEACE on the same panel: **6** each (no rank-32 cell).
+Alg1 × Wiener: **4** (no rank axis at all — see above). Whole panel: 37 family dots +
+reference + any annotated tuned points. `fig_tradeoff_grid()` facets **per language**, one panel
+per language, with marker size encoding the dose rung.
 
 ## Sizing
 
-39 arms × **all 11 languages** (bn, de, en, es, fr, ja, ru, sw, te, th, zh) × 250 items
-≈ **107k generations** + 2.75k clean. On **Qwen2.5-7B**: vLLM ≈ 17–28 GPU-h, hooked HF ≈
-140–220 GPU-h. One model only. Factorial variant ≈ 231k generations, 36–58 GPU-h on vLLM.
+37 arms × **all 11 languages** (bn, de, en, es, fr, ja, ru, sw, te, th, zh) × 250 items
+= **101.75k generations** + 2.75k clean = 418 shards. On **Qwen2.5-7B**: vLLM ≈ 17–28 GPU-h,
+hooked HF ≈ 140–220 GPU-h. One model only, on vLLM (open.md Q1's "yes for new/independent runs" —
+E9 carries its own clean reference on 250 and shares no evaluation set with the A1 arms).
 
 `te` is **in** here, unlike the E8 tables that dropped it — so E9 is also the check on whether that
 exclusion was a truncated-context artifact (open.md Q1). Keep `max_model_len` ≥ 8192 and watch its
@@ -62,11 +88,11 @@ truncation rate; if te is floored for real, drop it at analysis time, not at gen
 
 | step | languages / arms | generations |
 | --- | --- | --- |
-| full | 11 langs × 39 arms | 107k |
-| −5 high-resource (keep en, de, ru, bn, sw, th) | 6 × 39 | 58.5k |
-| −de, ru (keep en, bn, sw, th) | 4 × 39 | 39k |
-| −λ=1.5 rung | 4 × 33 | 33k |
-| −rank 32 | 4 × 30 | 30k |
+| full | 11 langs × 37 arms | 101.75k |
+| −5 high-resource (keep en, de, ru, bn, sw, th) | 6 × 37 | 55.5k |
+| −de, ru (keep en, bn, sw, th) | 4 × 37 | 37k |
+| −λ=1.5 rung | 4 × 31 | 31k |
+| −rank 32 | 4 × 28 | 28k |
 
 Never cut items. **Stage order:** 6 centre points → λ axis → rank axis, all languages at each
 stage, so every stage is a complete figure.
@@ -77,18 +103,35 @@ stage, so every stage is a complete figure.
 | --- | --- | --- | --- |
 | C3 | prompt control — clean / en-CoT / en-translated, no intervention | Qwen2.5-3B | **running on Prajna** |
 | C3 | same | Qwen2.5-7B + 2 more non-thinking | queued after 3B lands |
-| extract | rebuild the `n=7500` cache + bases on Prajna | Qwen2.5-7B | prerequisite for E9 |
-| calib | per-language dose→λ solve off the cache (CPU, no generation) | Qwen2.5-7B | prerequisite for E9 |
-| E9 | the grid above | Qwen2.5-7B | to write |
+| extract | rebuild the `n=7500` cache on Prajna | Qwen2.5-7B | `e9_prajna.sbatch extract` — **to run** |
+| calib | per-language dose→λ solve off the cache (CPU, no generation) | Qwen2.5-7B | `e9_prajna.sbatch calib` — **to run** |
+| smoke | one language, 3 conds, **both engines** — the HF/vLLM gate + the dose solve | Qwen2.5-7B | `e9_prajna.sbatch smoke` — **to run** |
+| E9 | the grid above | Qwen2.5-7B | code landed; `e9_prajna.sbatch grid` — **to run** |
 | A1 | tuned-point dots (already generated, n=125) | all 6 | on disk |
 
 Extra models are **non-thinking only**. Candidates for "2 more": gemma-2-2b (the mirror case) and
 Llama-3.1-8B or Mistral-7B (both already have A1 arms).
 
-## To write
+## Code
 
-- `scripts/e9_tradeoff_grid.py` — the sweep; reuses `build_layer_subspaces` and the three
-  operators; emits per-item CSVs shaped like `results/E8/items/<model>__<arm>.csv`.
-- `scripts/e9_dose_calibrate.py` — the dose→λ solve, CPU, off the cache.
-- Per-language faceting in `fig_tradeoff()` (currently pools languages per panel).
-- `engine` column on all new artifacts (open.md Q1).
+All landed. Machinery detail: [`implementation.md`](implementation.md).
+
+| what | where |
+| --- | --- |
+| the arm set — ONE definition, shared by both scripts | `src/e9_grid.py` (37 arms, 19 edit-sets) |
+| the (basis × operator) join + the two absent cells | `operators.build_family_edits` / `family_cell_absent` |
+| per-layer covariance reuse (rank/basis-independent) | `operators.layer_whitener` |
+| the dose scale and the closed-form solve | `src/dose.py` |
+| the dose→λ solve, CPU, off the cache | `scripts/e9_dose_calibrate.py` |
+| the sweep, shard-resumable, engine-agnostic | `scripts/e9_tradeoff_grid.py` |
+| the HF-vs-vLLM smoke gate (+ no-op detection) | `scripts/e9_smoke_compare.py` |
+| per-language faceting, six families | `fig_tradeoff_grid()` in `make_figs_e8.py` |
+| the SLURM chain | `scripts/prajna/e9_prajna.sbatch`, `submit_e9.sh` |
+
+Two notes for whoever reads the artifacts:
+
+- **The arm lives in the `cond` column, not the filename.** `results/E8/items/<model>__<shard>.csv`'s
+  suffix is a *language shard* (`all` / `s1` / `s2` / `s3`), not an arm — an earlier draft of this
+  doc said otherwise. Every consumer globs `<model>__*.csv` and concatenates.
+- Every new per-item row carries an `engine` column, stamped at the source in both
+  `evaluate.run_eval` and `vllm_backend.run_eval_vllm` (open.md Q1).
