@@ -20,9 +20,14 @@ import torch
 from intervene import AffineSpec, MaskHolder, ablate, build_affine_hooks
 from operators import (
     EDIT_NAMES,
+    FAMILY_BASES,
+    FAMILY_OPERATORS,
     TRANSPORT_NAMES,
     adain_edit,
+    build_family_edits,
     build_layer_edits,
+    family_cell_absent,
+    layer_whitener,
     edit_energy,
     gaussian_ot_edit,
     leace_edit,
@@ -433,3 +438,112 @@ def test_build_layer_edits_injects_basis_per_layer():
     sl0 = {lg: a[:, 0, :] for lg, a in acts.items()}
     direct = leace_edit(sl0, basis=ms[0])
     assert torch.allclose(edits[0].U, direct.U, atol=1e-5)
+
+
+# --- E9: the (basis x operator) family join --------------------------------------------------------
+
+
+def test_build_family_edits_covers_all_six_families():
+    acts, _, _ = _planted(noise=0.05)
+    cache = _layered(acts)
+    cap = len(acts) - 1
+    for basis in FAMILY_BASES:
+        for operator in FAMILY_OPERATORS:
+            edits = build_family_edits(cache, [0, 2], basis=basis, operator=operator, rank=cap)
+            assert set(edits) == {0, 2}
+            for e in edits.values():
+                assert e.U is not None and e.V is not None
+                assert e.U.shape[0] == acts["L0"].shape[1]          # (d, r)
+
+
+def test_build_family_edits_rank_axis_bites_where_it_exists():
+    acts, _, _ = _planted(noise=0.05)
+    cache = _layered(acts)
+    cap = len(acts) - 1
+    for basis, operator in [("alg1", "proj"), ("alg1", "leace"),
+                            ("diffpca", "proj"), ("diffpca", "leace"), ("diffpca", "wiener")]:
+        lo = build_family_edits(cache, [0], basis=basis, operator=operator, rank=1)[0]
+        hi = build_family_edits(cache, [0], basis=basis, operator=operator, rank=cap)[0]
+        assert lo.U.shape[1] == 1 and hi.U.shape[1] == cap
+        assert not torch.equal(lo.U, hi.U)
+
+
+def test_alg1_wiener_has_no_rank_knob_and_is_refused_off_cap():
+    """The finding that took the E9 grid from 39 arms to 37: wiener(means) ignores `rank`."""
+    acts, _, _ = _planted(noise=0.05)
+    cache = _layered(acts)
+    cap = len(acts) - 1
+    # the underlying estimator silently returns the SAME edit at every rank ...
+    a = wiener_edit(acts, rank=1)
+    b = wiener_edit(acts, rank=cap)
+    assert torch.equal(a.U, b.U) and torch.equal(a.V, b.V)
+    assert a.U.shape[1] == len(acts)                        # F = Delta/sqrt(L) is (d, L), not (d, rank)
+    # ... so the family join refuses the cell rather than answering with a duplicate
+    assert family_cell_absent("alg1", "wiener", cap, len(acts)) is None
+    for r in (1, 2):
+        assert family_cell_absent("alg1", "wiener", r, len(acts)) is not None
+        with pytest.raises(ValueError, match="no rank knob"):
+            build_family_edits(cache, [0], basis="alg1", operator="wiener", rank=r)
+
+
+def test_alg1_is_capped_at_l_minus_one():
+    acts, _, _ = _planted(noise=0.05)
+    cache = _layered(acts)
+    cap = len(acts) - 1
+    for operator in FAMILY_OPERATORS:
+        assert family_cell_absent("alg1", operator, cap + 1, len(acts)) is not None
+        with pytest.raises(ValueError, match="at most"):
+            build_family_edits(cache, [0], basis="alg1", operator=operator, rank=cap + 1)
+    # diffpca has no such cap -- it carries the extra rank cell
+    assert family_cell_absent("diffpca", "proj", cap + 5, len(acts)) is None
+
+
+def test_family_cell_absent_rejects_unknown_names_and_bad_rank():
+    assert family_cell_absent("nope", "proj", 3, 4) is not None
+    assert family_cell_absent("alg1", "nope", 3, 4) is not None
+    assert family_cell_absent("alg1", "proj", 0, 4) is not None
+
+
+# --- whitener reuse: byte-identical to recomputing -------------------------------------------------
+
+
+def test_layer_whitener_reuse_is_byte_identical():
+    acts, _, _ = _planted(noise=0.05, aniso=3.0)
+    d = acts["L0"].shape[1]
+    W = layer_whitener(acts, shrink=0.1)
+    B = torch.linalg.qr(torch.randn(d, 2, generator=torch.Generator().manual_seed(1)))[0][:, :2]
+    cases = [
+        lambda w: leace_edit(acts, whiten=w),
+        lambda w: leace_edit(acts, rank=2, whiten=w),
+        lambda w: leace_edit(acts, basis=B, whiten=w),
+        lambda w: wiener_edit(acts, whiten=w),
+        lambda w: wiener_edit(acts, basis=B, whiten=w),
+        lambda w: wiener_edit(acts, sigma_g="instance", rank=2, whiten=w),
+    ]
+    for fn in cases:
+        fresh, cached = fn(None), fn(W)
+        assert torch.equal(fresh.c, cached.c)
+        assert torch.equal(fresh.U, cached.U)
+        assert torch.equal(fresh.V, cached.V)
+
+
+def test_layer_whitener_fails_loud_on_shrink_mismatch_and_missing_block():
+    acts, _, _ = _planted(noise=0.05)
+    W = layer_whitener(acts, shrink=0.1)
+    with pytest.raises(ValueError, match="shrink"):
+        leace_edit(acts, shrink=0.01, whiten=W)             # ridge is baked into W_inv
+    thin = layer_whitener(acts, shrink=0.1, need=("leace",))
+    leace_edit(acts, whiten=thin)                           # has what it needs
+    with pytest.raises(ValueError, match="lacks"):
+        wiener_edit(acts, whiten=thin)                       # no S_inv_means in a leace-only whitener
+
+
+def test_build_layer_edits_forwards_whitener_per_layer():
+    acts, _, _ = _planted(noise=0.05)
+    cache = _layered(acts)
+    W = {l: layer_whitener({k: v[:, l, :] for k, v in cache.items()}, shrink=0.1) for l in (0, 2)}
+    plain = build_layer_edits(cache, [0, 2], name="leace")
+    reused = build_layer_edits(cache, [0, 2], name="leace", whitener_by_layer=W)
+    for l in (0, 2):
+        assert torch.equal(plain[l].U, reused[l].U)
+        assert torch.equal(plain[l].V, reused[l].V)

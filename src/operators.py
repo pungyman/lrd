@@ -35,7 +35,7 @@ import torch
 from torch import Tensor
 
 from subspace import build_language_subspace, language_means
-from candidates import pooled_long_form
+from candidates import build_layer_subspaces, pooled_long_form
 from probe import residualize_problem
 from intervene import AffineEdit
 
@@ -66,6 +66,67 @@ def _sqrt_invsqrt(S: np.ndarray, floor: float = 1e-10) -> tuple[np.ndarray, np.n
     evals = np.maximum(evals, floor)
     return ((evecs * np.sqrt(evals)) @ evecs.T,
             (evecs / np.sqrt(evals)) @ evecs.T)
+
+
+def _inv_shrunk(S: np.ndarray, shrink: float, floor: float = 1e-10) -> np.ndarray:
+    """Inverse of `_shrunk(S, shrink)` via eigh with floored eigenvalues (the Wiener denominator)."""
+    evals, evecs = np.linalg.eigh(_shrunk(S, shrink))
+    return (evecs / np.maximum(evals, floor)) @ evecs.T
+
+
+def layer_whitener(acts_by_lang: dict[str, Tensor], shrink: float = 0.1,
+                   *, need: tuple[str, ...] = ("leace", "wiener", "wiener_marginal")) -> dict:
+    """One layer's rank- and basis-independent second-moment work, for reuse across a sweep.
+
+    `leace_edit` / `wiener_edit` accept the result as `whiten=`. Everything here is a function of
+    the layer's activations and `shrink` ALONE — not of `rank`, not of the injected `basis` — so a
+    caller sweeping `(basis, operator, rank)` over one layer pays for the `d x d` covariances and
+    eigendecompositions once instead of once per cell. At d=3584 that is the difference between
+    minutes and tens of minutes per layer (E9's dose calibration sweeps 7 cells per layer).
+
+    `need` selects which blocks to build:
+
+    - `"leace"` -> `W_sqrt`, `W_inv` (from `_shrunk(cov(X), shrink)`) — the LEACE whitener.
+    - `"wiener"` -> `S_inv_means` — the mean-span Wiener denominator `(FF^T + Sigma_c + Sigma_eps)^-1`.
+    - `"wiener_marginal"` -> `Sigma_R`, `S_inv_marginal` — the `(Sigma_c + Sigma_R)^-1` denominator
+      shared by the injected-`basis` and `sigma_g="instance"` Wiener branches.
+
+    `mu`, `Delta`, `n_langs` and `shrink` are always present; `shrink` is checked on use, since a
+    whitener built at one shrink is wrong for another.
+    """
+    X, lang_idx, problem_idx, langs = _pooled_np(acts_by_lang)
+    L = len(langs)
+    mu, Delta = _centered_mean_matrix(X, lang_idx)
+    out: dict = {"mu": mu, "Delta": Delta, "n_langs": L, "shrink": float(shrink)}
+    if "leace" in need:
+        W_sqrt, W_inv = _sqrt_invsqrt(_shrunk(np.cov(X.T), shrink))
+        out["W_sqrt"], out["W_inv"] = W_sqrt, W_inv
+    if {"wiener", "wiener_marginal"} & set(need):
+        pm = np.stack([X[problem_idx == p].mean(axis=0)
+                       for p in range(int(problem_idx.max()) + 1)])
+        Sigma_c = np.cov(pm.T)
+        R = residualize_problem(X, problem_idx)
+        if "wiener" in need:
+            F = Delta / np.sqrt(L)
+            Rl = R - np.stack([R[lang_idx == l].mean(axis=0) for l in range(L)])[lang_idx]
+            out["S_inv_means"] = _inv_shrunk(F @ F.T + Sigma_c + np.cov(Rl.T), shrink)
+        if "wiener_marginal" in need:
+            Sigma_R = np.cov(R.T)
+            out["Sigma_R"] = Sigma_R
+            out["S_inv_marginal"] = _inv_shrunk(Sigma_c + Sigma_R, shrink)
+    return out
+
+
+def _check_whiten(whiten: dict, shrink: float, keys: tuple[str, ...]) -> None:
+    """Fail loud on a whitener built for a different `shrink`, or missing the block this edit needs."""
+    got = float(whiten.get("shrink", float("nan")))
+    if not np.isclose(got, float(shrink)):
+        raise ValueError(f"whitener was built at shrink={got}, this call asks for shrink={shrink}; "
+                         f"rebuild it (the covariance ridge is baked into W_inv / S_inv)")
+    missing = [k for k in keys if k not in whiten]
+    if missing:
+        raise ValueError(f"whitener lacks {missing}; rebuild it with layer_whitener(..., need=...) "
+                         f"covering this edit (have {sorted(whiten)})")
 
 
 def _centered_mean_matrix(X: np.ndarray, lang_idx: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -105,7 +166,8 @@ def _target_stats(stats: dict[str, dict], target: str) -> dict:
 # --- erasure / estimation (language-agnostic) ----------------------------------------------------
 
 def leace_edit(acts_by_lang: dict[str, Tensor], rank: int | None = None,
-               shrink: float = 0.1, basis: Tensor | None = None) -> AffineEdit:
+               shrink: float = 0.1, basis: Tensor | None = None,
+               whiten: dict | None = None) -> AffineEdit:
     """LEACE-style oblique erasure of the language-mean span (arXiv 2306.03819).
 
     delta(h) = Sigma^{1/2} P Sigma^{-1/2} (h - mu), with P the orthogonal projector onto the
@@ -123,17 +185,28 @@ def leace_edit(acts_by_lang: dict[str, Tensor], rank: int | None = None,
     span in place of the language-mean span** — the SUBSPACE×OPERATOR cross cell "diffPCA span,
     erased obliquely in the whitened metric" (diffpca⊕oblique). rank then defaults to the basis's
     own column count. Default None => the standard LEACE mean span, unchanged.
+
+    `whiten` (a `layer_whitener()` dict) supplies `mu`/`Delta`/`W_sqrt`/`W_inv` instead of
+    recomputing them. None of those depend on `rank` or `basis`, so a caller sweeping either over
+    one layer pays for the `d x d` covariance + eigendecomposition once. Byte-identical to the
+    recompute path (`tests/test_operators.py`); `acts_by_lang` is then unused.
     """
-    X, lang_idx, _, langs = _pooled_np(acts_by_lang)
-    mu, Delta = _centered_mean_matrix(X, lang_idx)
-    Sigma = _shrunk(np.cov(X.T), shrink)
-    W_sqrt, W_inv = _sqrt_invsqrt(Sigma)
+    if whiten is not None:
+        _check_whiten(whiten, shrink, ("mu", "Delta", "n_langs", "W_sqrt", "W_inv"))
+        mu, Delta, n_langs = whiten["mu"], whiten["Delta"], whiten["n_langs"]
+        W_sqrt, W_inv = whiten["W_sqrt"], whiten["W_inv"]
+    else:
+        X, lang_idx, _, langs = _pooled_np(acts_by_lang)
+        mu, Delta = _centered_mean_matrix(X, lang_idx)
+        Sigma = _shrunk(np.cov(X.T), shrink)
+        W_sqrt, W_inv = _sqrt_invsqrt(Sigma)
+        n_langs = len(langs)
     if basis is not None:
         span = np.asarray(basis, dtype=np.float64)           # injected diffPCA span (d, r)
         rank = rank if rank is not None else span.shape[1]
     else:
         span = Delta
-        rank = rank if rank is not None else len(langs) - 1
+        rank = rank if rank is not None else n_langs - 1
     Q, _ = np.linalg.qr(W_inv @ span)
     Q = Q[:, :rank]
     return AffineEdit(c=_t32(mu), U=_t32(W_sqrt @ Q), V=_t32(W_inv @ Q))
@@ -141,7 +214,7 @@ def leace_edit(acts_by_lang: dict[str, Tensor], rank: int | None = None,
 
 def wiener_edit(acts_by_lang: dict[str, Tensor], shrink: float = 0.1,
                 sigma_g: str = "means", rank: int | None = None,
-                basis: Tensor | None = None) -> AffineEdit:
+                basis: Tensor | None = None, whiten: dict | None = None) -> AffineEdit:
     """Random-effects Wiener shrinkage: remove the posterior-mean language effect.
 
     Model `h_i^l = mu + c_i + g_l + q_il + eps` (content / language / interaction+noise).
@@ -164,7 +237,25 @@ def wiener_edit(acts_by_lang: dict[str, Tensor], shrink: float = 0.1,
     spectrum, one searched scalar lam), K attenuates each target direction by its
     signal-to-noise ratio snr/(1+snr) — the profile the E5 lam grid approximates with a single
     number. Most different from `ablate` where SNRs are low (7B trough: snr 20 -> 1.2).
+
+    NOTE the `sigma_g="means"` branch **ignores `rank`**: `Sigma_g = FF^T` with `F = Delta/sqrt(L)`,
+    and `Delta` is `(d, L)` by construction, so this edit is fixed at rank `L-1` and has no rank
+    knob at all. Only the injected-`basis` and `"instance"` branches are rank-parameterized.
+    `build_family_edits` refuses the `alg1 x wiener` rank cells for exactly this reason, rather
+    than silently returning `rank` duplicates of the same edit.
+
+    `whiten` (a `layer_whitener()` dict) supplies the rank/basis-independent second moments
+    (`mu`, `Delta`, and whichever denominator this branch needs) instead of recomputing them.
+    Byte-identical to the recompute path; `acts_by_lang` is then unused.
     """
+    if whiten is not None:
+        _need = (("S_inv_means",) if (basis is None and sigma_g == "means")
+                 else ("Sigma_R", "S_inv_marginal"))
+        _check_whiten(whiten, shrink, ("mu", "Delta", "n_langs") + _need)
+        mu, Delta, L = whiten["mu"], whiten["Delta"], whiten["n_langs"]
+        Sigma_c = R = lang_idx = None
+        return _wiener_from_moments(mu, Delta, L, Sigma_c, R, lang_idx, shrink,
+                                    sigma_g, rank, basis, whiten)
     X, lang_idx, problem_idx, langs = _pooled_np(acts_by_lang)
     L = len(langs)
     mu, Delta = _centered_mean_matrix(X, lang_idx)
@@ -172,31 +263,44 @@ def wiener_edit(acts_by_lang: dict[str, Tensor], shrink: float = 0.1,
                    for p in range(int(problem_idx.max()) + 1)])       # (n, d) problem means
     Sigma_c = np.cov(pm.T)
     R = residualize_problem(X, problem_idx)                           # content removed
+    return _wiener_from_moments(mu, Delta, L, Sigma_c, R, lang_idx, shrink,
+                                sigma_g, rank, basis, None)
+
+
+def _wiener_from_moments(mu, Delta, L, Sigma_c, R, lang_idx, shrink,
+                         sigma_g, rank, basis, whiten) -> AffineEdit:
+    """The Wiener gain from either freshly computed or cached (`whiten`) second moments.
+
+    Split out so `whiten=` and the recompute path share ONE definition of the three branches —
+    the numerics below are what `wiener_edit` documents, and there is no second copy to drift.
+    """
     if basis is not None:
         # diffpca⊕wiener cross cell: soft (snr/(1+snr)) shrinkage of an INJECTED diffPCA span.
         # Sigma_g = F F^T with F = each diffPCA direction scaled by its residual-covariance energy.
         B = np.asarray(basis, dtype=np.float64)                       # (d, r) diffPCA span
-        Sigma_R = np.cov(R.T)                                         # language + interaction + noise
+        Sigma_R = whiten["Sigma_R"] if whiten else np.cov(R.T)        # language + interaction + noise
         e = np.einsum("dj,de,ej->j", B, Sigma_R, B)                  # m_j^T Sigma_R m_j per direction
         F = B * np.sqrt(np.maximum(e, 0.0))
-        S_tot = Sigma_c + Sigma_R
+        S_inv = (whiten["S_inv_marginal"] if whiten
+                 else _inv_shrunk(Sigma_c + Sigma_R, shrink))
     elif sigma_g == "means":
-        F = Delta / np.sqrt(L)                                        # Sigma_g = F F^T
-        Rl = R - np.stack([R[lang_idx == l].mean(axis=0) for l in range(L)])[lang_idx]
-        Sigma_eps = np.cov(Rl.T)                                      # interaction + noise
-        S_tot = F @ F.T + Sigma_c + Sigma_eps
+        F = Delta / np.sqrt(L)                            # Sigma_g = F F^T; rank L-1, NOT `rank`
+        if whiten:
+            S_inv = whiten["S_inv_means"]
+        else:
+            Rl = R - np.stack([R[lang_idx == l].mean(axis=0) for l in range(L)])[lang_idx]
+            Sigma_eps = np.cov(Rl.T)                                  # interaction + noise
+            S_inv = _inv_shrunk(F @ F.T + Sigma_c + Sigma_eps, shrink)
     elif sigma_g == "instance":
         rank = rank if rank is not None else L - 1
-        Sigma_R = np.cov(R.T)                                         # language + interaction + noise
+        Sigma_R = whiten["Sigma_R"] if whiten else np.cov(R.T)        # language + interaction + noise
         evals, evecs = np.linalg.eigh(Sigma_R)
         top = np.argsort(evals)[::-1][:rank]
         F = evecs[:, top] * np.sqrt(np.maximum(evals[top], 0.0))      # Sigma_L = F F^T
-        S_tot = Sigma_c + Sigma_R
+        S_inv = (whiten["S_inv_marginal"] if whiten
+                 else _inv_shrunk(Sigma_c + Sigma_R, shrink))
     else:
         raise ValueError(f"unknown sigma_g: {sigma_g!r} (want 'means' or 'instance')")
-    S_tot = _shrunk(S_tot, shrink)
-    evals, evecs = np.linalg.eigh(S_tot)
-    S_inv = (evecs / np.maximum(evals, 1e-10)) @ evecs.T
     return AffineEdit(c=_t32(mu), U=_t32(F), V=_t32(S_inv @ F))
 
 
@@ -366,6 +470,7 @@ _BUILDERS = {
 
 def build_layer_edits(acts: dict[str, Tensor], layers, *, name: str,
                       source: str | None = None, basis_by_layer: dict | None = None,
+                      whitener_by_layer: dict | None = None,
                       **kw) -> dict[int, AffineEdit]:
     """Per-layer edits `{layer -> AffineEdit}` for one estimator `name` — the affine twin of
     `candidates.build_layer_subspaces`, consuming the same `{lang: (n, n_layers, d)}` cache.
@@ -374,8 +479,10 @@ def build_layer_edits(acts: dict[str, Tensor], layers, *, name: str,
     require it (the eval language whose runs the hooks will edit) and forward `target`/kind
     kwargs. `basis_by_layer` (a `{layer -> (d, r)}` subspace map, e.g. a per-layer angular diffPCA
     basis from `candidates.build_layer_subspaces`) injects that span into `leace`/`wiener` per
-    layer — the SUBSPACE×OPERATOR cross (diffpca⊕oblique / diffpca⊕wiener). Slot the result into
-    `intervene.AffineSpec(edits=..., lam=schedule)`.
+    layer — the SUBSPACE×OPERATOR cross (diffpca⊕oblique / diffpca⊕wiener). `whitener_by_layer`
+    (a `{layer -> layer_whitener(...)}` map) is forwarded as `whiten=` the same way, so a caller
+    sweeping rank or basis over fixed layers reuses each layer's covariance work. Slot the result
+    into `intervene.AffineSpec(edits=..., lam=schedule)`.
     """
     if name not in _BUILDERS:
         raise ValueError(f"unknown edit {name!r}; know {sorted(_BUILDERS)}")
@@ -390,5 +497,110 @@ def build_layer_edits(acts: dict[str, Tensor], layers, *, name: str,
         lkw = dict(kw)
         if basis_by_layer is not None:
             lkw["basis"] = basis_by_layer[int(layer)]      # inject this layer's diffPCA span
+        if whitener_by_layer is not None:
+            lkw["whiten"] = whitener_by_layer[int(layer)]  # reuse this layer's second moments
         out[int(layer)] = build(sl, **lkw)
     return out
+
+
+# --- E9: the (basis x operator) family join -------------------------------------------------------
+#
+# The trade-off grid (docs/workshop/tradeoff_grid.md) sweeps six families = {alg1, diffpca} x
+# {orthogonal projection, LEACE, Wiener}. The two halves already exist -- `build_layer_subspaces`
+# estimates the span, `_BUILDERS` fits the operator -- but nothing joins them, because
+# `projection_edit` takes a prebuilt `(d, r)` subspace rather than raw activations and so cannot
+# live in `_BUILDERS`. `e6_phase2_behavioral.py:245` papers over the seam with an `isinstance`
+# test; this is that seam, named and validated once.
+
+#: subspace estimators the grid crosses
+FAMILY_BASES: tuple[str, ...] = ("alg1", "diffpca")
+#: operators the grid crosses ("proj" == the hard orthogonal projection of `intervene.ablate`)
+FAMILY_OPERATORS: tuple[str, ...] = ("proj", "leace", "wiener")
+
+
+def family_cell_absent(basis: str, operator: str, rank: int, n_langs: int) -> str | None:
+    """Why the `(basis, operator, rank)` cell does not exist, or None if it does.
+
+    Two cells are **algebraically** absent, not merely expensive, and both must be refused rather
+    than silently answered with a duplicate of a neighbouring cell:
+
+    1. `alg1` above rank `L-1`. Alg1's span is built from the L language means, so it has at most
+       `L-1` dimensions; `r=32` exists for diffPCA only.
+    2. `alg1 x wiener` at any rank other than `L-1`. The mean-span Wiener gain is
+       `Sigma_g = FF^T` with `F = Delta/sqrt(L)`; `Delta` is `(d, L)` by construction, so
+       `wiener_edit(sigma_g="means")` never reads its `rank` argument and the edit is pinned at
+       rank `L-1`. Asking for `r=1` there returns the `r=L-1` edit — which on a rank sweep plots
+       as a flat plateau that is really one point measured repeatedly.
+    """
+    if basis not in FAMILY_BASES:
+        return f"unknown basis {basis!r}; know {list(FAMILY_BASES)}"
+    if operator not in FAMILY_OPERATORS:
+        return f"unknown operator {operator!r}; know {list(FAMILY_OPERATORS)}"
+    if rank < 1:
+        return f"rank must be >= 1, got {rank}"
+    cap = n_langs - 1
+    if basis == "alg1" and rank > cap:
+        return (f"alg1 spans at most L-1 = {cap} dimensions (built from {n_langs} language means), "
+                f"so rank {rank} does not exist; r>{cap} is a diffpca-only cell")
+    if basis == "alg1" and operator == "wiener" and rank != cap:
+        return (f"alg1 x wiener has no rank knob: the mean-span gain is pinned at rank L-1 = {cap} "
+                f"(F = Delta/sqrt(L) is (d, L) by construction), so rank {rank} would silently "
+                f"return the rank-{cap} edit")
+    return None
+
+
+def build_family_edits(acts: dict[str, Tensor], layers, *, basis: str, operator: str, rank: int,
+                       shrink: float = 0.1, whitener_by_layer: dict | None = None,
+                       span_by_layer: dict | None = None,
+                       diffpca_angular: bool = True) -> dict[int, AffineEdit]:
+    """Per-layer `AffineEdit`s for one `(basis, operator, rank)` cell of the E9 trade-off grid.
+
+    Puts all six families on the single `AffineSpec` / `build_affine_hooks` path:
+
+    - `proj` -> `projection_edit(build_layer_subspaces(name=basis, rank=rank)[layer])`, i.e.
+      exactly `intervene.ablate` wrapped as an affine edit.
+    - `leace` / `wiener` with `basis="alg1"` -> the operator's own native language-mean span.
+    - `leace` / `wiener` with `basis="diffpca"` -> the angular diffPCA span injected per layer
+      (`basis_by_layer`), the SUBSPACE x OPERATOR cross cell.
+
+    Raises `ValueError` on the two algebraically absent cells (see `family_cell_absent`) instead of
+    returning a duplicate.
+
+    Two caches, for a caller sweeping many cells over fixed layers (E9's calibrator):
+    `whitener_by_layer` reuses each layer's covariance work, and `span_by_layer` supplies the
+    `{layer -> (d, rank)}` subspace this cell would otherwise rebuild. `span_by_layer` is used by
+    `proj` (as the projector) and by `diffpca x leace/wiener` (as the injected basis); the
+    `alg1 x leace/wiener` cells fit their own native language-mean span and ignore it. Its column
+    count is checked against `rank`, so a mis-keyed cache fails loud instead of silently running
+    the wrong rank.
+    """
+    layers = [int(l) for l in layers]
+    why = family_cell_absent(basis, operator, rank, len(acts))
+    if why is not None:
+        raise ValueError(f"no such family cell {basis}x{operator} r={rank}: {why}")
+
+    def _span() -> dict:
+        if span_by_layer is None:
+            return build_layer_subspaces(acts, layers, name=basis, rank=rank,
+                                         diffpca_angular=diffpca_angular)
+        out = {}
+        for l in layers:
+            M = span_by_layer[l]
+            if int(M.shape[1]) != int(rank):
+                raise ValueError(f"span_by_layer[{l}] has rank {M.shape[1]}, cell asks for {rank}")
+            out[l] = M
+        return out
+
+    if operator == "proj":
+        return {l: projection_edit(M) for l, M in _span().items()}
+
+    kw: dict = {"shrink": shrink}
+    if basis == "diffpca":
+        # inject the diffPCA span; leace takes its rank from the basis's own column count, and
+        # wiener's basis branch scales those columns by their residual-covariance energy.
+        kw["basis_by_layer"] = _span()
+    elif operator == "leace":
+        kw["rank"] = rank                     # truncate the QR of the whitened mean span
+    # alg1 x wiener: rank is pinned at L-1 and refused above, so nothing to pass.
+    return build_layer_edits(acts, layers, name=operator,
+                             whitener_by_layer=whitener_by_layer, **kw)
