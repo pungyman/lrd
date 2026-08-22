@@ -48,7 +48,11 @@ SEED = int(os.environ.get("E8_SEED", "0"))
 HIGH = ["de", "en", "es", "fr", "ja", "ru", "zh"]
 LOW = ["bn", "sw", "th"]                       # te excluded: floored / undetectable (see docs)
 POOLS = {"high": HIGH, "low": LOW, "all10": HIGH + LOW}
-REFS = ["clean", "alg1_tuned"]                 # contrasts every arm is scored against
+# Contrasts every arm is scored against. Overridable because the reference depends on the campaign:
+# A1 compares each operator to `clean` and to the projection baseline `alg1_tuned`, while E9's
+# baseline is `clean` plus its own centre arm (E8_REFS=clean,e9_alg1_proj_r10_d100). A ref that is
+# absent from the data is skipped, so a wrong entry is inert rather than fatal.
+REFS = [r.strip() for r in os.environ.get("E8_REFS", "clean,alg1_tuned").split(",") if r.strip()]
 UNDET = {"?", "nan", "none", ""}
 
 ARM_ORDER = [
@@ -85,6 +89,12 @@ def load_model(model: str) -> pd.DataFrame:
 
 
 def arms_of(d: pd.DataFrame) -> list[str]:
+    """Arms present, in `ARM_ORDER` first, then anything unlisted, sorted.
+
+    The tail matters: E9's 37 parameterized arms are not in `ARM_ORDER` and must still be scored.
+    Sorting `e9_<basis>_<operator>_r<rank>_d<rung>` groups them by family then rank then dose, which
+    is the order the trade-off grid reads in.
+    """
     present = set(d["cond"].unique())
     return [a for a in ARM_ORDER if a in present] + sorted(present - set(ARM_ORDER))
 

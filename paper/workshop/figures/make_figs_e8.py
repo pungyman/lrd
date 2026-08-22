@@ -24,6 +24,7 @@ from __future__ import annotations
 import glob
 import os
 import pathlib
+import sys
 
 import matplotlib as mpl
 import numpy as np
@@ -233,6 +234,24 @@ FAM_ORDER = ["mean-span projection", "DiffPCA projection", "whitened operator"]
 FAM_STYLE = {"mean-span projection": (BLUE, "o"), "DiffPCA projection": (ORANGE, "s"),
              "whitened operator": (AQUA, "^")}
 
+# --- E9: the trade-off grid's SIX families ---------------------------------------------------------
+#
+# The A1 map above lumps every whitened operator into one family, which is right for the tuned-point
+# figure (there is one dot per arm) and wrong for E9, whose whole point is the shape of each
+# family's own cloud across rank and dose. E9 conds are parameterized, not a fixed enum, so they are
+# PARSED (`e9_grid.parse_arm`) rather than looked up -- a hardcoded map would silently drop all 37.
+PURPLE, GOLD, TEAL = "#7c4bbd", "#c79a12", "#0f8f9e"
+E9_FAM_ORDER = ["alg1_proj", "alg1_leace", "alg1_wiener",
+                "diffpca_proj", "diffpca_leace", "diffpca_wiener"]
+E9_FAM_STYLE = {"alg1_proj": (BLUE, "o"), "alg1_leace": (AQUA, "^"), "alg1_wiener": (TEAL, "v"),
+                "diffpca_proj": (ORANGE, "s"), "diffpca_leace": (PURPLE, "D"),
+                "diffpca_wiener": (GOLD, "P")}
+E9_FAM_LABEL = {"alg1_proj": "Alg1 x projection", "alg1_leace": "Alg1 x LEACE",
+                "alg1_wiener": "Alg1 x Wiener", "diffpca_proj": "DiffPCA x projection",
+                "diffpca_leace": "DiffPCA x LEACE", "diffpca_wiener": "DiffPCA x Wiener"}
+#: marker size by dose rung, so the dose axis is readable without a second encoding
+E9_RUNG_SIZE = {0.5: 9, 1.0: 34, 1.5: 18, 2.0: 26}
+
 
 def fig_tradeoff() -> None:
     """Accuracy against response fidelity, per model, on the frozen test set.
@@ -300,8 +319,92 @@ def fig_tradeoff() -> None:
     save(fig, f"fig_tradeoff{suffix}")
 
 
+def fig_tradeoff_grid() -> None:
+    """E9: the trade-off cloud, ONE PANEL PER LANGUAGE, on all 250 problems.
+
+    Reads `E9_ITEMS_DIR` (default `results/E9/items`, written by `scripts/e9_tradeoff_grid.py`).
+    Unlike `fig_tradeoff()`, spread within a family here IS across intervention strength and rank:
+    marker size encodes the dose rung, the filled centre marker is Zhao's published lambda verbatim,
+    and a ringed marker means that cell's dose solve CLAMPED (it sits at a dose it was not asked
+    for). Languages are faceted, not pooled -- the per-language lambda calibration is the point.
+
+    E9's dots are n=250 and do NOT share an evaluation set with the A1 n=125 dots, so the two are
+    never drawn on one axis here (design_rationale.md). Each panel carries its own clean reference.
+    """
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "src"))
+    from e9_grid import parse_arm
+
+    items_dir = pathlib.Path(os.environ.get("E9_ITEMS_DIR", "results/E9/items"))
+    fs = sorted(items_dir.glob("*__*.csv"))
+    if not fs:
+        print(f"[fig_tradeoff_grid] no shards in {items_dir} — skipping (run scripts/e9_tradeoff_grid.py)")
+        return
+    d = pd.concat([pd.read_csv(f) for f in fs], ignore_index=True)
+    d["correct"] = d.correct.astype(float)
+    d["fid"] = (d.output_lang.astype(str) == d.lang).astype(float)
+    cell = (d.groupby(["model", "cond", "lang"])[["correct", "fid"]].mean().reset_index()
+            .merge(d.drop_duplicates(["cond", "lang"])[["cond", "lang", "clamped"]],
+                   on=["cond", "lang"], how="left"))
+    parsed = cell.cond.map(lambda c: parse_arm(c) or {})
+    for k in ("family", "rank", "rung"):
+        cell[k] = parsed.map(lambda p, k=k: p.get(k))
+
+    for model, gm in cell.groupby("model", sort=False):
+        langs = sorted(gm.lang.unique())
+        ncol = min(4, max(1, len(langs)))
+        nrow = -(-len(langs) // ncol)
+        fig, axes = plt.subplots(nrow, ncol, figsize=(1.85 * ncol + 0.6, 1.85 * nrow + 0.9),
+                                 sharex=True, sharey=True, squeeze=False)
+        for ax, lang in zip(axes.ravel(), langs):
+            g = gm[gm.lang == lang]
+            base = g[g.cond == "clean"]
+            if len(base):
+                bx, by = float(base.fid.iloc[0]), float(base.correct.iloc[0])
+                ax.axvline(bx, color=INK2, lw=0.7, ls=(0, (4, 2)), zorder=1)
+                ax.axhline(by, color=INK2, lw=0.7, ls=(0, (4, 2)), zorder=1)
+                ax.scatter([bx], [by], s=130, marker="*", c=INK, edgecolors="white",
+                           linewidths=0.8, zorder=6)
+            for fam in E9_FAM_ORDER:
+                gg = g[g.family == fam]
+                if not len(gg):
+                    continue
+                col, mk = E9_FAM_STYLE[fam]
+                sizes = gg.rung.map(lambda r: E9_RUNG_SIZE.get(float(r), 16))
+                clamp = gg.clamped.astype(str).str.lower().isin(["true", "1"])
+                ax.scatter(gg.fid, gg.correct, s=sizes, marker=mk, c=col, alpha=0.75,
+                           edgecolors="none", zorder=3)
+                if clamp.any():                     # ring the cells that did not reach their dose
+                    ax.scatter(gg.fid[clamp], gg.correct[clamp], s=sizes[clamp] + 44, marker=mk,
+                               facecolors="none", edgecolors=INK, linewidths=0.7, zorder=5)
+            ax.set_title(lang, color=INK)
+            ax.set_xlim(-0.05, 1.07)
+            ax.set_ylim(-0.04, 1.0)
+            ax.grid(color=GRID, lw=0.4, alpha=0.6, zorder=0)
+            ax.set_axisbelow(True)
+            for sp in ("top", "right"):
+                ax.spines[sp].set_visible(False)
+        for ax in axes.ravel()[len(langs):]:
+            ax.axis("off")
+        fig.supxlabel("responds in the language it was asked in", fontsize=8.5, y=0.055)
+        fig.supylabel("accuracy", fontsize=8.5, x=0.02)
+        handles = [Line2D([], [], color=INK, marker="*", ls="none", ms=11, mec="white", mew=0.6,
+                          label="no intervention")]
+        handles += [Line2D([], [], color=E9_FAM_STYLE[f][0], marker=E9_FAM_STYLE[f][1], ls="none",
+                           ms=6, mec="white", mew=0.6, label=E9_FAM_LABEL[f])
+                    for f in E9_FAM_ORDER if (gm.family == f).any()]
+        fig.legend(handles=handles, loc="lower center", ncol=min(4, len(handles)), frameon=False,
+                   handlelength=1.0, bbox_to_anchor=(0.5, -0.03))
+        fig.subplots_adjust(wspace=0.09, hspace=0.28, bottom=0.17, left=0.1)
+        save(fig, f"fig_tradeoff_grid_{SHORT.get(model, model)}")
+        n_arm = gm[gm.cond != "clean"].cond.nunique()
+        print(f"[fig_tradeoff_grid] {model}: {len(langs)} langs x {n_arm} arms, "
+              f"{int(gm.family.notna().sum())} placed cells, "
+              f"{int(gm.family.isna().sum() - (gm.cond == 'clean').sum())} unplaced")
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     fig_joint()
     fig_frontier()
     fig_tradeoff()
+    fig_tradeoff_grid()
