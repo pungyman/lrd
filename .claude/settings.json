@@ -1,0 +1,36 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(scripts/status.sh)",
+      "Bash(scripts/status.sh *)",
+      "Bash(squeue *)",
+      "Bash(sinfo *)",
+      "Bash(sacct *)",
+      "Bash(scontrol show *)",
+      "Bash(git status *)",
+      "Bash(git log *)",
+      "Bash(git diff *)",
+      "Bash(git show *)",
+      "Bash(git branch *)",
+      "Bash(git worktree list)",
+      "Bash(ls *)",
+      "Bash(cat *)",
+      "Bash(head *)",
+      "Bash(tail *)",
+      "Bash(wc *)",
+      "Bash(stat *)",
+      "Bash(file *)",
+      "Bash(readlink *)",
+      "Bash(du *)",
+      "Bash(grep *)",
+      "Bash(rg *)"
+    ],
+    "ask": [
+      "Bash(sbatch *)",
+      "Bash(scancel *)",
+      "Bash(scontrol update *)",
+      "Bash(srun *)",
+      "Bash(salloc *)"
+    ]
+  }
+}

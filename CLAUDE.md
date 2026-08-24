@@ -1,0 +1,134 @@
+# CLAUDE.md — orientation for a Claude session in this repo
+
+Read this first, then run `scripts/status.sh`. This file is the **index and the invariants**;
+it deliberately does not restate the science. Sessions on Prajna die when the user's login
+drops, so nothing durable may live only in a conversation — write it down here or in
+[`docs/experiments/campaign_status.md`](docs/experiments/campaign_status.md).
+
+## What this is
+
+A clean reimplementation of Zhao et al. 2025 (`2505.15257`), *Language–Reasoning Disentangle*:
+isolate a low-rank "language subspace" in the residual stream, then intervene on it and measure
+what happens to multilingual reasoning. Current deliverable is a **workshop paper** whose spine
+is `docs/workshop/` — the finding is *language substitution*, not disentanglement.
+
+## First move in any session
+
+```bash
+scripts/status.sh          # queue, recent jobs + their rc, artifact freshness, caches, git
+```
+
+That reconstructs derived state in one call. For state that is *not* derivable from the
+filesystem — what campaign is live, what is blocked, what was decided this week — read
+`docs/experiments/campaign_status.md`, and **update it before the session ends**.
+
+## Where knowledge lives
+
+| Question | Authority |
+|---|---|
+| What is currently running / done / next | `scripts/status.sh` + `docs/experiments/campaign_status.md` |
+| The math (Algorithm 1, two-step SVD) | `docs/theory.md` (⚠ see Corrections #3) |
+| Module APIs | `docs/modules/<module>.md` |
+| An experiment's design and read-out | `docs/experiments/E<N>_*.md`, `docs/experiments/README.md` |
+| Why a design choice was made | `docs/experiments/decisions.md` (decided), `open.md` (undecided) |
+| The workshop paper: claims, figures, run spec | `docs/workshop/` |
+| E7 cluster ops, in depth | `handoff_prajna.md` (E7-era; accurate for E7, predates vLLM/E8/E9) |
+| E8 / E9 cluster ops | the header comments in `scripts/prajna/e{8,9}_prajna.sbatch` and `submit_e{8,9}.sh` — these are current and thorough |
+
+Doc-writing convention in this repo: prose with rationale, not bullet dumps. Match it. Commit
+subjects are lowercase, scoped, and say what changed and why (`git log` is a good sample).
+
+## The box: Prajna (IIT-B AiML HPC)
+
+- SLURM 23.11. A100s are on partition `dgx` **and QOS must also be `dgx`** or the job pends forever.
+- **Login nodes run no Python workloads** beyond setup/prefetch/sync/status. Jobs there get killed.
+- **No S3, no internet on compute nodes.** Everything is prefetched to the shared FS; jobs force
+  `HF_HUB_OFFLINE=1`. Results go to a private HF dataset repo via `scripts/prajna/hf_sync_results.py`
+  — the in-job sync **always fails on compute nodes**; re-run it from the login node. That
+  `WARN: HF results sync failed` line is expected, not a fault.
+- **Jobs run `--export=NONE`.** Your shell's exports do NOT reach them. Model and engine are passed
+  **positionally**: `sbatch scripts/prajna/e9_prajna.sbatch grid Qwen/Qwen2.5-7B-Instruct`.
+  `LRD_MODEL=... sbatch ...` is silently dropped and you get the `prajna_env.sh` default instead.
+  Runtime env comes only from `scripts/prajna/prajna_env.sh` + `~/.lrd_secrets`.
+- Submit **from the repo root** — the sbatch derives paths from `SLURM_SUBMIT_DIR`.
+- The shared FS is intermittently slow. A `ls` that takes 90 s is the filesystem, not a hang;
+  run long reads in the background rather than assuming failure.
+
+### Job control — ask first
+
+**Never `sbatch`, `scancel`, or `scontrol update` without the user's explicit go-ahead in the
+current turn**, and never delegate that authority to a subagent. A subagent once cancelled the
+user's running jobs and cost eight hours. Reading (`squeue`, `scontrol show job`, logs) is free;
+launching and killing are not.
+
+## Worktrees and where the big files are
+
+Four git worktrees share one clone. `git worktree list` is the source of truth.
+
+| Path | Branch | Holds |
+|---|---|---|
+| `~/shaanil/LRD` | `shaanil` | **active**: E8/E9, the workshop paper |
+| `~/shaanil/LRD-mmlu` | `mmlu` | E7-MMLU stack; **the physical activation-cache pool** |
+| `~/shaanil/LRD-opt` | `opt` | multi-GPU / progress / checkpoint stack |
+| `~/shaanil/LRD-vllm` | `e7-mgsm-results-2026-07-23` | E7 MGSM results branch; largest cache set |
+
+**Activation caches are symlinked across worktrees**, so `data/activations/*.pt` in this repo may
+be a 112-byte link into `LRD-mmlu` (the 7B cache is). Deleting a "spare" worktree therefore breaks
+E8/E9 here. Check with `ls -la data/activations/` before trusting a size. Caches are
+`acts_<tag>_n7500_stratified-s0.pt` (fp32, 14–43 GB) plus a `.meta.json` sidecar.
+
+Model weights: `$HF_HOME` = `.hf_cache/` inside the repo (git-ignored).
+
+## Conventions
+
+- **Model tag** = the HF id after the slash: `Qwen/Qwen2.5-7B-Instruct` → `Qwen2.5-7B-Instruct`.
+  Every artifact is stamped with it.
+- **Results layout**: `results/E<N>/<model_tag>/…`. Older flat files under `results/E8/` predate it.
+- **Languages** (11, alphabetical): `bn de en es fr ja ru sw te th zh`; low-resource: `bn sw te th`.
+- **Every new per-item artifact carries an `engine` column** (`hf` | `vllm`), stamped at source in
+  `evaluate.run_eval` / `vllm_backend.run_eval_vllm`. Historical `results/E8/items/*.csv` do not —
+  their engine provenance is an open tracing job (`open.md` Q1).
+- **Interventions are `scope="prompt_only"`** (prefill positions only, no decode steps). Every E7/E8
+  number in hand is prefill-only. An `all_steps` scope exists and is unused (`open.md` Q2).
+- Phase granularity is the checkpointing. Only `e9 grid` and `e8 d1` resume mid-phase, by skipping
+  existing per-`(lang, arm)` shards — a walltime kill is fixed by resubmitting the same phase.
+
+## Corrections — claims in this repo that are known wrong or superseded
+
+Verify against these before repeating anything from an older doc.
+
+1. **vLLM *can* run interventions.** `docs/experiments/cluster_runplan.md` §6 says intervention arms
+   are "stuck on HF `generate` (no vLLM speedup)". That is **wrong**. `src/vllm_backend.py` applies
+   edits from an `InterventionSpec` inside the worker and **fails loud** if a caller passes HF hooks
+   without a spec. Validated 2026-07-20 and again on 7B 2026-08-24. Roughly a 10× speedup.
+2. **HF-vs-vLLM per-item `pred` agreement is not a validity metric.** Greedy decode is chaotic: one
+   token flipped by a bf16 kernel difference changes the whole continuation, and on a benchmark
+   where most answers are wrong, wrong answers are near-arbitrary. Measured **0.324 agreement on a
+   *clean* arm** (Qwen2.5-7B/sw, no intervention either side) while the same model scores **0.979
+   first-token argmax match** with HF's top-1 in vLLM's top-5 on 100% of prompts. **The engine gate
+   is `scripts/validate_vllm_firsttoken.py`**, not end-to-end agreement. `scripts/e9_smoke_compare.py`
+   was rewritten on 2026-08-24 to gate on McNemar-exact accuracy + fidelity delta + a non-no-op
+   check, with `pred` agreement demoted to a printed diagnostic.
+3. **`docs/theory.md` § "Scope of the intervention" is stale in both directions** — it mis-describes
+   Zhao's code (their hook fires on decode too) *and* ours (we are `prompt_only`, not all-positions).
+   Detail and the exact lines: `open.md` Q2.
+4. **`te` flooring on the old vLLM path was a pipeline bug**, not model weakness: `max_model_len=4096`
+   admitted over-long Telugu prompts and returned **zero tokens** with `finish_reason="length"`.
+   Floor is now 8192 and E9 sizes the window from the actual prompts. Distrust any pre-fix "te is
+   floored" claim for Qwen-7B / Mistral / Llama (gemma was unaffected).
+5. **The committed 7B head-to-head (bn 0.136 / en 0.696) is the 2026-07-12 pilot run at a 256-token
+   cap** — differentially truncation-confounded, and it biases the paired delta toward diffpca.
+   Never put it on an axis with a 512-token vLLM run.
+6. **7B E4 phase-0 geometry CSVs on `e7-mgsm-results` are fisher-variant clobbers** (0.06 where the
+   real value is 0.73): `scripts/e4_phase0_geometry.py` ignores `LRD_RESULTS_DIR`. Restore from
+   `65da0c2` rather than reading them.
+7. **A 256-token cap is never acceptable for eval.** Aggressive ablation makes output ramblier, so it
+   is clipped before the final answer more often than a gentler arm — the bias runs toward the
+   hypothesis. 512 is the repo default; err high.
+
+## Persistent-memory split
+
+- **This file + `docs/experiments/campaign_status.md`**: project facts and campaign state. Committed,
+  shared, survives everything.
+- **Claude auto-memory** (`~/.claude/projects/.../memory/`): the user's own preferences and
+  workflow habits. Not committed, not shared. Do not put project facts there that belong here.
