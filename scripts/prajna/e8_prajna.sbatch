@@ -1,7 +1,7 @@
 #!/bin/bash
 # E8 ("language substitution" workshop paper) job for Prajna — single A100 on the dgx partition.
 # Submit FROM THE REPO ROOT via scripts/prajna/submit_e8.sh, or directly:
-#   sbatch scripts/prajna/e8_prajna.sbatch <extract|c3|d1|b2|d2> [huggingface/model-id]
+#   sbatch scripts/prajna/e8_prajna.sbatch <extract|c3|d1|b2|d2> [huggingface/model-id] [hf|vllm]
 #
 # The optional 2nd argument sets the model. Pass it POSITIONALLY — this job runs --export=NONE, so
 # `LRD_MODEL=... sbatch ...` is silently dropped and every job would run the prajna_env default.
@@ -15,6 +15,11 @@
 #            rebuilt basis matches the banked one where both exist (Qwen2.5-3B).
 #   c3       prompt-level control (C3 / paper §6). NEEDS NO CACHE AND NO SUBSPACE — no hooks are
 #            installed at all — so it can run first, or concurrently with extract on another node.
+#            Runs on vLLM by default (E5_ENGINE=vllm): 3750 unhooked generations is exactly the
+#            straggler-bound workload continuous batching wins on (~20-40 min vs 1.5-3 h on HF).
+#            All three arms are unhooked, so the vLLM path carries no intervention-fidelity risk.
+#            Pass the engine as the 3rd POSITIONAL arg (`... c3 <model> hf`) — E5_ENGINE from the
+#            submitting shell is dropped by --export=NONE, same trap as LRD_MODEL above.
 #   d1       Zhao's 4x4 lambda grid replication (D1 / paper §8). Needs the cache.
 #   b2       fidelity-locked evaluation on the frozen test half (B2 / confirms paper §5).
 #            Needs the cache AND results/E8/lambda_reselect_<tag>.csv from scripts/e8_lambda_reselect.py.
@@ -36,8 +41,16 @@
 #SBATCH --export=NONE
 set -euo pipefail
 
-PHASE="${1:?usage: sbatch e8_prajna.sbatch <extract|c3|d1|b2|d2> [model]}"
+PHASE="${1:?usage: sbatch e8_prajna.sbatch <extract|c3|d1|b2|d2> [model] [hf|vllm]}"
 MODEL_ARG="${2:-}"
+# The engine must arrive POSITIONALLY for the same reason the model does: --export=NONE drops an
+# E5_ENGINE exported by the submitting shell, so an env-only knob would silently always pick the
+# default. The env form still works when this script is run directly (not under sbatch).
+ENGINE_ARG="${3:-}"
+case "${ENGINE_ARG:-}" in
+  ""|hf|vllm) ;;
+  *) echo "ERROR: engine '$ENGINE_ARG' unknown (want hf|vllm)" >&2; exit 2 ;;
+esac
 
 # --export=NONE gives a clean env, so no stale E5_*/E7_*/E8_* export from the login shell can
 # leak in (the E5_TROUGH class of bug). Everything needed is re-established below.
@@ -54,6 +67,9 @@ export LRD_REPO="$REPO"
 source "$REPO/scripts/prajna/prajna_env.sh"
 cd "$REPO"
 PY="$REPO/.venv/bin/python"
+# vLLM 0.7.3 pins an older transformers than the main venv, so it lives in its own env (same env the
+# E9 chain uses; see scripts/prajna/e9_prajna.sbatch). Override with E8_VLLM_PY if that path moves.
+VPY="${E8_VLLM_PY:-${E9_VLLM_PY:-/home/vis-comp/vaibhav.rathore/miniconda3/envs/vllm-lrd/bin/python}}"
 [[ -x "$PY" ]] || { echo "ERROR: $PY missing — run scripts/prajna/setup_prajna.sh first." >&2; exit 1; }
 
 echo "========================================================"
@@ -75,7 +91,14 @@ export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_DATASETS_OFFLINE=1
 export E5_TASKS=mgsm
 export E5_EVAL_BATCH="${E5_EVAL_BATCH:-32}"
 export E5_EVAL_MAX_BATCH_TOKENS="${E5_EVAL_MAX_BATCH_TOKENS:-16384}"
-export HTH_DTYPE="${HTH_DTYPE:-bf16}"
+export HTH_DTYPE="${HTH_DTYPE:-bf16}"     # NB: a no-op on the vLLM path (VllmRunner is bf16 anyway)
+# vLLM hygiene. The context-window floor is NOT set here: e8_prompt_control.py sizes
+# E5_VLLM_MAX_MODEL_LEN from the actual longest prompt across all three conditions and floors it at
+# 8192, because at 4096 vLLM admits an over-long te prompt and returns zero tokens with
+# finish_reason="length" — silent empties, not an error.
+export VLLM_LOGGING_LEVEL="${VLLM_LOGGING_LEVEL:-WARNING}"
+export TOKENIZERS_PARALLELISM=false
+export VLLM_WORKER_MULTIPROC_METHOD=spawn
 
 CACHE="$REPO/data/activations/acts_${LRD_TAG}_n${LRD_N_SAMPLES}_stratified-s0.pt"
 RESELECT="$REPO/results/E8/lambda_reselect_${LRD_TAG}.csv"
@@ -84,6 +107,17 @@ require_cache() {
   [[ -s "$CACHE" ]] || { echo "ERROR: activation cache missing: $CACHE" >&2
     echo "       run the 'extract' phase for this model first." >&2; exit 3; }
   echo "using activation cache $CACHE ($(du -h "$CACHE" | cut -f1))"
+}
+
+require_vllm() {
+  [[ -x "$VPY" ]] || { echo "ERROR: vLLM interpreter not found: $VPY" >&2
+    echo "       set E8_VLLM_PY, or re-submit this phase on HF: '... e8_prajna.sbatch c3 <model> hf'" >&2
+    exit 5; }
+  "$VPY" -c 'import vllm, torch; print("vllm", vllm.__version__, "| torch", torch.__version__)'
+  # C3's import surface under the vLLM env has never been exercised: validate_vllm_vs_hf.py proved
+  # scoring/langdetect there, but benchmarks -> datasets.load_dataset under $VPY is only reached by
+  # e9_tradeoff_grid.py, which has not run. Fail here in seconds, not an hour into the queue.
+  "$VPY" -c 'import sys; sys.path.insert(0, "src"); import datasets, pandas, prompts, benchmarks, scoring, evaluate; print("c3 import surface OK")'
 }
 
 not_implemented() {
@@ -102,7 +136,14 @@ case "$PHASE" in
 
   c3)
     # No cache, no subspace, no hooks. ~3 conditions x 10 langs x 125 items = 3750 generations.
-    E5_MODEL="$LRD_MODEL" "$PY" scripts/e8_prompt_control.py || rc=$?
+    # vLLM by default; all three arms are unhooked, so run_eval's hooks-without-spec guard is moot.
+    ENGINE="${ENGINE_ARG:-${E5_ENGINE:-vllm}}"
+    if [[ "$ENGINE" == "vllm" ]]; then
+      require_vllm
+      E5_MODEL="$LRD_MODEL" E5_ENGINE=vllm "$VPY" scripts/e8_prompt_control.py || rc=$?
+    else
+      E5_MODEL="$LRD_MODEL" E5_ENGINE=hf "$PY" scripts/e8_prompt_control.py || rc=$?
+    fi
     ;;
 
   d1)

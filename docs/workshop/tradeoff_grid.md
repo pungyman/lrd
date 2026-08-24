@@ -101,8 +101,9 @@ stage, so every stage is a complete figure.
 
 | id | what | model(s) | status |
 | --- | --- | --- | --- |
-| C3 | prompt control — clean / en-CoT / en-translated, no intervention | Qwen2.5-3B | **running on Prajna** |
-| C3 | same | Qwen2.5-7B + 2 more non-thinking | queued after 3B lands |
+| C3 | prompt control — clean / en-CoT / en-translated, no intervention | Qwen2.5-3B | **never landed** — see below |
+| C3 | same | Qwen2.5-7B | code fixed + on vLLM; `e8_prajna.sbatch c3` — **to run** |
+| C3 | same | 2 more non-thinking | not started |
 | extract | rebuild the `n=7500` cache on Prajna | Qwen2.5-7B | `e9_prajna.sbatch extract` — **to run** |
 | calib | per-language dose→λ solve off the cache (CPU, no generation) | Qwen2.5-7B | `e9_prajna.sbatch calib` — **to run** |
 | smoke | one language, 3 conds, **both engines** — the HF/vLLM gate + the dose solve | Qwen2.5-7B | `e9_prajna.sbatch smoke` — **to run** |
@@ -111,6 +112,25 @@ stage, so every stage is a complete figure.
 
 Extra models are **non-thinking only**. Candidates for "2 more": gemma-2-2b (the mirror case) and
 Llama-3.1-8B or Mistral-7B (both already have A1 arms).
+
+**The 3B C3 row was wrong (corrected 2026-08-24).** `scripts/e8_prompt_control.py` called
+`load_model_and_tokenizer(cfg)` against a `(cfg, device)` signature — the only one of 12 call sites
+in the repo missing `device` — so it raised `TypeError` at model load, after building its items and
+before a single generation. No `promptctl_*` artifact exists anywhere. Two further defects sat
+downstream of it, both only reachable once that one was fixed: `agg["accuracy"]` against a column
+`aggregate` names `acc` (crashed *after* the CSVs were written, so the job still exited non-zero),
+and the two `paired_delta` blocks concatenated with nothing naming which contrast a row belonged to.
+All three fixed; C3 now runs on **vLLM** by default (all three arms are unhooked, so `run_eval`'s
+hooks-without-spec guard is moot). The 3B run is *not* re-queued here — this pass is 7B-only.
+
+**`en_question` is one number, not a per-language curve.** `split_dev_test` keys on `meta["id"]` =
+`mgsm-{lang}-{i}`; within a language that prefix is constant, so the id-sort plus the seed-0
+permutation select the **same 125 indices** in every language. `en_question`'s prompt at index `i` is
+built from `en_rows[i]` + English exemplars, independent of `lang` — so it is the same 125 English
+prompts decoded 10 times, and its per-language accuracies are identical up to engine
+nondeterminism. Report it as a single translate-everything ceiling, not a per-language series. The
+duplication is 1125 of 3750 generations (~5 min on vLLM) and is deliberately kept: the per-language
+copies are what let `paired_delta` pair within `(model, task, lang)`.
 
 ## Code
 

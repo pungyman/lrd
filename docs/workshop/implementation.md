@@ -32,7 +32,10 @@ clean under `.venv`; `E5_ENGINE` unset still reports HF; the guard raises on hoo
 - **Interventions travel as a spec, not as hooks:** `run_eval(..., intervention_spec=<spec>)`.
   Passing HF `hooks` with no spec raises instead of silently generating clean output. So
   `e6_phase2_behavioral.py`, `e7_fixed_headtohead.py` and `e7_lambda_grid.py` are HF-only until
-  they pass the kwarg; `e8_prompt_control.py` (C3, no hooks) runs on vLLM as-is.
+  they pass the kwarg. `e8_prompt_control.py` (C3, no hooks) is legal at the `run_eval` seam, but
+  "as-is" was wrong: until 2026-08-24 it loaded an HF model unconditionally (and crashed doing it).
+  It now branches on `E5_ENGINE`, loads a tokenizer only on the vLLM path, and sizes
+  `E5_VLLM_MAX_MODEL_LEN` from the longest prompt over all three conditions.
 - Knobs: `E5_VLLM_MAX_MODEL_LEN`, `E5_VLLM_GPU_MEM_UTIL`, `E5_VLLM_TP`, `E5_VLLM_ENFORCE_EAGER`.
 - **Keep `E5_VLLM_MAX_MODEL_LEN` ≥ 8192.** At 4096 vLLM admits over-long te prompts and returns
   zero tokens with `finish_reason="length"` — silent empties, not an error. This is the te-flooring

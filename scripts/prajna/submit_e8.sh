@@ -31,6 +31,14 @@ cd "$LRD_REPO"
 MODELS="${E8_MODELS:-Qwen/Qwen2.5-7B-Instruct,Qwen/Qwen2.5-3B-Instruct,google/gemma-2-2b-it}"
 PHASES="${E8_PHASES:-c3,extract,d1}"     # b2,d2 once their entry points land
 DRYRUN="${DRYRUN:-0}"
+# Decode engine for the generative c3 phase. Forwarded POSITIONALLY to the job, because the job runs
+# --export=NONE and would drop an exported E5_ENGINE (same trap as LRD_MODEL). Empty = the job's own
+# default (vLLM for c3).
+E8_ENGINE="${E8_ENGINE:-}"
+case "$E8_ENGINE" in
+  ""|hf|vllm) ;;
+  *) echo "ERROR: E8_ENGINE='$E8_ENGINE' unknown (want hf|vllm)" >&2; exit 2 ;;
+esac
 
 mkdir -p slurm_logs
 [[ -x .venv/bin/python ]] || { echo "ERROR: run scripts/prajna/setup_prajna.sh first." >&2; exit 1; }
@@ -49,15 +57,18 @@ walltime() {
 }
 
 submit() {   # submit <jobname> <phase> [dependency]
-  local name="$1" phase="$2" dep="${3:-}" args=()
+  local name="$1" phase="$2" dep="${3:-}" args=() job=()
   args+=(--parsable --job-name="$name" --time="$(walltime "$phase")")
   [[ -n "$dep" ]] && args+=(--dependency="$dep")
+  # model (and, for c3, the engine) passed POSITIONALLY, not via env: the job is --export=NONE
+  # (see e8_prajna.sbatch), so exported knobs are silently dropped.
+  job=("$phase" "$LRD_MODEL")
+  [[ "$phase" == "c3" && -n "$E8_ENGINE" ]] && job+=("$E8_ENGINE")
   if [[ "$DRYRUN" == "1" ]]; then
-    echo "DRYRUN sbatch ${args[*]} scripts/prajna/e8_prajna.sbatch $phase $LRD_MODEL" >&2
+    echo "DRYRUN sbatch ${args[*]} scripts/prajna/e8_prajna.sbatch ${job[*]}" >&2
     echo "000000"; return
   fi
-  # model passed POSITIONALLY, not via env: the job is --export=NONE (see e8_prajna.sbatch)
-  sbatch "${args[@]}" scripts/prajna/e8_prajna.sbatch "$phase" "$LRD_MODEL"
+  sbatch "${args[@]}" scripts/prajna/e8_prajna.sbatch "${job[@]}"
 }
 
 has() { [[ ",$PHASES," == *",$1,"* ]]; }
@@ -81,7 +92,7 @@ for model in "${model_list[@]}"; do
   # C3 needs no cache -> no dependency, goes to the queue immediately.
   if has c3; then
     id=$(submit "e8-c3-$short" c3)
-    echo "  c3      : $id   (no cache needed — prompt control, paper §6)"
+    echo "  c3      : $id   (no cache needed — prompt control, paper §6; engine=${E8_ENGINE:-vllm})"
   fi
 
   ex=""
