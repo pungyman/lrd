@@ -10,7 +10,7 @@ conversation is lost. Keep entries dated, keep the newest at the top of each sec
 anything that hardens into a design decision over to
 [`decisions.md`](decisions.md) (or, if still undecided, [`open.md`](../../open.md)).
 
-Last updated: **2026-08-24**, by the session that ran the E9 grid and the 7B prompt control.
+Last updated: **2026-08-25**, by the session that ran the E9 grid and the 7B prompt control, then evacuated the artifacts off Prajna.
 
 ---
 
@@ -120,13 +120,47 @@ rests on it, so it needs to land.
 
 ---
 
+## Artifact custody — where the results actually live
+
+Recorded 2026-08-25, on leaving Prajna. There are three copies now; none of them is Prajna alone.
+
+| copy | holds | how to get it back |
+|---|---|---|
+| **HF dataset** `MO-AI-Research/LRD-E7-prajna` (private) | 710 files, 462 MB — all 8 model tags, the 418 E9 shards, both 104 MB per-item files, the 19 `e9_specs` edit-sets, and each tag's `acts_*.meta.json` provenance | `huggingface_hub.snapshot_download(repo_id=..., repo_type="dataset")` |
+| **GitHub** `origin/shaanil` | all code, docs, and the small analysis CSVs, through `dab343b` | `git clone` / `git pull` |
+| **local machine** | whatever the `rsync` of `results/ figs/ slurm_logs/` pulled | — |
+
+Three traps found while doing this, all worth knowing before the next sync:
+
+1. **`hf_sync_results.py --tag` defaults to `LRD_TAG`, which `prajna_env.sh` sets to the 3B model.**
+   Run it bare after a 7B campaign and it silently syncs the wrong model and reports success. Always
+   pass `--tag` explicitly.
+2. **Its `ignore_patterns` carries a blanket `*.pt`.** That keeps the scanner out of the 31 GB
+   activation caches, but it also silently drops `e9_specs/*.pt` — the frozen edit-sets, 86 MB. They
+   were uploaded separately with an explicit `upload_folder`. Any other `.pt` that matters needs the
+   same treatment, and the sync will not tell you it skipped them.
+3. **The tag list cannot be derived from `results/E*/<tag>/` subdirs alone.** The gemma / Llama /
+   Mistral / Phi E8 artifacts are *flat files* in `results/E8/`, so a subdir-based loop misses four
+   models outright.
+
+Expect transient `BrokenPipeError: [Errno 108] transport endpoint shutdown` from the shared FS
+mid-upload (it hit Phi-3.5 once). That is the filesystem, not the hub — just re-run that tag.
+
+**Not evacuated, by decision:** the activation caches (7B 31 GB, 3B 23 GB). Re-deriving one is a
+multi-hour GPU job and Prajna has no S3 to restore from, so a future E8 `d1`/`b2`/`d2`, or any
+re-run of the E9 grid, starts with a re-extraction wherever it lands. The `acts_*.meta.json`
+sidecars ARE banked, so the exact stratified problem selection survives even though the tensors do
+not.
+
 ## Housekeeping debt
 
-- **Nothing from this campaign is committed.** The `e9_smoke_compare.py` rewrite plus every E8/E9
-  artifact is modified-or-untracked. `results/` is large — check `.gitignore` intent before adding.
-- **HF results sync has never succeeded from a compute node** (expected — no internet there). Every
-  job in this campaign ended with `WARN: HF results sync failed`. Run
-  `.venv/bin/python scripts/prajna/hf_sync_results.py` **from the login node** to push E8+E9.
 - **`handoff_prajna.md` is E7-era.** Accurate for E7, but it predates vLLM, E8 and E9 — a reader
   following it today would conclude the intervention path cannot use vLLM. `CLAUDE.md` § Corrections
   carries the fix; the handoff itself has not been revised.
+- **The E8/E9 result CSVs are untracked in git.** They are not gitignored (only progress sidecars,
+  `E7_*_bar_*.txt`, `scaleout_logs/` and `results/E8/items/` are), so the small agg / dots / paired /
+  calib files could be committed cheaply — the 100 MB per-item files should not be. Today they live
+  only on HF and on the local rsync copy.
+- **`scripts/e9_smoke_compare.py`'s `mcnemar_p` docstring cites a `--exact-max` flag that does not
+  exist** — the exact/approximate cutoff is hardcoded at `n <= 1000`. Harmless to behaviour; fix it
+  next time that file is touched.
