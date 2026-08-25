@@ -269,6 +269,13 @@ def fig_tradeoff() -> None:
         fs = sorted(glob.glob(f"{items_dir}/{m}__*.csv"))
         if fs:
             frames.append(pd.concat([pd.read_csv(f) for f in fs], ignore_index=True).assign(model=m))
+    if not frames:
+        # `results/E8/items/` is gitignored -- the canonical per-item copies live on
+        # origin/e7-mgsm-results-2026-07-23 and in the HF dataset repo. Skip rather than abort,
+        # so the later figures (which read committed CSVs) still build on a fresh clone.
+        print(f"[fig_tradeoff] no per-item CSVs under {items_dir} — skipping "
+              "(see scripts/e8_joint_metric_smoke.py for the git show recipe)")
+        return
     d = pd.concat(frames, ignore_index=True)
     # Default: all ten evaluation languages (te excluded everywhere in E8). Set E8_TRADEOFF_LANGS
     # to restrict -- e.g. "bn,sw,th" to match the low-resource pool the tables report.
@@ -477,9 +484,86 @@ def fig_tradeoff_grid() -> None:
               f"{int(gm.family.isna().sum() - (gm.cond == 'clean').sum())} unplaced; "
               f"{n_conf} truncation-confounded, {n_band}/{len(langs)} panels with a chaos floor")
 
+
+# ------------------------------------------------------------------ Figure 3b
+
+def fig_dose_response() -> None:
+    """E9: turn the knob, watch BOTH axes -- the figure that shows there is no trade-off.
+
+    One panel per family, dose rung on x (rank held at the centre, 10), accuracy and response
+    fidelity on y as deltas from that language's untouched model, macro-meaned over the 11
+    languages with a +-1 SE band across them.
+
+    Why this exists. `fig_tradeoff_grid()` plots the cloud in (fidelity, accuracy) because the
+    spec expected a frontier: spend fidelity, buy accuracy. The grid says otherwise. Regressing
+    d_accuracy on d_fidelity over all 407 cells gives slope +0.080 (r = +0.168) -- POSITIVE, so
+    the two fall together, where a trade-off needs them to move in opposition. At the arm level
+    17 of 37 arms spend fidelity for no accuracy at all and 13 lose both; only 2 land in the
+    trade quadrant, and both are Zhao's own recipe (`alg1_proj` at rank 10, rungs 0.5 and 1.0).
+
+    A scatter cannot show that, because "no frontier" is the absence of a shape. This can: in
+    every one of the six families the fidelity line falls and the accuracy line falls or stays
+    flat, and in none of them does accuracy rise as fidelity is spent.
+    """
+    cell = _e9_cells()
+    if cell is None:
+        print("[fig_dose_response] no E9 dots or item shards found — skipping")
+        return
+    for model, gm in cell.groupby("model", sort=False):
+        base = gm[gm.cond == "clean"].set_index("lang")
+        g = gm[(gm["rank"] == 10) & gm.rung.notna()].copy()
+        g["d_acc"] = g.correct - g.lang.map(base.correct)
+        g["d_fid"] = g.fid - g.lang.map(base.fid)
+        fams = [f for f in E9_FAM_ORDER if (g.family == f).any()]
+        ncol = min(3, max(1, len(fams)))
+        nrow = -(-len(fams) // ncol)
+        fig, axes = plt.subplots(nrow, ncol, figsize=(2.3 * ncol + 0.6, 2.0 * nrow + 1.05),
+                                 sharex=True, sharey=True, squeeze=False)
+        for ax, fam in zip(axes.ravel(), fams):
+            gg = g[g.family == fam]
+            ax.axhline(0.0, color=INK2, lw=0.7, ls=(0, (4, 2)), zorder=1)
+            for col, mk, key, lab in ((BLUE, "o", "d_acc", "accuracy"),
+                                      (ORANGE, "s", "d_fid", "response fidelity")):
+                m = gg.groupby("rung")[key].mean()
+                se = gg.groupby("rung")[key].sem()
+                ax.fill_between(m.index, m - se, m + se, color=col, alpha=0.16, lw=0, zorder=2)
+                ax.plot(m.index, m.values, color=col, marker=mk, ms=4.2, lw=1.2, mec="white",
+                        mew=0.6, label=lab, zorder=3)
+            ax.set_title(E9_FAM_LABEL[fam], color=INK)
+            ax.set_xticks([0.5, 1.0, 1.5, 2.0])
+            ax.grid(color=GRID, lw=0.4, alpha=0.6, zorder=0)
+            ax.set_axisbelow(True)
+            for sp in ("top", "right"):
+                ax.spines[sp].set_visible(False)
+        for ax in axes.ravel()[len(fams):]:
+            ax.axis("off")
+        fig.supxlabel(r"dose rung ($\times$ the cross-language anchor; "
+                      r"1.0 = Zhao's published $\lambda$)", fontsize=8.5, y=0.10)
+        fig.supylabel("change vs. no intervention", fontsize=8.5, x=0.015)
+        h = [Line2D([], [], color=BLUE, marker="o", ms=4.6, lw=1.2, mec="white", mew=0.6,
+                    label="accuracy"),
+             Line2D([], [], color=ORANGE, marker="s", ms=4.6, lw=1.2, mec="white", mew=0.6,
+                    label="response fidelity")]
+        fig.legend(handles=h, loc="lower center", ncol=2, frameon=False, handlelength=1.6,
+                   bbox_to_anchor=(0.5, 0.005))
+        fig.subplots_adjust(wspace=0.10, hspace=0.30, bottom=0.20, left=0.11)
+        save(fig, f"fig_dose_response_{SHORT.get(model, model)}")
+        # The claim is about the ladder as a whole, not each step: at 0.001 resolution the two
+        # flat families wiggle upward by ~0.002 between adjacent rungs, which is noise and not a
+        # trade. Compare the ends -- lightest dose against heaviest.
+        traded = []
+        for f in fams:
+            m = g[g.family == f].groupby("rung")[["d_acc", "d_fid"]].mean()
+            lo, hi = m.index.min(), m.index.max()
+            if m.d_acc[hi] > m.d_acc[lo] and m.d_fid[hi] < m.d_fid[lo]:
+                traded.append(f)
+        print(f"[fig_dose_response] {model}: {len(fams)} families x 4 rungs at rank 10; "
+              f"families that trade end-to-end (accuracy up as fidelity falls): {len(traded)}")
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     fig_joint()
     fig_frontier()
     fig_tradeoff()
     fig_tradeoff_grid()
+    fig_dose_response()

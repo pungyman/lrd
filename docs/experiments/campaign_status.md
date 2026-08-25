@@ -306,6 +306,39 @@ below). Ordered by what blocks the paper.
     output language. Indexed in `docs/README.md`. Remaining gap: `dose`, `e9_grid`, `evaluate`,
     `models`, `operators`, `progress`, `tuning` and `vllm_backend` still have no module page.
 
+11. **There is no trade-off, and the paper's central claim has been restated (2026-08-25).**
+    Raised by the user looking at Figure 3 and saying it did not illustrate a trade — most dots sit
+    at fidelity 1. That is correct, and checking it properly turned up something bigger.
+
+    Regress Δaccuracy on Δfidelity across all 407 cells: slope **+0.080, r = +0.168**. *Positive* —
+    the two axes fall **together**, where a trade-off requires them to move in opposition. At the
+    arm level, **17 of 37 arms spend fidelity for no accuracy at all**, 13 lose both, 5 are no-ops,
+    and only **2 land in the trade quadrant**: `alg1_proj` rank 10 at rungs 0.5 and 1.0 — Zhao's
+    published recipe and its half-dose neighbour. The published configuration is the one place in a
+    37-arm sweep where the advertised effect appears at all. And **53.8% of cells never move
+    fidelity at all** (median Δacc −0.004), which is the pile-up at x=1 that prompted the question.
+
+    The dose ladder confirms it independently: in **all six families** both lines fall from the
+    lightest rung to the heaviest, and in **none** does accuracy rise as fidelity is spent.
+
+    `paper_thoughts.md` previously claimed the intervention "**trades** response fidelity for
+    benchmark accuracy". It does not. The claim is now: *does not buy accuracy, and does not trade
+    for it either — it degrades both together.* That is **stronger**, not weaker: a trade-off
+    concedes you get something for your fidelity, and 46% of arms get nothing. Both that file and
+    `tradeoff_grid.md` are restated; the grid doc keeps its now-misnamed filename so links do not
+    rot, with the misnomer flagged at the top.
+
+    New figure: **`fig_dose_response()`** — dose rung on x, both deltas on y, one panel per family,
+    ±1 SE across the 11 languages. A scatter cannot show the absence of a frontier because absence
+    has no shape; a dose-response can. It is the figure to lead with; `fig_tradeoff_grid` now
+    carries the narrower no-dominance result. Also gave `fig_tradeoff()` a missing-input guard —
+    it reads the gitignored `results/E8/items/` and was aborting the whole module before the E9
+    figures could build on a fresh clone.
+
+    **Caveat for me, recorded deliberately:** I reported the trade-off framing back as confirmed
+    earlier in this same session, off the pooled A1 table and the two headline arms. That was
+    reading two arms as if they were the family. The 37-arm sweep is what caught it.
+
 ### Ledger corrections this pass turned up
 
 - **The custody table's third copy does not exist.** `results/E9/` is absent from the laptop

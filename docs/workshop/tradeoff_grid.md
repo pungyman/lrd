@@ -7,6 +7,19 @@
 Output: per model, per language, a dot plot in (response fidelity, accuracy). **Generated**
 2026-08-25 for Qwen2.5-7B: `paper/workshop/figures/fig_tradeoff_grid_Qwen2.5-7B.{pdf,png}`.
 
+> **The name is now a misnomer, and the finding is why (2026-08-25).** This grid was specced
+> expecting a frontier — spend fidelity, buy accuracy. It found no such thing. Regressing
+> Δaccuracy on Δfidelity across all 407 cells gives slope **+0.080 (r = +0.168)**: *positive*, so
+> the two axes fall **together**, where a trade-off requires them to move in opposition. At the arm
+> level **17 of 37 spend fidelity for no accuracy at all**, 13 lose both, 5 are no-ops, and only
+> **2 land in the trade quadrant** — `alg1_proj` rank 10 at rungs 0.5 and 1.0, which is Zhao's
+> published recipe and its half-dose neighbour. More than half the cells (53.8%) never move
+> fidelity at all, with a median accuracy change of −0.004.
+>
+> A scatter cannot show the absence of a frontier, because absence has no shape. That is what
+> `fig_dose_response` is for — see the Code table. The file keeps its name so links do not rot;
+> the claim it was built to test is restated in [`paper_thoughts.md`](paper_thoughts.md).
+
 ## The dot plot
 
 - **Reference dot** — no intervention, all 250 MGSM problems, same decode path.
@@ -168,6 +181,8 @@ All landed. Machinery detail: [`implementation.md`](implementation.md).
 | the sweep, shard-resumable, engine-agnostic | `scripts/e9_tradeoff_grid.py` |
 | the HF-vs-vLLM smoke gate (+ no-op detection) | `scripts/e9_smoke_compare.py` |
 | per-language faceting, six families | `fig_tradeoff_grid()` in `make_figs_e8.py` |
+| the dose-response — both axes vs. rung, per family | `fig_dose_response()` in `make_figs_e8.py` |
+| the cell/arm loader both figures share (dots CSV, item dump fallback) | `_e9_cells()` in `make_figs_e8.py` |
 | the SLURM chain | `scripts/prajna/e9_prajna.sbatch`, `submit_e9.sh` |
 
 Two notes for whoever reads the artifacts:

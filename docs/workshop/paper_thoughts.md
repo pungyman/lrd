@@ -8,30 +8,64 @@
 
 ## Claim
 
+**Revised 2026-08-25, when the full E9 grid was read for the first time.** The claim used to be
+that the intervention *trades* response fidelity for benchmark accuracy. The 37-arm sweep does not
+support that, and the correct claim is stronger — see the next section for the numbers.
+
 Causal intervention on a "language-specific subspace" — however the subspace is estimated
 (Zhao Alg. 1, our DiffPCA) and however it is removed (orthogonal projection, LEACE, Wiener) —
-**trades response fidelity for benchmark accuracy**. It does not buy accuracy. MGSM scores a
-number and cannot see the trade, so the published gain is a metric artifact.
+**does not buy accuracy, and does not trade for it either: it degrades response fidelity and
+accuracy together.** Where accuracy does move up, it moves because the model has switched to
+answering in another language, and MGSM scores a number that cannot see the switch. The published
+gain is a metric artifact.
 
 ## The shape of the evidence
 
-Not "our best arm loses". The claim is about the **whole family**: sweep the design space and
-every point that gains accuracy sits left of the clean model on fidelity, and every point that
-holds fidelity sits at or below it on accuracy. One figure carries this — per model, per
-language, a dot plot in (fidelity, accuracy) with the untouched model as the reference dot and
-six intervention families as six marker/colour classes, each spread over a small rank × λ grid
-(the layer band is held at Zhao's schedule throughout). The paper's claim is the **shape of the
-cloud**: no dot dominates the reference dot.
+Not "our best arm loses". The claim is about the **whole family** — 37 arms × 11 languages = 407
+cells on Qwen2.5-7B, and **no dot dominates the reference dot** in any of them.
+
+Two figures carry it, and they say different things.
+
+`fig_tradeoff_grid` is the (fidelity, accuracy) cloud, one panel per language, six families over a
+rank × λ grid with the layer band held at Zhao's schedule. It shows the **no-dominance** result.
+What it does *not* show is a frontier, because there isn't one — that is the finding that killed
+the old framing:
+
+| what an arm does to both axes | arms (of 37) |
+| --- | --- |
+| spends fidelity, accuracy flat — **pays and gets nothing** | **17 (46%)** |
+| loses fidelity *and* accuracy — **damage** | 13 (35%) |
+| no-op on both | 5 (14%) |
+| **trades** — accuracy up, fidelity down | **2 (5%)** |
+
+Regress Δaccuracy on Δfidelity across all 407 cells and the slope is **+0.080 (r = +0.168)** —
+*positive*, so the two fall together. A trade-off needs them to move in opposition. And more than
+half the grid (53.8% of cells) never moves fidelity at all, with a median accuracy change of
+−0.004: it simply does nothing.
+
+The two arms that do land in the trade quadrant are worth naming, because of which two they are:
+`alg1_proj` at rank 10, rungs 0.5 and 1.0 — **Zhao's published recipe and its half-dose
+neighbour**. The published configuration is the one place in a 37-arm sweep where the advertised
+effect appears at all, and it costs ~20 points of fidelity for ~2–3 points of accuracy.
+
+`fig_dose_response` is the mechanism picture, and it is the one to lead with. Dose rung on x,
+Δaccuracy and Δfidelity on y, one panel per family. In **all six families** both lines fall from
+the lightest dose to the heaviest; in **none** does accuracy rise as fidelity is spent. A scatter
+cannot show the absence of a frontier — absence has no shape — but a dose-response can.
 
 ## Contributions
 
 1. **A joint metric** (correct AND answered in the asked language) that makes the substitution
-   visible, and the argument that it should be the default in multilingual evaluation.
+   visible, and the argument that it should be the default in multilingual evaluation. Computed on
+   the grid: **36 of 37 arms lose on it**, from −0.002 to −0.570.
 2. **A family-level result, not an arm-level one**: 2 estimators × 3 operators × a rank × λ grid,
    so no reviewer can say we picked the wrong recipe or the wrong strength. The layer band stays
    at theirs — one fewer degree of freedom to be accused of exploiting.
 3. **The prompt-level deflation**: "answer in English" is free, needs no representation claim,
-   and is the baseline any accuracy gain must beat. Running now on Prajna (Qwen2.5-3B).
+   and is the baseline any accuracy gain must beat. Run on Qwen2.5-7B (2026-08-24): `en_cot` is
+   +0.040 accuracy for −0.590 fidelity, against the best intervention's +0.029 for −0.192 — so the
+   prompt beats the intervention outright on accuracy gain. Caveat to carry: `en_cot`'s significant
+   bn/te gains are truncation artifacts, and only German survives clean.
 4. **A reproducibility note** on the reference implementation (λ selected on test; a layer-index
    permutation that applies the wrong layer's projector; hooks live during decode).
 
