@@ -53,3 +53,11 @@ food_for_thought.md
 # origin/e7-mgsm-results-2026-07-23; regenerate with the git show recipe in
 # scripts/e8_joint_metric_smoke.py)
 results/E8/items/
+
+# Per-item generation dumps. These are the raw `output` rows, not analysis: 100 MB+ each for E9
+# (over GitHub's per-file limit, so a stray `git add -A` produces a rejected push, not a big repo).
+# Canonical copies live in the HF dataset repo `MO-AI-Research/LRD-E7-prajna`; the aggregates,
+# dots, calib and joint tables derived from them ARE committed and are what the figures read.
+results/E9/items/
+results/**/E9_grid_items_*.csv
+results/E8/promptctl_items_*.csv

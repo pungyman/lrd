@@ -29,6 +29,9 @@ Output: results/E8/joint_perlang_<model>.csv   -- arm x lang rows, no CIs (per-c
 Usage:
     python scripts/e8_joint_metric.py
     E8_BOOT=4000 E8_TRUNC_EPS=0.05 python scripts/e8_joint_metric.py
+    # E9: its own items dir, its own centre arm as a second reference, and te admitted
+    E8_ITEMS_DIR=results/E9/items E8_LOW=bn,sw,te,th \
+      E8_REFS=clean,e9_alg1_proj_r10_d100 python scripts/e8_joint_metric.py
 """
 from __future__ import annotations
 
@@ -45,9 +48,18 @@ N_BOOT = int(os.environ.get("E8_BOOT", "4000"))
 TRUNC_EPS = float(os.environ.get("E8_TRUNC_EPS", "0.05"))
 SEED = int(os.environ.get("E8_SEED", "0"))
 
-HIGH = ["de", "en", "es", "fr", "ja", "ru", "zh"]
-LOW = ["bn", "sw", "th"]                       # te excluded: floored / undetectable (see docs)
-POOLS = {"high": HIGH, "low": LOW, "all10": HIGH + LOW}
+# Language pools, overridable because which languages are *usable* depends on the campaign.
+# `te` is excluded from the LOW default, but the reason is historical and narrower than it looks:
+# on the pre-fix vLLM path `max_model_len=4096` admitted the over-long Telugu prompt and returned
+# zero tokens, so the A1 per-item CSVs carry te at acc 0.000 / fid 0.000 / trunc 1.000 -- dead data
+# that would drag any pool containing it. That bug is fixed (CLAUDE.md Corrections #4): E9 measures
+# te at acc 0.136 / fid 1.000, real but still truncation-pressed at 0.788 against a 512-token cap.
+# So: keep the default for the A1 tables, and pass `E8_LOW=bn,sw,te,th` for E9 or any post-fix run.
+HIGH = [l.strip() for l in os.environ.get("E8_HIGH", "de,en,es,fr,ja,ru,zh").split(",") if l.strip()]
+LOW = [l.strip() for l in os.environ.get("E8_LOW", "bn,sw,th").split(",") if l.strip()]
+# The combined pool is named for how many languages actually survive the filter below, so the label
+# can never claim a breadth the rows do not have (`all10` on A1, `all11` once te is admitted).
+POOLS = {"high": HIGH, "low": LOW, "all": HIGH + LOW}
 # Contrasts every arm is scored against. Overridable because the reference depends on the campaign:
 # A1 compares each operator to `clean` and to the projection baseline `alg1_tuned`, while E9's
 # baseline is `clean` plus its own centre arm (E8_REFS=clean,e9_alg1_proj_r10_d100). A ref that is
@@ -175,6 +187,8 @@ def run_model(model: str) -> tuple[pd.DataFrame, pd.DataFrame]:
     rows = []
     for pool, langs in POOLS.items():
         langs = [l for l in langs if l in set(d["lang"])]
+        if pool == "all":
+            pool = f"all{len(langs)}"
         cubes = {m: cube(d, m, arms, langs) for m in ("correct", "fid_strict", "joint", "trunc")}
         boots = {m: boot_pool(cubes[m], n_probs, np.random.default_rng(SEED))
                  for m in ("correct", "fid_strict", "joint")}
