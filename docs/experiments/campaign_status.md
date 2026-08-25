@@ -152,6 +152,153 @@ re-run of the E9 grid, starts with a re-extraction wherever it lands. The `acts_
 sidecars ARE banked, so the exact stratified problem selection survives even though the tensors do
 not.
 
+## Todo — queued 2026-08-25 from the E8-c3 / E9 analysis pass
+
+Raised by the first real read of the E9 per-item file and the C3 artifacts (both pulled off the HF
+dataset repo; the Prajna rsync never reached the laptop worktree — see the custody correction
+below). Ordered by what blocks the paper.
+
+1. **Re-run `te` and `bn` at a 1024-token cap.** Clean `te` is now acc 0.136 / fid 1.000 — the
+   zero-token bug really is gone — but `trunc` is **0.788** at a mean of 490 tokens against a 512
+   cap, and `bn` is 0.368 at 424. Both languages are truncation-confounded *at baseline*, before any
+   intervention, so every `te`/`bn` delta in E9 is currently measuring the token cap as much as the
+   edit. This also finishes `open.md` Q1.2: the floor was a pipeline bug **and** te is still
+   confounded. Correction #7's "512 is the repo default; err high" does not hold for these two.
+
+2. **Generate Figure 3** (`fig_tradeoff_grid()`), with two additions the data now demands: ring the
+   **10 of 37 arms that fail the repo's own `E8_TRUNC_EPS=0.05` gate**, and draw a chaos noise-floor
+   band. The three rank-32 arms are the extreme case — `diffpca_proj_r32_d100` runs `trunc=0.894`,
+   so the ledger's "rank-32 collapses everything to 0.107–0.229" is reporting the token cap as if it
+   were reasoning damage.
+
+3. **Pre-empt the falsifier dot in the paper text.** `e9_alg1_proj_r1_d100` gains on the joint
+   metric — +0.0160, CI [+0.004, +0.027] — which is precisely the refutation `paper_thoughts.md`
+   names. It dies under correction (bootstrap p=0.0060, McNemar p=0.0086, Holm across 37 arms needs
+   p<0.00135) and it churns 294 items to net 46, while its four sibling rank-1 arms churn the same
+   8.8–12.3% and net ±0.003. But a reviewer with the CSV will find it, so it must be addressed in
+   the text rather than left to be discovered. Related methodological note worth making: the
+   problem-cluster bootstrap does **not** capture decode chaos, so near-no-op arms have wider real
+   uncertainty than their CI admits; the rank-1 family spread (SD 0.0074) is the better noise floor.
+
+4. **Reframe the mechanism claim: the substitution target is Chinese, not English.** Tracing
+   `output_lang` on off-target responses, `alg1_leace_r10_d100` loses fidelity on **English only**
+   (0.144) and sends it to `zh` 100%; `alg1_proj_r10_d050` sends bn/ru/sw/ja to `zh` at 96–100%
+   (`de` is the exception, → `es` 91%); `diffpca_proj_r10_d200` sends everything to `zh` at 90–100%.
+   Qwen2.5-7B's clean `zh` accuracy is 0.812, second only to `en` — which is *why* accuracy rises.
+   The claim sharpens from "language substitution" to **collapse toward the model's dominant
+   pretraining language**, which also predicts gemma's mirror case instead of excepting it. The
+   sharpest form of the argument, and it favours us: **the substitution target is not even the
+   model's best language.** Clean `en` is 0.872 against `zh` 0.812, so if ablation were uncovering a
+   language-neutral reasoning space it should land in English, where the model is strongest. It
+   lands in the pretraining prior instead — evidence of a collapse, not a discovery. Do not
+   overstate it as "always Chinese": the E8 A1 arms on this same model split between `en`
+   (alg1_tuned, 55%) and `zh` (wiener_tuned, 62%), with an undetectable fraction inflated by te's
+   truncation. The safe form is *never the target language, always a dominant pretraining language*.
+
+5. **Correct the C3 read: `en_cot`'s low-resource gains are truncation artifacts.** `bn` +0.168 comes
+   with truncation 0.384 → 0.000 and `te` +0.088 with 0.784 → 0.240 — gaps 8–11× the gate. The only
+   clean significant `en_cot` gain is **German, +0.088** (0.048 → 0.008). The "helps low-resource"
+   headline largely dissolves. Separately worth reporting: `en_cot` instruction-following is itself
+   language-dependent (fid zh 0.896, ja 0.824, but bn 0.064, ru 0.080, th 0.136).
+
+6. **Re-run C3: add `zh` arms, and move every arm to all 250 problems.** Decided 2026-08-25, on
+   the back of items 4 and 5. Two changes, one job.
+   - **`zh_cot` / `zh_question`.** C3 was specced when the substitution target was believed to be
+     English — the E8 A1 arms sent `alg1_tuned` output to `en` 55% of the time. The E9 trace says
+     the interventions land in **`zh` at 96–100%**, so the arm that actually mimics the intervention
+     — *is ablation just doing what a Chinese prompt does?* — does not exist. Cheap to add: no
+     intervention, no activation cache, the same unhooked three-prompt path. Note `en` stays as the
+     **ceiling** arm regardless, because it genuinely is this model's best language (clean `en`
+     0.872 vs `zh` 0.812); the `zh` arms are the *mechanism mimic*, not a replacement ceiling.
+   - **`en_cot_native_cue` — disentangle the cue from the exemplars.** Writing
+     `docs/modules/prompts.md` surfaced that `en_cot` moves **two** things at once: the eight
+     exemplars *and* the final answer cue (`উত্তর:` → `Answer:`). That cue is the last token before
+     generation and the strongest single signal of output language, so `en_cot` is not the clean
+     "English reasoning demonstrated" manipulation it reads as. A fourth arm — English exemplars,
+     **native** cue — separates the two. It costs one block in `build_conditions`: the cue is
+     selected by `item["lang"]` (`build_mgsm_prompt` reads `item.get("lang")` before falling back to
+     `instr_lang`), so passing `en_ex` alongside `{"question": r["question"], "lang": lang}` is the
+     whole change. Strictly a mechanism arm — the paper needs only `en_cot` as the deflation
+     baseline — so drop it first if the run has to be cut.
+   - **All 250 problems, not the frozen 125.** The dev/test split exists to protect a *tuned*
+     hyperparameter — λ was selected on the dev half in E6, and "λ selected on test" is a
+     reproducibility criticism the paper levels at Zhao. C3 tunes nothing (three fixed prompts, no
+     search) and its exemplars come from the `train` split, so scoring all 250 contaminates nothing.
+     Keeping 125 buys joinability with A1; it costs alignment with **E9, which runs all 250**, and
+     that is the comparison the workshop paper now makes. Measured cost of the mismatch: C3 clean
+     0.634 against E9's 0.604 on the same ten languages — the frozen half is ~3 points easier, and
+     the bias sits directly on the `en_cot`-vs-intervention contrast.
+   - **Blocked on a code change:** `scripts/e8_prompt_control.py:136` hardcodes
+     `split_dev_test(built[k], dev_frac=0.5, seed=0)` with no knob. Add `PC_SPLIT=test|all`
+     alongside the existing `PC_LANGS` / `PC_NSHOT`, defaulting to `test` so old numbers reproduce.
+   - **Raise `PC_MAX_NEW` to 1024 in the same run — this is the trap.** C3's own clean arm carries
+     `te` truncation 0.784 and `bn` 0.384 at the 512 default, i.e. the identical confound item 1
+     flags for E9. Re-running at 512 would reproduce it and burn the hour for nothing. Doing items
+     1 and 6 at one cap also keeps C3 and E9 on the same decode budget, which item 9 needs anyway.
+   - Sizing: 6 arms × 10 langs × 250 = 15k generations, against the 3.75k that took 17:54 — call it
+     an hour or so on vLLM (`en_question` and `zh_question` are each one prompt set decoded ten
+     times, so the real decode cost is nearer 4.5 arms'). Re-running `en_cot`/`en_question` at 250 supersedes the current C3 numbers;
+     keep the 125-problem artifacts, since every ledger figure above cites them. **Ask before
+     submitting** (`CLAUDE.md` § Job control).
+
+7. ~~**Fix `scripts/e8_joint_metric.py`'s hardcoded language pools.**~~ **Done 2026-08-25.** `HIGH`
+   and `LOW` now read `E8_HIGH` / `E8_LOW`, defaulting to the old values so every A1 number
+   reproduces untouched, and the combined pool is named from the languages that actually survive the
+   filter — `all10` on A1, `all11` once `te` is admitted — so the label can no longer claim a breadth
+   the rows do not have. The te-exclusion comment now carries the real reason and the real numbers
+   rather than "floored / undetectable". Verified against `results/E9/items`: **exact** agreement
+   (max |Δjoint| = 0.0) with an independent calculation of the same 38 arms.
+
+   Worth recording, because it is the repo's own machinery confirming item 3 rather than an ad-hoc
+   script: run with Holm correction across the arm family, `e9_alg1_proj_r1_d100` comes back at
+   **holm_p = 0.0625**. The falsifier dot fails correction.
+
+8. ~~**Land the small artifacts in the tree.**~~ **Done 2026-08-25.** `E9_grid_{agg,dots}`,
+   `E9_calib` and `promptctl_{agg,paired}` are in, plus a new artifact that did not exist before:
+   **`results/E9/joint_{perlang,pooled}_Qwen2.5-7B-Instruct.csv` and `joint_summary.csv`** — the
+   38-arm joint table with problem-cluster bootstrap CIs, Holm correction and the truncation gate, at
+   `E8_BOOT=4000`. That is the paper's headline metric computed on the paper's headline figure's
+   data for the first time. Regenerate with the `E8_ITEMS_DIR=results/E9/items E8_LOW=bn,sw,te,th`
+   invocation now documented in the script's own docstring. 416 KB total; nothing large is tracked.
+
+   The footgun is closed too. `.gitignore` now covers `results/E9/items/`,
+   `results/**/E9_grid_items_*.csv` and `results/E8/promptctl_items_*.csv` — previously only
+   `results/E8/items/` was ignored, so the 104 MB E9 per-item file was one `git add -A` from a
+   **rejected push**, since it exceeds GitHub's 100 MB per-file limit. Canonical copies of the
+   per-item dumps stay on HF.
+
+9. **Do not put C3 and E9 on a shared axis unadjusted.** C3 clean over its 10 languages is 0.634
+   (n=125 test split) against E9's 0.604 on the same 10 (n=250) — the frozen test half is ~3 points
+   easier. `tradeoff_grid.md` proposes overlaying A1 tuned points on the E9 panels, which is the same
+   hazard Correction #5 describes in a different guise.
+
+10. **Prompt anatomy is now written down — `docs/modules/prompts.md` (landed 2026-08-25).** Asked
+    for during the C3 discussion, because "8-shot exemplars" turns out to be the single most
+    load-bearing undocumented thing in the prompt path and `src/prompts.py` was the only src module
+    with no page under `docs/modules/`. It walks one real English prompt end to end, then shows
+    exactly which bytes each `c3` arm moves. Three things it pins down that were previously folklore:
+    MGSM's `train` split has **exactly eight rows**, so `n_shot=8` means *all of them* and lowering
+    it only removes examples; the `Question:` / `Step-by-Step Answer:` labels are baked into the
+    `train` field values while `test` carries neither, so the ninth block is unlabelled; and
+    `en_cot` moves the **answer cue as well as the exemplars**, so it is not a clean exemplars-only
+    manipulation — the cue is the last token before generation and the strongest single signal of
+    output language. Indexed in `docs/README.md`. Remaining gap: `dose`, `e9_grid`, `evaluate`,
+    `models`, `operators`, `progress`, `tuning` and `vllm_backend` still have no module page.
+
+### Ledger corrections this pass turned up
+
+- **The custody table's third copy does not exist.** `results/E9/` is absent from the laptop
+  worktree, there is no `promptctl_*` anywhere in it, and no `results/E8/items/`. Everything under
+  `results/` there is E7/A1-era. Custody is **HF + Prajna**, two copies, not three.
+- **"No arm buys accuracy" is not what the numbers say.** Twelve arms sit above clean on accuracy;
+  `alg1_proj_r10_d050` is +0.0295 and survives Holm (McNemar p=1.2e-4). The defensible claim is the
+  one already in `paper_thoughts.md` — *no dot dominates the reference dot* — and on the joint metric
+  that holds: 36 of 37 arms lose, from −0.002 to −0.570.
+- **The headline replication, stated properly.** Zhao's published schedule (`alg1_proj_r10_d100`) is
+  +0.020 accuracy, −0.223 fidelity, **joint −0.125**. And the accuracy gain is *not* concentrated in
+  low-resource languages: for `alg1_proj_r10_d050`, high-resource mean Δacc +0.033 against
+  low-resource +0.024, with `sw` going backwards (−0.036).
+
 ## Housekeeping debt
 
 - **`handoff_prajna.md` is E7-era.** Accurate for E7, but it predates vLLM, E8 and E9 — a reader
