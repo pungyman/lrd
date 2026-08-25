@@ -15,9 +15,12 @@
 #            rebuilt basis matches the banked one where both exist (Qwen2.5-3B).
 #   c3       prompt-level control (C3 / paper §6). NEEDS NO CACHE AND NO SUBSPACE — no hooks are
 #            installed at all — so it can run first, or concurrently with extract on another node.
-#            Runs on vLLM by default (E5_ENGINE=vllm): 3750 unhooked generations is exactly the
-#            straggler-bound workload continuous batching wins on (~20-40 min vs 1.5-3 h on HF).
-#            All three arms are unhooked, so the vLLM path carries no intervention-fidelity risk.
+#            Runs on vLLM by default (E5_ENGINE=vllm): unhooked generation is exactly the
+#            straggler-bound workload continuous batching wins on. As of 2026-08-25 this phase is
+#            7 conditions x 250 problems = 16,750 generations at a 1024-token cap (the 3750-at-512
+#            version took 17:54), so budget roughly 1.5-2.5 h. Every arm is unhooked, so the vLLM
+#            path carries no intervention-fidelity risk. The knobs that set the run's shape live
+#            in the c3 case block below, NOT in your shell -- see --export=NONE above.
 #            Pass the engine as the 3rd POSITIONAL arg (`... c3 <model> hf`) — E5_ENGINE from the
 #            submitting shell is dropped by --export=NONE, same trap as LRD_MODEL above.
 #   d1       Zhao's 4x4 lambda grid replication (D1 / paper §8). Needs the cache.
@@ -135,8 +138,40 @@ case "$PHASE" in
     ;;
 
   c3)
-    # No cache, no subspace, no hooks. ~3 conditions x 10 langs x 125 items = 3750 generations.
-    # vLLM by default; all three arms are unhooked, so run_eval's hooks-without-spec guard is moot.
+    # No cache, no subspace, no hooks. vLLM by default; every arm is unhooked, so run_eval's
+    # hooks-without-spec guard is moot and there is no intervention-fidelity risk on that path.
+    #
+    # THE RUN'S SHAPE IS SET HERE, NOT BY THE SUBMITTING SHELL. --export=NONE drops every PC_*
+    # you export before sbatch, exactly like LRD_MODEL. Edit these four lines to change the run.
+    #
+    #   PC_SPLIT=all      all 250 MGSM problems, not the frozen 125. The dev/test split protects a
+    #                     TUNED hyperparameter; C3 tunes nothing (fixed prompts, no search, and its
+    #                     exemplars come from the `train` split), so `all` contaminates nothing --
+    #                     and it is what E9 scores, which is who these numbers get compared to. The
+    #                     frozen half runs ~3 points easier (clean 0.634 vs 0.604).
+    #   PC_PIVOTS=en,zh   `en` was specced as the substitution target and is not it: E9 sends
+    #                     output to zh at 96-100%, and the 2026-08-24 C3 run's own outputs agree --
+    #                     63% of en_cot's off-target responses were Chinese (bn 85%, te 95%,
+    #                     th 95%). `en` stays as the CEILING arm (clean en 0.872 vs zh 0.812); the
+    #                     zh arms are the mechanism mimic.
+    #   PC_NATIVE_CUE=1   adds `{p}_cot_nativecue`: pivot exemplars, NATIVE answer cue. `{p}_cot`
+    #                     moves the exemplars AND the cue, and the cue is the last token before
+    #                     generation -- the strongest single signal of output language. Cut this
+    #                     first if the run needs trimming; it is mechanism, not headline.
+    #   PC_MAX_NEW=1024   512 is not enough. At 512 the CLEAN arm truncates 0.784 of `te` and 0.384
+    #                     of `bn` (mean 490 / 424 generated tokens), so both languages are
+    #                     confounded before any prompt change -- en_cot's headline bn/te gains are
+    #                     mostly truncation relief. Keep this equal to E9's cap so the two runs
+    #                     share a decode budget.
+    #
+    # 7 conditions: clean + {en,zh} x {cot, cot_nativecue, question}. The zh arms skip zh itself
+    # (a pivot arm on its own language is byte-identical to clean), so 2500*4 + 2250*3 = 16,750
+    # generations. Verify offline before submitting: PC_DRYRUN=1 PC_SPLIT=all PC_PIVOTS=en,zh \
+    # PC_NATIVE_CUE=1 python scripts/e8_prompt_control.py
+    export PC_SPLIT=all
+    export PC_PIVOTS=en,zh
+    export PC_NATIVE_CUE=1
+    export PC_MAX_NEW=1024
     ENGINE="${ENGINE_ARG:-${E5_ENGINE:-vllm}}"
     if [[ "$ENGINE" == "vllm" ]]; then
       require_vllm

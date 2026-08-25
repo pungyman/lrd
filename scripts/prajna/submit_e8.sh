@@ -43,8 +43,10 @@ esac
 mkdir -p slurm_logs
 [[ -x .venv/bin/python ]] || { echo "ERROR: run scripts/prajna/setup_prajna.sh first." >&2; exit 1; }
 
-# Walltimes: generous, since a kill costs a resubmit. c3 is 3 conds x 10 langs x 125 items;
-# d1 is 6 langs x 2 arms x 15 cells x 100 items but shards and resumes.
+# Walltimes: generous, since a kill costs a resubmit. c3 is 7 conds over 250 items at a 1024-token
+# cap = 16,750 generations (the old 3-cond / 125-item / 512-cap version took 17:54, so budget
+# 1.5-2.5 h); c3 does NOT shard or resume, so a walltime kill costs the whole phase. d1 is 6 langs
+# x 2 arms x 15 cells x 100 items but shards and resumes.
 walltime() {
   case "$1" in
     extract) echo "04:00:00" ;;

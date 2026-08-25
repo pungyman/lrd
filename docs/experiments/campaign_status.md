@@ -218,45 +218,37 @@ below). Ordered by what blocks the paper.
    headline largely dissolves. Separately worth reporting: `en_cot` instruction-following is itself
    language-dependent (fid zh 0.896, ja 0.824, but bn 0.064, ru 0.080, th 0.136).
 
-6. **Re-run C3: add `zh` arms, and move every arm to all 250 problems.** Decided 2026-08-25, on
-   the back of items 4 and 5. Two changes, one job.
-   - **`zh_cot` / `zh_question`.** C3 was specced when the substitution target was believed to be
-     English — the E8 A1 arms sent `alg1_tuned` output to `en` 55% of the time. The E9 trace says
-     the interventions land in **`zh` at 96–100%**, so the arm that actually mimics the intervention
-     — *is ablation just doing what a Chinese prompt does?* — does not exist. Cheap to add: no
-     intervention, no activation cache, the same unhooked three-prompt path. Note `en` stays as the
-     **ceiling** arm regardless, because it genuinely is this model's best language (clean `en`
-     0.872 vs `zh` 0.812); the `zh` arms are the *mechanism mimic*, not a replacement ceiling.
-   - **`en_cot_native_cue` — disentangle the cue from the exemplars.** Writing
-     `docs/modules/prompts.md` surfaced that `en_cot` moves **two** things at once: the eight
-     exemplars *and* the final answer cue (`উত্তর:` → `Answer:`). That cue is the last token before
-     generation and the strongest single signal of output language, so `en_cot` is not the clean
-     "English reasoning demonstrated" manipulation it reads as. A fourth arm — English exemplars,
-     **native** cue — separates the two. It costs one block in `build_conditions`: the cue is
-     selected by `item["lang"]` (`build_mgsm_prompt` reads `item.get("lang")` before falling back to
-     `instr_lang`), so passing `en_ex` alongside `{"question": r["question"], "lang": lang}` is the
-     whole change. Strictly a mechanism arm — the paper needs only `en_cot` as the deflation
-     baseline — so drop it first if the run has to be cut.
-   - **All 250 problems, not the frozen 125.** The dev/test split exists to protect a *tuned*
-     hyperparameter — λ was selected on the dev half in E6, and "λ selected on test" is a
-     reproducibility criticism the paper levels at Zhao. C3 tunes nothing (three fixed prompts, no
-     search) and its exemplars come from the `train` split, so scoring all 250 contaminates nothing.
-     Keeping 125 buys joinability with A1; it costs alignment with **E9, which runs all 250**, and
-     that is the comparison the workshop paper now makes. Measured cost of the mismatch: C3 clean
-     0.634 against E9's 0.604 on the same ten languages — the frozen half is ~3 points easier, and
-     the bias sits directly on the `en_cot`-vs-intervention contrast.
-   - **Blocked on a code change:** `scripts/e8_prompt_control.py:136` hardcodes
-     `split_dev_test(built[k], dev_frac=0.5, seed=0)` with no knob. Add `PC_SPLIT=test|all`
-     alongside the existing `PC_LANGS` / `PC_NSHOT`, defaulting to `test` so old numbers reproduce.
-   - **Raise `PC_MAX_NEW` to 1024 in the same run — this is the trap.** C3's own clean arm carries
-     `te` truncation 0.784 and `bn` 0.384 at the 512 default, i.e. the identical confound item 1
-     flags for E9. Re-running at 512 would reproduce it and burn the hour for nothing. Doing items
-     1 and 6 at one cap also keeps C3 and E9 on the same decode budget, which item 9 needs anyway.
-   - Sizing: 6 arms × 10 langs × 250 = 15k generations, against the 3.75k that took 17:54 — call it
-     an hour or so on vLLM (`en_question` and `zh_question` are each one prompt set decoded ten
-     times, so the real decode cost is nearer 4.5 arms'). Re-running `en_cot`/`en_question` at 250 supersedes the current C3 numbers;
-     keep the 125-problem artifacts, since every ledger figure above cites them. **Ask before
-     submitting** (`CLAUDE.md` § Job control).
+6. **Re-run C3 — code is ready, needs a `sbatch` (2026-08-25).** `PC_SPLIT`, `PC_PIVOTS` and
+   `PC_NATIVE_CUE` have landed in `scripts/e8_prompt_control.py`, and the shape of the run is wired
+   into the `c3` case block of `e8_prajna.sbatch` — **not** exportable from the submitting shell,
+   because that job is `--export=NONE`. Seven conditions: `clean` + {en,zh} × {cot, cot_nativecue,
+   question}. The zh arms skip `zh` itself (a pivot arm on its own language is byte-identical to
+   `clean`), so 2500×4 + 2250×3 = **16,750 generations** at a 1024-token cap. Budget 1.5–2.5 h
+   against the 17:54 the old 3,750-at-512 run took; `c3` does **not** shard or resume, so a
+   walltime kill costs the whole phase — the 8 h allowance stands.
+
+   ```
+   sbatch scripts/prajna/e8_prajna.sbatch c3 Qwen/Qwen2.5-7B-Instruct
+   ```
+
+   Verified offline with `PC_DRYRUN=1`, which exercises the whole model-free construction and both
+   asserts: the default config still builds **exactly** the committed 2026-08-24 run (3 arms, 10
+   languages, 125/lang, 3,750 generations), and every arm's prompt was inspected — `zh_cot` gets
+   Chinese exemplars and the `答案:` cue, `zh_cot_nativecue` gets Chinese exemplars and the native
+   `উত্তর:` cue, `en_question` gets the English twin of the same problem.
+
+   Why each knob is set the way it is:
+
+   - **`PC_SPLIT=all`** — all 250, not the frozen 125. The split protects a *tuned* hyperparameter;
+     C3 tunes nothing and its exemplars come from `train`, so `all` contaminates nothing and it is
+     what E9 scores. The frozen half runs ~3 points easier (clean 0.634 vs 0.604).
+   - **`PC_PIVOTS=en,zh`** — see item 12: `en_cot` already produces *Chinese*, so the zh arms are
+     the mechanism mimic. `en` stays as the ceiling arm, being the model's best language.
+   - **`PC_NATIVE_CUE=1`** — `{p}_cot` moves the exemplars *and* the cue; this separates them. Cut
+     first if the run must be trimmed — it is mechanism, not headline.
+   - **`PC_MAX_NEW=1024`** — at 512 the **clean** arm truncates 0.784 of `te` and 0.384 of `bn`, so
+     both are confounded before any prompt change. Same cap as item 1 wants for E9, which keeps the
+     two runs on one decode budget (item 9).
 
 7. ~~**Fix `scripts/e8_joint_metric.py`'s hardcoded language pools.**~~ **Done 2026-08-25.** `HIGH`
    and `LOW` now read `E8_HIGH` / `E8_LOW`, defaulting to the old values so every A1 number
@@ -338,6 +330,28 @@ below). Ordered by what blocks the paper.
     **Caveat for me, recorded deliberately:** I reported the trade-off framing back as confirmed
     earlier in this same session, off the pooled A1 table and the two headline arms. That was
     reading two arms as if they were the family. The 37-arm sweep is what caught it.
+
+12. **C3's joint metric, and the finding that `en_cot` does not produce English (2026-08-25).**
+    The joint metric had never been computed for the prompt control. Macro-mean over 10 languages,
+    paired problem-cluster bootstrap (4000): `clean` 0.630, **`en_cot` 0.274 (Δ −0.355
+    [−0.390,−0.321])**, **`en_question` 0.000 (Δ −0.630 [−0.670,−0.587])**. So on the metric the
+    paper leads with, the prompt control is *worse than every arm in the E9 grid* — the worst there
+    was −0.570. The deflation still works and works in both directions: `en_cot` beats the best
+    intervention on raw accuracy (+0.040 vs +0.029), and loses far more on joint. The prompt does
+    the same trick, harder, while being honest about it.
+
+    The finding: **59.4% of `en_cot` responses are off-target, and 63% of those are Chinese, not
+    English** — bn→zh 85%, te→zh 95%, th→zh 95%, ru→zh 66%, ja→zh 82%; only de/es/fr/sw go mostly
+    to English. Verified by inspecting outputs rather than trusting `detlang`: genuine Han script,
+    47.8% CJK characters, fluent Chinese chain-of-thought. **The zh attractor is therefore not an
+    artifact of representation surgery.** It appears when the language signal is disturbed by
+    prompting too, which says the destination is a property of the model's pretraining prior rather
+    than of the method — and that the arm is misnamed for six of ten languages.
+
+    Correction to something said earlier in this session: `reasoning_lang` being empty is **not** a
+    defect. `evaluate.run_eval` populates it only when a `<think>` trace is emitted, and
+    Qwen2.5-7B-Instruct is not a reasoning model; `strip_reasoning` is a no-op there, so
+    `output_lang` already covers the entire generation, chain of thought included. Nothing to fix.
 
 ### Ledger corrections this pass turned up
 
