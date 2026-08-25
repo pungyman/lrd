@@ -60,6 +60,7 @@ flowchart LR
 | `candidates`| [modules/candidates.md](modules/candidates.md) | The five comparable subspaces at one layer (Alg1 / none / DiffPCA / pooled / random) for E3 / E4. |
 | `geometry`  | [modules/geometry.md](modules/geometry.md)   | Vector↔subspace (`ρ`) and subspace↔subspace (principal angles, projector distance) geometry + bootstrap CIs. |
 | `benchmarks` | [modules/benchmarks.md](modules/benchmarks.md) | **E5 design spec (not yet implemented):** MGSM / M-MMLU / XWinograd loaders, MC/cloze scoring, the modular intervention machinery, and the eval harness. |
+| `prompts`   | [modules/prompts.md](modules/prompts.md)     | How an MGSM prompt is assembled — the 8 `train` exemplars, the localized answer keyword, and exactly what E8 `c3` swaps. |
 
 ## Conventions used across these docs
 
