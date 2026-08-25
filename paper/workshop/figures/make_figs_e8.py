@@ -319,47 +319,112 @@ def fig_tradeoff() -> None:
     save(fig, f"fig_tradeoff{suffix}")
 
 
-def fig_tradeoff_grid() -> None:
-    """E9: the trade-off cloud, ONE PANEL PER LANGUAGE, on all 250 problems.
+def _e9_cells() -> "pd.DataFrame | None":
+    """Load the E9 grid as one cell-per-(model, cond, lang) frame, preferring the small CSV.
 
-    Reads `E9_ITEMS_DIR` (default `results/E9/items`, written by `scripts/e9_tradeoff_grid.py`).
-    Unlike `fig_tradeoff()`, spread within a family here IS across intervention strength and rank:
-    marker size encodes the dose rung, the filled centre marker is Zhao's published lambda verbatim,
-    and a ringed marker means that cell's dose solve CLAMPED (it sits at a dose it was not asked
-    for). Languages are faceted, not pooled -- the per-language lambda calibration is the point.
+    Two sources, in order. `E9_DOTS_GLOB` (default `results/E9/*/E9_grid_dots_*.csv`) is the ~70 KB
+    per-cell summary that `scripts/e9_tradeoff_grid.py` writes alongside the per-item dump; it is
+    committed, so the figure regenerates from a clean clone. `E9_ITEMS_DIR` is the 100 MB+ per-item
+    dump, which is gitignored and lives in the HF dataset repo -- it is the fallback, and the only
+    source for a run whose dots CSV was not kept.
 
-    E9's dots are n=250 and do NOT share an evaluation set with the A1 n=125 dots, so the two are
-    never drawn on one axis here (design_rationale.md). Each panel carries its own clean reference.
+    The dots file carries `family` / `rank` / `rung` / `clamped` / `trunc` already (verified equal to
+    `e9_grid.parse_arm` on all 37 arms), so the item path exists only to reproduce them.
     """
-    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "src"))
-    from e9_grid import parse_arm
+    dots = sorted(pathlib.Path().glob(os.environ.get(
+        "E9_DOTS_GLOB", "results/E9/*/E9_grid_dots_*.csv")))
+    dots = [f for f in dots if "smoke" not in f.name]
+    if dots:
+        fr = []
+        for f in dots:
+            c = pd.read_csv(f)
+            # the dots CSV has no `model` column -- it is one file per model tag, named for it
+            c["model"] = f.stem.replace("E9_grid_dots_", "")
+            fr.append(c)
+        cell = pd.concat(fr, ignore_index=True).rename(columns={"acc": "correct"})
+        return cell[["model", "cond", "lang", "correct", "fid", "trunc",
+                     "family", "rank", "rung", "clamped"]]
 
     items_dir = pathlib.Path(os.environ.get("E9_ITEMS_DIR", "results/E9/items"))
     fs = sorted(items_dir.glob("*__*.csv"))
     if not fs:
-        print(f"[fig_tradeoff_grid] no shards in {items_dir} — skipping (run scripts/e9_tradeoff_grid.py)")
-        return
+        return None
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "src"))
+    from e9_grid import parse_arm
     d = pd.concat([pd.read_csv(f) for f in fs], ignore_index=True)
     d["correct"] = d.correct.astype(float)
     d["fid"] = (d.output_lang.astype(str) == d.lang).astype(float)
-    cell = (d.groupby(["model", "cond", "lang"])[["correct", "fid"]].mean().reset_index()
+    d["trunc"] = d.truncated.astype(float)
+    cell = (d.groupby(["model", "cond", "lang"])[["correct", "fid", "trunc"]].mean().reset_index()
             .merge(d.drop_duplicates(["cond", "lang"])[["cond", "lang", "clamped"]],
                    on=["cond", "lang"], how="left"))
     parsed = cell.cond.map(lambda c: parse_arm(c) or {})
     for k in ("family", "rank", "rung"):
         cell[k] = parsed.map(lambda p, k=k: p.get(k))
+    return cell
+
+
+def fig_tradeoff_grid() -> None:
+    """E9: the trade-off cloud, ONE PANEL PER LANGUAGE, on all 250 problems.
+
+    Source: `_e9_cells()` -- the committed dots CSV by preference, the per-item dump as fallback.
+    Spread within a family here IS across intervention strength and rank: marker size encodes the
+    dose rung and the filled centre marker is Zhao's published lambda verbatim. Languages are
+    faceted, not pooled -- the per-language lambda calibration is the point.
+
+    Two honesty annotations, both of which change how the cloud should be read:
+
+    * **Hollow marker = truncation-confounded** -- this cell's truncation rate differs from its own
+      clean reference by more than `E9_TRUNC_EPS` (default 0.05, matching `e8_joint_metric.py`), so
+      it is measuring the generation cap as much as the edit. On Qwen2.5-7B this fires on 112 of 407
+      cells, overwhelmingly in `bn` / `sw` / `te` / `th`, whose clean truncation is already 0.37-0.79
+      against a 512-token cap. NB this is a different meaning of "hollow" from `fig_joint`, where it
+      marks a CI covering zero; that convention is not used in this figure, so there is no clash
+      within a panel, but the captions must not be copied between the two.
+    * **Shaded band = the decode-chaos floor** -- +-1.96 SD of the accuracy of the rank-1 arms that
+      are effectively no-ops in that language (fidelity within 0.02 of clean). Greedy decode is
+      chaotic: a near-zero edit still reshuffles ~10% of items, so accuracy moves without any effect
+      being present. A dot inside the band has not been shown to differ from the untouched model.
+      Drawn only where at least three no-op arms survive the filter (so not for `sw`).
+
+    A ringed marker means that cell's dose solve CLAMPED -- it sits at a dose it was not asked for.
+    Retained because the mechanism is live, though on the 250-problem run nothing clamps (all 418
+    cells are `clamped=False`, unlike the n=512 pilot that `tradeoff_grid.md` was written from).
+
+    E9's dots are n=250 and do NOT share an evaluation set with the A1 n=125 dots, so the two are
+    never drawn on one axis here (design_rationale.md). Each panel carries its own clean reference.
+    """
+    cell = _e9_cells()
+    if cell is None:
+        print("[fig_tradeoff_grid] no E9 dots or item shards found — skipping "
+              "(run scripts/e9_tradeoff_grid.py)")
+        return
+    eps = float(os.environ.get("E9_TRUNC_EPS", "0.05"))
 
     for model, gm in cell.groupby("model", sort=False):
+        base_t = gm[gm.cond == "clean"].set_index("lang").trunc
+        base_f = gm[gm.cond == "clean"].set_index("lang").fid
+        gm = gm.assign(confounded=(gm.trunc - gm.lang.map(base_t)).abs() > eps)
         langs = sorted(gm.lang.unique())
         ncol = min(4, max(1, len(langs)))
         nrow = -(-len(langs) // ncol)
-        fig, axes = plt.subplots(nrow, ncol, figsize=(1.85 * ncol + 0.6, 1.85 * nrow + 0.9),
+        # +1.45 not +0.9 of vertical slack: the legend runs to three rows once the two honesty
+        # annotations are in it, and at +0.9 it climbs into the x-axis label.
+        fig, axes = plt.subplots(nrow, ncol, figsize=(1.85 * ncol + 0.6, 1.85 * nrow + 1.45),
                                  sharex=True, sharey=True, squeeze=False)
+        n_conf = n_band = 0
         for ax, lang in zip(axes.ravel(), langs):
             g = gm[gm.lang == lang]
             base = g[g.cond == "clean"]
             if len(base):
                 bx, by = float(base.fid.iloc[0]), float(base.correct.iloc[0])
+                # the decode-chaos floor: spread of the rank-1 arms that are no-ops *here*
+                noop = g[(g["rank"] == 1)
+                         & ((g.fid - float(base_f.get(lang, 1.0))).abs() <= 0.02)]
+                if len(noop) >= 3:
+                    band = 1.96 * float(noop.correct.std())
+                    ax.axhspan(by - band, by + band, color=INK2, alpha=0.10, lw=0, zorder=0)
+                    n_band += 1
                 ax.axvline(bx, color=INK2, lw=0.7, ls=(0, (4, 2)), zorder=1)
                 ax.axhline(by, color=INK2, lw=0.7, ls=(0, (4, 2)), zorder=1)
                 ax.scatter([bx], [by], s=130, marker="*", c=INK, edgecolors="white",
@@ -370,10 +435,17 @@ def fig_tradeoff_grid() -> None:
                     continue
                 col, mk = E9_FAM_STYLE[fam]
                 sizes = gg.rung.map(lambda r: E9_RUNG_SIZE.get(float(r), 16))
+                conf = gg.confounded.to_numpy()
+                n_conf += int(conf.sum())
+                if (~conf).any():               # solid: truncation matches clean, dot is readable
+                    ax.scatter(gg.fid[~conf], gg.correct[~conf], s=sizes[~conf], marker=mk, c=col,
+                               alpha=0.75, edgecolors="none", zorder=3)
+                if conf.any():                  # hollow: measuring the token cap as much as the edit
+                    ax.scatter(gg.fid[conf], gg.correct[conf], s=sizes[conf], marker=mk,
+                               facecolors="none", edgecolors=col, linewidths=0.8, alpha=0.9,
+                               zorder=4)
                 clamp = gg.clamped.astype(str).str.lower().isin(["true", "1"])
-                ax.scatter(gg.fid, gg.correct, s=sizes, marker=mk, c=col, alpha=0.75,
-                           edgecolors="none", zorder=3)
-                if clamp.any():                     # ring the cells that did not reach their dose
+                if clamp.any():                 # ring the cells that did not reach their dose
                     ax.scatter(gg.fid[clamp], gg.correct[clamp], s=sizes[clamp] + 44, marker=mk,
                                facecolors="none", edgecolors=INK, linewidths=0.7, zorder=5)
             ax.set_title(lang, color=INK)
@@ -385,22 +457,25 @@ def fig_tradeoff_grid() -> None:
                 ax.spines[sp].set_visible(False)
         for ax in axes.ravel()[len(langs):]:
             ax.axis("off")
-        fig.supxlabel("responds in the language it was asked in", fontsize=8.5, y=0.055)
+        fig.supxlabel("responds in the language it was asked in", fontsize=8.5, y=0.145)
         fig.supylabel("accuracy", fontsize=8.5, x=0.02)
         handles = [Line2D([], [], color=INK, marker="*", ls="none", ms=11, mec="white", mew=0.6,
                           label="no intervention")]
         handles += [Line2D([], [], color=E9_FAM_STYLE[f][0], marker=E9_FAM_STYLE[f][1], ls="none",
                            ms=6, mec="white", mew=0.6, label=E9_FAM_LABEL[f])
                     for f in E9_FAM_ORDER if (gm.family == f).any()]
+        handles += [Line2D([], [], color=INK2, marker="o", ls="none", ms=6, mfc="none", mew=0.9,
+                           label="truncation-confounded"),
+                    Rectangle((0, 0), 1, 1, color=INK2, alpha=0.10, label="decode-chaos floor")]
         fig.legend(handles=handles, loc="lower center", ncol=min(4, len(handles)), frameon=False,
-                   handlelength=1.0, bbox_to_anchor=(0.5, -0.03))
-        fig.subplots_adjust(wspace=0.09, hspace=0.28, bottom=0.17, left=0.1)
+                   handlelength=1.0, bbox_to_anchor=(0.5, 0.005))
+        fig.subplots_adjust(wspace=0.09, hspace=0.28, bottom=0.235, left=0.1)
         save(fig, f"fig_tradeoff_grid_{SHORT.get(model, model)}")
         n_arm = gm[gm.cond != "clean"].cond.nunique()
         print(f"[fig_tradeoff_grid] {model}: {len(langs)} langs x {n_arm} arms, "
               f"{int(gm.family.notna().sum())} placed cells, "
-              f"{int(gm.family.isna().sum() - (gm.cond == 'clean').sum())} unplaced")
-
+              f"{int(gm.family.isna().sum() - (gm.cond == 'clean').sum())} unplaced; "
+              f"{n_conf} truncation-confounded, {n_band}/{len(langs)} panels with a chaos floor")
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)

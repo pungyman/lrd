@@ -4,7 +4,8 @@
 [`design_rationale.md`](design_rationale.md). Paper framing:
 [`paper_thoughts.md`](paper_thoughts.md).
 
-Output: per model, per language, a dot plot in (response fidelity, accuracy).
+Output: per model, per language, a dot plot in (response fidelity, accuracy). **Generated**
+2026-08-25 for Qwen2.5-7B: `paper/workshop/figures/fig_tradeoff_grid_Qwen2.5-7B.{pdf,png}`.
 
 ## The dot plot
 
@@ -49,14 +50,23 @@ in bn as in de — because `dose(αλ) = α²·dose(λ)` makes a per-language-re
 - A cell whose `α` hits the `[0.3, 3.0]` clamp did **not** reach its target: it is recorded as
   `..._clamped` and ringed in the figure. On the n=512 pilot only `diffpca × wiener` on `bn`
   clamped — that family's centre dose spans **13.7×** across languages, against 1.4–2.4× for every
-  other family.
+  other family. **On the real 250-problem run nothing clamped**: all 418 cells came back
+  `clamped=False`, so the ringed-marker convention never fires in the published figure. The ring is
+  kept in the code because the mechanism is live, not because it is exercised.
 
 State in the caption, do not bury: the centre deliberately sits off its own rungs' absolute dose
 scale.
 
 Per cell, record: `lambda_mid`, `lambda_high`, `alpha`, `dose_target`, `dose_measured`,
-`dose_centre`, `clamped`, `lambda_source`. Where an E6 per-language dev selection
-exists for an arm, plot it as an extra annotated dot ("our tuned point"), not as the centre.
+`dose_centre`, `clamped`, `lambda_source`.
+
+**The "our tuned point" overlay was dropped (2026-08-25).** This spec originally said to plot any E6
+per-language dev selection as an extra annotated dot. `fig_tradeoff_grid()` deliberately does not:
+the A1 tuned dots are n=125 on the frozen test half and E9's are n=250 on all problems, so the two
+share no evaluation set and putting them on one axis is exactly the hazard `CLAUDE.md` Corrections
+#5 describes. Measured, for the record: clean accuracy is 0.634 on the 125-problem half against
+0.604 on all 250 over the same ten languages — the frozen half is ~3 points easier. If the tuned
+points are ever wanted on this figure they need their own reference dot, not the E9 star.
 
 ### One panel, worked
 
@@ -84,6 +94,14 @@ E9 carries its own clean reference on 250 and shares no evaluation set with the 
 exclusion was a truncated-context artifact (open.md Q1). Keep `max_model_len` ≥ 8192 and watch its
 truncation rate; if te is floored for real, drop it at analysis time, not at generation time.
 
+**Answered, and the answer is "both" (2026-08-25).** Clean `te` scores **0.136 at fidelity 1.000**,
+against the A1-era 0.000 at truncation 1.000 — so the old floor really was the `max_model_len=4096`
+pipeline bug and te is not a dead language. But its truncation is still **0.788**, at a mean 490
+generated tokens against a 512 cap, and `bn` is 0.368 at 424. Both are confounded *at baseline*,
+before any intervention, so their panels in the figure are mostly hollow. Do not drop te — raise the
+cap. Repo-wide, this is the counterexample to `CLAUDE.md` Corrections #7's "512 is the repo default;
+err high": for `te` and `bn` on this model, 512 is not high.
+
 **Cut order:**
 
 | step | languages / arms | generations |
@@ -102,13 +120,17 @@ stage, so every stage is a complete figure.
 | id | what | model(s) | status |
 | --- | --- | --- | --- |
 | C3 | prompt control — clean / en-CoT / en-translated, no intervention | Qwen2.5-3B | **never landed** — see below |
-| C3 | same | Qwen2.5-7B | code fixed + on vLLM; `e8_prajna.sbatch c3` — **to run** |
+| C3 | same | Qwen2.5-7B | ✅ **done** 2026-08-24, job 294096, rc=0, 17:54 |
 | C3 | same | 2 more non-thinking | not started |
-| extract | rebuild the `n=7500` cache on Prajna | Qwen2.5-7B | `e9_prajna.sbatch extract` — **to run** |
-| calib | per-language dose→λ solve off the cache (CPU, no generation) | Qwen2.5-7B | `e9_prajna.sbatch calib` — **to run** |
-| smoke | one language, 3 conds, **both engines** — the HF/vLLM gate + the dose solve | Qwen2.5-7B | `e9_prajna.sbatch smoke` — **to run** |
-| E9 | the grid above | Qwen2.5-7B | code landed; `e9_prajna.sbatch grid` — **to run** |
-| A1 | tuned-point dots (already generated, n=125) | all 6 | on disk |
+| extract | rebuild the `n=7500` cache on Prajna | Qwen2.5-7B | ✅ **done** |
+| calib | per-language dose→λ solve off the cache (CPU, no generation) | Qwen2.5-7B | ✅ **done**, job 293923, rc=0, 14:01 — 407 rows, 19 edit-sets frozen |
+| smoke | one language, 3 conds, **both engines** — the HF/vLLM gate + the dose solve | Qwen2.5-7B | ⚠️ job 293924 returned rc=1, but the **gate** was wrong, not the pipeline — rewritten to McNemar, re-run VERDICT PASS (`campaign_status.md`) |
+| E9 | the grid above | Qwen2.5-7B | ✅ **done** 2026-08-24, job 293992, rc=0, 5h11m — 418/418 shards, 104,500 generations, engine `vllm` |
+| A1 | tuned-point dots (already generated, n=125) | all 6 | on disk — **not** overlaid on this figure, see above |
+
+Artifacts live in the HF dataset repo `MO-AI-Research/LRD-E7-prajna`; the per-cell summaries
+(`E9_grid_{agg,dots}`, `E9_calib`, `promptctl_{agg,paired}`) and the derived joint tables are
+committed under `results/E9/` and `results/E8/`. The 100 MB+ per-item dumps are gitignored.
 
 Extra models are **non-thinking only**. Candidates for "2 more": gemma-2-2b (the mirror case) and
 Llama-3.1-8B or Mistral-7B (both already have A1 arms).

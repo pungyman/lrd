@@ -165,11 +165,28 @@ below). Ordered by what blocks the paper.
    edit. This also finishes `open.md` Q1.2: the floor was a pipeline bug **and** te is still
    confounded. Correction #7's "512 is the repo default; err high" does not hold for these two.
 
-2. **Generate Figure 3** (`fig_tradeoff_grid()`), with two additions the data now demands: ring the
-   **10 of 37 arms that fail the repo's own `E8_TRUNC_EPS=0.05` gate**, and draw a chaos noise-floor
-   band. The three rank-32 arms are the extreme case — `diffpca_proj_r32_d100` runs `trunc=0.894`,
-   so the ledger's "rank-32 collapses everything to 0.107–0.229" is reporting the token cap as if it
-   were reasoning damage.
+2. ~~**Generate Figure 3.**~~ **Done 2026-08-25** — `paper/workshop/figures/fig_tradeoff_grid_Qwen2.5-7B.{pdf,png}`.
+   `fig_tradeoff_grid()` had never been executed; it ran clean first time, 407 placed cells, 0
+   unplaced, no arm-name parsing failures. Three changes went in with it:
+
+   - **Hollow marker = truncation-confounded** (`E9_TRUNC_EPS`, default 0.05 to match
+     `e8_joint_metric.py`). Fires on **112 of 407 cells**, concentrated in bn/sw/te/th — those
+     panels are mostly hollow, which is the honest picture given their baseline truncation.
+   - **Shaded band = the decode-chaos floor**: ±1.96 SD of the rank-1 arms that are no-ops in that
+     language (fidelity within 0.02 of clean), drawn where ≥3 survive — 10 of 11 panels, `sw`
+     excluded with only 2. A dot inside the band has not been shown to differ from clean.
+   - **Reads the committed 69 KB `E9_grid_dots` CSV**, falling back to the per-item dump. The figure
+     now regenerates from a clean clone; before, it needed the gitignored 104 MB file. Verified the
+     dots file's `family`/`rank`/`rung` agree with `e9_grid.parse_arm` on all 37 arms.
+
+   Two things the figure surfaced. **The `zh` panel is a degenerate vertical line** — Chinese
+   fidelity never drops below 0.996 across all 38 arms, while German reaches 0.000 and English
+   0.012. Chinese is never substituted away because it is what everything else is substituted into;
+   item 4's mechanism is visible as a panel where nothing moves horizontally. And **zero cells
+   clamped** (all 418 `clamped=False`), against the pilot-based prediction in `tradeoff_grid.md`
+   that `diffpca × wiener`/`bn` would — so the ringed-marker convention never fires. Both are now
+   written into `tradeoff_grid.md`, along with its stale Runs table (every row said "to run") and
+   the dropped tuned-point overlay.
 
 3. **Pre-empt the falsifier dot in the paper text.** `e9_alg1_proj_r1_d100` gains on the joint
    metric — +0.0160, CI [+0.004, +0.027] — which is precisely the refutation `paper_thoughts.md`
@@ -267,10 +284,14 @@ below). Ordered by what blocks the paper.
    **rejected push**, since it exceeds GitHub's 100 MB per-file limit. Canonical copies of the
    per-item dumps stay on HF.
 
-9. **Do not put C3 and E9 on a shared axis unadjusted.** C3 clean over its 10 languages is 0.634
-   (n=125 test split) against E9's 0.604 on the same 10 (n=250) — the frozen test half is ~3 points
-   easier. `tradeoff_grid.md` proposes overlaying A1 tuned points on the E9 panels, which is the same
-   hazard Correction #5 describes in a different guise.
+9. ~~**Do not put C3 and E9 on a shared axis unadjusted.**~~ **Discharged for the figure,
+   2026-08-25; still live for the paper text.** `fig_tradeoff_grid()` refuses the overlay outright
+   and its docstring says why; `tradeoff_grid.md`'s instruction to plot E6 tuned points as annotated
+   dots has been retracted there, with the measured gap recorded — clean 0.634 on the 125-problem
+   half against 0.604 on all 250 over the same ten languages, so the frozen half is ~3 points
+   easier. What remains is prose discipline: any sentence comparing a C3 number to an E9 number
+   still has to carry that adjustment, and if the tuned points are ever wanted on the figure they
+   need their own reference dot rather than E9's star.
 
 10. **Prompt anatomy is now written down — `docs/modules/prompts.md` (landed 2026-08-25).** Asked
     for during the C3 discussion, because "8-shot exemplars" turns out to be the single most
