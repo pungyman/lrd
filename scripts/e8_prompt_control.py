@@ -112,6 +112,12 @@ PIVOTS = [x.strip() for x in os.environ.get("PC_PIVOTS", "en").split(",") if x.s
 NATIVE_CUE = os.environ.get("PC_NATIVE_CUE", "") not in ("", "0")
 ENGINE = os.environ.get("E5_ENGINE", "hf").strip().lower()
 DRYRUN = os.environ.get("PC_DRYRUN", "") not in ("", "0")
+# Recompute the agg / paired tables (and the stdout summaries) from an EXISTING per-item CSV,
+# skipping generation entirely. CPU-only, no model, no engine. Two uses: recovering a run whose
+# generation succeeded but whose post-processing raised -- the per-item CSV is written first, so
+# nothing needs regenerating -- and re-running the statistics after changing them. Deliberately
+# reuses this script's own tail rather than living in a separate file, so the two cannot drift.
+FROM_ITEMS = os.environ.get("PC_FROM_ITEMS", "").strip()
 OUT = _root / "results" / "E8"
 OUT.mkdir(parents=True, exist_ok=True)
 
@@ -208,6 +214,13 @@ def build_items() -> dict[str, list[BenchItem]]:
     return conds
 
 def main() -> None:
+    if FROM_ITEMS:
+        items_df = pd.read_csv(FROM_ITEMS)
+        print(f"PC_FROM_ITEMS={FROM_ITEMS}: loaded {len(items_df)} rows, "
+              f"{items_df.cond.nunique()} conditions, {items_df.lang.nunique()} languages "
+              f"-- skipping generation")
+        finalize(items_df)
+        return
     conds = build_items()
     n = len(conds["clean"])
     per_lang = n // max(1, len(LANGS))
@@ -266,6 +279,15 @@ def main() -> None:
 
     items_df = pd.concat(frames, ignore_index=True)
     items_df.to_csv(OUT / f"promptctl_items_{TAG}.csv", index=False)
+    finalize(items_df)
+
+
+def finalize(items_df: pd.DataFrame) -> None:
+    """Everything downstream of generation: the agg and paired tables, and the stdout summaries.
+
+    Split out so `PC_FROM_ITEMS` can re-enter here against a per-item CSV that already exists. The
+    per-item file is written by `main` BEFORE this runs, so a raise in here never costs generations.
+    """
     # aggregate() groups by (model, task, lang) ONLY and copies `cond` from the first row, so it
     # must be called per condition -- passing a multi-condition frame silently mislabels rows.
     # Same pattern as e7_fixed_headtohead.py / e6_phase2_behavioral.py.
@@ -275,8 +297,22 @@ def main() -> None:
     # `paired_delta` emits no column naming the comparison, so stamp `contrast` ourselves before
     # concatenating: without it the two blocks of rows are indistinguishable in the CSV and the
     # reader has to know the concat order to tell an en_cot delta from an en_question one.
-    paired = pd.concat([paired_delta(items_df, c, "clean").assign(contrast=f"{c}-clean")
-                        for c in conds if c != "clean"], ignore_index=True)
+    # `paired_delta` groups by (model, task, lang) over cond_a -- `clean`, which covers EVERY
+    # language -- and raises if a group does not pair 1:1 on `id`. A pivot arm skips its own
+    # language, so pairing it against the full clean set raises on that language. Subset `clean` to
+    # the arm's own languages here rather than weakening the guard: that 1:1 check is what stops a
+    # silent mis-pairing from corrupting the headline delta, and it should stay strict.
+    # Arms come from the DATA, not from a `conds` dict -- PC_FROM_ITEMS has no such dict, and
+    # deriving them here means the tables always describe the rows actually present. `unique()`
+    # preserves order of appearance, which is the generation order.
+    paired_frames = []
+    for c in items_df.cond.unique():
+        if c == "clean":
+            continue
+        langs_c = set(items_df.loc[items_df.cond == c, "lang"])
+        sub = items_df[items_df.lang.isin(langs_c)]
+        paired_frames.append(paired_delta(sub, c, "clean").assign(contrast=f"{c}-clean"))
+    paired = pd.concat(paired_frames, ignore_index=True)
     paired.to_csv(OUT / f"promptctl_paired_{TAG}.csv", index=False)
 
     print(f"\nwrote promptctl_{{items,agg,paired}}_{TAG}.csv to {OUT}")
@@ -284,9 +320,11 @@ def main() -> None:
     # `aggregate` names the accuracy column `acc`, not `accuracy`.
     print(agg.groupby("cond")[["acc", "response_fidelity"]].mean().to_string())
     cols = ["lang", "n", "acc_a", "acc_b", "delta", "delta_lo", "delta_hi"]
-    for p in PIVOTS:
-        print(f"\n--- the comparison that matters: {p}_cot - clean, per language ---")
-        print(paired[paired.contrast == f"{p}_cot-clean"][cols].to_string(index=False))
+    # Driven off the contrasts actually present, not off PIVOTS: under PC_FROM_ITEMS the env may
+    # not match the run being re-analysed, and a silently skipped table is worse than a loud one.
+    for contrast in [x for x in paired.contrast.unique() if x.endswith("_cot-clean")]:
+        print(f"\n--- the comparison that matters: {contrast}, per language ---")
+        print(paired[paired.contrast == contrast][cols].to_string(index=False))
     # Where the off-target responses actually GO is the finding, not a diagnostic: on 2026-08-24
     # 63% of en_cot's off-target output was Chinese, not English (bn 85%, te 95%, th 95%), which is
     # the same attractor the E9 interventions fall into. Print it so the next run cannot miss it.
