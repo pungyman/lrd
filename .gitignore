@@ -61,3 +61,7 @@ results/E8/items/
 results/E9/items/
 results/**/E9_grid_items_*.csv
 results/E8/promptctl_items_*.csv
+
+# --- off-cluster export bundles (a repackaging of results/ + slurm_logs/, not a new artifact;
+#     `exports/*/data/` deliberately carries the gitignored per-item CSVs) ---
+exports/
