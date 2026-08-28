@@ -10,7 +10,7 @@ conversation is lost. Keep entries dated, keep the newest at the top of each sec
 anything that hardens into a design decision over to
 [`decisions.md`](decisions.md) (or, if still undecided, [`open.md`](../../open.md)).
 
-Last updated: **2026-08-25**, by the session that ran the E9 grid and the 7B prompt control, then evacuated the artifacts off Prajna.
+Last updated: **2026-08-28**, by the session that read out the full 7B C3 re-run (job 295383) and banked its per-item rows into `exports/` so the experiment is assessable off Prajna.
 
 ---
 
@@ -58,15 +58,36 @@ no E9 output.
 
 | model | job | outcome |
 |---|---|---|
-| Qwen2.5-7B | 294096 | ✅ rc=0, 17:54. `results/E8/promptctl_{items,agg,paired}_Qwen2.5-7B-Instruct.csv`. |
+| Qwen2.5-7B | **295383** | ✅ 2026-08-26, 11:53. The full run: 7 arms, all 250, `PC_PIVOTS=en,zh`, 1024-token cap. **Supersedes 294096.** The `rc=1` is the in-job HF sync on an air-gapped node (`httpx.ConnectError`); all 16,750 generations landed. |
+| Qwen2.5-7B | ~~294096~~ | superseded — 3 arms, en pivot only, frozen 125, 512-token cap. Its numbers are truncation-confounded (item 5) and must not be quoted. |
 | Qwen2.5-3B | 290723 | ❌ rc=1 on 2026-08-21 — `TypeError: load_model_and_tokenizer() missing 1 required positional argument: 'device'`. **Fixed in `f59ccd9`; never resubmitted.** |
 | gemma-2-2b | — | never launched. |
 
-7B read: clean 0.634 acc / 0.996 fidelity; `en_cot` 0.674 / 0.406; `en_question` 0.902 / 0.000. The
-paired contrast `en_cot − clean` is significantly positive on **only** bn (+0.168), de (+0.088) and
-te (+0.088); every other language's CI crosses zero, and sw (−0.032) and th (−0.040) go the wrong
-way. `en_question` is the ceiling arm and behaves like one (+0.664 sw, +0.744 te, fidelity 0 by
-construction).
+7B read (295383, all 250, means over languages): clean 0.640 acc / 0.998 fidelity; `en_cot` 0.653 /
+0.408; `zh_cot` 0.651 / 0.045; `en_question` 0.886 / 0.000; `zh_question` 0.810 / 0.000. **The CoT
+arms buy essentially nothing in accuracy.** `en_cot − clean` has a CI excluding zero in **1 of 10**
+languages (es +0.064) and `zh_cot − clean` in 2 of 9 (ru +0.060, es +0.068); sw and th go the wrong
+way in both. The old run's bn +0.168 / te +0.088 do not survive the 1024-token cap — they were the
+truncation artifact item 5 called, and at 1024 they fall to +0.028 [−0.036, +0.088] and +0.040
+[−0.016, +0.092]. The `{p}_question` ceiling arms behave like ceilings (en: all 10 positive, sw
++0.672, te +0.592; zh: 7 of 9), fidelity 0 by construction.
+
+**What the prompt actually buys is language substitution, and its destination is Chinese.** `en_cot`
+is off-target on 59.2% of items and **63% of that off-target mass is `zh`, not `en`** (37%);
+`zh_cot` is off-target on 95.5%, 99% of it `zh`. So the zh attractor is not an artifact of
+representation surgery — it appears when the language signal is disturbed by *prompting alone*,
+which is the deflationary result C3 was posed to get and the one to put next to E9's 96–100%.
+`{p}_cot_nativecue` separates cue from exemplars and confirms the cue is the dominant signal:
+holding it native lifts fidelity 0.408 → 0.815 (en) and 0.045 → 0.238 (zh) with accuracy flat.
+
+Truncation is no longer a confound at 1024 except mildly on `te`, whose clean arm still truncates
+0.176 against `en_cot`'s 0.036 — `te`'s delta crosses zero anyway, so nothing rests on it.
+
+**The per-item rows are banked off-cluster.** `results/E8/promptctl_items_*.csv` is gitignored and
+the 7B file lived on one filesystem, so the output-language breakdown above was reachable only from
+Prajna. `75e159e` commits it gzipped (3.4 MB) with the job log, the script as run, sha256s and a
+pandas-only reader, under `exports/e8c3_promptctl_Qwen2.5-7B-Instruct_2026-08-26/` — a `git pull`
+now gets you the whole experiment. Do the same for 3B/gemma when they run.
 
 **Next:** resubmit `c3` for Qwen2.5-3B and gemma-2-2b, now that the fix is in —
 `sbatch --job-name=e8-c3-3b --time=08:00:00 scripts/prajna/e8_prajna.sbatch c3 Qwen/Qwen2.5-3B-Instruct`
@@ -212,13 +233,26 @@ below). Ordered by what blocks the paper.
    (alg1_tuned, 55%) and `zh` (wiener_tuned, 62%), with an undetectable fraction inflated by te's
    truncation. The safe form is *never the target language, always a dominant pretraining language*.
 
-5. **Correct the C3 read: `en_cot`'s low-resource gains are truncation artifacts.** `bn` +0.168 comes
+5. ~~**Correct the C3 read: `en_cot`'s low-resource gains are truncation artifacts.**~~ **Confirmed
+   and discharged by the re-run, 2026-08-26.** Job 295383 decodes at 1024 and the two gains
+   evaporate exactly as predicted: `bn` +0.168 → +0.028 (CI [−0.036, +0.088]), `te` +0.088 → +0.040
+   ([−0.016, +0.092]). Nothing survives except `es` +0.064. The diagnosis below was right; it is
+   kept for the record because the paper has to explain why the earlier number was retracted.
+   `bn` +0.168 comes
    with truncation 0.384 → 0.000 and `te` +0.088 with 0.784 → 0.240 — gaps 8–11× the gate. The only
    clean significant `en_cot` gain is **German, +0.088** (0.048 → 0.008). The "helps low-resource"
    headline largely dissolves. Separately worth reporting: `en_cot` instruction-following is itself
    language-dependent (fid zh 0.896, ja 0.824, but bn 0.064, ru 0.080, th 0.136).
 
-6. **Re-run C3 — code is ready, needs a `sbatch` (2026-08-25).** `PC_SPLIT`, `PC_PIVOTS` and
+6. ~~**Re-run C3 — code is ready, needs a `sbatch` (2026-08-25).**~~ **Run 2026-08-26 as job
+   295383, 00:47:06 wall** (11:08:01 → 11:55:07; `sacct` says FAILED 1:0, which is the sync, not the
+   science). Well under the 1.5–2.5 h budgeted and the 8 h allowance — vLLM on one A100 does 16,750
+   generations at a 1024 cap in under an hour, so size the 3B and gemma re-runs accordingly.
+   All seven arms landed, no walltime trouble; post-processing
+   raised on the pivot arms and was fixed in `7d1487a`, then re-entered over the existing per-item
+   CSV via `PC_FROM_ITEMS` — no regeneration. Read-out is in the `c3` section above. The knob
+   rationale below stands as the spec for the 3B and gemma re-runs, which still have to happen.
+   Original entry: `PC_SPLIT`, `PC_PIVOTS` and
    `PC_NATIVE_CUE` have landed in `scripts/e8_prompt_control.py`, and the shape of the run is wired
    into the `c3` case block of `e8_prajna.sbatch` — **not** exportable from the submitting shell,
    because that job is `--export=NONE`. Seven conditions: `clean` + {en,zh} × {cot, cot_nativecue,
