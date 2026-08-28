@@ -1,0 +1,11 @@
+# export manifest
+exported:      2026-08-28
+repo commit:   7d1487a9332f332622048b05104d243040956876 (branch shaanil)
+slurm job:     295383 (phase=c3, cn12-dgx, A100-SXM4-80GB)
+engine:        vllm 0.7.3 / torch 2.5.1+cu124, bfloat16
+run params:    n_shot=8 max_new=1024 split=all pivots=[en,zh] native_cue=True
+
+# sha256 of data/
+dbe3cc4d680dabc367ea3b397d6dccaa60e5a5d0d1df849f684897057d132470  promptctl_agg_Qwen2.5-7B-Instruct.csv
+39e28acb1290002539fd7f5e598a724e557eaca63a4fe59d5ecf09e33430d443  promptctl_items_Qwen2.5-7B-Instruct.csv.gz
+fab9dbb3993f82b28a271ed16a5a2c77f78511bb0b636af7b8bab1e253dd89e2  promptctl_paired_Qwen2.5-7B-Instruct.csv

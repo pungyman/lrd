@@ -1,0 +1,28 @@
+========================================================
+SLURM JOB 295383 | phase=c3 | node=cn12-dgx | GPU=0
+NVIDIA A100-SXM4-80GB, 81920 MiB
+model=Qwen/Qwen2.5-7B-Instruct tag=Qwen2.5-7B-Instruct n=7500 repo=/home/vis-comp/vaibhav.rathore/shaanil/LRD HF_HOME=/home/vis-comp/vaibhav.rathore/shaanil/LRD/.hf_cache
+========================================================
+  model Qwen/Qwen2.5-7B-Instruct: /home/vis-comp/vaibhav.rathore/shaanil/LRD/.hf_cache/hub/models--Qwen--Qwen2.5-7B-Instruct/snapshots/a09a35458c702b33eeacc393d103063234e8bc28
+prefetch ok: corpus + MGSM(train,test)x11 + model snapshot all local.
+vllm 0.7.3 | torch 2.5.1+cu124
+c3 import surface OK
+model=Qwen/Qwen2.5-7B-Instruct engine=vllm langs=['bn', 'de', 'es', 'fr', 'ja', 'ru', 'sw', 'te', 'th', 'zh'] n_shot=8 max_new=1024 split=all pivots=['en', 'zh'] native_cue=True
+clean: 2500 items (250 per language x 10 languages)
+en_cot: 2500 items over 10 languages
+en_question: 2500 items over 10 languages
+en_cot_nativecue: 2500 items over 10 languages
+zh_cot: 2250 items over 9 languages
+zh_question: 2250 items over 9 languages
+zh_cot_nativecue: 2250 items over 9 languages
+total: 16750 generations across 7 conditions
+vLLM: longest prompt 5109 tok + 1024 new -> E5_VLLM_MAX_MODEL_LEN=8192 (floor 8192)
+--- clean: 2500 items
+--- en_cot: 2500 items
+--- en_question: 2500 items
+--- en_cot_nativecue: 2500 items
+--- zh_cot: 2250 items
+--- zh_question: 2250 items
+--- zh_cot_nativecue: 2250 items
+WARN: HF results sync failed (air-gapped node or missing HF_TOKEN) — run hf_sync_results.py from the login node.
+phase c3 finished rc=1

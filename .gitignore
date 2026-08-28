@@ -64,4 +64,10 @@ results/E8/promptctl_items_*.csv
 
 # --- off-cluster export bundles (a repackaging of results/ + slurm_logs/, not a new artifact;
 #     `exports/*/data/` deliberately carries the gitignored per-item CSVs) ---
-exports/
+# Bundles are ignored by default -- most are one-off tarballs and there is no reason to carry a
+# second copy of results/ in the history. A bundle that is the ONLY off-cluster copy of something
+# gets whitelisted by name below, so the decision to bank it is explicit and reviewable. `exports/*`
+# rather than `exports/`: git does not descend into an excluded DIRECTORY, so a negation inside one
+# is never reached, and the whitelist would silently do nothing.
+exports/*
+!exports/e8c3_promptctl_Qwen2.5-7B-Instruct_2026-08-26/
