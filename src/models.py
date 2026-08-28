@@ -96,6 +96,14 @@ MODEL_REGISTRY: dict[str, ModelSpec] = {
     "Mistral-7B-Instruct-v0.3": ModelSpec(family="Mistral", n_layers=32, d_model=4096),
     "Phi-3.5-mini-instruct": ModelSpec(family="Phi", n_layers=32, d_model=3072),
     "gemma-2-2b-it": ModelSpec(family="Gemma", n_layers=26, d_model=2304),
+    # Not in LADDER_13 by design — that tuple is the fixed E5/E7 sweep set and `TIERS["all"]`
+    # means it. A registry entry alone is what a run needs; `model_spec` never reads the tiers.
+    # Multimodal repo (`Gemma3ForConditionalGeneration`): the vision tower rides along and the
+    # decoder blocks sit under the text tower — see `intervene._HF_LAYER_PATHS`. Behavior is all
+    # defaults (greedy, bf16, 512-token cap, non-reasoning). `massive_ratio`/`angular` are left
+    # unset deliberately: they are measured by `scripts/e4_phase0_geometry.py`, not guessed, and
+    # an unset `angular` resolves to "default" rather than silently forcing the angular variant.
+    "gemma-3-12b-it": ModelSpec(family="Gemma3", n_layers=48, d_model=3840),
     # --- reasoning ---
     "Qwen3-1.7B": ModelSpec(is_reasoning=True, gen=_QWEN3, max_new_tokens=_REASON_CAP,
                             family="Qwen3", n_layers=28, d_model=2048),

@@ -21,12 +21,51 @@ def swap(h: Tensor, M_s: Tensor, mu_s: Tensor, mu_t: Tensor, alpha: float = 1.0)
     mu_t = mu_t.to(device=h.device, dtype=h.dtype)
     return ablate(h, M_s) - mu_s + alpha * mu_t
 
+# Decoder-layer paths on the HF side, in probe order. `model.layers` covers every text-only
+# causal LM in the ladder (Qwen, Llama, Mistral, Phi, Gemma 2). The `language_model` variants are
+# multimodal wrappers — Gemma 3 12B/27B are `Gemma3ForConditionalGeneration`, a text tower plus a
+# SigLIP vision tower, so the blocks sit one or two levels deeper than the text-only case. The
+# exact depth moved between transformers releases, hence a list rather than a single path.
+# Mirrors `vllm_backend.resolve_layers`, which does the same probe on the vLLM copy.
+_HF_LAYER_PATHS = (
+    "model.layers",
+    "model.language_model.layers",
+    "language_model.model.layers",
+    "model.language_model.model.layers",
+)
+
+
+def _dig(obj, dotted: str):
+    for part in dotted.split("."):
+        obj = getattr(obj, part)
+    return obj
+
+
+def resolve_hf_layers(model):
+    """The decoder-layer `ModuleList` on an HF model, across text-only and multimodal layouts."""
+    errors = []
+    for path in _HF_LAYER_PATHS:
+        try:
+            layers = _dig(model, path)
+        except AttributeError as e:  # noqa: PERF203 - probing distinct layouts
+            errors.append(f"{path}: {e}")
+            continue
+        if hasattr(layers, "__len__") and len(layers):
+            return layers
+        errors.append(f"{path}: resolved but empty")
+    raise RuntimeError(
+        f"no decoder-layer list found on {type(model).__name__}; tried:\n  "
+        + "\n  ".join(errors)
+        + "\nInspect the model and add the layout to `_HF_LAYER_PATHS`."
+    )
+
+
 @contextlib.contextmanager
 def interventions(model, hooks: dict[int, callable]):
     """Register residual-stream forward hooks on decoder blocks {layer_idx: fn(h)->h}.
     Applies on every forward (prompt + each generation step). Removes cleanly on exit."""
     handles = []
-    layers = model.model.layers
+    layers = resolve_hf_layers(model)
     def _make(fn):
         def hook(module, inputs, output):
             if isinstance(output, tuple):

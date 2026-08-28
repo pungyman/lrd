@@ -74,9 +74,22 @@ def resolve_inner_model(llm):
     )
 
 
+# `model.layers` / `layers` cover every text-only arch in the ladder. The `language_model` entries
+# are vLLM's multimodal layout: Gemma 3 12B/27B register as `Gemma3ForConditionalGeneration`, so
+# the decoder blocks hang off the text tower rather than the top-level module.
+_LAYER_PATHS = (
+    "model.layers",
+    "layers",
+    "language_model.model.layers",
+    "model.language_model.layers",
+    "transformer.h",
+    "model.decoder.layers",
+)
+
+
 def resolve_layers(inner):
-    """The decoder-layer ModuleList (`model.layers` on every supported arch)."""
-    for path in ("model.layers", "layers", "transformer.h", "model.decoder.layers"):
+    """The decoder-layer ModuleList (`model.layers` on text-only archs; deeper on multimodal)."""
+    for path in _LAYER_PATHS:
         try:
             layers = _dig(inner, path)
         except AttributeError:
