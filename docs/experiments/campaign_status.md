@@ -276,7 +276,26 @@ re-run of the E9 grid, starts with a re-extraction wherever it lands. The `acts_
 sidecars ARE banked, so the exact stratified problem selection survives even though the tensors do
 not.
 
-## E3 rank sweep — Version A live ⏳ job 297761
+## E3 rank sweep — two launch failures, both fixed (2026-08-29)
+
+Neither was in the science; both were latent in the repo's cluster plumbing and only surfaced
+because these are the first jobs here ever submitted off `dgx`.
+
+| job | phase | what happened |
+|---|---|---|
+| **297761** | `sweep` (a40) | FAILED in **2 s**, `ExitCode 1:0`, **empty stdout log**. `prajna_env.sh` reads `$HOME` for `~/.lrd_secrets`, and under `--export=NONE` HOME is **not** guaranteed to be set — the dgx nodes populate it, `cn22-a40` does not. Every sbatch here runs `set -u`, so the job died at the `source` line before any header was echoed, which reads exactly like the script never ran. |
+| **297782** | `mgsmacts` (l40) | FAILED after ~5 min with `httpx.ConnectError`. `prajna_env.sh` does **not** set the HF offline vars — every *other* sbatch in `scripts/prajna/` exports them itself, and the new `e3`/`e10` files were written without that line. MGSM loaded fine from the local dataset cache (`250 parallel problems per language` is in the log); it died at `AutoTokenizer.from_pretrained`, reaching for a hub that is not there. |
+
+Fixes: the HOME rescue went into **`prajna_env.sh`** rather than the two new sbatch files, because
+that is the file that needs HOME and the bug is latent in every other job here the moment one is
+submitted off dgx. It recovers HOME from the passwd database, with a `|| true` that is
+load-bearing — the callers set `pipefail`, so a missing `getent` would return 127 and kill the job
+at the line meant to rescue it. The offline exports went into `e3_prajna.sbatch` and
+`e10_prajna.sbatch`, matching what `e7`/`e8`/`e9` already do.
+
+**Neither failure wrote anything**, so both phases resubmit clean.
+
+## E3 rank sweep — Version A ⏳ job 297761 (failed, see above)
 
 **Submitted 2026-08-29**, `sbatch scripts/prajna/e3_prajna.sbatch sweep Qwen/Qwen2.5-7B-Instruct`
 — a40 partition/QOS, no GPU, 6 h walltime. Log: `slurm_logs/lrd-e3-297761.out`.

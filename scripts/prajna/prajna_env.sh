@@ -4,6 +4,20 @@
 # Secrets (HF_TOKEN, proxy exports if Prajna needs one) live in ~/.lrd_secrets, never in git:
 #   echo 'export HF_TOKEN=hf_...' > ~/.lrd_secrets && chmod 600 ~/.lrd_secrets
 
+# HOME is used below for ~/.lrd_secrets, and under `--export=NONE` it is NOT guaranteed to be set:
+# the dgx nodes populate it, cn22-a40 does not, and the callers all run `set -u`, so the job dies
+# in two seconds with "HOME: unbound variable" and an EMPTY stdout log — before any sbatch has
+# echoed its header, which makes it look like the script never ran. Found 2026-08-29 on job 297761,
+# the first job in this repo ever submitted off the dgx partition. Recover it from the passwd
+# database rather than hard-coding a path.
+if [ -z "${HOME:-}" ]; then
+  # `|| true` is load-bearing: the callers run `set -o pipefail`, so a missing getent would make
+  # this pipeline return 127 and kill the job at the very line meant to rescue it.
+  HOME="$(getent passwd "$(id -u)" 2>/dev/null | cut -d: -f6 || true)"
+  [ -n "$HOME" ] || HOME="/tmp"
+  export HOME
+fi
+
 export LRD_MODEL="${LRD_MODEL:-Qwen/Qwen2.5-3B-Instruct}"
 export LRD_TAG="${LRD_MODEL##*/}"
 export LRD_N_SAMPLES="${LRD_N_SAMPLES:-7500}"
