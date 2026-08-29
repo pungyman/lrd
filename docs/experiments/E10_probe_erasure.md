@@ -70,6 +70,17 @@ Probe accuracy against the permutation floor, per (layer, subspace, rank, λ, pr
 per-language accuracy — low-resource languages need not behave like the pool. The headline number
 is the frozen−retrained gap at the trough, rank 10, λ=1.
 
+## Code
+
+`scripts/e10_probe_erasure.py` (three slices, not a factorial — the full cross is ~4,500 cells),
+`scripts/prajna/e10_prajna.sbatch` (phase `probe`), figures in
+`paper/workshop/figures/make_figs_e10.py`. **No GPU**: the edit is applied analytically at the
+probed layer, so this is linear algebra plus multinomial fits over two cached activation sets.
+Pinned to `l40` — off `dgx` and `a40` where the E9 and E3 work sit.
+
+**Blocked on the MGSM activation cache**, which the E3 `mgsmacts` phase builds. That phase fits on
+an L40 too (Qwen2.5-7B in bf16 is ~15 GB against 48 GB), so the whole E10 line can stay off `dgx`.
+
 ## Related
 
 - [`docs/modules/probe.md`](../modules/probe.md) — the probe and its leakage controls.
