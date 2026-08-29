@@ -35,18 +35,25 @@
 #SBATCH --cpus-per-task=16
 #SBATCH --mem=192G
 #SBATCH --time=06:00:00
+#SBATCH --partition=a40
+#SBATCH --qos=a40
 #SBATCH --output=slurm_logs/%x-%j.out
 #SBATCH --error=slurm_logs/%x-%j.err
 #SBATCH --export=NONE
 #
-# NOTE the GPU/partition directives are deliberately NOT in the header: only `mgsmacts` needs a
-# card, and hard-coding --partition=dgx here would make the two CPU phases queue behind A100
-# contention for no reason. Submit `mgsmacts` with the resources on the command line:
+# On partitions and QOS. Prajna has no CPU-only queue, and **QOS must name the same thing as the
+# partition** — the account's QOS list is {a40, debug, dgx, dgx-mpi, gh200, interactive, l4, l40,
+# normal} and submitting with neither set fails outright with `Invalid qos specification` (the
+# default partition is l40, whose default QOS is not valid here). So the header pins **a40**, and
+# deliberately requests **no --gres**: the two sweep phases are linear algebra and want only cores
+# and RAM. a40 also keeps them off `dgx`, where the E9 work runs — that separation is the point.
+#
+# `mgsmacts` is the one phase that needs a card. Give it the A100 resources on the command line:
 #
 #   sbatch --partition=dgx --qos=dgx --gres=gpu:1 --time=02:00:00 \
 #          scripts/prajna/e3_prajna.sbatch mgsmacts Qwen/Qwen2.5-7B-Instruct
 #
-# Both partition AND qos must be `dgx` or the job pends forever with Job's_QOS_not_permitted.
+# Both partition AND qos must be `dgx` there or the job pends forever with Job's_QOS_not_permitted.
 set -euo pipefail
 
 PHASE="${1:?usage: sbatch e3_prajna.sbatch <sweep|mgsmacts|sweepmgsm> [model]}"

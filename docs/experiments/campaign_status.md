@@ -288,15 +288,19 @@ New entry point `scripts/prajna/e3_prajna.sbatch`, three phases:
 
 | phase | what | resources |
 |---|---|---|
-| `sweep` | **Version A** — fit on the TRAIN half of the n=7500 MATH cache, evaluate held-out MATH translation vectors, over a rank ladder | **CPU only, no dgx** |
-| `mgsmacts` | **Version B step 1** — `scripts/e3_mgsm_acts.py`, the MGSM activation cache in all 11 langs, 0-shot | GPU, dgx, small |
-| `sweepmgsm` | **Version B step 2** — fit on ALL of MATH, evaluate MGSM translation vectors | **CPU only, no dgx** |
+| `sweep` | **Version A** — fit on the TRAIN half of the n=7500 MATH cache, evaluate held-out MATH translation vectors, over a rank ladder | a40, no GPU |
+| `mgsmacts` | **Version B step 1** — `scripts/e3_mgsm_acts.py`, the MGSM activation cache in all 11 langs, 0-shot | dgx + `--gres=gpu:1`, small |
+| `sweepmgsm` | **Version B step 2** — fit on ALL of MATH, evaluate MGSM translation vectors | a40, no GPU |
 
 Four things to know before reading any of it:
 
-- **The two CPU phases deliberately do not request a GPU**, and the sbatch header carries no
-  `--partition=dgx`. They are linear algebra over an existing cache, so they must not queue behind
-  the E9 A100 work; `mgsmacts` takes its resources on the command line instead.
+- **Prajna has no CPU-only queue, and QOS must name the same thing as the partition.** Submitting
+  with neither set fails immediately with `Invalid qos specification` (found 2026-08-29: the default
+  partition is `l40` and its default QOS is not in this account's list, which is `a40, debug, dgx,
+  dgx-mpi, gh200, interactive, l4, l40, normal`). The header therefore pins **`a40` + `a40`** and
+  requests **no `--gres`**: the sweep phases want cores and RAM only, and a40 keeps them off `dgx`
+  where the E9 work runs. `mgsmacts` takes `--partition=dgx --qos=dgx --gres=gpu:1` on the command
+  line instead.
 - **`sweep` has a built-in correctness gate.** It is a strict extension of the committed E3
   protocol — same 50/50 problem split, same seed — so its rank-10 slice has to reproduce the
   committed headline (7B n=7500: **rho 0.337 @ L18**). The script prints the trough for exactly
