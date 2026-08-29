@@ -10,7 +10,7 @@ conversation is lost. Keep entries dated, keep the newest at the top of each sec
 anything that hardens into a design decision over to
 [`decisions.md`](decisions.md) (or, if still undecided, [`open.md`](../../open.md)).
 
-Last updated: **2026-08-28**, by the session that read out the full 7B C3 re-run (job 295383) and banked its per-item rows into `exports/` so the experiment is assessable off Prajna.
+Last updated: **2026-08-29**, by the session that submitted the E9 `lamgrid` asymmetric-λ grid (job 297691, see "Live now"). Before that, **2026-08-28**: the session that read out the full 7B C3 re-run (job 295383), banked its per-item rows into `exports/` so the experiment is assessable off Prajna, and then — reading those rows back — found the script-family split in the substitution target and the replicate-based decode-noise floor now recorded in the `c3` section.
 
 ---
 
@@ -28,6 +28,54 @@ swaps the output language. The two experiments in flight are the ones that pin t
 
 E3–E7 are complete or parked; their read-outs live in `docs/experiments/E<N>_results.md`. Nothing
 below re-litigates them.
+
+---
+
+## Live now
+
+### E9 `lamgrid` — the asymmetric λ grid, Qwen2.5-7B ⏳ job 297691
+
+**Submitted 2026-08-29.** `sbatch scripts/prajna/e9_prajna.sbatch lamgrid Qwen/Qwen2.5-7B-Instruct`
+— the phase's defaults are the run spec, so no env was passed. Expect **~9–11 h** against a 12 h
+walltime; if it is killed, resubmitting the identical command resumes it.
+
+**Why it exists.** The completed `grid` below moved λ as a *dose ladder* — one α scaling both bands
+through `dose.scale_schedule` — so the ablate:re-inject ratio is pinned at −1:1 in all 407 of its
+cells. Every asymmetric schedule is therefore unreachable from it: ablate hard at mid and re-inject
+gently, or either band alone, have no counterpart anywhere in E9. Zhao's selection rule sweeps the
+two bands independently, so the arm we are replicating was never actually replicated. This phase
+sweeps them raw: **λ_mid ∈ {0, 0.1, 0.2, 0.3, 0.4} × λ_high ∈ {0, −0.1, −0.2, −0.3, −0.4}**, on the
+projection arms only, at rank 10, bands fixed at 10–19 / 20–27.
+
+**No dose calibration on this path, deliberately.** Dose earns its keep across operators (unit-λ
+edit energies differ 10–40×) and across languages. Within one operator it is just λ, and it costs
+the asymmetry that is the whole point. The leace/wiener arms keep their dose-calibrated dots; only
+projection is re-swept.
+
+| | |
+|---|---|
+| shards | 539 = 25 cells × 2 bases (`alg1`, `diffpca`), `clean` shared, × 11 langs |
+| generations | 134,750 at 250 items/lang, 8-shot, engine `vllm` |
+| cap | **1024**, not the repo's 512 — see below |
+| inputs | the frozen `e9_specs/{alg1,diffpca}_proj_r10.pt` from job 293923. **No cache read, no dose solve, no re-extraction.** |
+| artifacts | `results/E9/Qwen2.5-7B-Instruct/E9_lamgrid_{items,agg,dots}_*.csv`, shards under `e9_lamgrid/` |
+| code | `scripts/e9_lambda_grid.py`, phase `lamgrid` in `e9_prajna.sbatch` (commit `8c81b7d`) |
+
+Three things to know when the read-out comes:
+
+- **The (+0.3, −0.3) cell is the E9 dose-grid centre.** Same frozen edits, same bands, same λ —
+  the bands are read off the spec blob's own `lam_zhao` rather than recomputed, so it is bit-
+  comparable to `e9_{basis}_proj_r10_d100` and the reducer prints both side by side. **At the 1024
+  cap this is advisory, not a gate**, since the E9 grid ran at 512.
+- **The cap is 1024 on purpose.** At 512 clean `te` truncates 0.788 and `bn` 0.368 — confounded
+  before any intervention lands, which is why those panels in Figure 3 are hollow. C3 moved to 1024
+  for the same reason. The cost is the cross-check above; a readable `te` is worth more.
+- **Ordering is cell-major**, so a walltime kill leaves *complete cells across all 11 languages*
+  rather than a ragged edge. Anything on disk is a usable figure.
+
+`scripts/e7_lambda_grid.py` is the same sweep on paper and was **not** used: it is HF-only at
+~16.5 s/gen (600+ GPU-h for this spec) and reads `E7_fixedhth_subs_*.pt`, which the E9 calib run
+never wrote. Left in place; it is now the HF-path fallback, not the live tool.
 
 ---
 
@@ -80,6 +128,50 @@ which is the deflationary result C3 was posed to get and the one to put next to 
 `{p}_cot_nativecue` separates cue from exemplars and confirms the cue is the dominant signal:
 holding it native lifts fidelity 0.408 → 0.815 (en) and 0.045 → 0.238 (zh) with accuracy flat.
 
+**The attractor splits by writing system, not by language (found 2026-08-28, reading the banked
+per-item rows).** The pooled "63% goes to `zh`" hides a partition that is clean in 9 of 9 target
+languages: every Latin-script language drifts to English, every non-Latin one drifts to Chinese.
+
+| input script | `en_cot` off-target destination |
+|---|---|
+| Latin (`de` 57%, `es` 57%, `fr` 61%, `sw` 93% → en) | **66% en / 34% zh** |
+| non-Latin (`bn` 83%, `ja` 84%, `ru` 68%, `te` 92%, `th` 93% → zh) | **16% en / 83% zh** |
+
+Russian is the load-bearing case: Cyrillic, European, well-resourced, and it still goes to Chinese
+68% of the time — while Swahili, the *weakest* language in the set at 0.212 clean, goes to English
+93%. Script predicts the destination; resource level does not. It replicates in
+`en_cot_nativecue`, where the pull toward English is weaker and the split is sharper still (Latin
+69/29, non-Latin 7/93). Note both arms carry **English** exemplars, so the non-Latin languages are
+resisting an explicit English signal in the prompt to land in Chinese instead.
+
+This sharpens the mechanism claim in decision 4 below. "Collapse toward the model's dominant
+pretraining language" is under-specified — the data say *collapse toward the dominant language
+sharing the input's script family*. That is the better claim for the paper on three counts: it is
+a tokenizer-level story rather than a frequency-counting one, it survives the obvious deflation
+("you are just measuring that Chinese is common in the pretraining mix"), and it is falsifiable in
+a way the looser version is not — it predicts that no amount of English signal in the prompt moves
+a Devanagari or Cyrillic input to English. Caveat before it goes in the text: this is one 7B
+checkpoint and nine languages. The 3B and gemma re-runs are the test, and gemma's mirror case is
+the sharpest one — a model with a different pretraining mix but the same script families.
+
+**The `{p}_question` arms are accidental cross-language replicates, and they hand us a decode-noise
+floor for free.** MGSM is parallel, so the English translation of problem *i* is the same string
+whatever the source language — `en_question` is therefore one identical 250-prompt English workload
+run ten times under a `lang` label that changes nothing about the prompt. 82.8% of its generations
+are byte-identical across the ten "languages"; the rest differ only through vLLM's nondeterministic
+batching. Two consequences, both worth carrying:
+
+- **An empirical floor below which nothing is real.** Same prompts, same weights, only the
+  scheduler varying: accuracy SD **0.0021** across the 10 `en_question` replicates and **0.0035**
+  across the 9 `zh_question` ones, with correctness flipping on 2.0% / 2.4% of problems. This does
+  not replace the rank-1 family spread (SD 0.0074) that decision 3 uses as E9's noise floor — that
+  number is the right one for comparing arms that actually differ. It isolates the *engine*
+  component of it, independently measured, and the two are consistent.
+- **`en_question`'s "10 of 10 languages significant" is one treatment measurement reused ten
+  times.** The per-language deltas do differ, because the `clean` arms differ — but there is no
+  independent variation on the treatment side, so the ten CIs are not ten confirmations. Phrase it
+  in the paper as a single translate-test ceiling read against ten baselines, which is what it is.
+
 Truncation is no longer a confound at 1024 except mildly on `te`, whose clean arm still truncates
 0.176 against `en_cot`'s 0.036 — `te`'s delta crosses zero anyway, so nothing rests on it.
 
@@ -97,7 +189,17 @@ now gets you the whole experiment. Do the same for 3B/gemma when they run.
 
 `d1`, `b2`, `d2` have **not run for any model**. `submit_e8.sh` defaults to `c3,extract,d1`, and its
 comments still flag `b2,d2` as pending entry points — verify whether those landed before planning
-around them. `d1`/`b2`/`d2` all need the n=7500 activation cache; `b2` additionally needs
+around them.
+
+**`d1`'s scientific content is now largely covered by the E9 `lamgrid` job above**, which sweeps the
+same two λ bands independently, on more languages (11 vs `d1`'s default 6), more items (250 vs 100)
+and a 10× faster engine. What `lamgrid` does **not** do is apply Zhao's *selection rule* —
+`argmax 2·Δacc + Δfidelity` over the grid, (0,0) excluded — which is `d1`'s actual deliverable and
+the thing that makes their 91.20% AVG fidelity comparable to ours. That rule is a pure reduction
+over cells, so once 297691 lands it can be run on `E9_lamgrid_dots_*.csv` on CPU rather than as a
+second GPU job. Decide before re-queueing `d1`: it may only need its selection step, not its sweep.
+When reporting whatever it picks, label it selection-on-test — it is an oracle upper bound and must
+not sit on an axis with a clean baseline as if it were held out. `d1`/`b2`/`d2` all need the n=7500 activation cache; `b2` additionally needs
 `results/E8/lambda_reselect_<tag>.csv` from the CPU-only `scripts/e8_lambda_reselect.py`.
 
 Cache availability: Qwen2.5-7B ✅ (symlinked from `LRD-mmlu`), Qwen2.5-3B ✅ (local, 23 GB),
