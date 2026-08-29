@@ -276,7 +276,21 @@ re-run of the E9 grid, starts with a re-extraction wherever it lands. The `acts_
 sidecars ARE banked, so the exact stratified problem selection survives even though the tensors do
 not.
 
-## Staged, not launched — the E3 rank sweep (2026-08-29)
+## E3 rank sweep — Version A live ⏳ job 297761
+
+**Submitted 2026-08-29**, `sbatch scripts/prajna/e3_prajna.sbatch sweep Qwen/Qwen2.5-7B-Instruct`
+— a40 partition/QOS, no GPU, 6 h walltime. Log: `slurm_logs/lrd-e3-297761.out`.
+
+Fails in the first minute if the activation cache is a dangling symlink (the phase prints
+`ls -la` of it before doing anything), so an early tail is worth more than a late one. Otherwise
+the per-layer timing line tells you the pace: 28 layers, and the read-out prints at the end.
+
+**The gate:** the `alg1 r=10 trough` line must come back **rho 0.337 @ layer 18**. That is the
+committed E3 n=7500 headline and this phase runs the same protocol, so a mismatch means the
+protocol drifted and neither Version A nor Version B is usable until it is explained. Do not
+launch `mgsmacts` before this line is read.
+
+### Staged behind it — Version B (2026-08-29)
 
 Built this session, committed, **nothing submitted**. It exists because the paper wants the
 entanglement trough as a *claim* rather than as the plumbing that places the intervention band
