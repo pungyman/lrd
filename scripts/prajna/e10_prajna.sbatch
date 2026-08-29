@@ -55,6 +55,12 @@ export LRD_REPO="$REPO"
 source "$REPO/scripts/prajna/prajna_env.sh"
 cd "$REPO"
 
+# Compute nodes are air-gapped. prajna_env.sh does NOT set these — every sbatch in this directory
+# exports them itself, and omitting them does not fail fast: HF then tries the network and dies
+# with an httpx ConnectError at model load instead of reading the prefetched snapshot. The results
+# sync at the bottom re-enables online access explicitly for its own call.
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_DATASETS_OFFLINE=1
+
 PY="$REPO/.venv/bin/python"
 [[ -x "$PY" ]] || { echo "ERROR: $PY missing — run scripts/prajna/setup_prajna.sh first." >&2; exit 1; }
 
