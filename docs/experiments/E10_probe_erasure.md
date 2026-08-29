@@ -61,6 +61,11 @@ Reuses the MGSM activation cache that E3 Version B builds
 **Cheap (do this first).** Edit and probe at the *same* layer: pure linear algebra on cached
 activations. CPU, no GPU, no re-extraction. Answers every question above as posed.
 
+About **1,265** multinomial fits — ~105 arm cells × 2 probes × 5 folds, plus clean per layer
+and the floor at three layers. **5–11 h** expected. The floor is deliberately not measured at
+every layer: under permuted labels the probe fits noise, so it is ~1/L wherever it is taken,
+and measuring all 28 would have tripled the job for a flat line.
+
 **Expensive (second experiment).** Edit at the band, run the model forward, probe *downstream* with
 hooks. GPU. This is where "does language come back by layer 27" lives, and the cheap run sizes it.
 

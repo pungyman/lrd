@@ -34,7 +34,7 @@
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=16
 #SBATCH --mem=192G
-#SBATCH --time=24:00:00
+#SBATCH --time=24:00:00      # ~1,265 multinomial fits; 5-11 h expected, 24 h is headroom
 #SBATCH --partition=l40
 #SBATCH --qos=l40
 #SBATCH --output=slurm_logs/%x-%j.out
@@ -81,7 +81,10 @@ case "$PHASE" in
     export E10_RANKS="${E10_RANKS:-1,2,3,5,10,20,50,100}"
     export E10_LAMS="${E10_LAMS:-0,0.25,0.5,0.75,1.0}"
     export E10_FOLDS="${E10_FOLDS:-5}"
-    export E10_PERMS="${E10_PERMS:-20}"
+    # 5 permutations at 3 layers, not 20 at all 28: under permuted labels the probe fits noise, so
+    # the floor is ~1/L wherever it is taken, and measuring it everywhere cost ~70% of the job.
+    export E10_PERMS="${E10_PERMS:-5}"
+    export E10_FLOOR_LAYERS="${E10_FLOOR_LAYERS:-}"
     "$PY" scripts/e10_probe_erasure.py || rc=$?
     ;;
 

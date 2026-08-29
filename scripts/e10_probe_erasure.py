@@ -43,7 +43,8 @@ Environment knobs (set by scripts/prajna/e10_prajna.sbatch; the job is --export=
   E10_TROUGH       trough layer; "" -> read from results/shared/trough_<tag>.json
   E10_LAYERS       layers for the `layer` slice, or "all"    (default all)
   E10_FOLDS        GroupKFold splits                         (default 5)
-  E10_PERMS        label permutations for the floor          (default 20)
+  E10_PERMS        label permutations for the floor          (default 5)
+  E10_FLOOR_LAYERS layers to MEASURE the floor at, or "all"   (default: first, trough, last)
   E10_MGSM_ACTS    MGSM activation cache path
 
 Usage:
@@ -98,7 +99,13 @@ def _cv_accuracy(X_train, X_eval, y, groups, n_splits: int, seed: int) -> float:
 
 
 def _floor(X, y, groups, n_splits: int, n_perms: int, seed: int) -> float:
-    """Empirical chance level by label permutation — the honest baseline, not the analytic 1/L."""
+    """Empirical chance level by label permutation — the honest baseline, not the analytic 1/L.
+
+    Measured at a few layers rather than all of them (`E10_FLOOR_LAYERS`). Under permuted labels
+    the probe is fitting noise, so the value is ~1/L wherever it is taken; measuring it 28 times
+    cost ~70% of the job's wall-clock for a quantity that does not move. Layers that are not
+    measured inherit the mean of the measured ones and are flagged `floor_measured=False`.
+    """
     rng = np.random.default_rng(seed)
     return float(np.mean([_cv_accuracy(X, X, rng.permutation(y), groups, n_splits, seed)
                           for _ in range(n_perms)]))
@@ -127,7 +134,7 @@ def main() -> int:
     L = len(langs)
     cap = L - 1
     folds = int(os.environ.get("E10_FOLDS", "5"))
-    perms = int(os.environ.get("E10_PERMS", "20"))
+    perms = int(os.environ.get("E10_PERMS", "5"))
     ranks = sorted({int(r) for r in os.environ.get("E10_RANKS", "1,2,3,5,10,20,50,100").split(",")})
     lams = [float(x) for x in os.environ.get("E10_LAMS", "0,0.25,0.5,0.75,1.0").split(",")]
     slices = {s.strip() for s in os.environ.get("E10_SLICES", "layer,rank,dose").split(",")}
@@ -169,6 +176,7 @@ def main() -> int:
     print(f"           tag={tag} d={d} layers={n_layers} trough=L{trough} "
           f"| MGSM {n_items} items x {L} langs | slices={sorted(slices)}", flush=True)
 
+    fl_env = os.environ.get("E10_FLOOR_LAYERS", "").strip()
     layers_env = os.environ.get("E10_LAYERS", "all").strip()
     layer_slice_layers = (list(range(n_layers)) if layers_env in ("", "all")
                           else sorted({int(x) for x in layers_env.split(",") if x.strip()}))
@@ -188,7 +196,18 @@ def main() -> int:
     print(f"           {len(cells)} arm cells over {len(by_layer)} layers "
           f"(~{2*folds*len(cells)} probe fits + baselines)", flush=True)
 
+    touched = sorted(by_layer)
+    if fl_env in ("all",):
+        floor_layers = set(touched)
+    elif fl_env:
+        floor_layers = {int(x) for x in fl_env.split(",") if x.strip()} & set(touched)
+    else:
+        floor_layers = {touched[0], trough, touched[-1]} & set(touched)
+    print(f"           floor measured at layers {sorted(floor_layers)} x {perms} perms "
+          f"(others inherit the mean — see _floor)", flush=True)
+
     rows: list[dict] = []
+    measured: dict[int, float] = {}
     for ki, (k, arms) in enumerate(sorted(by_layer.items())):
         t_k = time.time()
         Afit = {l: acts[l][:, k, :].float() for l in langs}
@@ -197,11 +216,15 @@ def main() -> int:
         Xc_np = Xc.numpy()
 
         clean = _cv_accuracy(Xc_np, Xc_np, y, groups, folds, seed)
-        fl = _floor(Xc_np, y, groups, folds, perms, seed)
+        if k in floor_layers:
+            fl = measured[k] = _floor(Xc_np, y, groups, folds, perms, seed)
+        else:
+            fl = float(np.mean(list(measured.values()))) if measured else 1.0 / L
+        is_meas = k in floor_layers
         rows.append(dict(layer=k, subspace="clean", rank=0, lam=0.0, probe_kind="retrained",
-                         acc=round(clean, 6), acc_floor=round(fl, 6)))
-        print(f"[{time.time()-t0:7.1f}s] L{k:<3d} clean={clean:.4f} floor={fl:.4f} "
-              f"| {len(arms)} arms", flush=True)
+                         acc=round(clean, 6), acc_floor=round(fl, 6), floor_measured=is_meas))
+        print(f"[{time.time()-t0:7.1f}s] L{k:<3d} clean={clean:.4f} "
+              f"floor={fl:.4f}{'' if is_meas else ' (inherited)'} | {len(arms)} arms", flush=True)
 
         # Subspaces are cached per (name, rank) so the dose ladder does not refit them per lambda.
         M_cache: dict[tuple[str, int], torch.Tensor] = {}
@@ -214,13 +237,18 @@ def main() -> int:
             retr = _cv_accuracy(Xe_np, Xe_np, y, groups, folds, seed)
             for kind, a in (("frozen", frozen), ("retrained", retr)):
                 rows.append(dict(layer=k, subspace=name, rank=r, lam=lam, probe_kind=kind,
-                                 acc=round(a, 6), acc_floor=round(fl, 6)))
+                                 acc=round(a, 6), acc_floor=round(fl, 6), floor_measured=is_meas))
             print(f"           L{k:<3d} {name:<8s} r={r:<4d} lam={lam:<5.2f} "
                   f"frozen={frozen:.4f} retrained={retr:.4f} gap={retr-frozen:+.4f}", flush=True)
         print(f"[{time.time()-t0:7.1f}s] layer {k} done in {time.time()-t_k:.1f}s "
               f"({ki+1}/{len(by_layer)})", flush=True)
 
     df = pd.DataFrame(rows)
+    if measured:
+        # Layers processed before any floor had been measured inherited 1/L; now that every
+        # measurement is in, backfill them all from the same mean so the band is consistent.
+        mean_floor = round(float(np.mean(list(measured.values()))), 6)
+        df.loc[~df.floor_measured, "acc_floor"] = mean_floor
     df["acc_over_floor"] = (df.acc - df.acc_floor).round(6)
     df["model_tag"] = tag
     df["trough_layer"] = trough
