@@ -142,7 +142,7 @@ case "$PHASE" in
     # hooks-without-spec guard is moot and there is no intervention-fidelity risk on that path.
     #
     # THE RUN'S SHAPE IS SET HERE, NOT BY THE SUBMITTING SHELL. --export=NONE drops every PC_*
-    # you export before sbatch, exactly like LRD_MODEL. Edit these four lines to change the run.
+    # you export before sbatch, exactly like LRD_MODEL. Edit these five lines to change the run.
     #
     #   PC_SPLIT=all      all 250 MGSM problems, not the frozen 125. The dev/test split protects a
     #                     TUNED hyperparameter; C3 tunes nothing (fixed prompts, no search, and its
@@ -163,15 +163,34 @@ case "$PHASE" in
     #                     confounded before any prompt change -- en_cot's headline bn/te gains are
     #                     mostly truncation relief. Keep this equal to E9's cap so the two runs
     #                     share a decode budget.
+    #   PC_LANGS=...      the full 11, INCLUDING `en`. Without it the script strips `en` from LANGS
+    #                     globally (its lines 127-128), which cuts more than intended: the per-arm
+    #                     `lang == p` skip already drops en_cot/en_cot_nativecue/en_question on
+    #                     `en` as byte-identical to clean, so the global filter only ADDITIONALLY
+    #                     removes clean/en, zh_cot/en, zh_cot_nativecue/en, zh_question/en. Three
+    #                     of those four are wanted. clean/en is the English BASELINE -- without it
+    #                     C3 borrows "clean en 0.872" from another run at another cap and cannot
+    #                     stand on its own numbers. zh_cot/en and zh_cot_nativecue/en are the
+    #                     sharpest test of the script-family split (campaign_status, c3): English
+    #                     is Latin-script AND the model's strongest language, so it is the one
+    #                     cell where "collapse toward the dominant pretraining language" and
+    #                     "collapse toward the dominant language of the input's script" predict
+    #                     different destinations. Costs 1000 generations (~3 min at 7B rates).
     #
-    # 7 conditions: clean + {en,zh} x {cot, cot_nativecue, question}. The zh arms skip zh itself
-    # (a pivot arm on its own language is byte-identical to clean), so 2500*4 + 2250*3 = 16,750
-    # generations. Verify offline before submitting: PC_DRYRUN=1 PC_SPLIT=all PC_PIVOTS=en,zh \
-    # PC_NATIVE_CUE=1 python scripts/e8_prompt_control.py
+    # 7 conditions: clean + {en,zh} x {cot, cot_nativecue, question}. Each pivot arm skips its own
+    # language (there it is byte-identical to clean), so with 11 languages: clean 11*250 = 2750
+    # plus six pivot arms at 10*250 = 2500 each -> 71 cells, 17,750 generations. Job 295383 did
+    # 16,750 in 47 min on one A100, so budget ~50 min; the 8 h allowance is unchanged. c3 does NOT
+    # shard or resume -- a walltime kill costs the whole phase.
+    # Verify offline before submitting (model-free, runs anywhere, ~10 s):
+    #   PC_DRYRUN=1 PC_SPLIT=all PC_PIVOTS=en,zh PC_NATIVE_CUE=1 \
+    #   PC_LANGS=bn,de,en,es,fr,ja,ru,sw,te,th,zh python scripts/e8_prompt_control.py
+    # Expect "total: 17750" with "clean: 2750". If clean reads 2500, PC_LANGS did not take.
     export PC_SPLIT=all
     export PC_PIVOTS=en,zh
     export PC_NATIVE_CUE=1
     export PC_MAX_NEW=1024
+    export PC_LANGS=bn,de,en,es,fr,ja,ru,sw,te,th,zh
     ENGINE="${ENGINE_ARG:-${E5_ENGINE:-vllm}}"
     if [[ "$ENGINE" == "vllm" ]]; then
       require_vllm

@@ -26,7 +26,7 @@ SHARED_SUBDIR = "shared"       # cross-experiment per-model inputs (trough_<tag>
 # also picks up any <model_tag> dir already present under results/.
 MODEL_TAGS = (
     "Qwen2.5-1.5B-Instruct", "Qwen2.5-3B-Instruct", "Qwen2.5-7B-Instruct", "Qwen3-8B",
-    "gemma-2-2b-it", "Llama-3.1-8B-Instruct", "Mistral-7B-Instruct-v0.3",
+    "gemma-2-2b-it", "gemma-3-12b-it", "Llama-3.1-8B-Instruct", "Mistral-7B-Instruct-v0.3",
 )
 
 # Anchored so the E7 in "E5_E7_fixedhth_..." is seen: those files are written by

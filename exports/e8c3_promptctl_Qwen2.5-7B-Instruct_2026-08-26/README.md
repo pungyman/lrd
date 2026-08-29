@@ -56,7 +56,7 @@ python analysis/quicklook.py            # accuracy / fidelity / truncation / pai
 python analysis/quicklook.py --items    # + where the off-target output actually goes
 ```
 
-## Four things to know before you interpret it
+## Six things to know before you interpret it
 
 1. **`{p}_question` fidelity is 0.0 by construction.** That arm hands the model the pivot
    translation of the problem, so answering in the pivot is correct behaviour, not drift.
@@ -73,6 +73,26 @@ python analysis/quicklook.py --items    # + where the off-target output actually
 4. **`agg` and `paired` were regenerated at 13:38 on 2026-08-26**, after `7d1487a` fixed a
    raise in the paired-delta path on pivot arms. They are newer than the items CSV by
    design and are consistent with it.
+5. **The attractor splits by writing system.** The pooled "63% goes to `zh`" in item 2
+   hides a partition that holds in 9 of 9 target languages: Latin-script inputs drift to
+   English (`de` 57%, `es` 57%, `fr` 61%, `sw` 93% — pooled 66% en / 34% zh), non-Latin
+   ones drift to Chinese (`bn` 83%, `ja` 84%, `ru` 68%, `te` 92%, `th` 93% — pooled 16% en
+   / 83% zh). Both arms carry *English* exemplars, so the non-Latin languages are resisting
+   an explicit English signal to land in Chinese. Russian is the case that rules out a
+   resource-level explanation: Cyrillic, European, well-resourced, 68% → zh, while Swahili
+   — the weakest language here at 0.212 clean — goes 93% → en. Replicates in
+   `en_cot_nativecue` (Latin 69/29, non-Latin 7/93), on smaller off-target counts. Reproduce
+   with `--items` plus a group-by on `output_lang` for `cond == "en_cot"`.
+6. **The `{p}_question` arms are cross-language replicates, not ten measurements.** MGSM is
+   parallel, so the English translation of problem *i* is the same string for every source
+   language: `en_question` is one identical 250-prompt English workload run ten times under
+   a `lang` label that does not touch the prompt. 82.8% of its generations are byte-identical
+   across the ten; the rest differ only through vLLM's nondeterministic batching. So (a) its
+   "all 10 languages positive" is a single ceiling read against ten different baselines, not
+   ten independent confirmations, and (b) the spread across those replicates is a free
+   decode-noise floor — accuracy SD 0.0021 (en, n=10) and 0.0035 (zh, n=9), correctness
+   flipping on 2.0% / 2.4% of problems. Nothing smaller than that is a real effect on this
+   engine.
 
 ## Regenerating the aggregates
 
