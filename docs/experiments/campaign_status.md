@@ -276,6 +276,51 @@ re-run of the E9 grid, starts with a re-extraction wherever it lands. The `acts_
 sidecars ARE banked, so the exact stratified problem selection survives even though the tensors do
 not.
 
+## Staged, not launched — the E3 rank sweep (2026-08-29)
+
+Built this session, committed, **nothing submitted**. It exists because the paper wants the
+entanglement trough as a *claim* rather than as the plumbing that places the intervention band
+(`scripts/extract_trough.py` reduces the curve to an argmin and throws the rest away), and because
+the committed rho curve fixes rank at `cfg.rank` = L-1 = 10 — rank has never been an axis anywhere
+in this repo. E4 Phase 4 (H5, the rank sweep) has been PENDING since the 1.5B era and was never run.
+
+New entry point `scripts/prajna/e3_prajna.sbatch`, three phases:
+
+| phase | what | resources |
+|---|---|---|
+| `sweep` | **Version A** — fit on the TRAIN half of the n=7500 MATH cache, evaluate held-out MATH translation vectors, over a rank ladder | **CPU only, no dgx** |
+| `mgsmacts` | **Version B step 1** — `scripts/e3_mgsm_acts.py`, the MGSM activation cache in all 11 langs, 0-shot | GPU, dgx, small |
+| `sweepmgsm` | **Version B step 2** — fit on ALL of MATH, evaluate MGSM translation vectors | **CPU only, no dgx** |
+
+Four things to know before reading any of it:
+
+- **The two CPU phases deliberately do not request a GPU**, and the sbatch header carries no
+  `--partition=dgx`. They are linear algebra over an existing cache, so they must not queue behind
+  the E9 A100 work; `mgsmacts` takes its resources on the command line instead.
+- **`sweep` has a built-in correctness gate.** It is a strict extension of the committed E3
+  protocol — same 50/50 problem split, same seed — so its rank-10 slice has to reproduce the
+  committed headline (7B n=7500: **rho 0.337 @ L18**). The script prints the trough for exactly
+  that comparison. If it does not match, the protocol drifted and nothing downstream is usable.
+- **The rank axis is nearly free, but only for three of the five subspaces.** `diffpca`, `pooled`
+  and `random` are nested in rank, so one fit at the top rank plus a prefix sum gives every smaller
+  rank. `alg1` and `none` are **not** nested (the anchor refinement runs through a rank-r truncation
+  of W) and are refit per rank — which costs nothing, an SVD of a (d, 11) matrix. More importantly
+  they are **structurally capped at L-1 = 10**, so the sweep stops reporting them past 10 rather
+  than plotting numerical noise beside a real diffpca curve.
+- **The random floor rises with rank** (~r/d: 0.003 at r=10 but 0.028 at r=100 for d=3584), so raw
+  rho-vs-rank flatters high rank for free. Every row carries `rho_floor` and `rho_excess`; the
+  excess is the readable column.
+
+Version A and Version B are **not on a common y-axis**. MGSM vectors are out of the fitting domain
+and a different register, so B's absolute level will sit lower and that offset means nothing. What
+transfers is the shape over depth and the ordering across ranks — and if the trough holds at the
+same relative depth in both, the entanglement claim is about Qwen2.5-7B rather than about our
+parallel MATH set. That is the sentence the paper wants and the reason B is worth the GPU.
+
+Recommended order: **A alone first.** It gates on reproducing a committed number, and its read-out
+sizes B's rank ladder before B costs anything. Artifacts land at
+`results/E3/<tag>/E3_rank_sweep_{math,mgsm}_<tag>_n7500.csv`.
+
 ## Todo — queued 2026-08-25 from the E8-c3 / E9 analysis pass
 
 Raised by the first real read of the E9 per-item file and the C3 artifacts (both pulled off the HF

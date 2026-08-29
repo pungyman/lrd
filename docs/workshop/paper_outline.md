@@ -219,6 +219,7 @@ current paper and worth the space; the re-ordering of everything else costs more
 |---|---|---|
 | Probe before/after ablation is unrun and unwritten | CPU, caches exist | beat 3 — the load-bearing one |
 | ρ-vs-layer has no paper-style figure | small, script exists | beat 2 |
+| ρ-vs-layer-vs-**rank** never measured (rank was never an axis) | built 2026-08-29, staged, unlaunched — `e3_prajna.sbatch` | beats 2 and 4 |
 | Figure 3 (`fig_tradeoff_grid`) not yet generated from the completed grid | one command | beat 6 |
 | `lamgrid` (297691) still running | ~9–11 h | beat 4's λ answer |
 | FLORES role undecided, unscheduled | GPU, unbudgeted | beat 7 |
