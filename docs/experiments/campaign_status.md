@@ -10,7 +10,7 @@ conversation is lost. Keep entries dated, keep the newest at the top of each sec
 anything that hardens into a design decision over to
 [`decisions.md`](decisions.md) (or, if still undecided, [`open.md`](../../open.md)).
 
-Last updated: **2026-08-29**, by the session that submitted the E9 `lamgrid` asymmetric-λ grid (job 297691, see "Live now"). Before that, **2026-08-28**: the session that read out the full 7B C3 re-run (job 295383), banked its per-item rows into `exports/` so the experiment is assessable off Prajna, and then — reading those rows back — found the script-family split in the substitution target and the replicate-based decode-noise floor now recorded in the `c3` section.
+Last updated: **2026-08-29**, by the session that submitted the `en`-complete 7B C3 re-run (job 297712) after finding that `en` had been dropped from C3's language set by a blunt filter rather than by design. Earlier the same day: the session that submitted the E9 `lamgrid` asymmetric-λ grid (job 297691, see "Live now"). Before that, **2026-08-28**: the session that read out the full 7B C3 re-run (job 295383), banked its per-item rows into `exports/` so the experiment is assessable off Prajna, and then — reading those rows back — found the script-family split in the substitution target and the replicate-based decode-noise floor now recorded in the `c3` section.
 
 ---
 
@@ -106,6 +106,7 @@ no E9 output.
 
 | model | job | outcome |
 |---|---|---|
+| Qwen2.5-7B | **297712** | 🟡 **live, submitted 2026-08-29.** The `en`-complete re-run: `PC_LANGS` now carries all 11 languages (`47834be`), so 71 cells / 17,750 generations against 295383's 67 / 16,750. The four new cells are clean/en, zh_cot/en, zh_cot_nativecue/en, zh_question/en. **Supersedes 295383 on completion** — it overwrites `results/E8/promptctl_*_Qwen2.5-7B-Instruct.csv` unconditionally; the 16,750-row predecessor survives only in `exports/`. Expect `rc=1` from the in-job HF sync. ~50 min. |
 | Qwen2.5-7B | **295383** | ✅ 2026-08-26, 11:53. The full run: 7 arms, all 250, `PC_PIVOTS=en,zh`, 1024-token cap. **Supersedes 294096.** The `rc=1` is the in-job HF sync on an air-gapped node (`httpx.ConnectError`); all 16,750 generations landed. |
 | Qwen2.5-7B | ~~294096~~ | superseded — 3 arms, en pivot only, frozen 125, 512-token cap. Its numbers are truncation-confounded (item 5) and must not be quoted. |
 | Qwen2.5-3B | 290723 | ❌ rc=1 on 2026-08-21 — `TypeError: load_model_and_tokenizer() missing 1 required positional argument: 'device'`. **Fixed in `f59ccd9`; never resubmitted.** |
