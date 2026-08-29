@@ -1,7 +1,7 @@
 #!/bin/bash
 # E9 ("fidelity-accuracy trade-off grid") job for Prajna — single A100 on the dgx partition.
 # Submit FROM THE REPO ROOT via scripts/prajna/submit_e9.sh, or directly:
-#   sbatch scripts/prajna/e9_prajna.sbatch <extract|calib|smoke|grid> [huggingface/model-id]
+#   sbatch scripts/prajna/e9_prajna.sbatch <extract|calib|smoke|grid|lamgrid> [huggingface/model-id]
 #
 # The optional 2nd argument sets the model. Pass it POSITIONALLY — this job runs --export=NONE, so
 # `LRD_MODEL=... sbatch ...` is silently dropped and every job would run the prajna_env default.
@@ -21,8 +21,15 @@
 #   grid     scripts/e9_tradeoff_grid.py — the sweep. Shards per (lang, arm) and SKIPS existing
 #            shards, so a walltime kill is resumed by resubmitting this same phase. Runs under the
 #            vLLM env when E5_ENGINE=vllm (the default here).
+#   lamgrid  scripts/e9_lambda_grid.py — the raw (lambda_mid x lambda_high) grid on the projection
+#            arms. The `grid` phase moves BOTH bands with one alpha, so every asymmetric schedule
+#            is unreachable there; this phase sweeps the two independently. Needs `calib` only for
+#            its frozen e9_specs/ edit-sets — no dose solve is used. Shards per (lang, cell), so it
+#            resumes exactly like `grid`. Knobs are set in the case block below, NOT in your shell
+#            (--export=NONE). Its 1024-token cap is deliberate: at 512 clean `te` truncates 0.788
+#            and `bn` 0.368, which confounds those panels before any intervention lands.
 #
-# Phase granularity is the checkpointing everywhere EXCEPT grid, which resumes per shard.
+# Phase granularity is the checkpointing everywhere EXCEPT grid and lamgrid, which resume per shard.
 #
 # NOTE sbatch spools this script, so paths derive from SLURM_SUBMIT_DIR, not $0.
 #SBATCH --job-name=lrd-e9
@@ -39,7 +46,7 @@
 #SBATCH --export=NONE
 set -euo pipefail
 
-PHASE="${1:?usage: sbatch e9_prajna.sbatch <extract|calib|smoke|grid> [model]}"
+PHASE="${1:?usage: sbatch e9_prajna.sbatch <extract|calib|smoke|grid|lamgrid> [model]}"
 MODEL_ARG="${2:-}"
 
 # --export=NONE gives a clean env, so no stale E5_*/E9_* export from the login shell can leak in
@@ -161,8 +168,31 @@ case "$PHASE" in
     fi
     ;;
 
+  lamgrid)
+    require_calib
+    # Raw lambda grid: 5 mid x 5 high on the projection arms at rank 10, bands fixed at Zhao's
+    # schedule (read off the frozen spec blob, so the (+0.3,-0.3) cell is bit-comparable to the
+    # dose grid's centre). No dose calibration on this path — see the script docstring.
+    #
+    # 1024, not the repo's 512 default: `te`/`bn` truncate before the answer at 512 (Corrections
+    # #7 err-high, and C3 moved to 1024 for the same reason).
+    export LG2_BASES="${LG2_BASES:-alg1,diffpca}"
+    export LG2_RANK="${LG2_RANK:-10}"
+    export LG2_MID="${LG2_MID:-0,0.1,0.2,0.3,0.4}"
+    export LG2_HIGH="${LG2_HIGH:-0,-0.1,-0.2,-0.3,-0.4}"
+    export LG2_MAX_NEW="${LG2_MAX_NEW:-1024}"
+    export LG2_NSHOT="${LG2_NSHOT:-8}"
+    ENGINE="${E5_ENGINE:-vllm}"
+    if [[ "$ENGINE" == "vllm" ]]; then
+      require_vllm
+      E5_ENGINE=vllm "$VPY" scripts/e9_lambda_grid.py || rc=$?
+    else
+      E5_ENGINE=hf "$PY" scripts/e9_lambda_grid.py || rc=$?
+    fi
+    ;;
+
   *)
-    echo "ERROR: unknown phase '$PHASE' (want extract|calib|smoke|grid)" >&2; exit 2 ;;
+    echo "ERROR: unknown phase '$PHASE' (want extract|calib|smoke|grid|lamgrid)" >&2; exit 2 ;;
 esac
 
 # Push artifacts to the HF results repo (the Prajna stand-in for the S3 results bucket). Explicitly
