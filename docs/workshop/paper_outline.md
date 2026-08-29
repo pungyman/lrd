@@ -217,7 +217,7 @@ current paper and worth the space; the re-ordering of everything else costs more
 
 | gap | cost | blocks |
 |---|---|---|
-| Probe before/after ablation is unrun and unwritten | CPU, caches exist | beat 3 — the load-bearing one |
+| Probe before/after ablation is unrun | CPU, caches exist | beat 3 — the load-bearing one; design now in [E10](../experiments/E10_probe_erasure.md) |
 | ρ-vs-layer has no paper-style figure | small, script exists | beat 2 |
 | ρ-vs-layer-vs-**rank** never measured (rank was never an axis) | built 2026-08-29, staged, unlaunched — `e3_prajna.sbatch` | beats 2 and 4 |
 | Figure 3 (`fig_tradeoff_grid`) not yet generated from the completed grid | one command | beat 6 |
