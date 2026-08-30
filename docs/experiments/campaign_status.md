@@ -31,13 +31,47 @@ below re-litigates them.
 
 ---
 
-## Live now
+## Landed, awaiting read-out
 
-### E9 `lamgrid` — the asymmetric λ grid, Qwen2.5-7B ⏳ job 297691
+### E9 `lamgrid` — the asymmetric λ grid, Qwen2.5-7B ✅ job 297691
 
-**Submitted 2026-08-29.** `sbatch scripts/prajna/e9_prajna.sbatch lamgrid Qwen/Qwen2.5-7B-Instruct`
-— the phase's defaults are the run spec, so no env was passed. Expect **~9–11 h** against a 12 h
-walltime; if it is killed, resubmitting the identical command resumes it.
+**Submitted 2026-08-29, landed 2026-08-30 02:10.** `COMPLETED`, `ExitCode 0:0`, **09:46:54** on
+`cn18-dgx`, MaxRSS 2.2 GB. **539/539 shards**, 134,750 generations, engine `vllm`. All three
+reductions written: `E9_lamgrid_{items,agg,dots}_Qwen2.5-7B-Instruct.csv` (the items dump is
+119 MB and gitignored). The trailing `WARN: HF results sync failed` is the air-gap, not a fault.
+
+**First-pass read — the ablation is doing nothing, and E9 could not have seen it.** Pooled over
+11 languages, n=2750 per cell. The `λ_mid = 0` column is a schedule with **no mid-band ablation
+at all** — only the high band fires, which with `lam < 0` *amplifies* the language component
+rather than restoring an ablated one. It is unreachable from E9's uniform rescale, where
+`α·(0.3, −0.3)` keeps both bands non-zero forever.
+
+| cell | alg1 acc / fid | diffpca acc / fid |
+|---|---|---|
+| (0.3, −0.3) — **Zhao's** | 0.667 / 0.775 | 0.585 / 0.570 |
+| (0, −0.3) — no ablation | **0.660 / 0.998** | **0.648 / 0.965** |
+| (0, −0.2) — no ablation | 0.655 / 0.999 | 0.657 / 0.993 |
+
+For `alg1`, dropping the ablation entirely costs **0.007 accuracy and buys back 0.223 fidelity**.
+For `diffpca` the no-ablation cell **dominates outright** — better on both axes, +0.063 acc and
++0.395 fid. Zhao's mid-band ablation, the part Algorithm 1 exists to construct, is paying its
+entire fidelity bill for nothing.
+
+Two more shapes worth carrying:
+
+- **A trade-off does exist, but only along the asymmetric axis E9 could not move.** At fixed
+  `λ_mid`, deepening re-injection raises accuracy and drops fidelity monotonically — `diffpca`
+  at `λ_mid=0.4`: 0.480@0.709 → 0.526@0.495 as `λ_high` goes −0.1 → −0.4. E9's slope of +0.080
+  (axes falling *together*) was partly an artifact of only ever sampling the diagonal.
+- **The substitution story in one cell.** `diffpca (0.1, −0.4)` is the grid's accuracy maximum,
+  **0.686 — at fidelity 0.355.** The gain is bought by leaving the target language.
+
+**⚠ Pending before any of this is quotable: this run's own `clean` cell.** Every comparison
+above is cell-to-cell, which is safe; anything phrased as a *gain* is not, until clean at the
+1024 cap is in hand. E9's 0.628 clean is at 512 and cannot be differenced against these
+(Corrections #5, #7). The number is in `E9_lamgrid_dots_*.csv`; it was above the log tail read.
+Also still to do: per-language cells, CIs against the 0.0074 noise floor, and the (+0.3, −0.3)
+vs `e9_*_proj_r10_d100` cross-check the reducer printed (advisory at this cap — E9 ran at 512).
 
 **Why it exists.** The completed `grid` below moved λ as a *dose ladder* — one α scaling both bands
 through `dose.scale_schedule` — so the ablate:re-inject ratio is pinned at −1:1 in all 407 of its
