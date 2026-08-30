@@ -71,3 +71,4 @@ results/E8/promptctl_items_*.csv
 # is never reached, and the whitelist would silently do nothing.
 exports/*
 !exports/e8c3_promptctl_Qwen2.5-7B-Instruct_2026-08-26/
+!exports/e8c3_promptctl_Qwen2.5-7B-Instruct_2026-08-29/

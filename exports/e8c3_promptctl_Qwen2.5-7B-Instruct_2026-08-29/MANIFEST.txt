@@ -1,0 +1,8 @@
+# sha256 of every data file in this bundle
+# generated 2026-08-29, job 297712, repo @ 47834be
+
+fca0f8323bac58926d6700aad55a92fa018527755502631e5f2dfa7a1604a905  data/promptctl_agg_Qwen2.5-7B-Instruct.csv
+ba0e060b7a1826b0b1c1bfc4e1f119367665f92c9e4339e259aabc4a22c91d1a  data/promptctl_items_Qwen2.5-7B-Instruct.csv.gz
+3bef7149cf85aa8d26e1c1d668cd91c99090eb88a345020903846e1db193aee6  data/promptctl_paired_Qwen2.5-7B-Instruct.csv
+8ad2f39ac9d36e43b9b827fbb285a76205ca319eddb36d227e66fbc18e10e294  provenance/e8_prajna.sbatch
+fec656553cc1ba6269263ac9da8ea420e0ee29e588f8c9025126d1eea29fe32d  provenance/e8_prompt_control.py

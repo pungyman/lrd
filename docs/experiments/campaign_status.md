@@ -10,7 +10,7 @@ conversation is lost. Keep entries dated, keep the newest at the top of each sec
 anything that hardens into a design decision over to
 [`decisions.md`](decisions.md) (or, if still undecided, [`open.md`](../../open.md)).
 
-Last updated: **2026-08-29**, by the session that submitted the `en`-complete 7B C3 re-run (job 297712) after finding that `en` had been dropped from C3's language set by a blunt filter rather than by design. Earlier the same day: the session that submitted the E9 `lamgrid` asymmetric-λ grid (job 297691, see "Live now"). Before that, **2026-08-28**: the session that read out the full 7B C3 re-run (job 295383), banked its per-item rows into `exports/` so the experiment is assessable off Prajna, and then — reading those rows back — found the script-family split in the substitution target and the replicate-based decode-noise floor now recorded in the `c3` section.
+Last updated: **2026-08-29**, by the session that ran the `en`-complete 7B C3 re-run (job 297712) and used its new `en` cells to **correct** the script-family claim written the day before: script gates whether a pivot can beat the Chinese attractor, it does not choose the destination. Earlier the same day: the session that submitted the E9 `lamgrid` asymmetric-λ grid (job 297691, see "Live now"). Before that, **2026-08-28**: the session that read out job 295383, banked its per-item rows into `exports/`, and found both the (now-corrected) script split and the replicate-based decode-noise floor recorded in the `c3` section.
 
 ---
 
@@ -106,7 +106,7 @@ no E9 output.
 
 | model | job | outcome |
 |---|---|---|
-| Qwen2.5-7B | **297712** | 🟡 **live, submitted 2026-08-29.** The `en`-complete re-run: `PC_LANGS` now carries all 11 languages (`47834be`), so 71 cells / 17,750 generations against 295383's 67 / 16,750. The four new cells are clean/en, zh_cot/en, zh_cot_nativecue/en, zh_question/en. **Supersedes 295383 on completion** — it overwrites `results/E8/promptctl_*_Qwen2.5-7B-Instruct.csv` unconditionally; the 16,750-row predecessor survives only in `exports/`. Expect `rc=1` from the in-job HF sync. ~50 min. |
+| Qwen2.5-7B | **297712** | ✅ **2026-08-29, COMPLETED rc=0, 00:42:55.** The `en`-complete re-run: `PC_LANGS` now carries all 11 languages (`47834be`), so 71 cells / 17,750 generations against 295383's 67 / 16,750. The four new cells are clean/en, zh_cot/en, zh_cot_nativecue/en, zh_question/en. **Supersedes 295383** — it overwrites `results/E8/promptctl_*_Qwen2.5-7B-Instruct.csv` unconditionally; the 16,750-row predecessor survives only in `exports/`. Unlike 295383 this exited rc=0 — the HF-sync WARN is printed but no longer sets rc. Read out and re-banked as `exports/e8c3_promptctl_Qwen2.5-7B-Instruct_2026-08-29/`. |
 | Qwen2.5-7B | **295383** | ✅ 2026-08-26, 11:53. The full run: 7 arms, all 250, `PC_PIVOTS=en,zh`, 1024-token cap. **Supersedes 294096.** The `rc=1` is the in-job HF sync on an air-gapped node (`httpx.ConnectError`); all 16,750 generations landed. |
 | Qwen2.5-7B | ~~294096~~ | superseded — 3 arms, en pivot only, frozen 125, 512-token cap. Its numbers are truncation-confounded (item 5) and must not be quoted. |
 | Qwen2.5-3B | 290723 | ❌ rc=1 on 2026-08-21 — `TypeError: load_model_and_tokenizer() missing 1 required positional argument: 'device'`. **Fixed in `f59ccd9`; never resubmitted.** |
@@ -129,31 +129,39 @@ which is the deflationary result C3 was posed to get and the one to put next to 
 `{p}_cot_nativecue` separates cue from exemplars and confirms the cue is the dominant signal:
 holding it native lifts fidelity 0.408 → 0.815 (en) and 0.045 → 0.238 (zh) with accuracy flat.
 
-**The attractor splits by writing system, not by language (found 2026-08-28, reading the banked
-per-item rows).** The pooled "63% goes to `zh`" hides a partition that is clean in 9 of 9 target
-languages: every Latin-script language drifts to English, every non-Latin one drifts to Chinese.
+**Script gates whether a pivot can beat the Chinese attractor — it does not choose the destination
+(found 2026-08-28, corrected 2026-08-29 by job 297712's `en` cells).** The first form of this claim
+was "every Latin-script language drifts to English, every non-Latin one drifts to Chinese," read off
+`en_cot` alone. The `zh_*` arms refute the generalisation: under a Chinese pivot **everything** goes
+to Chinese, 97–100%, Latin or not. English itself lands 100% in `zh` under `zh_cot`, exactly like
+Russian. Script does not determine the destination.
 
-| input script | `en_cot` off-target destination |
-|---|---|
-| Latin (`de` 57%, `es` 57%, `fr` 61%, `sw` 93% → en) | **66% en / 34% zh** |
-| non-Latin (`bn` 83%, `ja` 84%, `ru` 68%, `te` 92%, `th` 93% → zh) | **16% en / 83% zh** |
+What the data support is narrower. Chinese is the **default attractor**: displaced output goes there
+unless something outcompetes it. A pivot can outcompete it **only when pivot and input share a
+script**:
 
-Russian is the load-bearing case: Cyrillic, European, well-resourced, and it still goes to Chinese
-68% of the time — while Swahili, the *weakest* language in the set at 0.212 clean, goes to English
-93%. Script predicts the destination; resource level does not. It replicates in
-`en_cot_nativecue`, where the pull toward English is weaker and the split is sharper still (Latin
-69/29, non-Latin 7/93). Note both arms carry **English** exemplars, so the non-Latin languages are
-resisting an explicit English signal in the prompt to land in Chinese instead.
+| arm | pivot | Latin input | non-Latin input |
+|---|---|---|---|
+| `en_cot` | en | **66% en** / 34% zh | 16% en / **83% zh** |
+| `zh_cot` | zh | 98–100% zh | 98–100% zh |
+| `zh_cot_nativecue` | zh | 97–98% zh | 98–100% zh |
 
-This sharpens the mechanism claim in decision 4 below. "Collapse toward the model's dominant
-pretraining language" is under-specified — the data say *collapse toward the dominant language
-sharing the input's script family*. That is the better claim for the paper on three counts: it is
-a tokenizer-level story rather than a frequency-counting one, it survives the obvious deflation
-("you are just measuring that Chinese is common in the pretraining mix"), and it is falsifiable in
-a way the looser version is not — it predicts that no amount of English signal in the prompt moves
-a Devanagari or Cyrillic input to English. Caveat before it goes in the text: this is one 7B
-checkpoint and nine languages. The 3B and gemma re-runs are the test, and gemma's mirror case is
-the sharpest one — a model with a different pretraining mix but the same script families.
+The `zh_*` arms cannot discriminate the two hypotheses at all — pivot and attractor are the same
+language there, so they were never the test they were proposed as. `en_cot` is the only arm where
+the two compete, and there script decides who wins.
+
+**English's resistance is real but shows up in the rate, not the destination.** Under
+`zh_cot_nativecue`, English goes off-target on **7%** of items; the next lowest is `ja` at 37% and
+`bn` reaches 99%. English resists displacement far harder than anything else and still goes to
+Chinese on the rare occasions it loses. Clean `en` is 0.892 — the model's best language — and
+`zh_cot` pulls it **down 0.040** (CI [−0.080, 0.000]), the only language that significantly loses.
+Substitution damages the strongest language, which is the cleanest support yet for decision 4:
+collapse toward a pretraining prior, not discovery of a language-neutral reasoning space.
+
+The sharpened claim is still more falsifiable than "collapse toward the dominant pretraining
+language" — it predicts a Cyrillic or Devanagari pivot would fail to attract Latin-script inputs,
+which no run has yet tried. Caveat unchanged: one 7B checkpoint. The 3B and gemma re-runs are the
+test, gemma's mirror case sharpest.
 
 **The `{p}_question` arms are accidental cross-language replicates, and they hand us a decode-noise
 floor for free.** MGSM is parallel, so the English translation of problem *i* is the same string
@@ -163,8 +171,8 @@ are byte-identical across the ten "languages"; the rest differ only through vLLM
 batching. Two consequences, both worth carrying:
 
 - **An empirical floor below which nothing is real.** Same prompts, same weights, only the
-  scheduler varying: accuracy SD **0.0021** across the 10 `en_question` replicates and **0.0035**
-  across the 9 `zh_question` ones, with correctness flipping on 2.0% / 2.4% of problems. This does
+  scheduler varying: accuracy SD **0.0021** across the 10 `en_question` replicates and **0.0034**
+  across the 10 `zh_question` ones, with correctness flipping on 2.0% of problems in both. This does
   not replace the rank-1 family spread (SD 0.0074) that decision 3 uses as E9's noise floor — that
   number is the right one for comparing arms that actually differ. It isolates the *engine*
   component of it, independently measured, and the two are consistent.
