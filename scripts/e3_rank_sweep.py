@@ -244,8 +244,10 @@ def main() -> int:
         print(f"\nalg1 r=10 trough: rho={tr.rho_perprompt:.4f} @ layer {int(tr.layer)} "
               f"({int(tr.layer)/max(n_layers-1,1):.0%} depth)")
         if mode == "math":
-            print("  gate: compare against the committed E3 headline for this model/n "
-                  "(7B n=7500 -> 0.337 @ L18). A mismatch means the protocol drifted; stop here.")
+            print("  gate: compare against the committed E3 headline CSV AT THE SAME n — "
+                  "results/E3/<tag>/E3_headline_by_layer_<tag>[_n<N>].csv. The n matters: 7B is "
+                  "0.3368 @ L18 at n=512 but 0.4311 @ L18 at n=7500, and E3_results.md quotes the "
+                  "n=512 figure. A mismatch at the right n means the protocol drifted; stop here.")
     dp = df[df.subspace == "diffpca"]
     if not dp.empty:
         lay = int(a10.loc[a10.rho_perprompt.idxmin()].layer) if not a10.empty else layers[len(layers)//2]

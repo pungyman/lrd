@@ -304,10 +304,42 @@ Fails in the first minute if the activation cache is a dangling symlink (the pha
 `ls -la` of it before doing anything), so an early tail is worth more than a late one. Otherwise
 the per-layer timing line tells you the pace: 28 layers, and the read-out prints at the end.
 
-**The gate:** the `alg1 r=10 trough` line must come back **rho 0.337 @ layer 18**. That is the
-committed E3 n=7500 headline and this phase runs the same protocol, so a mismatch means the
-protocol drifted and neither Version A nor Version B is usable until it is explained. Do not
-launch `mgsmacts` before this line is read.
+**The gate PASSED — 2026-08-29, job 297809, 16m21s, rc=0.** `alg1 r=10 trough: rho=0.4312 @
+layer 18 (67% depth)`, against a committed n=7500 value of **0.4311**. `diffpca` r=10 at L18 came
+back 0.4790 against a committed 0.4789. Four decimals on both.
+
+**Correction to the gate as it was first written here:** it said the target was 0.337, which is the
+**n=512** figure — the one `E3_results.md` H2 quotes. At n=7500 the committed CSV says 0.4311, and
+the sweep runs at n=7500. Always take the gate from
+`results/E3/<tag>/E3_headline_by_layer_<tag>_n<N>.csv` at the matching `n`, never from the prose.
+
+### Version A read-out — rank is not marginal, and it does not saturate (2026-08-29)
+
+`results/E3/Qwen2.5-7B-Instruct/E3_rank_sweep_math_Qwen2.5-7B-Instruct_n7500.csv`, 952 rows, 13 min
+of compute on a40 (the prefix-sum trick did its job — a naive per-rank refit would have been hours).
+
+`diffpca` at the trough (L18), captured fraction against the measured random floor:
+
+| rank | 1 | 2 | 3 | 5 | 10 | 20 | 50 | 100 |
+|---|---|---|---|---|---|---|---|---|
+| ρ | 0.1816 | 0.2584 | 0.3264 | 0.3873 | **0.4790** | 0.5652 | 0.6685 | 0.7402 |
+| floor | 0.0003 | 0.0005 | 0.0008 | 0.0014 | 0.0028 | 0.0058 | 0.0140 | 0.0280 |
+
+Two things follow, and the first kills a hypothesis we were carrying.
+
+- **r=1 → 10 is not marginal.** It nearly triples capture, 0.18 → 0.48. The idea that a single
+  direction might already do most of the work is dead at 7B.
+- **There is no elbow at L−1, or anywhere below 100.** Capture keeps climbing well past rank 10
+  and reaches 0.74 at rank 100, with the floor still only 0.028 — so this is real structure, not
+  dimensionality. This is E4's heavy-tailed, elbow-free layer-14 scree (1.5B, n=512) confirmed at
+  7B on *held-out capture* rather than on explained variance, and it is the H5 answer E4 Phase 4
+  was pending for. **The rank-10 subspace every intervention in this repo uses covers roughly two
+  thirds of what rank 100 reaches.**
+
+Also worth carrying: the DiffPCA−Alg1 gap at L18 is **+0.048** here (0.4790 vs 0.4312), against the
+**+0.100** that `E3_results.md` reports at n=512. The gap narrows substantially with estimation
+sample size, so the "Alg1 leaves a lot on the table at 7B" claim is weaker at the n the paper
+actually uses.
 
 ### Staged behind it — Version B (2026-08-29)
 

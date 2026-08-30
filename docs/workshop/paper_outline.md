@@ -60,6 +60,9 @@ are maximally entangled,"* then a steep climb as output-language identity re-eme
 | Qwen2.5-3B | 0.455 | L25 | ~60–70% |
 | Qwen2.5-7B | 0.337 | L18 | ~60–70% |
 
+Those are the **n=512** figures E3_results.md quotes. At the n=7500 cache the paper actually uses,
+7B troughs at **0.4311 @ L18** — same layer, higher floor. Cite the CSV at the matching `n`.
+
 Three things this beat needs before it can be written:
 
 - **The inferential step must be made explicit.** ρ is the captured fraction
