@@ -341,7 +341,17 @@ Also worth carrying: the DiffPCA−Alg1 gap at L18 is **+0.048** here (0.4790 vs
 sample size, so the "Alg1 leaves a lot on the table at 7B" claim is weaker at the n the paper
 actually uses.
 
-### Staged behind it — Version B (2026-08-29)
+### Version B — cross-corpus ⏳ job 298250, and E10 ⏳ job 298249 (2026-08-30)
+
+- **298250** `sweepmgsm` on a40: subspace fit on ALL 7500 MATH problems, ρ read on MGSM
+  translation vectors. Expect ~25–30 min — twice Version A's fit cost, since A fit on the train
+  half. Output `E3_rank_sweep_mgsm_Qwen2.5-7B-Instruct_n7500.csv`.
+  **Read the trough LAYER, not the level.** MGSM vectors are out of the fitting domain, so ρ will
+  sit lower and that offset means nothing; the claim is that the trough stays at ~67% depth.
+- **298249** `e10 probe` on l40: the frozen-vs-retrained probe sweep, 5–11 h. Unblocked by the
+  MGSM cache (job 297810, 1.1 GB).
+
+### Original staging note — Version B (2026-08-29)
 
 Built this session, committed, **nothing submitted**. It exists because the paper wants the
 entanglement trough as a *claim* rather than as the plumbing that places the intervention band
