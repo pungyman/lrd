@@ -56,16 +56,16 @@ data/promptctl_items_<tag>.csv.gz  17,750 rows — the per-item record: pred, go
 analysis/quicklook.py              prints the tables + the output-language breakdown
 provenance/e8_prompt_control.py    the generating script, as run
 provenance/e8_prajna.sbatch        the launcher (arms, env, walltime)
+provenance/e8-c3-7b-297712.{out,err}  the job's own log
 MANIFEST.txt                       sha256 of every data file
 ```
 
 The per-item CSV is gzipped (13 MB → 3.4 MB) and is `.gitignore`d in the repo, so this
 bundle is the only copy off the cluster. `pandas.read_csv` reads the `.gz` directly.
 
-**Missing from provenance: the job's own SLURM log.** `hf_sync_results.py` uploads only
-`results/scaleout_logs/<tag>.log`, not `slurm_logs/`, so `e8-c3-7b-297712.{out,err}` stayed
-on Prajna. To complete the bundle, from the repo root there:
-`cp slurm_logs/e8-c3-7b-297712.{out,err} exports/e8c3_promptctl_Qwen2.5-7B-Instruct_2026-08-29/provenance/`
+**On provenance completeness:** `hf_sync_results.py` uploads `results/scaleout_logs/<tag>.log`
+but not `slurm_logs/`, so the job's own `.out`/`.err` had to be copied across by hand. They are
+included here. Any future bundle needs the same manual step.
 
 ## Read it
 

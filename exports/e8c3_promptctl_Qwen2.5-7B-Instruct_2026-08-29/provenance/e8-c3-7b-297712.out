@@ -1,0 +1,76 @@
+========================================================
+SLURM JOB 297712 | phase=c3 | node=cn16-dgx | GPU=0
+NVIDIA A100-SXM4-80GB, 81920 MiB
+model=Qwen/Qwen2.5-7B-Instruct tag=Qwen2.5-7B-Instruct n=7500 repo=/home/vis-comp/vaibhav.rathore/shaanil/LRD HF_HOME=/home/vis-comp/vaibhav.rathore/shaanil/LRD/.hf_cache
+========================================================
+  model Qwen/Qwen2.5-7B-Instruct: /home/vis-comp/vaibhav.rathore/shaanil/LRD/.hf_cache/hub/models--Qwen--Qwen2.5-7B-Instruct/snapshots/a09a35458c702b33eeacc393d103063234e8bc28
+prefetch ok: corpus + MGSM(train,test)x11 + model snapshot all local.
+vllm 0.7.3 | torch 2.5.1+cu124
+c3 import surface OK
+model=Qwen/Qwen2.5-7B-Instruct engine=vllm langs=['bn', 'de', 'en', 'es', 'fr', 'ja', 'ru', 'sw', 'te', 'th', 'zh'] n_shot=8 max_new=1024 split=all pivots=['en', 'zh'] native_cue=True
+clean: 2750 items (250 per language x 11 languages)
+en_cot: 2500 items over 10 languages
+en_question: 2500 items over 10 languages
+en_cot_nativecue: 2500 items over 10 languages
+zh_cot: 2500 items over 10 languages
+zh_question: 2500 items over 10 languages
+zh_cot_nativecue: 2500 items over 10 languages
+total: 17750 generations across 7 conditions
+vLLM: longest prompt 5109 tok + 1024 new -> E5_VLLM_MAX_MODEL_LEN=8192 (floor 8192)
+--- clean: 2750 items
+--- en_cot: 2500 items
+--- en_question: 2500 items
+--- en_cot_nativecue: 2500 items
+--- zh_cot: 2500 items
+--- zh_question: 2500 items
+--- zh_cot_nativecue: 2500 items
+
+wrote promptctl_{items,agg,paired}_Qwen2.5-7B-Instruct.csv to /home/vis-comp/vaibhav.rathore/shaanil/LRD/results/E8
+
+--- accuracy / response fidelity by condition (mean over languages) ---
+                       acc  response_fidelity
+cond                                         
+clean             0.658182           0.998545
+en_cot            0.652800           0.408000
+en_cot_nativecue  0.630400           0.814750
+en_question       0.885600           0.000000
+zh_cot            0.669600           0.044139
+zh_cot_nativecue  0.647600           0.306678
+zh_question       0.809600           0.000000
+
+--- the comparison that matters: en_cot-clean, per language ---
+lang   n  acc_a  acc_b  delta  delta_lo  delta_hi
+  bn 250  0.636  0.664  0.028   -0.0360     0.088
+  de 250  0.736  0.756  0.020   -0.0280     0.068
+  es 250  0.732  0.796  0.064    0.0159     0.112
+  fr 250  0.708  0.728  0.020   -0.0240     0.068
+  ja 250  0.716  0.712 -0.004   -0.0481     0.044
+  ru 250  0.760  0.772  0.012   -0.0360     0.060
+  sw 250  0.208  0.180 -0.028   -0.0800     0.024
+  te 250  0.272  0.332  0.060    0.0040     0.108
+  th 250  0.768  0.756 -0.012   -0.0640     0.040
+  zh 250  0.812  0.832  0.020   -0.0160     0.056
+
+--- the comparison that matters: zh_cot-clean, per language ---
+lang   n  acc_a  acc_b  delta  delta_lo  delta_hi
+  bn 250  0.636  0.676  0.040   -0.0200     0.096
+  de 250  0.736  0.764  0.028   -0.0240     0.080
+  en 250  0.892  0.852 -0.040   -0.0800     0.000
+  es 250  0.732  0.804  0.072    0.0160     0.128
+  fr 250  0.708  0.764  0.056    0.0040     0.108
+  ja 250  0.716  0.712 -0.004   -0.0600     0.048
+  ru 250  0.760  0.828  0.068    0.0160     0.116
+  sw 250  0.208  0.180 -0.028   -0.0800     0.024
+  te 250  0.272  0.344  0.072    0.0200     0.120
+  th 250  0.768  0.772  0.004   -0.0481     0.060
+
+--- off-target destinations by condition (share of that arm's off-target rows) ---
+  clean                   0.1% off-target -> zh:100%
+  en_cot                 59.2% off-target -> zh:63%  en:37%  ja:0%  de:0%
+  en_cot_nativecue       18.6% off-target -> zh:83%  en:17%  ?:0%
+  en_question            100.0% off-target -> en:100%
+  zh_cot                 95.6% off-target -> zh:99%  en:1%  ?:0%  ja:0%
+  zh_cot_nativecue       69.4% off-target -> zh:98%  en:1%  ja:0%  ?:0%
+  zh_question            100.0% off-target -> zh:100%
+WARN: HF results sync failed (air-gapped node or missing HF_TOKEN) — run hf_sync_results.py from the login node.
+phase c3 finished rc=0
