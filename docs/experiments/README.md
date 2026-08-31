@@ -67,7 +67,14 @@ estimate of the same language directions. That tension is the payoff of E4.
    [design_rationale.md](../workshop/design_rationale.md),
    [implementation.md](../workshop/implementation.md) and
    [paper_thoughts.md](../workshop/paper_thoughts.md).
-8. [decisions.md](decisions.md) — resolved study-design choices (sample size `n`, models,
+8. [E8_promptctl_table.md](E8_promptctl_table.md) — the **C3 prompt control**, the deflationary
+   baseline the intervention has to beat: can you get the gain by *asking*, with no residual-stream
+   edit? Seven arms — a native baseline, a 2×2 of English/Chinese exemplars against whether the
+   answer cue moves with them, and two translate-test ceilings — read per language on Qwen2.5-7B.
+   Generated from the run bundle by [`scripts/e8_promptctl_table.py`](../../scripts/e8_promptctl_table.py);
+   the surrounding argument is in [../workshop/paper_outline.md](../workshop/paper_outline.md) § 5
+   and the campaign ledger's `c3` section.
+9. [decisions.md](decisions.md) — resolved study-design choices (sample size `n`, models,
    dataset, train/test split, sampling/diversity) with rationale and open action items.
 
 ## Glossary
