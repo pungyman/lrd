@@ -1,0 +1,59 @@
+========================================================
+SLURM JOB 297809 | phase=sweep | node=cn22-a40
+model=Qwen/Qwen2.5-7B-Instruct tag=Qwen2.5-7B-Instruct n=7500 repo=/home/vis-comp/vaibhav.rathore/shaanil/LRD HF_HOME=/home/vis-comp/vaibhav.rathore/shaanil/LRD/.hf_cache
+No devices were found
+(no GPU — expected for the sweep phases)
+========================================================
+lrwxrwxrwx. 1 10226 5024 112 Aug 24 13:28 /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/acts_Qwen2.5-7B-Instruct_n7500_stratified-s0.pt -> /home/vis-comp/vaibhav.rathore/shaanil/LRD-mmlu/data/activations/acts_Qwen2.5-7B-Instruct_n7500_stratified-s0.pt
+using activation cache /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/acts_Qwen2.5-7B-Instruct_n7500_stratified-s0.pt (31G)
+[    0.1s] loading fit cache /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/acts_Qwen2.5-7B-Instruct_n7500_stratified-s0.pt
+           fit acts: 11 langs x (7500 problems, 28 layers, d=3584)
+           mode=math | eval=MATH held-out (3750 problems, seed 0) | 55 pairs | ranks=[1, 2, 3, 5, 10, 20, 50, 100] | layers=28
+[   62.4s] layer   0 (1/28) done in  31.5s
+[   91.5s] layer   1 (2/28) done in  29.1s
+[  120.5s] layer   2 (3/28) done in  29.0s
+[  149.9s] layer   3 (4/28) done in  29.4s
+[  174.2s] layer   4 (5/28) done in  24.3s
+[  200.9s] layer   5 (6/28) done in  26.7s
+[  227.4s] layer   6 (7/28) done in  26.5s
+[  255.0s] layer   7 (8/28) done in  27.6s
+[  282.0s] layer   8 (9/28) done in  27.0s
+[  307.8s] layer   9 (10/28) done in  25.8s
+[  335.1s] layer  10 (11/28) done in  27.3s
+[  359.3s] layer  11 (12/28) done in  24.1s
+[  387.3s] layer  12 (13/28) done in  28.0s
+[  414.0s] layer  13 (14/28) done in  26.8s
+[  441.9s] layer  14 (15/28) done in  27.9s
+[  467.5s] layer  15 (16/28) done in  25.6s
+[  494.3s] layer  16 (17/28) done in  26.7s
+[  519.8s] layer  17 (18/28) done in  25.5s
+[  543.5s] layer  18 (19/28) done in  23.7s
+[  569.9s] layer  19 (20/28) done in  26.5s
+[  594.7s] layer  20 (21/28) done in  24.8s
+[  620.0s] layer  21 (22/28) done in  25.3s
+[  647.4s] layer  22 (23/28) done in  27.4s
+[  673.4s] layer  23 (24/28) done in  26.0s
+[  702.3s] layer  24 (25/28) done in  28.9s
+[  727.6s] layer  25 (26/28) done in  25.3s
+[  752.0s] layer  26 (27/28) done in  24.4s
+[  777.5s] layer  27 (28/28) done in  25.5s
+
+wrote /home/vis-comp/vaibhav.rathore/shaanil/LRD/results/E3/Qwen2.5-7B-Instruct/E3_rank_sweep_math_Qwen2.5-7B-Instruct_n7500.csv  (952 rows)
+
+alg1 r=10 trough: rho=0.4312 @ layer 18 (67% depth)
+  gate: compare against the committed E3 headline for this model/n (7B n=7500 -> 0.337 @ L18). A mismatch means the protocol drifted; stop here.
+
+diffpca at the trough layer (18) — how much each rank buys:
+   rank      rho    floor   excess
+      1   0.1816   0.0003   0.1813
+      2   0.2584   0.0005   0.2579
+      3   0.3264   0.0008   0.3256
+      5   0.3873   0.0014   0.3859
+     10   0.4790   0.0028   0.4763
+     20   0.5652   0.0058   0.5594
+     50   0.6685   0.0140   0.6546
+    100   0.7402   0.0280   0.7122
+
+total 781.6s
+WARN: HF results sync failed (air-gapped node or missing HF_TOKEN) — run hf_sync_results.py from the login node.
+phase sweep finished rc=0

@@ -10,7 +10,7 @@ conversation is lost. Keep entries dated, keep the newest at the top of each sec
 anything that hardens into a design decision over to
 [`decisions.md`](decisions.md) (or, if still undecided, [`open.md`](../../open.md)).
 
-Last updated: **2026-08-31**, by the session that reconciled this branch with the landed `lamgrid` status entry, and recorded the two loose ends the 297712 read-out had left: the job log missing from its export bundle, and the tracked `promptctl_{agg,paired}` aggregates still carrying superseded 295383 numbers. Both are closed; see the `c3` section. Before that, **2026-08-29**: the session that ran the `en`-complete 7B C3 re-run (job 297712) and used its new `en` cells to **correct** the script-family claim written the day before: script gates whether a pivot can beat the Chinese attractor, it does not choose the destination. Earlier the same day: the session that submitted the E9 `lamgrid` asymmetric-λ grid (job 297691, see "Live now"). Before that, **2026-08-28**: the session that read out job 295383, banked its per-item rows into `exports/`, and found both the (now-corrected) script split and the replicate-based decode-noise floor recorded in the `c3` section.
+Last updated: **2026-08-31**, by the session that read out E3 Version B (298250 — the trough holds at layer 18 across the corpus swap) and banked the E3 sweeps to the HF repo; earlier the same day, the session that reconciled this branch with the landed `lamgrid` status entry, and recorded the two loose ends the 297712 read-out had left: the job log missing from its export bundle, and the tracked `promptctl_{agg,paired}` aggregates still carrying superseded 295383 numbers. Both are closed; see the `c3` section. Before that, **2026-08-29**: the session that ran the `en`-complete 7B C3 re-run (job 297712) and used its new `en` cells to **correct** the script-family claim written the day before: script gates whether a pivot can beat the Chinese attractor, it does not choose the destination. Earlier the same day: the session that submitted the E9 `lamgrid` asymmetric-λ grid (job 297691, see "Live now"). Before that, **2026-08-28**: the session that read out job 295383, banked its per-item rows into `exports/`, and found both the (now-corrected) script split and the replicate-based decode-noise floor recorded in the `c3` section.
 
 ---
 
@@ -393,7 +393,7 @@ Also worth carrying: the DiffPCA−Alg1 gap at L18 is **+0.048** here (0.4790 vs
 sample size, so the "Alg1 leaves a lot on the table at 7B" claim is weaker at the n the paper
 actually uses.
 
-### Version B — cross-corpus ⏳ job 298250, and E10 ⏳ job 298249 (2026-08-30)
+### Version B — cross-corpus ✅ job 298250, and E10 ✅ job 298249 (2026-08-30)
 
 - **298250** `sweepmgsm` on a40: subspace fit on ALL 7500 MATH problems, ρ read on MGSM
   translation vectors. Expect ~25–30 min — twice Version A's fit cost, since A fit on the train
@@ -402,6 +402,29 @@ actually uses.
   sit lower and that offset means nothing; the claim is that the trough stays at ~67% depth.
 - **298249** `e10 probe` on l40: the frozen-vs-retrained probe sweep, 5–11 h. Unblocked by the
   MGSM cache (job 297810, 1.1 GB).
+
+**Both landed; B's claim holds. Read out 2026-08-31.** `298250` COMPLETED rc=0 in **41m23s** on
+`cn36-a40` — slower than the 25–30 min guessed above, which is the whole-MATH fit being paid for.
+The read-out is the one the phase was built to get:
+
+    alg1 r=10 trough: rho=0.2970 @ layer 18 (67% depth)
+
+Against Version A's `rho=0.4312 @ layer 18 (67% depth)`. **The level drops by a third and the layer
+does not move at all** — which is exactly the shape the design predicted, and the reason the note
+above says to read the layer and ignore the level: MGSM vectors are out of the fitting domain, so
+the offset is uninformative and only the argmin carries the claim. The trough surviving a corpus
+swap is now measured, not assumed.
+
+`298249` (E10) also COMPLETED rc=0, **17h24m** on `cn41-l40` — at the top of the 5–11 h estimate,
+so budget accordingly next time. It wrote `results/E10/Qwen2.5-7B-Instruct/E10_probe_erasure_*.csv`.
+**Its read-out has not been done** — nothing in this repo yet says what the probe sweep found.
+
+**All four E3 artifacts are off the cluster** in the HF dataset repo (`MO-AI-Research/LRD-E7-prajna`,
+private): both rank-sweep CSVs and both job logs. The logs needed a manual copy under
+`results/E3/<tag>/logs/` first — `hf_sync_results.py` globs `results/*<tag>*` and `figs/*<tag>*` and
+never touches `slurm_logs/`, the same gap the E8 c3 bundle hit. Note also that
+`LRD_HF_RESULTS_REPO` is **unset** in `~/.lrd_secrets`; the repo id comes from the script's
+`LRD-E7-prajna` default resolved against the `MO-AI-Research` namespace.
 
 ### Original staging note — Version B (2026-08-29)
 

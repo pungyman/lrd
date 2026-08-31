@@ -1,0 +1,60 @@
+========================================================
+SLURM JOB 298250 | phase=sweepmgsm | node=cn36-a40.prajna.iitb.ac.in
+model=Qwen/Qwen2.5-7B-Instruct tag=Qwen2.5-7B-Instruct n=7500 repo=/home/vis-comp/vaibhav.rathore/shaanil/LRD HF_HOME=/home/vis-comp/vaibhav.rathore/shaanil/LRD/.hf_cache
+No devices were found
+(no GPU — expected for the sweep phases)
+========================================================
+lrwxrwxrwx 1 vaibhav.rathore vis-comp 112 Aug 24 13:28 /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/acts_Qwen2.5-7B-Instruct_n7500_stratified-s0.pt -> /home/vis-comp/vaibhav.rathore/shaanil/LRD-mmlu/data/activations/acts_Qwen2.5-7B-Instruct_n7500_stratified-s0.pt
+using activation cache /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/acts_Qwen2.5-7B-Instruct_n7500_stratified-s0.pt (31G)
+using MGSM activations /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/mgsm_acts_Qwen2.5-7B-Instruct_nshot0.pt (1.1G)
+[    0.1s] loading fit cache /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/acts_Qwen2.5-7B-Instruct_n7500_stratified-s0.pt
+           fit acts: 11 langs x (7500 problems, 28 layers, d=3584)
+[   36.1s] loading MGSM acts /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/mgsm_acts_Qwen2.5-7B-Instruct_nshot0.pt
+           mode=mgsm | eval=MGSM (250 problems, 0-shot) | 55 pairs | ranks=[1, 2, 3, 5, 10, 20, 50, 100] | layers=28
+[   92.0s] layer   0 (1/28) done in  52.2s
+[  129.3s] layer   1 (2/28) done in  37.3s
+[  166.8s] layer   2 (3/28) done in  37.5s
+[  200.3s] layer   3 (4/28) done in  33.5s
+[  233.5s] layer   4 (5/28) done in  33.1s
+[  267.2s] layer   5 (6/28) done in  33.7s
+[  305.4s] layer   6 (7/28) done in  38.2s
+[  345.9s] layer   7 (8/28) done in  40.6s
+[  379.7s] layer   8 (9/28) done in  33.8s
+[  423.5s] layer   9 (10/28) done in  43.8s
+[  469.1s] layer  10 (11/28) done in  45.5s
+[  506.2s] layer  11 (12/28) done in  37.1s
+[  541.1s] layer  12 (13/28) done in  35.0s
+[  579.4s] layer  13 (14/28) done in  38.3s
+[  614.5s] layer  14 (15/28) done in  35.1s
+[  649.4s] layer  15 (16/28) done in  34.9s
+[  683.0s] layer  16 (17/28) done in  33.6s
+[  719.9s] layer  17 (18/28) done in  36.9s
+[  757.3s] layer  18 (19/28) done in  37.4s
+[  790.2s] layer  19 (20/28) done in  32.9s
+[  827.7s] layer  20 (21/28) done in  37.5s
+[  881.8s] layer  21 (22/28) done in  54.1s
+[  920.7s] layer  22 (23/28) done in  39.0s
+[  957.6s] layer  23 (24/28) done in  36.8s
+[  994.6s] layer  24 (25/28) done in  37.0s
+[ 1036.3s] layer  25 (26/28) done in  41.6s
+[ 1077.6s] layer  26 (27/28) done in  41.4s
+[ 1110.5s] layer  27 (28/28) done in  32.8s
+
+wrote /home/vis-comp/vaibhav.rathore/shaanil/LRD/results/E3/Qwen2.5-7B-Instruct/E3_rank_sweep_mgsm_Qwen2.5-7B-Instruct_n7500.csv  (952 rows)
+
+alg1 r=10 trough: rho=0.2970 @ layer 18 (67% depth)
+
+diffpca at the trough layer (18) — how much each rank buys:
+   rank      rho    floor   excess
+      1   0.1149   0.0003   0.1145
+      2   0.1691   0.0005   0.1686
+      3   0.1946   0.0008   0.1939
+      5   0.2656   0.0014   0.2641
+     10   0.3522   0.0028   0.3494
+     20   0.4312   0.0057   0.4256
+     50   0.5284   0.0143   0.5141
+    100   0.6060   0.0286   0.5774
+
+total 1114.8s
+WARN: HF results sync failed (air-gapped node or missing HF_TOKEN) — run hf_sync_results.py from the login node.
+phase sweepmgsm finished rc=0
