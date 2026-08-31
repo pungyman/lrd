@@ -28,6 +28,12 @@
 # Phase granularity is the checkpointing: nothing here resumes mid-phase, and nothing needs to.
 # `sweep` and `sweepmgsm` overwrite their own model-stamped CSV, which is safe and is the only way.
 #
+# Both sweep phases now ALSO write a per-pair side file, E3_pairrho_<mode>_<tag>_n<N>.csv — one row
+# per (layer, subspace, rank, language pair) instead of the 55-pair average. Same compute, ~52k
+# rows. It exists to settle the en/zh pivot cross seen in the committed E3.2 pair heatmap at the
+# trough (2026-08-31 read); the job prints a pivot-vs-other gap at the trough and at the last layer.
+# Set E3R_PAIRS=0 to skip it. The primary CSV is unchanged, so the paper figures are unaffected.
+#
 # NOTE sbatch spools this script, so paths derive from SLURM_SUBMIT_DIR, not $0.
 #SBATCH --job-name=lrd-e3
 #SBATCH --nodes=1

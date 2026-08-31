@@ -39,6 +39,23 @@ subspace is not the first r columns of the rank-R one. It is refit per rank, whi
   Raw rho-vs-rank therefore flatters high rank for free. Every row carries `rho_floor` (the
   measured `random` value at that rank) and `rho_excess` (rho - rho_floor); read the excess.
 
+## The per-pair side file
+
+The sweep already computes rho for each of the 55 unordered language pairs and averages them away
+before writing. That average hides the thing the 2026-08-31 read of the L18->L19 step needs: at the
+trough, the committed E3.2 pair heatmap shows a bright CROSS -- pairs touching `en` or `zh` stay
+well captured while pairs between two other languages collapse. Read off a PNG that is a hunch;
+this file makes it a number.
+
+So a second CSV, `E3_pairrho_<mode>_<tag>_n<N>.csv`, carries one row per
+(layer, subspace, rank, pair) -- same compute, ~55x the rows (~52k, still trivial). The **primary
+CSV keeps its exact shape**, because paper/workshop/figures/make_figs_e3rank.py reads it. The name
+deliberately does NOT start with `E3_rank_sweep_`, since that script globs on that prefix.
+
+Note this is not an artifact of Algorithm 1's anchor: `build_language_subspace` anchors on
+`W @ ones / L`, the UNIFORM mean over all 11 languages, so no language is privileged by
+construction. `diffpca` has no anchor at all and is the control.
+
 Environment knobs (set by scripts/prajna/e3_prajna.sbatch; --export=NONE means your shell's
 exports never reach the job):
 
@@ -49,6 +66,8 @@ exports never reach the job):
   E3R_LAYERS        comma-separated layers, or "all"           (default all)
   E3R_MGSM_ACTS     path to the MGSM activation cache          (default: derived from the tag)
   E3R_SEED          problem-split seed                         (default 0)
+  E3R_PAIRS         write the per-pair side file               (default 1; set 0 to skip)
+  E3R_PIVOTS        pivot languages for the read-out           (default en,zh)
 
 Usage:
     python scripts/e3_rank_sweep.py
@@ -179,7 +198,11 @@ def main() -> int:
     print(f"           mode={mode} | eval={eval_note} | {len(pairs)} pairs | ranks={ranks} "
           f"| layers={len(layers)}", flush=True)
 
+    want_pairs = os.environ.get("E3R_PAIRS", "1").strip().lower() not in ("0", "false", "no")
+    pivots = [p for p in os.environ.get("E3R_PIVOTS", "en,zh").split(",") if p.strip() in langs]
+
     rows: list[dict] = []
+    pair_rows: list[dict] = []
     for li, k in enumerate(layers):
         t_layer = time.time()
         Afit = ({l: acts[l][:, k, :].float() for l in langs} if fit_all
@@ -205,14 +228,27 @@ def main() -> int:
         for (s, t) in pairs:
             V = Aev[t] - Aev[s]                             # (m, d) evaluation translation vectors
             v_bar = (Afit[t].mean(0) - Afit[s].mean(0)).unsqueeze(0)   # (1, d) fit-corpus mean
+            # (rho_perprompt, rho_meanvec) for THIS pair, kept only long enough to emit a row.
+            per: dict[tuple[str, int], tuple[float, float]] = {}
             for name in NESTED:
-                for r, val in _rho_at_ranks(V, M_nested[name], ranks).items():
+                pp = _rho_at_ranks(V, M_nested[name], ranks)
+                mv = _rho_at_ranks(v_bar, M_nested[name], ranks)
+                for r, val in pp.items():
                     acc.setdefault((name, r), []).append(val)
-                for r, val in _rho_at_ranks(v_bar, M_nested[name], ranks).items():
+                    per[(name, r)] = (val, mv[r])
+                for r, val in mv.items():
                     acc_mean.setdefault((name, r), []).append(val)
             for (name, r), M in M_refit.items():
-                acc.setdefault((name, r), []).append(_rho_single(V, M))
-                acc_mean.setdefault((name, r), []).append(_rho_single(v_bar, M))
+                pp_v, mv_v = _rho_single(V, M), _rho_single(v_bar, M)
+                acc.setdefault((name, r), []).append(pp_v)
+                acc_mean.setdefault((name, r), []).append(mv_v)
+                per[(name, r)] = (pp_v, mv_v)
+            if want_pairs:
+                for (name, r), (pp_v, mv_v) in per.items():
+                    pair_rows.append(dict(layer=int(k), subspace=name, rank=int(r),
+                                          lang_a=s, lang_b=t, pair=f"{s}|{t}",
+                                          rho_perprompt=round(pp_v, 6),
+                                          rho_meanvec=round(mv_v, 6)))
 
         for (name, r), vals in sorted(acc.items()):
             rows.append(dict(layer=int(k), subspace=name, rank=int(r),
@@ -237,6 +273,21 @@ def main() -> int:
     df.to_csv(out, index=False)
     print(f"\nwrote {out}  ({len(df)} rows)", flush=True)
 
+    # The per-pair side file. Same floor convention as above, but joined per PAIR — the measured
+    # random value on that pair's own vectors, which is the right null for a per-pair comparison.
+    pdf = None
+    if want_pairs and pair_rows:
+        pdf = pd.DataFrame(pair_rows)
+        pfloor = (pdf[pdf.subspace == "random"].set_index(["layer", "rank", "pair"]).rho_perprompt
+                  .rename("rho_floor"))
+        pdf = pdf.join(pfloor, on=["layer", "rank", "pair"])
+        pdf["rho_excess"] = (pdf.rho_perprompt - pdf.rho_floor).round(6)
+        pdf["mode"] = mode
+        pdf["eval_source"] = eval_note
+        pout = results_path(f"E3_pairrho_{mode}_{tag}_n{cfg.n_samples}.csv", model_tag=tag)
+        pdf.to_csv(pout, index=False)
+        print(f"wrote {pout}  ({len(pdf)} rows, {len(pairs)} pairs)", flush=True)
+
     # ---- read-out ------------------------------------------------------------------------------
     a10 = df[(df.subspace == "alg1") & (df["rank"] == 10)]
     if not a10.empty:
@@ -258,6 +309,24 @@ def main() -> int:
             if r in at.index:
                 row = at.loc[r]
                 print(f"  {r:5d}  {row.rho_perprompt:7.4f}  {row.rho_floor:7.4f}  {row.rho_excess:7.4f}")
+    # The pivot test. At the trough, does rho depend on WHICH languages the pair touches? A pair
+    # is "pivot" if either side is in E3R_PIVOTS (en,zh by default). If the pivot rows sit well
+    # above the non-pivot rows at the trough and the gap closes by the last layer, that is the
+    # English/Chinese-pivot reading with a number attached rather than a colour read off a heatmap.
+    if pdf is not None and pivots and not a10.empty:
+        lay = int(a10.loc[a10.rho_perprompt.idxmin()].layer)
+        at = pdf[(pdf.subspace == "alg1") & (pdf["rank"] == 10)]
+        is_piv = at.lang_a.isin(pivots) | at.lang_b.isin(pivots)
+        print(f"\npivot test at the trough (alg1 r=10, layer {lay}) — pivots={','.join(pivots)}:")
+        print(f"  {'layer':>5}  {'pivot-pairs':>11}  {'other-pairs':>11}  {'gap':>7}  {'n_piv':>5}")
+        for L in sorted({lay, int(df.layer.max())}):
+            g = at[at.layer == L]
+            p_, o_ = g[is_piv[g.index]].rho_perprompt, g[~is_piv[g.index]].rho_perprompt
+            print(f"  {L:5d}  {p_.mean():11.4f}  {o_.mean():11.4f}  "
+                  f"{p_.mean()-o_.mean():+7.4f}  {len(p_):5d}")
+        print("  a gap that is large at the trough and small at the last layer supports the pivot "
+              "reading; a flat gap does not. Per-language detail is in the side file.")
+
     print(f"\ntotal {time.time()-t_start:.1f}s")
     return 0
 

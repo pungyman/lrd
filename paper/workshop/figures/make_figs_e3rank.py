@@ -186,6 +186,12 @@ def main(argv: list[str]) -> int:
             print(f"missing: {p}", file=sys.stderr)
             return 3
         mode, tag = _parse(p)
+        if mode not in CORPUS:
+            # e3_rank_sweep.py also writes a per-pair side file. It is named E3_pairrho_* precisely
+            # so it does not match the glob above, but a future sibling might — skip rather than
+            # emit a figure titled with a garbage mode.
+            print(f"  skipping {p.name}: unrecognized mode {mode!r}")
+            continue
         df = pd.read_csv(p)
         print(f"{p}  ({len(df)} rows, mode={mode}, tag={tag})")
         fig_rho_by_layer(df, mode, tag)
