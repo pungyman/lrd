@@ -5,10 +5,11 @@
                         recipe, at rank 10 / lambda 1. The gap between the two lines is the
                         result: frozen at the floor while retrained recovers means the language
                         signal was displaced, not erased.
-  fig_e10_rank_<tag>    Figure 2 — retrained accuracy vs RANK at the trough, all four subspaces.
+  fig_e10_rank_<tag>    Figure 2 — FROZEN accuracy vs RANK at the trough, all four subspaces
+                        (retrained is saturated at ~1.0 and carries no signal; see _line_panel).
                         The `random` line is what dimensionality alone costs; a recipe that only
                         matches it has erased nothing in particular.
-  fig_e10_dose_<tag>    Figure 3 — retrained accuracy vs LAMBDA at the trough, rank 10.
+  fig_e10_dose_<tag>    Figure 3 — FROZEN accuracy vs LAMBDA at the trough, rank 10.
 
 Source: results/E10/<tag>/E10_probe_erasure_<tag>.csv (scripts/e10_probe_erasure.py)
 
@@ -109,8 +110,13 @@ def fig_layer(df, tag):
     _save(fig, f"fig_e10_layer_{tag}")
 
 
-def _line_panel(df, tag, *, xcol, xlabel, fname, title, logx, subset):
-    sub = subset[subset.probe_kind == "retrained"]
+def _line_panel(df, tag, *, xcol, xlabel, fname, title, logx, subset, probe="frozen"):
+    # `probe` defaults to FROZEN, not retrained. Retrained is pinned at >=0.9993 in all 127 cells
+    # of this run -- the 11-way task is solvable from script identity alone, so clean is 1.0000 at
+    # every layer including layer 0. Plotting retrained here drew four subspaces as one flat line
+    # at the top of an empty axis. The frozen arm is the only one that moves; retrained is kept as
+    # a reference line, because the GAP between them is the result.
+    sub = subset[subset.probe_kind == probe]
     if sub.empty:
         print(f"  (no rows for {fname} — skipping)")
         return
@@ -120,6 +126,11 @@ def _line_panel(df, tag, *, xcol, xlabel, fname, title, logx, subset):
     cl = df[(df.subspace == "clean") & (df.layer == trough)]
     if not cl.empty:
         ax.axhline(float(cl.acc.iloc[0]), ls=(0, (4, 2)), color=INK2, lw=1.4, zorder=2)
+    ret = subset[subset.probe_kind == "retrained"].acc
+    if probe != "retrained" and not ret.empty:
+        ax.axhline(float(ret.mean()), color=INK, lw=2.2, zorder=4)
+        ax.text(0.5, float(ret.mean()) - 0.055, f"retrained, every subspace (mean {ret.mean():.4f})",
+                transform=ax.get_yaxis_transform(), ha="center", fontsize=7.5, color=INK)
     for name, (c, m) in SUB.items():
         row = sub[sub.subspace == name].sort_values(xcol)
         if row.empty:
@@ -131,8 +142,8 @@ def _line_panel(df, tag, *, xcol, xlabel, fname, title, logx, subset):
         ax.set_xticks(ticks)
         ax.get_xaxis().set_major_formatter(mpl.ticker.ScalarFormatter())
     ax.set_xlabel(xlabel, fontsize=9, color=INK2)
-    ax.set_ylabel("retrained-probe accuracy", fontsize=9.5, color=INK2)
-    ax.set_ylim(0, 1)
+    ax.set_ylabel(f"{probe}-probe accuracy", fontsize=9.5, color=INK2)
+    ax.set_ylim(0, 1.10)
     ax.set_title(f"{title} — {tag}, trough L{trough}", fontsize=10.5, color=INK)
     ax.legend(frameon=False, fontsize=8)
     _style(ax)
