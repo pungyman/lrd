@@ -10,7 +10,7 @@ conversation is lost. Keep entries dated, keep the newest at the top of each sec
 anything that hardens into a design decision over to
 [`decisions.md`](decisions.md) (or, if still undecided, [`open.md`](../../open.md)).
 
-Last updated: **2026-08-31**, by two sessions on the same day. The Prajna session read out E3 Version B (298250 — the trough holds at layer 18 across the corpus swap), banked both sweeps and their job logs to the HF repo, and confirmed E10 (298249) landed. The laptop session pulled those artifacts down, found the L18→L19 recovery to be a 4.1σ *dispersion* discontinuity unique to Qwen2.5-7B, struck the `pooled > alg1` caveat from `paper_outline.md` as an n=512 artifact, and landed the per-pair patch to `e3_rank_sweep.py` (unsubmitted). Earlier the same day, the session that reconciled this branch with the landed `lamgrid` status entry, and recorded the two loose ends the 297712 read-out had left: the job log missing from its export bundle, and the tracked `promptctl_{agg,paired}` aggregates still carrying superseded 295383 numbers. Both are closed; see the `c3` section. Before that, **2026-08-29**: the session that ran the `en`-complete 7B C3 re-run (job 297712) and used its new `en` cells to **correct** the script-family claim written the day before: script gates whether a pivot can beat the Chinese attractor, it does not choose the destination. Earlier the same day: the session that submitted the E9 `lamgrid` asymmetric-λ grid (job 297691, see "Live now"). Before that, **2026-08-28**: the session that read out job 295383, banked its per-item rows into `exports/`, and found both the (now-corrected) script split and the replicate-based decode-noise floor recorded in the `c3` section.
+Last updated: **2026-08-31**, by three sessions on the same day. The third (Prajna) read out E10 (298249 — language is displaced, not erased, but `pooled` does not discriminate and the probe is at ceiling), settled the en/zh pivot with jobs 299139/299140, and landed the E9 `lamgrid` clean cell at the 1024 cap. The Prajna session read out E3 Version B (298250 — the trough holds at layer 18 across the corpus swap), banked both sweeps and their job logs to the HF repo, and confirmed E10 (298249) landed. The laptop session pulled those artifacts down, found the L18→L19 recovery to be a 4.1σ *dispersion* discontinuity unique to Qwen2.5-7B, struck the `pooled > alg1` caveat from `paper_outline.md` as an n=512 artifact, and landed the per-pair patch to `e3_rank_sweep.py` (unsubmitted). Earlier the same day, the session that reconciled this branch with the landed `lamgrid` status entry, and recorded the two loose ends the 297712 read-out had left: the job log missing from its export bundle, and the tracked `promptctl_{agg,paired}` aggregates still carrying superseded 295383 numbers. Both are closed; see the `c3` section. Before that, **2026-08-29**: the session that ran the `en`-complete 7B C3 re-run (job 297712) and used its new `en` cells to **correct** the script-family claim written the day before: script gates whether a pivot can beat the Chinese attractor, it does not choose the destination. Earlier the same day: the session that submitted the E9 `lamgrid` asymmetric-λ grid (job 297691, see "Live now"). Before that, **2026-08-28**: the session that read out job 295383, banked its per-item rows into `exports/`, and found both the (now-corrected) script split and the replicate-based decode-noise floor recorded in the `c3` section.
 
 ---
 
@@ -32,6 +32,75 @@ below re-litigates them.
 ---
 
 ## Landed, awaiting read-out
+
+### E10 read out, and the en/zh pivot settled with a number (2026-08-31)
+
+Three things closed this session: E10 (job 298249) got its first read-out, the E3 rank sweeps were
+re-run to emit per-pair rho and the pivot test that comes with it (jobs **299139** `sweep` and
+**299140** `sweepmgsm`, both `COMPLETED rc=0`, 20m24s on `cn39-a40` and 19m49s on `cn36-a40`), and
+the E9 `lamgrid` clean cell that the section below is blocked on is finally in hand.
+
+**E10 — the subspace displaces language, it does not erase it.** Full read-out with every table is
+in [`E10_results.md`](E10_results.md); the headline at the trough, rank 10, λ=1, against a measured
+floor of 0.0861 and clean 1.0000, is that `alg1` frozen falls to **0.3575** while `alg1` retrained
+sits at **1.0000** — a gap of 0.6425, with `diffpca` at 0.5593. At λ=1 the projection zeroes the
+in-subspace component exactly, so everything the retrained probe recovers is provably from outside
+the subspace, and it recovers all of it. Neither arm is near the floor, so the "both at floor =
+erased" branch of the design did not happen. `random` is the control that behaves: a random rank-10
+projection leaves the frozen probe at exactly 1.0000, and still does at rank 100.
+
+**But E10 does not yet license beat 3's "language-specific".** Two problems, both worth
+understanding before the phrase goes in the paper. First, `pooled` fails to discriminate — it posts
+a 0.6360 gap against `alg1`'s 0.6425 and tracks it across the whole rank ladder, so on this evidence
+the frozen collapse is a property of removing ten structured high-variance directions rather than
+ten *language* directions. **This is not the `pooled > alg1` caveat struck from the outline today,
+and must not be quoted as reviving it**: that one was about E3's *rho* at n=512 and is 0/28 at
+n=7500, the strike stands, and here `pooled` is duly *below* `alg1` — just by 0.0065, which is far
+too small a margin for a control meant to show the language subspace does something generic
+directions cannot. Part of that may be the control's own fault, since PCA over eleven translations
+of the same problems will load heavily on language, making `pooled` a poor content-only foil.
+Second, the probe is pinned at ceiling — clean is 1.0000 at **all 28 layers, including layer 0**,
+and retrained is ≥0.9993 in all 127 of its cells. A task perfectly solvable at the embedding layer
+is being solved off script identity (six of the eleven languages share no script with the others),
+so "retrained recovers" is close to tautological and the whole gap rides on the frozen arm.
+
+Also missing, and worth fixing before the run is quoted: the design asks for per-language accuracy
+in as many words and **none was emitted** — no language column, no side file, no write in
+`scripts/e10_probe_erasure.py`. `random` and `pooled` were run only at L18, so the L27 table has no
+control. And the five folds are averaged into a point estimate with no dispersion retained. All
+three are re-emissions of quantities the job already computed; none needs the 17 hours repeated.
+
+**The pivot test — the bright cross in the E3.2 heatmap is real, and it replicates.** Both sweeps
+reproduced their committed primary CSVs **byte-identically** (`git diff --stat` empty on both
+`E3_rank_sweep_{math,mgsm}_*_n7500.csv`), so the protocol has not drifted and the new per-pair side
+files can be trusted against the old numbers. At the trough, pairs touching `en` or `zh` are far
+better captured than pairs between two other languages, and the gap closes by the last layer:
+
+| corpus | L18 pivot | L18 other | L18 gap | L27 pivot | L27 other | L27 gap |
+|---|---|---|---|---|---|---|
+| math (299139) | 0.6127 | 0.3354 | **+0.2774** | 0.8486 | 0.8692 | −0.0206 |
+| mgsm (299140) | 0.4548 | 0.2137 | **+0.2411** | 0.7549 | 0.8449 | −0.0900 |
+
+That is exactly the shape the test was built to distinguish: large at the trough, gone by L27 — and
+in both corpora it does not merely close but crosses slightly negative. A flat gap would have meant
+the cross was something about that one layer's rendering. It is not; it is a property of the trough,
+and it survives the corpus swap Version B exists to make. Per-pair detail is in
+`E3_pairrho_{math,mgsm}_Qwen2.5-7B-Instruct_n7500.csv` (52,360 rows, 55 pairs each).
+
+**E9 `lamgrid` clean at the 1024 cap is in: acc 0.6560, fidelity 0.9978** (11 languages, n=250
+each, engine `vllm`; mean truncation 0.0269, nearly all of it `te` at 0.216 and `sw` at 0.056).
+This unblocks the gain phrasing flagged in the `lamgrid` entry below — and it shrinks the result.
+Against clean, Zhao's `alg1` (0.3, −0.3) buys **+0.0113** accuracy for −0.223 fidelity; the
+no-ablation cells sit inside the 0.0074 noise floor (`alg1` (0,−0.3) at +0.0036, (0,−0.2) at
+−0.0015); and the grid's accuracy maximum, `diffpca` (0.1, −0.4), is **+0.0302 — at fidelity
+0.355**. The honest sentence is that the best cell in the entire grid buys three points of accuracy
+by giving up two-thirds of the fidelity, and everything gentler is indistinguishable from not
+intervening at all.
+
+One custody note: `make_figs_e10.py` writes to `paper/workshop/figures/`, and `hf_sync_results.py`
+covers `results/*<tag>*` and `figs/*<tag>*` but **nothing under `paper/`**. The E10 figures
+therefore reach the laptop through git only, never through the HF dataset repo — unlike every CSV
+above, and the same is already true of the E3 rank-curve figures committed in `e4000af`.
 
 ### E9 `lamgrid` — the asymmetric λ grid, Qwen2.5-7B ✅ job 297691
 
