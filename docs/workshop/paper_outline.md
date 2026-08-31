@@ -163,17 +163,53 @@ beat is gated on that job.
 
 ### 5 · The prompt control
 
-Done, and it is the strongest deflationary move in the paper. C3 on Qwen2.5-7B: `en_cot` gives
-**+0.040 accuracy for −0.590 fidelity**, against the best intervention's **+0.029 for −0.192**. The
-prompt beats the intervention outright on accuracy gain, and needs no representation claim at all.
+Done, on job **297712** — the `en`-complete re-run, all 11 languages at a 1024-token cap — and still
+the strongest deflationary move in the paper, though no longer for the reason this beat first gave.
 
-Caveat to carry into the text: `en_cot`'s significant bn/te gains are truncation artifacts; only
-German survives clean. Job 297712 (the `en`-complete re-run, all 11 languages) supersedes 295383 on
-completion.
+**Renumbered 2026-08-31 off the 297712 per-item rows.** The `+0.040 accuracy` this section used to
+quote is the 2026-08-24 pilot (job 294096, n=125, 512-token cap) that Correction #5 rules out, and
+it had been carried into a 1024-cap context unchanged — the same failure mode as the n=512 ρ
+figures struck in beat 2. Recomputed on the run in hand, macro-mean over `en_cot`'s own ten
+languages with a paired problem-cluster bootstrap at B=4000: `en_cot` is **+0.018 accuracy [+0.002,
++0.034] for −0.590 fidelity**, and **−0.370 [−0.397, −0.344] on joint**.
 
-Placing it *before* the intervention section, as the story does, is the better rhetorical order —
-it sets the bar the intervention then fails to clear, rather than explaining away a result the
-reader has already been given.
+That retires the sentence *"the prompt beats the intervention outright on accuracy gain."* On the
+same ten non-`en` languages the best intervention, `alg1_proj_r10_d050`, is **+0.028 for −0.212**,
+joint **−0.101**. The two accuracy gains are statistically indistinguishable, and the prompt pays
+2.8× the fidelity and 3.7× the joint for its. State the ten-language basis whenever those two
+numbers share a sentence: `en_cot` has no `en` cell by construction, so the grid's all-11 figure
+(+0.029 / −0.192) is not on the same footing.
+
+**What replaces it is stronger, because it is a mechanism rather than a scoreboard.** The
+`*_nativecue` arms hold the pivot-language exemplars fixed and move *only* the answer cue, which
+makes them a one-factor contrast rather than a second flavour of the same manipulation. Both pivots
+give the same answer, independently:
+
+| contrast — exemplars fixed, cue flipped | Δaccuracy | Δfidelity | Δjoint |
+|---|---|---|---|
+| `en_cot` − `en_cot_nativecue` | **+0.022** [+0.007, +0.037] | −0.406 | −0.246 |
+| `zh_cot` − `zh_cot_nativecue` | **+0.022** [+0.009, +0.035] | −0.262 | −0.183 |
+
+Pivot-language exemplars with a native cue buy nothing at all: `en_cot_nativecue` is **−0.004
+[−0.021, +0.012]** against clean, with no CI excluding zero in any of its ten languages. So the
+whole of `en_cot`'s +0.018 is the cue flip, and the cue flip is what displaces the output language.
+The prompt control therefore does not merely *match* the intervention's accuracy gain — it exhibits
+that gain arising from language substitution, at the prompt level, where no representation claim is
+available to explain it away. Two pivots agreeing on +0.022 is what makes this a claim rather than
+an observation.
+
+Caveat to carry into the text, also renumbered: on 297712 **two** `en_cot` languages have a CI
+excluding zero, not one. `es` **+0.064** is clean — zero truncation on either arm. `te` **+0.060
+[+0.004, +0.108]** is not: `te`'s clean arm truncates on 21.6% of items against `en_cot`'s 3.6%, an
+18-point gap, which is exactly the confound Correction #7 names, so nothing should rest on it.
+`bn`'s old +0.168 did evaporate as predicted (+0.028, CI crossing zero). Do not repeat "only German
+survives clean" — that is a 294096 number; `de` is +0.020 here and nowhere near significance.
+
+Placing it *before* the intervention section, as the story does, is the better rhetorical order — it
+sets the bar the intervention then fails to clear, rather than explaining away a result the reader
+has already been given. On the renumbered figures that bar is no longer "a larger accuracy gain" but
+"the same gain, by a mechanism visible without a subspace," which is the more useful thing for §6 to
+fail against.
 
 ### 6 · Intervention
 

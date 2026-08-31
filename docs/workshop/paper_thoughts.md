@@ -62,10 +62,22 @@ cannot show the absence of a frontier — absence has no shape — but a dose-re
    so no reviewer can say we picked the wrong recipe or the wrong strength. The layer band stays
    at theirs — one fewer degree of freedom to be accused of exploiting.
 3. **The prompt-level deflation**: "answer in English" is free, needs no representation claim,
-   and is the baseline any accuracy gain must beat. Run on Qwen2.5-7B (2026-08-24): `en_cot` is
-   +0.040 accuracy for −0.590 fidelity, against the best intervention's +0.029 for −0.192 — so the
-   prompt beats the intervention outright on accuracy gain. Caveat to carry: `en_cot`'s significant
-   bn/te gains are truncation artifacts, and only German survives clean.
+   and is the baseline any accuracy gain must beat. Renumbered 2026-08-31 on job 297712 (all 11
+   languages, 1024-token cap), macro-mean over `en_cot`'s ten languages: `en_cot` is **+0.018
+   accuracy [+0.002, +0.034] for −0.590 fidelity**, joint −0.370, against the best intervention's
+   +0.028 for −0.212 on that same ten-language basis. The two accuracy gains are indistinguishable —
+   the earlier +0.040, which had the prompt beating the intervention outright, was the 2026-08-24
+   pilot that Correction #5 rules out, and must not be quoted again.
+
+   The deflation survives as something better, a mechanism rather than a scoreboard. The
+   `*_nativecue` arms flip the answer cue with the pivot exemplars held fixed, and recover
+   **+0.022** accuracy under *both* pivots ([+0.007, +0.037] en, [+0.009, +0.035] zh) at −0.406 /
+   −0.262 fidelity, while pivot exemplars with a native cue buy nothing (−0.004 [−0.021, +0.012],
+   no language significant). The gain *is* the substitution, and the prompt demonstrates it without
+   touching a weight — which is the deflation the paper actually wants, since it makes the same
+   point as contribution 1 with no subspace in the argument. Caveat to carry: `en_cot`'s two
+   significant gains are `es` +0.064 (clean) and `te` +0.060 (18-point truncation gap — do not lean
+   on it); the older "only German survives clean" is a superseded-run number.
 4. **A reproducibility note** on the reference implementation (λ selected on test; a layer-index
    permutation that applies the wrong layer's projector; hooks live during decode).
 

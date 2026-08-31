@@ -215,14 +215,23 @@ no E9 output.
 | Qwen2.5-3B | 290723 | ❌ rc=1 on 2026-08-21 — `TypeError: load_model_and_tokenizer() missing 1 required positional argument: 'device'`. **Fixed in `f59ccd9`; never resubmitted.** |
 | gemma-2-2b | — | never launched. |
 
-7B read (295383, all 250, means over languages): clean 0.640 acc / 0.998 fidelity; `en_cot` 0.653 /
-0.408; `zh_cot` 0.651 / 0.045; `en_question` 0.886 / 0.000; `zh_question` 0.810 / 0.000. **The CoT
-arms buy essentially nothing in accuracy.** `en_cot − clean` has a CI excluding zero in **1 of 10**
-languages (es +0.064) and `zh_cot − clean` in 2 of 9 (ru +0.060, es +0.068); sw and th go the wrong
-way in both. The old run's bn +0.168 / te +0.088 do not survive the 1024-token cap — they were the
-truncation artifact item 5 called, and at 1024 they fall to +0.028 [−0.036, +0.088] and +0.040
-[−0.016, +0.092]. The `{p}_question` ceiling arms behave like ceilings (en: all 10 positive, sw
-+0.672, te +0.592; zh: 7 of 9), fidelity 0 by construction.
+7B read — **restated 2026-08-31 from 297712, which is what the tracked CSVs hold**; every figure
+below used to be 295383's and drifted by up to 0.02 when the superseding run overwrote the files.
+Means are over each arm's *own* languages, which is not the same denominator for every arm: `clean`
+covers 11, the pivot arms 10 (an arm has no cell for its own pivot language). Against `clean`
+restricted to the matching set: clean 0.635 acc / 0.998 fidelity; `en_cot` 0.653 / 0.408; `zh_cot`
+0.670 / 0.044; `en_cot_nativecue` 0.630 / 0.815; `zh_cot_nativecue` 0.648 / 0.307; `en_question`
+0.886 / 0.000; `zh_question` 0.810 / 0.000. **The CoT arms buy essentially nothing in accuracy** —
+`en_cot` +0.018 [+0.002, +0.034], `zh_cot` +0.027 [+0.006, +0.047] pooled.
+
+Per language, `en_cot − clean` has a CI excluding zero in **2 of 10** (es +0.064, te +0.060) and
+`zh_cot − clean` in **4 of 10** (es +0.072, te +0.072, ru +0.068, fr +0.056); sw goes the wrong way
+in both. **`te` is significant in both and should be discounted in both**: its clean arm truncates
+on 21.6% of items against 3.6% (`en_cot`) and 0.0% (`zh_cot`), the Correction #7 confound rather
+than a gain. The old run's bn +0.168 / te +0.088 do not survive the 1024-token cap — they were the
+truncation artifact item 5 called, and `bn` duly falls to +0.028 [−0.036, +0.088]. The
+`{p}_question` ceiling arms behave like ceilings (en: all 10 positive, sw +0.676, te +0.612; zh:
+7 up and `en` −0.088 down), fidelity 0 by construction.
 
 **What the prompt actually buys is language substitution, and its destination is Chinese.** `en_cot`
 is off-target on 59.2% of items and **63% of that off-target mass is `zh`, not `en`** (37%);
@@ -230,7 +239,19 @@ is off-target on 59.2% of items and **63% of that off-target mass is `zh`, not `
 representation surgery — it appears when the language signal is disturbed by *prompting alone*,
 which is the deflationary result C3 was posed to get and the one to put next to E9's 96–100%.
 `{p}_cot_nativecue` separates cue from exemplars and confirms the cue is the dominant signal:
-holding it native lifts fidelity 0.408 → 0.815 (en) and 0.045 → 0.238 (zh) with accuracy flat.
+holding it native lifts fidelity 0.408 → 0.815 (en, both over 10 languages) and 0.045 → 0.238 (zh,
+over the 9 excluding `en`; 0.044 → 0.307 if you keep `en` in, where nativecue scores 0.928 — quote
+the basis, the two look like a discrepancy otherwise), with accuracy flat.
+
+**Read as a paired contrast this is the sharpest result in C3 (2026-08-31).** Because the exemplars
+are held fixed and only the cue moves, `cot − cot_nativecue` is a one-factor experiment, and both
+pivots return the same number independently: **+0.022 accuracy** ([+0.007, +0.037] en, [+0.009,
++0.035] zh) bought for −0.406 / −0.262 fidelity and −0.246 / −0.183 joint. Pivot exemplars with a
+native cue buy nothing — `en_cot_nativecue − clean` is −0.004 [−0.021, +0.012] with no language
+significant either way. So the entire accuracy gain of the prompt control is the cue flip, and the
+cue flip is the language substitution. That is the same mechanism the E9 grid shows, obtained with
+no representation claim in the argument, and it is what beat 5 of the workshop outline now leads
+with.
 
 **Script gates whether a pivot can beat the Chinese attractor — it does not choose the destination
 (found 2026-08-28, corrected 2026-08-29 by job 297712's `en` cells).** The first form of this claim
@@ -284,8 +305,12 @@ batching. Two consequences, both worth carrying:
   independent variation on the treatment side, so the ten CIs are not ten confirmations. Phrase it
   in the paper as a single translate-test ceiling read against ten baselines, which is what it is.
 
-Truncation is no longer a confound at 1024 except mildly on `te`, whose clean arm still truncates
-0.176 against `en_cot`'s 0.036 — `te`'s delta crosses zero anyway, so nothing rests on it.
+Truncation is no longer a confound at 1024 except on `te`, and there it now bites. On 297712 `te`'s
+clean arm truncates **0.216** against `en_cot`'s 0.036 and `zh_cot`'s 0.000 — an 18- to 22-point gap
+— and `te`'s delta no longer crosses zero in either arm (+0.060 [+0.004, +0.108] and +0.072 [+0.020,
++0.120]). On 295383 it did, which is why the earlier note could wave it off. It cannot be waved off
+now: `te` is a significant gain manufactured by a truncation gap, so exclude it from any claim about
+which languages the prompt helps and say why.
 
 **The per-item rows are banked off-cluster.** `results/E8/promptctl_items_*.csv` is gitignored and
 the 7B file lived on one filesystem, so the output-language breakdown above was reachable only from
@@ -685,6 +710,9 @@ below). Ordered by what blocks the paper.
    evaporate exactly as predicted: `bn` +0.168 → +0.028 (CI [−0.036, +0.088]), `te` +0.088 → +0.040
    ([−0.016, +0.092]). Nothing survives except `es` +0.064. The diagnosis below was right; it is
    kept for the record because the paper has to explain why the earlier number was retracted.
+   **These digits are 295383's and stop there — on 297712 `te` climbs back to +0.060 [+0.004,
+   +0.108] and is significant again, on a truncation gap rather than a gain. See the c3 read-out
+   above; do not carry "nothing survives except es" forward from here.**
    `bn` +0.168 comes
    with truncation 0.384 → 0.000 and `te` +0.088 with 0.784 → 0.240 — gaps 8–11× the gate. The only
    clean significant `en_cot` gain is **German, +0.088** (0.048 → 0.008). The "helps low-resource"
@@ -812,18 +840,31 @@ below). Ordered by what blocks the paper.
     earlier in this same session, off the pooled A1 table and the two headline arms. That was
     reading two arms as if they were the family. The 37-arm sweep is what caught it.
 
-12. **C3's joint metric, and the finding that `en_cot` does not produce English (2026-08-25).**
-    The joint metric had never been computed for the prompt control. Macro-mean over 10 languages,
-    paired problem-cluster bootstrap (4000): `clean` 0.630, **`en_cot` 0.274 (Δ −0.355
-    [−0.390,−0.321])**, **`en_question` 0.000 (Δ −0.630 [−0.670,−0.587])**. So on the metric the
-    paper leads with, the prompt control is *worse than every arm in the E9 grid* — the worst there
-    was −0.570. The deflation still works and works in both directions: `en_cot` beats the best
-    intervention on raw accuracy (+0.040 vs +0.029), and loses far more on joint. The prompt does
-    the same trick, harder, while being honest about it.
+12. **C3's joint metric, and the finding that `en_cot` does not produce English (2026-08-25;
+    renumbered on 297712 and one overclaim withdrawn, 2026-08-31).**
+    The joint metric had never been computed for the prompt control. Macro-mean over each arm's 10
+    languages, paired problem-cluster bootstrap (4000), **on 297712**: `clean` 0.633, **`en_cot`
+    0.263 (Δ −0.370 [−0.397, −0.344])**, **`en_question` 0.000 (Δ −0.633 [−0.664, −0.602])**. The
+    2026-08-25 pass read 295383 and had −0.355 and −0.630; the story is unchanged, the digits are
+    not.
 
-    The finding: **59.4% of `en_cot` responses are off-target, and 63% of those are Chinese, not
-    English** — bn→zh 85%, te→zh 95%, th→zh 95%, ru→zh 66%, ja→zh 82%; only de/es/fr/sw go mostly
-    to English. Verified by inspecting outputs rather than trusting `detlang`: genuine Han script,
+    **Withdrawn: "worse than every arm in the E9 grid."** That was wrong on its own numbers — −0.355
+    is not worse than the grid's worst, −0.570. Counted properly on the ten non-`en` languages,
+    `en_cot`'s −0.370 is worse than **34 of 37** arms, beaten for damage only by the three rank-32
+    diffpca collapses (−0.550, −0.490, −0.414). "Worse than all but the arms that destroy the model"
+    is the defensible form, and it is nearly as strong.
+
+    **Also withdrawn: "`en_cot` beats the best intervention on raw accuracy (+0.040 vs +0.029)."**
+    The +0.040 is the 294096 pilot Correction #5 rules out. On 297712 and the matching ten-language
+    basis it is **+0.018 [+0.002, +0.034] against the intervention's +0.028** — indistinguishable,
+    not a win. The deflation now runs through the cue/exemplar contrast above rather than through a
+    higher accuracy number: the prompt gets the same gain, by the same substitution, with no
+    representation claim attached.
+
+    The finding, unchanged and reconfirmed on 297712: **59.2% of `en_cot` responses are off-target,
+    and 63% of those are Chinese, not English** — bn→zh 83%, te→zh 92%, th→zh 93%, ja→zh 84%,
+    ru→zh 68%; only de/es/fr/sw go mostly to English. Verified by inspecting outputs rather
+    than trusting `detlang`: genuine Han script,
     47.8% CJK characters, fluent Chinese chain-of-thought. **The zh attractor is therefore not an
     artifact of representation surgery.** It appears when the language signal is disturbed by
     prompting too, which says the destination is a property of the model's pretraining prior rather
