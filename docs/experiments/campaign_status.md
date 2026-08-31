@@ -10,7 +10,7 @@ conversation is lost. Keep entries dated, keep the newest at the top of each sec
 anything that hardens into a design decision over to
 [`decisions.md`](decisions.md) (or, if still undecided, [`open.md`](../../open.md)).
 
-Last updated: **2026-08-29**, by the session that ran the `en`-complete 7B C3 re-run (job 297712) and used its new `en` cells to **correct** the script-family claim written the day before: script gates whether a pivot can beat the Chinese attractor, it does not choose the destination. Earlier the same day: the session that submitted the E9 `lamgrid` asymmetric-λ grid (job 297691, see "Live now"). Before that, **2026-08-28**: the session that read out job 295383, banked its per-item rows into `exports/`, and found both the (now-corrected) script split and the replicate-based decode-noise floor recorded in the `c3` section.
+Last updated: **2026-08-31**, by the session that reconciled this branch with the landed `lamgrid` status entry, and recorded the two loose ends the 297712 read-out had left: the job log missing from its export bundle, and the tracked `promptctl_{agg,paired}` aggregates still carrying superseded 295383 numbers. Both are closed; see the `c3` section. Before that, **2026-08-29**: the session that ran the `en`-complete 7B C3 re-run (job 297712) and used its new `en` cells to **correct** the script-family claim written the day before: script gates whether a pivot can beat the Chinese attractor, it does not choose the destination. Earlier the same day: the session that submitted the E9 `lamgrid` asymmetric-λ grid (job 297691, see "Live now"). Before that, **2026-08-28**: the session that read out job 295383, banked its per-item rows into `exports/`, and found both the (now-corrected) script split and the replicate-based decode-noise floor recorded in the `c3` section.
 
 ---
 
@@ -223,6 +223,16 @@ the 7B file lived on one filesystem, so the output-language breakdown above was 
 Prajna. `75e159e` commits it gzipped (3.4 MB) with the job log, the script as run, sha256s and a
 pandas-only reader, under `exports/e8c3_promptctl_Qwen2.5-7B-Instruct_2026-08-26/` — a `git pull`
 now gets you the whole experiment. Do the same for 3B/gemma when they run.
+
+**The 297712 bundle was completed on 2026-08-30, and the tracked aggregates were stale until
+then.** Two gaps, both worth knowing about because both recur. First, provenance:
+`hf_sync_results.py` carries `results/scaleout_logs/<tag>.log` but **not** `slurm_logs/`, so a job's
+own `.out`/`.err` stay on the cluster until copied across by hand — `e8-c3-7b-297712.{out,err}` are
+now in the 08-29 bundle's `provenance/` and the MANIFEST covers them, but every future bundle needs
+that same manual step. Second, and the sharper trap: `results/E8/promptctl_{agg,paired}_Qwen2.5-7B-Instruct.csv`
+are **tracked**, and they still held 295383's 67 rows for a day after 297712 superseded it. They now
+carry 297712's 71. Anything read off those two files before `fb19110` is the superseded run, not the
+`en`-complete one.
 
 **Next:** resubmit `c3` for Qwen2.5-3B and gemma-2-2b, now that the fix is in —
 `sbatch --job-name=e8-c3-3b --time=08:00:00 scripts/prajna/e8_prajna.sbatch c3 Qwen/Qwen2.5-3B-Instruct`
