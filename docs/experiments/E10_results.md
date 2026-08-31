@@ -5,7 +5,7 @@ rules for what counts as a result: [`E10_probe_erasure.md`](E10_probe_erasure.md
 artifact is `results/E10/Qwen2.5-7B-Instruct/E10_probe_erasure_Qwen2.5-7B-Instruct.csv`
 (226 rows, 17.6 kB, no nulls), columns `layer, subspace, rank, lam, probe_kind, acc, acc_floor,
 floor_measured, acc_over_floor, model_tag, trough_layer`. Figures:
-`paper/workshop/figures/fig_e10_{layer,rank,dose}_Qwen2.5-7B-Instruct.{png,pdf}`.
+`paper/workshop/figures/E10/fig_e10_{layer,rank,dose}_Qwen2.5-7B-Instruct.{png,pdf}`.
 
 **The short version.** On its own terms the experiment answers its question and answers it
 cleanly: language is *displaced*, not erased. But two properties of the run — a control that
