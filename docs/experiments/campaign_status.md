@@ -10,7 +10,7 @@ conversation is lost. Keep entries dated, keep the newest at the top of each sec
 anything that hardens into a design decision over to
 [`decisions.md`](decisions.md) (or, if still undecided, [`open.md`](../../open.md)).
 
-Last updated: **2026-08-31**, by the session that read out E3 Version B (298250 — the trough holds at layer 18 across the corpus swap) and banked the E3 sweeps to the HF repo; earlier the same day, the session that reconciled this branch with the landed `lamgrid` status entry, and recorded the two loose ends the 297712 read-out had left: the job log missing from its export bundle, and the tracked `promptctl_{agg,paired}` aggregates still carrying superseded 295383 numbers. Both are closed; see the `c3` section. Before that, **2026-08-29**: the session that ran the `en`-complete 7B C3 re-run (job 297712) and used its new `en` cells to **correct** the script-family claim written the day before: script gates whether a pivot can beat the Chinese attractor, it does not choose the destination. Earlier the same day: the session that submitted the E9 `lamgrid` asymmetric-λ grid (job 297691, see "Live now"). Before that, **2026-08-28**: the session that read out job 295383, banked its per-item rows into `exports/`, and found both the (now-corrected) script split and the replicate-based decode-noise floor recorded in the `c3` section.
+Last updated: **2026-08-31**, by two sessions on the same day. The Prajna session read out E3 Version B (298250 — the trough holds at layer 18 across the corpus swap), banked both sweeps and their job logs to the HF repo, and confirmed E10 (298249) landed. The laptop session pulled those artifacts down, found the L18→L19 recovery to be a 4.1σ *dispersion* discontinuity unique to Qwen2.5-7B, struck the `pooled > alg1` caveat from `paper_outline.md` as an n=512 artifact, and landed the per-pair patch to `e3_rank_sweep.py` (unsubmitted). Earlier the same day, the session that reconciled this branch with the landed `lamgrid` status entry, and recorded the two loose ends the 297712 read-out had left: the job log missing from its export bundle, and the tracked `promptctl_{agg,paired}` aggregates still carrying superseded 295383 numbers. Both are closed; see the `c3` section. Before that, **2026-08-29**: the session that ran the `en`-complete 7B C3 re-run (job 297712) and used its new `en` cells to **correct** the script-family claim written the day before: script gates whether a pivot can beat the Chinese attractor, it does not choose the destination. Earlier the same day: the session that submitted the E9 `lamgrid` asymmetric-λ grid (job 297691, see "Live now"). Before that, **2026-08-28**: the session that read out job 295383, banked its per-item rows into `exports/`, and found both the (now-corrected) script split and the replicate-based decode-noise floor recorded in the `c3` section.
 
 ---
 
@@ -395,13 +395,8 @@ actually uses.
 
 ### Version B — cross-corpus ✅ job 298250, and E10 ✅ job 298249 (2026-08-30)
 
-- **298250** `sweepmgsm` on a40: subspace fit on ALL 7500 MATH problems, ρ read on MGSM
-  translation vectors. Expect ~25–30 min — twice Version A's fit cost, since A fit on the train
-  half. Output `E3_rank_sweep_mgsm_Qwen2.5-7B-Instruct_n7500.csv`.
-  **Read the trough LAYER, not the level.** MGSM vectors are out of the fitting domain, so ρ will
-  sit lower and that offset means nothing; the claim is that the trough stays at ~67% depth.
 - **298249** `e10 probe` on l40: the frozen-vs-retrained probe sweep, 5–11 h. Unblocked by the
-  MGSM cache (job 297810, 1.1 GB).
+  MGSM cache (job 297810, 1.1 GB). No read-out yet.
 
 **Both landed; B's claim holds. Read out 2026-08-31.** `298250` COMPLETED rc=0 in **41m23s** on
 `cn36-a40` — slower than the 25–30 min guessed above, which is the whole-MATH fit being paid for.
@@ -425,6 +420,87 @@ private): both rank-sweep CSVs and both job logs. The logs needed a manual copy 
 never touches `slurm_logs/`, the same gap the E8 c3 bundle hit. Note also that
 `LRD_HF_RESULTS_REPO` is **unset** in `~/.lrd_secrets`; the repo id comes from the script's
 `LRD-E7-prajna` default resolved against the `MO-AI-Research` namespace.
+
+**Reconciling the two timings above:** `41m23s` is the SLURM `Elapsed` for the whole job; the
+sweep's own timer reports `1114.8 s` for the linear algebra. The ~23 min difference is loading the
+31 GB fit cache and the 1.1 GB MGSM cache over the shared FS. Quote the wall-clock when budgeting,
+the internal timer when comparing phases.
+
+**The trough holds at every rank, not just at rank 10.** This is more than the phase was run to
+show. In *both* modes the trough sits at L18 for **every rank ≥ 2** on the `1,2,3,5,10,20,50,100`
+ladder. Only `r=1` wanders (L3 in MATH), and that is itself the finding: at rank 1 the curve is
+nearly flat over depth, so the depth-dependence of language encoding is not in the top direction at
+all — it lives in the tail. L18 is a property of the model, not an artifact of Zhao's rank-10 choice.
+
+**Version A's gate is tighter than "it passed."** The `r=10` slice reproduces the committed n=7500
+headline on **all 28 layers to four decimals** (max abs diff 0.0002, across `alg1`, `diffpca`,
+`pooled`, `random`), and `none` is identical to `alg1` as the algebraic identity requires. The
+protocol did not drift anywhere, not only at the trough.
+
+**Cross-corpus the trough gets DEEPER, which is the opposite of the register objection.** Peak-to-
+trough as a fraction of peak, `diffpca`:
+
+| rank | 1 | 2 | 3 | 5 | 10 | 20 | 50 | 100 |
+|---|---|---|---|---|---|---|---|---|
+| MATH | 28.3% | 28.3% | 27.9% | 35.1% | **44.5%** | 38.0% | 28.9% | 22.6% |
+| MGSM | 38.9% | 45.2% | 50.4% | 50.4% | **56.8%** | 50.0% | 41.6% | 34.8% |
+
+A math-register artifact should *attenuate* off-corpus; this sharpens. That does a real part of the
+FLORES construction-corpus job (`paper_outline.md` beat 7) without the unbudgeted GPU spend —
+worth reconsidering whether FLORES stays on the slate. Second shape: **contrast is maximised at
+rank 10 in both corpora** and decays either side, so Zhao's rank is, accidentally, the rank at which
+the trough is most visible. A nice line, and also a caution — some of the figure's drama is a rank
+choice.
+
+Figures regenerate from the two CSVs with `python paper/workshop/figures/make_figs_e3rank.py`:
+`fig_rho_rank_{math,mgsm}_*` and `fig_rank_curve_{math,mgsm}_*`, committed under
+`paper/workshop/figures/`.
+
+### The L18→L19 step — what it is, and what it is not (2026-08-31)
+
+The trough is not a smooth U at 7B. It is a **step**: `alg1` r=10 jumps **+0.163 (MATH)** and
+**+0.226 (MGSM)** in one layer, **4.1σ and 5.3σ** against the other 26 layer transitions. The only
+comparable move anywhere is L1→L2, which is embedding-settling at the bottom of the stack.
+
+- **The step is Qwen2.5-7B's alone.** Δ into the layer after the trough: 1.5B +0.064 (1.7σ), **7B
+  +0.163 (4.1σ)**, 3B +0.005 (0.1σ), Qwen3-8B +0.000 (0.0σ). 3B and Qwen3-8B have genuinely smooth
+  U-shapes. So "the trough is a step" is a statement about the paper's operating point, and the 3B
+  control does **not** replicate this particular shape. Say so before a reviewer finds it.
+- **The trough is dispersion, not direction — and that is provable, not interpretive.** `alg1`'s
+  `rho_meanvec` is **exactly 1.0000 at every layer** in both modes, by construction: the subspace is
+  built from the 11 language means, so a mean translation vector lies exactly in its span. Therefore
+  *all* of the trough and *all* of the step live in the per-prompt scatter around an axis captured
+  perfectly throughout. `diffpca` corroborates — its mean-vector capture moves only 0.89 → 0.97
+  across the step while per-prompt moves 0.48 → 0.62. **The claim is not "the language direction
+  moves"; it is "individual translations stop agreeing on it, then abruptly re-agree at L19."**
+  That is the explicit inferential step `paper_outline.md` §2 says is owed to the reader, and a
+  stronger sentence than E3's H2 currently makes.
+- **L19 is inside the ablation band.** Mid is 10–19, high is 20–27, so the ablate band spans the
+  discontinuity: nine layers of the dispersed regime plus one of the recovered one. Not
+  invalidating, but if L19 is where the model commits to output language, an ablation band
+  containing it is doing two things at once — and the paper's finding is language *substitution*.
+
+**Open, and the reason for the patch below: the collapse is not language-uniform.** The committed
+E3.2 pair heatmap shows a bright **cross** at the trough — pairs touching `en` or `zh` stay well
+captured while pairs between two other languages collapse; at L4 and L23 the matrix is flat. The
+obvious artifact story is ruled out: `build_language_subspace` anchors on `W @ ones / 11`, the
+**uniform** mean over all 11 languages, so no language is privileged by construction, and `diffpca`
+has no anchor at all. The `zh` half would corroborate the **Chinese attractor** found independently
+in the C3 script-family analysis above — two unrelated experiments pointing at Qwen2.5-7B pivoting
+through English *and* Chinese.
+
+⚠ **This one is read off PNGs at fixed rank 10, with the pair matrix sampled at L14, not L18. It is
+not quotable yet.** `scripts/e3_rank_sweep.py` computed the 55 per-pair values and averaged them
+away before writing, so the numbers never reached disk.
+
+**Patch landed 2026-08-31 (commit `7883736`), unsubmitted.** The sweep now also writes
+`E3_pairrho_<mode>_<tag>_n<N>.csv` — one row per (layer, subspace, rank, pair), ~52k rows, **same
+compute** — and prints a pivot-vs-other gap at the trough and at the last layer (`E3R_PIVOTS`,
+default `en,zh`; `E3R_PAIRS=0` disables). The primary CSV keeps its exact shape and the side file is
+deliberately *not* named `E3_rank_sweep_*`, because `make_figs_e3rank.py` globs that prefix; a guard
+there now skips any file whose mode does not parse. Re-running is the same ~13 min (`sweep`) /
+~19 min (`sweepmgsm`) of linear algebra against the cache already on disk, plus the cache-load
+overhead noted above. **Nothing has been submitted — ask before sbatch.**
 
 ### Original staging note — Version B (2026-08-29)
 

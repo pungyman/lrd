@@ -82,10 +82,29 @@ Three things this beat needs before it can be written:
 **Citations to hang here** (all already in [`paper/references.bib`](../../paper/references.bib), so
 no new bib work): `wendler2024llamas` and `schut2025english` for the English-pivot reading of
 mid-network representations, `zhao2024multilingualism` and `dumas2025tongue` for the
-language-vs-content split over depth, `tang2024neurons` for language-specific components. One
-caution to carry: at 7B, `pooled` (a *content* floor) sits above `alg1` on 17/28 layers, the
-massive-activation signature (`sun2024massive`). The trough figure at 7B is partly a story about
-that channel, and the 3B control is what shows it is not a scale effect.
+language-vs-content split over depth, `tang2024neurons` for language-specific components.
+
+~~One caution to carry: at 7B, `pooled` (a *content* floor) sits above `alg1` on 17/28 layers, the
+massive-activation signature (`sun2024massive`).~~ **Struck 2026-08-31 — that is an n=512 artifact
+and does not survive at the n the paper uses.** Counted across every committed E3 headline CSV:
+
+| CSV | `pooled` > `alg1` |
+|---|---|
+| 7B **n=512** | **17/28** |
+| 7B **n=7500** | **0/28** |
+| 1.5B (all n), Qwen3-8B | 0/28, 0/36 |
+| 3B | 2/36 |
+
+At n=7500 `pooled` is below `alg1` on every layer, in the committed headline *and* in both rank-sweep
+modes. Same failure mode as the gate value corrected in
+[`campaign_status.md`](../experiments/campaign_status.md): an n=512 number quoted out of
+`E3_results.md` prose into an n=7500 context. Drop the caveat rather than softening it — and take
+every ρ figure from the CSV at the matching `n`, never from prose.
+
+The caution that *replaces* it is sharper anyway: at 7B the trough is a **step**, not a smooth U
+(L18→L19 jumps 4.1σ), the step does not appear at 3B or Qwen3-8B, and it is entirely a
+*dispersion* effect — `alg1`'s mean-vector capture is exactly 1.0 at every layer by construction.
+Details and the numbers in `campaign_status.md` § "The L18→L19 step".
 
 ### 3 · The probe — does the subspace represent language?
 
@@ -220,11 +239,12 @@ current paper and worth the space; the re-ordering of everything else costs more
 
 | gap | cost | blocks |
 |---|---|---|
-| Probe before/after ablation is unrun | CPU, caches exist | beat 3 — the load-bearing one; design now in [E10](../experiments/E10_probe_erasure.md) |
-| ρ-vs-layer has no paper-style figure | small, script exists | beat 2 |
-| ρ-vs-layer-vs-**rank** never measured (rank was never an axis) | built 2026-08-29, staged, unlaunched — `e3_prajna.sbatch` | beats 2 and 4 |
+| Probe before/after ablation — **run, unread** | job 298249 landed rc=0, 17h24m, wrote `E10_probe_erasure_*.csv`; nothing yet says what it found | beat 3 — the load-bearing one; design in [E10](../experiments/E10_probe_erasure.md). **This is now the top of the queue** |
+| ~~ρ-vs-layer has no paper-style figure~~ | **done 2026-08-31** — `fig_rho_rank_{math,mgsm}_*` + `fig_rank_curve_*` in `paper/workshop/figures/` | beat 2 |
+| ~~ρ-vs-layer-vs-**rank** never measured~~ | **done** — Version A (297809) and Version B (298250) both read out; trough L18 at every rank ≥2, both corpora | beats 2 and 4 |
+| en/zh pivot cross at the trough is eyeballed off a PNG, not a number | CPU, same cache — patch landed 2026-08-31, **unsubmitted** | beat 2's mechanism claim |
 | Figure 3 (`fig_tradeoff_grid`) not yet generated from the completed grid | one command | beat 6 |
-| `lamgrid` (297691) still running | ~9–11 h | beat 4's λ answer |
+| ~~`lamgrid` (297691) still running~~ | **landed 2026-08-30** — but its `clean` cell at the 1024 cap is still needed before any *gain* is quotable | beat 4's λ answer |
 | FLORES role undecided, unscheduled | GPU, unbudgeted | beat 7 |
 | No dev/test split in the grid | — | must be stated as a limitation either way |
 
