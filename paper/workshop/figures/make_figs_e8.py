@@ -36,7 +36,8 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Rectangle
 
 E8 = pathlib.Path(os.environ.get("E8_DIR", "results/E8"))
-OUT = pathlib.Path(__file__).parent
+OUT = pathlib.Path(__file__).parent / "E8"   # per-experiment subdir; \graphicspath in
+OUT.mkdir(parents=True, exist_ok=True)          # main.tex lists it, so .tex keeps bare names
 
 BLUE, ORANGE, AQUA = "#2a78d6", "#eb6834", "#1baf7a"
 INK, INK2, GRID = "#0b0b0b", "#52514e", "#d8d7d2"

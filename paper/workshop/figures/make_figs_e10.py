@@ -41,7 +41,8 @@ import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 
 E10 = pathlib.Path(os.environ.get("E10_DIR", "results/E10"))
-OUT = pathlib.Path(__file__).parent
+OUT = pathlib.Path(__file__).parent / "E10"   # per-experiment subdir; \graphicspath in
+OUT.mkdir(parents=True, exist_ok=True)          # main.tex lists it, so .tex keeps bare names
 
 INK, INK2, GRID = "#0b0b0b", "#52514e", "#d8d7d2"
 BLUE, ORANGE, AQUA, PLUM = "#2a78d6", "#eb6834", "#1baf7a", "#8b5fbf"

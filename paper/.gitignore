@@ -16,3 +16,7 @@ overleaf-*.zip
 # silently falls back to the PNG and the submission ships raster figures. Build output (main.pdf)
 # stays ignored.
 !workshop/figures/*.pdf
+# ...and in the per-experiment subdirs (E3/, E8/, E10/). The negation above is NOT
+# recursive, so without this line a figure moved into a subdir silently stops being
+# tracked and the submission ships the raster fallback.
+!workshop/figures/**/*.pdf
