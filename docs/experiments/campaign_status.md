@@ -10,7 +10,7 @@ conversation is lost. Keep entries dated, keep the newest at the top of each sec
 anything that hardens into a design decision over to
 [`decisions.md`](decisions.md) (or, if still undecided, [`open.md`](../../open.md)).
 
-Last updated: **2026-08-31**, by three sessions on the same day. The third (Prajna) read out E10 (298249 — language is displaced, not erased, but `pooled` does not discriminate and the probe is at ceiling), settled the en/zh pivot with jobs 299139/299140, and landed the E9 `lamgrid` clean cell at the 1024 cap. The Prajna session read out E3 Version B (298250 — the trough holds at layer 18 across the corpus swap), banked both sweeps and their job logs to the HF repo, and confirmed E10 (298249) landed. The laptop session pulled those artifacts down, found the L18→L19 recovery to be a 4.1σ *dispersion* discontinuity unique to Qwen2.5-7B, struck the `pooled > alg1` caveat from `paper_outline.md` as an n=512 artifact, and landed the per-pair patch to `e3_rank_sweep.py` (unsubmitted). Earlier the same day, the session that reconciled this branch with the landed `lamgrid` status entry, and recorded the two loose ends the 297712 read-out had left: the job log missing from its export bundle, and the tracked `promptctl_{agg,paired}` aggregates still carrying superseded 295383 numbers. Both are closed; see the `c3` section. Before that, **2026-08-29**: the session that ran the `en`-complete 7B C3 re-run (job 297712) and used its new `en` cells to **correct** the script-family claim written the day before: script gates whether a pivot can beat the Chinese attractor, it does not choose the destination. Earlier the same day: the session that submitted the E9 `lamgrid` asymmetric-λ grid (job 297691, see "Live now"). Before that, **2026-08-28**: the session that read out job 295383, banked its per-item rows into `exports/`, and found both the (now-corrected) script split and the replicate-based decode-noise floor recorded in the `c3` section.
+Last updated: **2026-09-01**, by a Prajna session that established and published the state of the two new-model extractions and changed nothing else: the R1-Distill prefetch is complete and verified, both `extract` jobs (**299653** R1-Distill, **299658** Qwen3-8B) are on `l40` as intended but have been `PENDING (Priority)` since last night with no node ever assigned, so there is no peak-GPU-memory measurement and every downstream step is blocked. It also validated the cache-size formula against the existing 7B cache to five significant figures, and left one question open — whether to resubmit at a shorter walltime to become backfill-eligible. Before that, **2026-08-31**, by three sessions on the same day. The third (Prajna) read out E10 (298249 — language is displaced, not erased, but `pooled` does not discriminate and the probe is at ceiling), settled the en/zh pivot with jobs 299139/299140, and landed the E9 `lamgrid` clean cell at the 1024 cap. The Prajna session read out E3 Version B (298250 — the trough holds at layer 18 across the corpus swap), banked both sweeps and their job logs to the HF repo, and confirmed E10 (298249) landed. The laptop session pulled those artifacts down, found the L18→L19 recovery to be a 4.1σ *dispersion* discontinuity unique to Qwen2.5-7B, struck the `pooled > alg1` caveat from `paper_outline.md` as an n=512 artifact, and landed the per-pair patch to `e3_rank_sweep.py` (unsubmitted). Earlier the same day, the session that reconciled this branch with the landed `lamgrid` status entry, and recorded the two loose ends the 297712 read-out had left: the job log missing from its export bundle, and the tracked `promptctl_{agg,paired}` aggregates still carrying superseded 295383 numbers. Both are closed; see the `c3` section. Before that, **2026-08-29**: the session that ran the `en`-complete 7B C3 re-run (job 297712) and used its new `en` cells to **correct** the script-family claim written the day before: script gates whether a pivot can beat the Chinese attractor, it does not choose the destination. Earlier the same day: the session that submitted the E9 `lamgrid` asymmetric-λ grid (job 297691, see "Live now"). Before that, **2026-08-28**: the session that read out job 295383, banked its per-item rows into `exports/`, and found both the (now-corrected) script split and the replicate-based decode-noise floor recorded in the `c3` section.
 
 ---
 
@@ -28,6 +28,129 @@ swaps the output language. The two experiments in flight are the ones that pin t
 
 E3–E7 are complete or parked; their read-outs live in `docs/experiments/E<N>_results.md`. Nothing
 below re-litigates them.
+
+---
+
+## The two new-model extractions — prefetched, queued, not started (2026-09-01)
+
+The overnight brief was: prefetch `deepseek-ai/DeepSeek-R1-Distill-Qwen-7B`, then submit two E9
+`extract` jobs on `l40`. **Both halves happened, and neither extraction has run.** The prefetch is
+complete and verified for both models; the two jobs were submitted to `l40` (not `dgx`) at
+23:19 and 23:24 last night and have sat `PENDING (Priority)` ever since — about nine hours as of
+this entry, with no node ever assigned. Nothing downstream of them has been attempted, because
+everything downstream needs a cache that does not exist yet.
+
+**Prefetch — done, both models, no partials.** `prefetch_prajna.py --model <id> --check` exits 0
+for both, reporting "corpus + MGSM(train,test)x11 + model snapshot all local". R1-Distill's
+snapshot is 15 GiB (two safetensors shards, 8.61 GB + 6.62 GB, written 2026-08-31 23:03–23:09),
+Qwen3-8B's is 16 GiB and predates last night. A `find` for `*.incomplete` under both model
+directories returns nothing, so neither download was truncated. `/home` has 567 TB free and the
+user has no Lustre quota, so the ~82 GB the two caches will want is not a constraint.
+
+**The two jobs — right partition, right QOS, right models, wrong luck.** Raw `sacct`, which also
+carries the submit line and so settles the l40-not-dgx question at source:
+
+```
+JobID          JobName    Partition   QOS     State    ExitCode  Elapsed   NodeList        MaxRSS  Submit               SubmitLine
+299653         lrd-e9     l40         l40     PENDING  0:0       00:00:00  None assigned           2026-08-31T23:19:38  sbatch --partition=l40 --qos=l40 --gres=gpu:1 --time=24:00:00 scripts/prajna/e9_prajna.sbatch extract deepseek-ai/DeepSeek-R1-Distill-Qwen-7B
+299658         lrd-e9     l40         l40     PENDING  0:0       00:00:00  None assigned           2026-08-31T23:24:31  sbatch --partition=l40 --qos=l40 --gres=gpu:1 --time=24:00:00 scripts/prajna/e9_prajna.sbatch extract Qwen/Qwen3-8B
+```
+
+`scontrol` agrees: `Partition=l40 QOS=l40`, `Reason=Priority`, `RunTime=00:00:00`, `NodeList=`
+empty, `StartTime=Unknown`. The sbatch's own `#SBATCH --partition=dgx --qos=dgx` defaults were
+overridden on the command line, which is the thing to confirm and it is confirmed. `MaxRSS` is
+blank because no step ever ran. **There is therefore no peak-GPU-memory number this session**, and
+that is the one measurement the whole route-around-dgx question hangs on — the ~16 GB-against-48 GB
+prediction remains untested. Do not read the absence as a small number.
+
+**Why they are pending, which is not a QOS problem.** The `l40` QOS allows 4 running / 5 submitted
+per user and these are the only two `l40` jobs on the account, so the QOS ceiling is not biting;
+`Reason=Priority` is literal. The jobs sit 11th and 12th of thirteen pending `l40` jobs, at
+priority 2621 and 2620 against 10997 at the head of the queue — the account's fair-share is spent,
+largely by the unrelated `pol_*` / `fedGA` / `rmimic` / `FedProx` work that has been running on
+`dgx`, `a40` and `l40` continuously for days. Meanwhile `l40` does have idle silicon: `cn40-l40`
+and `cn42-l40` are `down*` (16 GPUs offline), and of the rest `cn45-l40` has 2 free GPUs with 32
+idle CPUs and 379 GB free memory — enough for this job, which wants 1 GPU, 16 CPUs and 192 GB.
+
+The reason backfill is not placing us on it is the **24 h walltime**. The head-of-queue job 299583
+holds a resource reservation with `StartTime=2026-09-01T10:08:42` for a 2-day 4-GPU allocation, and
+four more 3-GPU jobs queue behind it; a 24 h job started now cannot finish before that reservation
+opens, so it is ineligible for every backfill window on the partition. A materially shorter
+`--time` would very likely start almost immediately. **That is the decision this session cannot
+take** — see the question at the end.
+
+**QOS headroom right now, for the record.** `dgx` is `MaxJobsPU=4 / MaxSubmitPU=5` and the account
+is at 4 running + 1 pending — completely full, which is exactly why this line of work moved to
+`l40` in the first place. `a40` is `MaxJobsPU=3 / MaxSubmitPU=6` with 1 running + 1 pending, so two
+running slots free. `l40` is `MaxJobsPU=4 / MaxSubmitPU=5` with 2 pending and nothing running, so
+two running slots and three submit slots free. (A stale `sacct` row for job 110216 `Ours_Nova`
+claims to be RUNNING on `l40` since April; `squeue -j 110216` returns "Invalid job id", so it is an
+accounting ghost and consumes nothing.)
+
+**The size predictions are right, and they can be checked without running anything.** The extractor
+stores, per language, an fp32 `(n, layers, d)` tensor with the embedding layer dropped
+(`torch.stack(hs[1:], …)` in `src/extract.py:211`), so the payload is exactly
+`11 langs x 7500 x num_hidden_layers x hidden_size x 4 bytes`. That formula reproduces the existing
+Qwen2.5-7B cache to five significant figures — predicted 33,116,160,000 bytes against an actual
+33,116,165,187 on disk, the 5,187-byte excess being pickle framing:
+
+```
+$ du -hL data/activations/acts_Qwen2.5-7B-Instruct_n7500_stratified-s0.pt
+31G     data/activations/acts_Qwen2.5-7B-Instruct_n7500_stratified-s0.pt
+$ stat -Lc "%s bytes  %n" data/activations/acts_Qwen2.5-7B-Instruct_n7500_stratified-s0.pt
+33116165187 bytes  data/activations/acts_Qwen2.5-7B-Instruct_n7500_stratified-s0.pt
+
+Qwen2.5-7B-Instruct              L= 28 d= 3584  33,116,160,000 bytes = 33.12 GB = 30.84 GiB
+DeepSeek-R1-Distill-Qwen-7B      L= 28 d= 3584  33,116,160,000 bytes = 33.12 GB = 30.84 GiB
+Qwen3-8B                         L= 36 d= 4096  48,660,480,000 bytes = 48.66 GB = 45.32 GiB
+```
+
+R1-Distill is architecturally *identical* to Qwen2.5-7B for this purpose — `model_type=qwen2`,
+`hidden_size=3584`, `num_hidden_layers=28` — so its cache should land within a few kilobytes of the
+33,116,165,187 already on disk, and `du -hL` should print `31G`. Qwen3-8B is `qwen3`, 4096 x 36, so
+48.66 GB / 45.32 GiB and `du -hL` should print `46G`. **A miss of more than ~1% on either means the
+stratified sample or the layer count is not what we think** — the two candidate causes being a
+short language (fewer than 7500 parallel prompts survived for some `lang`) or a config whose
+`num_hidden_layers` differs from the one read here. Check the `.meta.json` sidecar's `indices`
+length first; it is the cheaper of the two.
+
+**One thing to expect from R1-Distill that is not a bug.** Its chat template unconditionally emits
+`<｜Assistant｜><think>\n` under `add_generation_prompt=True`, and it rejects the `enable_thinking`
+kwarg, so `build_chat_inputs` falls through to the two-argument call (`src/corpus.py:136`, whose
+docstring already names the R1 case). The last-token residual for R1-Distill is therefore captured
+at the newline *after* `<think>`, one position further along than Qwen2.5-7B's. That is the
+position the model actually generates from, so it is the defensible choice, but it is not the same
+token as the existing 7B cache and any cross-model claim at the trough should say so.
+
+**Nothing was done beyond the brief.** No sweeps, no `mgsmacts`, no E10, no HF sync, no
+resubmission, nothing on `dgx`. The only writes this session are this entry and the job-log
+directories described next. PART B was a no-op by its own terms: the prefetch was already complete,
+and the two extractions are queued rather than failed, so the "resubmit only if transient" clause
+does not fire. PART C is blocked on both models — `data/activations/` holds only the 3B cache
+(24 GB, local) and the 7B cache (a symlink into `LRD-mmlu`, 33.1 GB, real) plus the 7B MGSM
+activations, and neither new model has a cache to check.
+
+**Job logs: there are none to bank.** `slurm_logs/lrd-e9-299653.{out,err}` and `-299658.{out,err}`
+do not exist, because sbatch only creates them when the job starts. `results/E9/<tag>/logs/` has
+been created for both tags with a `.gitkeep`, so the copy is a one-liner the moment they run:
+
+```
+cp slurm_logs/lrd-e9-299653.out results/E9/DeepSeek-R1-Distill-Qwen-7B/logs/e9_extract_299653_DeepSeek-R1-Distill-Qwen-7B.log
+cp slurm_logs/lrd-e9-299658.out results/E9/Qwen3-8B/logs/e9_extract_299658_Qwen3-8B.log
+```
+
+### The open question this session is stopping on
+
+**Should 299653 and 299658 be cancelled and resubmitted with a shorter `--time`?** They are
+ineligible for backfill at 24 h and are ranked near the bottom of the `l40` queue on fair-share, so
+on the current trajectory they may not start for a long time — possibly not before the 2-day
+reservation at the head of the queue clears. Dropping to, say, `--time=08:00:00` would make them
+backfill candidates against the free GPUs on `cn45-l40` immediately. The cost of being wrong is a
+walltime kill with a partial cache, and `extract` does **not** resume mid-phase (only `e9 grid` and
+`e8 d1` shard-skip), so a kill means starting over. We have no measured precedent for how long the
+extract phase takes on an L40 — no prior `extract` log exists in any worktree, and the H100-era
+caches were built elsewhere — so the 24 h was a guess and 8 h would also be a guess. Cancelling and
+resubmitting is job control, which needs an explicit go-ahead in-turn, so nothing was touched.
 
 ---
 
