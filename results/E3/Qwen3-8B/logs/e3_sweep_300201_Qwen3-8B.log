@@ -1,0 +1,74 @@
+========================================================
+SLURM JOB 300201 | phase=sweep | node=cn21-a40.prajna.iitb.ac.in
+model=Qwen/Qwen3-8B tag=Qwen3-8B n=7500 repo=/home/vis-comp/vaibhav.rathore/shaanil/LRD HF_HOME=/home/vis-comp/vaibhav.rathore/shaanil/LRD/.hf_cache
+No devices were found
+(no GPU — expected for the sweep phases)
+========================================================
+-rw-r--r-- 1 vaibhav.rathore vis-comp 48660485128 Sep  1 09:29 /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/acts_Qwen3-8B_n7500_stratified-s0.pt
+using activation cache /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/acts_Qwen3-8B_n7500_stratified-s0.pt (46G)
+[    0.1s] loading fit cache /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/acts_Qwen3-8B_n7500_stratified-s0.pt
+           fit acts: 11 langs x (7500 problems, 36 layers, d=4096)
+           mode=math | eval=MATH held-out (3750 problems, seed 0) | 55 pairs | ranks=[1, 2, 3, 5, 10, 20, 50, 100] | layers=36
+[   75.6s] layer   0 (1/36) done in  31.4s
+[  102.7s] layer   1 (2/36) done in  27.0s
+[  130.0s] layer   2 (3/36) done in  27.3s
+[  157.4s] layer   3 (4/36) done in  27.4s
+[  184.6s] layer   4 (5/36) done in  27.3s
+[  212.5s] layer   5 (6/36) done in  27.9s
+[  239.4s] layer   6 (7/36) done in  26.9s
+[  266.8s] layer   7 (8/36) done in  27.4s
+[  294.2s] layer   8 (9/36) done in  27.4s
+[  321.1s] layer   9 (10/36) done in  26.8s
+[  348.2s] layer  10 (11/36) done in  27.1s
+[  375.4s] layer  11 (12/36) done in  27.2s
+[  402.2s] layer  12 (13/36) done in  26.8s
+[  428.9s] layer  13 (14/36) done in  26.7s
+[  456.4s] layer  14 (15/36) done in  27.4s
+[  483.4s] layer  15 (16/36) done in  27.0s
+[  510.7s] layer  16 (17/36) done in  27.3s
+[  537.7s] layer  17 (18/36) done in  27.0s
+[  565.9s] layer  18 (19/36) done in  28.2s
+[  593.0s] layer  19 (20/36) done in  27.1s
+[  620.9s] layer  20 (21/36) done in  27.9s
+[  648.6s] layer  21 (22/36) done in  27.7s
+[  675.5s] layer  22 (23/36) done in  26.9s
+[  703.5s] layer  23 (24/36) done in  28.0s
+[  730.7s] layer  24 (25/36) done in  27.2s
+[  758.2s] layer  25 (26/36) done in  27.5s
+[  786.0s] layer  26 (27/36) done in  27.9s
+[  813.4s] layer  27 (28/36) done in  27.4s
+[  841.5s] layer  28 (29/36) done in  28.0s
+[  869.4s] layer  29 (30/36) done in  27.9s
+[  897.1s] layer  30 (31/36) done in  27.7s
+[  924.3s] layer  31 (32/36) done in  27.2s
+[  951.4s] layer  32 (33/36) done in  27.1s
+[  978.9s] layer  33 (34/36) done in  27.5s
+[ 1006.3s] layer  34 (35/36) done in  27.4s
+[ 1033.9s] layer  35 (36/36) done in  27.7s
+
+wrote /home/vis-comp/vaibhav.rathore/shaanil/LRD/results/E3/Qwen3-8B/E3_rank_sweep_math_Qwen3-8B_n7500.csv  (1224 rows)
+wrote /home/vis-comp/vaibhav.rathore/shaanil/LRD/results/E3/Qwen3-8B/E3_pairrho_math_Qwen3-8B_n7500.csv  (67320 rows, 55 pairs)
+
+alg1 r=10 trough: rho=0.5431 @ layer 1 (3% depth)
+  gate: compare against the committed E3 headline CSV AT THE SAME n — results/E3/<tag>/E3_headline_by_layer_<tag>[_n<N>].csv. The n matters: 7B is 0.3368 @ L18 at n=512 but 0.4311 @ L18 at n=7500, and E3_results.md quotes the n=512 figure. A mismatch at the right n means the protocol drifted; stop here.
+
+diffpca at the trough layer (1) — how much each rank buys:
+   rank      rho    floor   excess
+      1   0.1886   0.0002   0.1884
+      2   0.2903   0.0006   0.2897
+      3   0.3664   0.0008   0.3655
+      5   0.4509   0.0014   0.4495
+     10   0.5684   0.0025   0.5659
+     20   0.6861   0.0051   0.6811
+     50   0.8002   0.0119   0.7883
+    100   0.8629   0.0237   0.8392
+
+pivot test at the trough (alg1 r=10, layer 1) — pivots=en,zh:
+  layer  pivot-pairs  other-pairs      gap  n_piv
+      1       0.5766       0.5253  +0.0513     19
+     35       0.9054       0.9154  -0.0099     19
+  a gap that is large at the trough and small at the last layer supports the pivot reading; a flat gap does not. Per-language detail is in the side file.
+
+total 1036.6s
+WARN: HF results sync failed (air-gapped node or missing HF_TOKEN) — run hf_sync_results.py from the login node.
+phase sweep finished rc=0

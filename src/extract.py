@@ -144,6 +144,46 @@ def _mps_empty_cache() -> None:
         mps.empty_cache()
 
 
+def _on_cuda(device) -> bool:
+    return torch.cuda.is_available() and str(device).startswith("cuda")
+
+
+def _dev_mem_gb(device) -> tuple[float, float]:
+    """(live, reserved) accelerator memory in GiB for `device`, or (nan, nan) on CPU.
+
+    The MPS-only `_mps_mem_gb` above predates the move to Prajna and silently returns
+    (nan, nan) on CUDA, which is why every cluster run so far has logged no memory figure
+    at all. This is the device-generic version: on CUDA `live` is `memory_allocated` (tensor
+    bytes) and `reserved` is `memory_reserved` (what the caching allocator holds from the
+    driver, the figure that actually has to fit on the card).
+    """
+    if _on_cuda(device):
+        gib = 1024 ** 3
+        return torch.cuda.memory_allocated(device) / gib, torch.cuda.memory_reserved(device) / gib
+    return _mps_mem_gb()
+
+
+def _dev_reset_peak_mem(device) -> None:
+    """Zero the CUDA peak-memory counters so a later `_dev_peak_mem_gb` measures one phase."""
+    if _on_cuda(device):
+        torch.cuda.reset_peak_memory_stats(device)
+
+
+def _dev_peak_mem_gb(device) -> tuple[float, float]:
+    """(peak_allocated, peak_reserved) since the last reset, in GiB; (nan, nan) off CUDA.
+
+    `peak_reserved` is the number to compare against the card: it is what the process held
+    from the driver at its high-water mark. It still *excludes* the CUDA context itself
+    (roughly 0.3-0.6 GiB), so `nvidia-smi --query-gpu=memory.used` reads a little higher —
+    see the sampler in the sbatch wrappers, which records that independently.
+    """
+    if _on_cuda(device):
+        gib = 1024 ** 3
+        return (torch.cuda.max_memory_allocated(device) / gib,
+                torch.cuda.max_memory_reserved(device) / gib)
+    return float("nan"), float("nan")
+
+
 def _pack_batches(order: list[int], lengths: list[int], batch_size: int,
                   max_batch_tokens: int | None) -> list[list[int]]:
     """Greedily group length-sorted indices into batches.
@@ -216,14 +256,17 @@ def extract_last_token_per_layer(model, tok, prompts: list[str], device,
         if pbar is not None:
             pbar.update(len(sel))
         if profile:
-            if getattr(torch, "mps", None) is not None and torch.backends.mps.is_available():
-                torch.mps.synchronize()                        # don't time async dispatch only
+            if _on_cuda(device):
+                torch.cuda.synchronize(device)                 # don't time async dispatch only
+            elif getattr(torch, "mps", None) is not None and torch.backends.mps.is_available():
+                torch.mps.synchronize()
             dt = time.perf_counter() - t0
             seq_len = int(enc["input_ids"].shape[1])
             bs = int(enc["input_ids"].shape[0])
-            cur, drv = _mps_mem_gb()
+            cur, drv = _dev_mem_gb(device)
+            tag = "cuda" if _on_cuda(device) else "mps"
             print(f"    batch {bi:3d}  bs={bs}  seq_len={seq_len:5d}  "
-                  f"{dt:6.2f}s  mps_live={cur:5.2f}G  mps_reserved={drv:5.2f}G", flush=True)
+                  f"{dt:6.2f}s  {tag}_live={cur:5.2f}G  {tag}_reserved={drv:5.2f}G", flush=True)
     return torch.stack(out, dim=0)
 
 
@@ -398,6 +441,12 @@ def load_or_extract_acts(cfg, device=None, batch_size: int = 16,
         pbar = tqdm(total=total, unit="prompt", desc="extracting acts")
 
     acts = {}
+    # Zero the peak counters so the figure reported below covers the model pass only, not
+    # whatever the weight load transiently held. Deliberately NOT paired with a CUDA
+    # empty_cache() in the loop: releasing the caching allocator mid-run would deflate the
+    # very high-water mark we are trying to record, and on a dedicated card there is nothing
+    # to release it *to*. (MPS is different — unified memory really is shared, hence below.)
+    _dev_reset_peak_mem(device)
     for lang in cfg.langs:
         if profile:
             print(f"  [{lang}] extracting {len(prompts[lang])} prompts (bs={batch_size})", flush=True)
@@ -409,6 +458,15 @@ def load_or_extract_acts(cfg, device=None, batch_size: int = 16,
         _mps_empty_cache()                                     # reset reserved between languages
     if pbar is not None:
         pbar.close()
+    # Report the high-water mark unconditionally (not behind `profile`), because on the cluster
+    # this is the only record that survives: it decides whether a model fits a 48 GB L40S and so
+    # whether this work can route around the dgx QOS ceiling. Costs one formatted line.
+    peak_alloc, peak_res = _dev_peak_mem_gb(device)
+    if peak_alloc == peak_alloc:                               # not NaN -> we are on CUDA
+        total = torch.cuda.get_device_properties(device).total_memory / 1024 ** 3
+        print(f"peak GPU memory: allocated {peak_alloc:.2f} GiB, reserved {peak_res:.2f} GiB "
+              f"of {total:.2f} GiB on {torch.cuda.get_device_name(device)} "
+              f"(bs={batch_size}, headroom {total - peak_res:.2f} GiB)", flush=True)
     print_massive_activation_report(acts)
     path.parent.mkdir(parents=True, exist_ok=True)
     torch.save(acts, path)

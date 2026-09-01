@@ -19,7 +19,9 @@
 #   mgsmacts   VERSION B, step 1. scripts/e3_mgsm_acts.py: build the MGSM activation cache in all
 #              11 languages, 0-shot. The ONLY GPU work in this file, and small — MGSM is 250
 #              parallel problems against MATH's 7500. Idempotent: exits immediately if the cache
-#              is already on disk. Needs the dgx partition/QOS for an A100.
+#              is already on disk. Does NOT need dgx: measured 2026-09-01 at 5m57s (R1-Distill,
+#              300106) and 5m15s (Qwen3-8B, 300107) on one L40S. Submit it with
+#              `--partition=l40 --qos=l40 --gres=gpu:1 --time=04:00:00` and leave the A100s alone.
 #
 #   sweepmgsm  VERSION B, step 2. The same sweep in `mgsm` mode: fit on ALL of MATH, evaluate
 #              translation vectors built from the MGSM cache. Cross-corpus — the subspace never
@@ -91,6 +93,20 @@ echo "model=$LRD_MODEL tag=$LRD_TAG n=$LRD_N_SAMPLES repo=$REPO HF_HOME=$HF_HOME
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader 2>/dev/null || echo "(no GPU — expected for the sweep phases)"
 echo "========================================================"
 
+# GPU high-water sampler for the mgsmacts phase — see the long rationale in e9_prajna.sbatch.
+# No-ops on the CPU-only sweep phases, which have no GPU allocated.
+GPU_PEAK_FILE="$(mktemp)"
+if nvidia-smi -L >/dev/null 2>&1; then
+  ( while true; do
+      nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits 2>/dev/null \
+        | sort -rn | head -1 >> "$GPU_PEAK_FILE"
+      sleep 15
+    done ) &
+  GPU_SAMPLER_PID=$!
+  # shellcheck disable=SC2064
+  trap "kill $GPU_SAMPLER_PID 2>/dev/null || true" EXIT
+fi
+
 CACHE="$REPO/data/activations/acts_${LRD_TAG}_n${LRD_N_SAMPLES}_stratified-s0.pt"
 MGSM_ACTS="$REPO/data/activations/mgsm_acts_${LRD_TAG}_nshot0.pt"
 
@@ -145,6 +161,16 @@ esac
 # air-gapped — re-run scripts/prajna/hf_sync_results.py from the login node afterwards.
 HF_HUB_OFFLINE=0 TRANSFORMERS_OFFLINE=0 HF_DATASETS_OFFLINE=0 "$PY" scripts/prajna/hf_sync_results.py \
   || echo "WARN: HF results sync failed (air-gapped node or missing HF_TOKEN) — run hf_sync_results.py from the login node."
+
+if [[ -n "${GPU_SAMPLER_PID:-}" ]]; then
+  kill "$GPU_SAMPLER_PID" 2>/dev/null || true
+  GPU_PEAK_MIB="$(sort -rn "$GPU_PEAK_FILE" 2>/dev/null | head -1)"
+  GPU_TOTAL_MIB="$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits 2>/dev/null | sort -rn | head -1)"
+  if [[ -n "$GPU_PEAK_MIB" && -n "$GPU_TOTAL_MIB" ]]; then
+    echo "peak GPU memory (nvidia-smi, ${GPU_PEAK_MIB} MiB of ${GPU_TOTAL_MIB} MiB) = $(( 100 * GPU_PEAK_MIB / GPU_TOTAL_MIB ))% of card"
+  fi
+  rm -f "$GPU_PEAK_FILE"
+fi
 
 echo "phase $PHASE finished rc=$rc"
 exit "$rc"

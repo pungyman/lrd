@@ -1,0 +1,75 @@
+========================================================
+SLURM JOB 300203 | phase=sweepmgsm | node=cn22-a40
+model=Qwen/Qwen3-8B tag=Qwen3-8B n=7500 repo=/home/vis-comp/vaibhav.rathore/shaanil/LRD HF_HOME=/home/vis-comp/vaibhav.rathore/shaanil/LRD/.hf_cache
+No devices were found
+(no GPU — expected for the sweep phases)
+========================================================
+-rw-r--r--. 1 10226 5024 48660485128 Sep  1 09:29 /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/acts_Qwen3-8B_n7500_stratified-s0.pt
+using activation cache /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/acts_Qwen3-8B_n7500_stratified-s0.pt (46G)
+using MGSM activations /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/mgsm_acts_Qwen3-8B_nshot0.pt (1.6G)
+[    0.1s] loading fit cache /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/acts_Qwen3-8B_n7500_stratified-s0.pt
+           fit acts: 11 langs x (7500 problems, 36 layers, d=4096)
+[   50.4s] loading MGSM acts /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/mgsm_acts_Qwen3-8B_nshot0.pt
+           mode=mgsm | eval=MGSM (250 problems, 0-shot) | 55 pairs | ranks=[1, 2, 3, 5, 10, 20, 50, 100] | layers=36
+[   94.5s] layer   0 (1/36) done in  42.0s
+[  150.3s] layer   1 (2/36) done in  55.8s
+[  200.5s] layer   2 (3/36) done in  50.2s
+[  252.9s] layer   3 (4/36) done in  52.4s
+[  306.2s] layer   4 (5/36) done in  53.3s
+[  349.4s] layer   5 (6/36) done in  43.2s
+[  398.6s] layer   6 (7/36) done in  49.2s
+[  440.0s] layer   7 (8/36) done in  41.4s
+[  484.7s] layer   8 (9/36) done in  44.7s
+[  529.6s] layer   9 (10/36) done in  44.9s
+[  574.3s] layer  10 (11/36) done in  44.7s
+[  616.1s] layer  11 (12/36) done in  41.8s
+[  666.7s] layer  12 (13/36) done in  50.7s
+[  716.4s] layer  13 (14/36) done in  49.6s
+[  757.2s] layer  14 (15/36) done in  40.8s
+[  799.7s] layer  15 (16/36) done in  42.5s
+[  845.8s] layer  16 (17/36) done in  46.1s
+[  894.5s] layer  17 (18/36) done in  48.7s
+[  945.2s] layer  18 (19/36) done in  50.8s
+[  990.5s] layer  19 (20/36) done in  45.3s
+[ 1041.0s] layer  20 (21/36) done in  50.5s
+[ 1083.7s] layer  21 (22/36) done in  42.8s
+[ 1131.5s] layer  22 (23/36) done in  47.8s
+[ 1184.7s] layer  23 (24/36) done in  53.2s
+[ 1222.9s] layer  24 (25/36) done in  38.2s
+[ 1265.3s] layer  25 (26/36) done in  42.4s
+[ 1305.1s] layer  26 (27/36) done in  39.8s
+[ 1342.9s] layer  27 (28/36) done in  37.8s
+[ 1388.5s] layer  28 (29/36) done in  45.6s
+[ 1427.4s] layer  29 (30/36) done in  38.8s
+[ 1477.4s] layer  30 (31/36) done in  50.0s
+[ 1524.1s] layer  31 (32/36) done in  46.6s
+[ 1569.4s] layer  32 (33/36) done in  45.3s
+[ 1612.0s] layer  33 (34/36) done in  42.6s
+[ 1656.5s] layer  34 (35/36) done in  44.6s
+[ 1697.4s] layer  35 (36/36) done in  40.9s
+
+wrote /home/vis-comp/vaibhav.rathore/shaanil/LRD/results/E3/Qwen3-8B/E3_rank_sweep_mgsm_Qwen3-8B_n7500.csv  (1224 rows)
+wrote /home/vis-comp/vaibhav.rathore/shaanil/LRD/results/E3/Qwen3-8B/E3_pairrho_mgsm_Qwen3-8B_n7500.csv  (67320 rows, 55 pairs)
+
+alg1 r=10 trough: rho=0.4481 @ layer 21 (60% depth)
+
+diffpca at the trough layer (21) — how much each rank buys:
+   rank      rho    floor   excess
+      1   0.1282   0.0001   0.1281
+      2   0.2102   0.0003   0.2099
+      3   0.2602   0.0006   0.2596
+      5   0.3305   0.0011   0.3294
+     10   0.4624   0.0025   0.4599
+     20   0.5622   0.0051   0.5571
+     50   0.6619   0.0119   0.6500
+    100   0.7284   0.0240   0.7044
+
+pivot test at the trough (alg1 r=10, layer 21) — pivots=en,zh:
+  layer  pivot-pairs  other-pairs      gap  n_piv
+     21       0.4757       0.4335  +0.0422     19
+     35       0.8032       0.8619  -0.0587     19
+  a gap that is large at the trough and small at the last layer supports the pivot reading; a flat gap does not. Per-language detail is in the side file.
+
+total 1697.8s
+WARN: HF results sync failed (air-gapped node or missing HF_TOKEN) — run hf_sync_results.py from the login node.
+phase sweepmgsm finished rc=0

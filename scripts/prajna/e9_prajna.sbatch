@@ -74,6 +74,25 @@ nvidia-smi --query-gpu=name,memory.total --format=csv,noheader || true
 echo "model=$LRD_MODEL tag=$LRD_TAG n=$LRD_N_SAMPLES repo=$REPO HF_HOME=$HF_HOME"
 echo "========================================================"
 
+# Record the GPU high-water mark. Until 2026-09-01 this job only ever queried the card's
+# *capacity* (the line above), never its usage, and extract.py's memory helpers were MPS-only and
+# returned NaN on CUDA — so no run had ever produced a peak-memory number, and the question of
+# whether this work fits an L40S and can route around the dgx QOS ceiling stayed open for months.
+# This samples memory.used every 15 s and prints the maximum in the epilogue. It costs nothing,
+# and unlike torch's counters it includes the CUDA context, so it is the figure to compare
+# against the card. Guarded so CPU-only phases (calib) are unaffected.
+GPU_PEAK_FILE="$(mktemp)"
+if nvidia-smi -L >/dev/null 2>&1; then
+  ( while true; do
+      nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits 2>/dev/null \
+        | sort -rn | head -1 >> "$GPU_PEAK_FILE"
+      sleep 15
+    done ) &
+  GPU_SAMPLER_PID=$!
+  # shellcheck disable=SC2064
+  trap "kill $GPU_SAMPLER_PID 2>/dev/null || true" EXIT
+fi
+
 # Force HF offline for compute (rationale in e7_prajna.sbatch: a MITM'd-but-reachable hub makes
 # extract's download path raise an uncaught SSLError, whereas offline raises the
 # LocalEntryNotFoundError that IS caught and falls through to extraction). The sync re-enables it.
@@ -199,6 +218,18 @@ esac
 # online. Non-fatal: on an air-gapped compute node, re-run from the login node afterwards.
 HF_HUB_OFFLINE=0 TRANSFORMERS_OFFLINE=0 HF_DATASETS_OFFLINE=0 "$PY" scripts/prajna/hf_sync_results.py \
   || echo "WARN: HF results sync failed (air-gapped node or missing HF_TOKEN) — run hf_sync_results.py from the login node."
+
+# The GPU high-water mark, from the sampler armed at the top. Printed before the rc line so it is
+# banked with the job log even when the phase itself failed.
+if [[ -n "${GPU_SAMPLER_PID:-}" ]]; then
+  kill "$GPU_SAMPLER_PID" 2>/dev/null || true
+  GPU_PEAK_MIB="$(sort -rn "$GPU_PEAK_FILE" 2>/dev/null | head -1)"
+  GPU_TOTAL_MIB="$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits 2>/dev/null | sort -rn | head -1)"
+  if [[ -n "$GPU_PEAK_MIB" && -n "$GPU_TOTAL_MIB" ]]; then
+    echo "peak GPU memory (nvidia-smi, ${GPU_PEAK_MIB} MiB of ${GPU_TOTAL_MIB} MiB) = $(( 100 * GPU_PEAK_MIB / GPU_TOTAL_MIB ))% of card"
+  fi
+  rm -f "$GPU_PEAK_FILE"
+fi
 
 echo "phase $PHASE finished rc=$rc"
 exit "$rc"

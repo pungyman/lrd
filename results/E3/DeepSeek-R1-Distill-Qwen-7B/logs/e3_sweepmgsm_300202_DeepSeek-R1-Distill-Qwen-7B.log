@@ -1,0 +1,67 @@
+========================================================
+SLURM JOB 300202 | phase=sweepmgsm | node=cn22-a40
+model=deepseek-ai/DeepSeek-R1-Distill-Qwen-7B tag=DeepSeek-R1-Distill-Qwen-7B n=7500 repo=/home/vis-comp/vaibhav.rathore/shaanil/LRD HF_HOME=/home/vis-comp/vaibhav.rathore/shaanil/LRD/.hf_cache
+No devices were found
+(no GPU — expected for the sweep phases)
+========================================================
+-rw-r--r--. 1 10226 5024 33116165899 Sep  1 09:25 /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/acts_DeepSeek-R1-Distill-Qwen-7B_n7500_stratified-s0.pt
+using activation cache /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/acts_DeepSeek-R1-Distill-Qwen-7B_n7500_stratified-s0.pt (31G)
+using MGSM activations /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/mgsm_acts_DeepSeek-R1-Distill-Qwen-7B_nshot0.pt (1.1G)
+[    0.1s] loading fit cache /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/acts_DeepSeek-R1-Distill-Qwen-7B_n7500_stratified-s0.pt
+           fit acts: 11 langs x (7500 problems, 28 layers, d=3584)
+[   40.0s] loading MGSM acts /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/mgsm_acts_DeepSeek-R1-Distill-Qwen-7B_nshot0.pt
+           mode=mgsm | eval=MGSM (250 problems, 0-shot) | 55 pairs | ranks=[1, 2, 3, 5, 10, 20, 50, 100] | layers=28
+[   81.3s] layer   0 (1/28) done in  38.4s
+[  118.9s] layer   1 (2/28) done in  37.6s
+[  151.5s] layer   2 (3/28) done in  32.6s
+[  182.1s] layer   3 (4/28) done in  30.5s
+[  215.3s] layer   4 (5/28) done in  33.2s
+[  254.7s] layer   5 (6/28) done in  39.4s
+[  297.3s] layer   6 (7/28) done in  42.6s
+[  339.0s] layer   7 (8/28) done in  41.7s
+[  381.8s] layer   8 (9/28) done in  42.8s
+[  417.2s] layer   9 (10/28) done in  35.4s
+[  455.9s] layer  10 (11/28) done in  38.8s
+[  496.1s] layer  11 (12/28) done in  40.2s
+[  529.3s] layer  12 (13/28) done in  33.2s
+[  563.3s] layer  13 (14/28) done in  33.9s
+[  624.1s] layer  14 (15/28) done in  60.8s
+[  661.8s] layer  15 (16/28) done in  37.7s
+[  705.8s] layer  16 (17/28) done in  44.0s
+[  746.9s] layer  17 (18/28) done in  41.1s
+[  791.1s] layer  18 (19/28) done in  44.2s
+[  828.9s] layer  19 (20/28) done in  37.8s
+[  869.6s] layer  20 (21/28) done in  40.7s
+[  901.6s] layer  21 (22/28) done in  31.9s
+[  943.8s] layer  22 (23/28) done in  42.2s
+[ 1003.4s] layer  23 (24/28) done in  59.6s
+[ 1040.8s] layer  24 (25/28) done in  37.4s
+[ 1089.7s] layer  25 (26/28) done in  48.9s
+[ 1123.6s] layer  26 (27/28) done in  33.9s
+[ 1160.8s] layer  27 (28/28) done in  37.1s
+
+wrote /home/vis-comp/vaibhav.rathore/shaanil/LRD/results/E3/DeepSeek-R1-Distill-Qwen-7B/E3_rank_sweep_mgsm_DeepSeek-R1-Distill-Qwen-7B_n7500.csv  (952 rows)
+wrote /home/vis-comp/vaibhav.rathore/shaanil/LRD/results/E3/DeepSeek-R1-Distill-Qwen-7B/E3_pairrho_mgsm_DeepSeek-R1-Distill-Qwen-7B_n7500.csv  (52360 rows, 55 pairs)
+
+alg1 r=10 trough: rho=0.2397 @ layer 17 (63% depth)
+
+diffpca at the trough layer (17) — how much each rank buys:
+   rank      rho    floor   excess
+      1   0.0782   0.0002   0.0779
+      2   0.1197   0.0004   0.1193
+      3   0.1568   0.0006   0.1562
+      5   0.2162   0.0011   0.2151
+     10   0.2963   0.0022   0.2941
+     20   0.3632   0.0051   0.3581
+     50   0.4518   0.0126   0.4392
+    100   0.5238   0.0267   0.4971
+
+pivot test at the trough (alg1 r=10, layer 17) — pivots=en,zh:
+  layer  pivot-pairs  other-pairs      gap  n_piv
+     17       0.3455       0.1839  +0.1616     19
+     27       0.7779       0.7779  +0.0000     19
+  a gap that is large at the trough and small at the last layer supports the pivot reading; a flat gap does not. Per-language detail is in the side file.
+
+total 1163.8s
+WARN: HF results sync failed (air-gapped node or missing HF_TOKEN) — run hf_sync_results.py from the login node.
+phase sweepmgsm finished rc=0
