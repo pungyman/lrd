@@ -125,6 +125,22 @@ Verify against these before repeating anything from an older doc.
 7. **A 256-token cap is never acceptable for eval.** Aggressive ablation makes output ramblier, so it
    is clipped before the final answer more often than a gentler arm — the bias runs toward the
    hypothesis. 512 is the repo default; err high.
+8. **The committed Qwen3-8B E3 headline CSV is pre-`enable_thinking` and must not be quoted.**
+   `results/E3/Qwen3-8B/E3_headline_by_layer_Qwen3-8B_n7500.csv` was derived at
+   `2026-07-12T05:12` — seven hours before `0c3ea45` fixed extraction to route through
+   `build_chat_inputs(enable_thinking=False)`, so its cache was captured at the thinking-ON
+   generation boundary. Against the post-fix cache it is off by a **mean of 0.127, growing
+   monotonically with depth to 0.31 at L35**, while the Qwen2.5-7B control reproduces to **1e-4 on
+   all 28 layers** (the fix is a no-op for Qwen2.5). `results/shared/trough_Qwen3-8B.json` inherits
+   this: its `L20` is provenance-wrong, though the post-fix trough is `L21`, so the error is one
+   layer. Measured 2026-09-01; the honest current-cache numbers are in
+   `E3_rank_sweep_{math,mgsm}_Qwen3-8B_n7500.csv`. `results/E5/Qwen3-8B/` is the same era and has
+   **not** been audited.
+9. **`extract_trough.py` takes a global argmin and will happily return an edge layer.** On the
+   post-fix Qwen3-8B cache the Version-A global minimum is **layer 1 (3% depth)**, an early-layer
+   artifact, not the mid-band language subspace the campaign is about (that is L21). The fallback
+   path fires whenever a model has no headline CSV, so a new model can silently seed a layer-1
+   trough and send E10 to the wrong band. Check the layer it prints before trusting it.
 
 ## Persistent-memory split
 

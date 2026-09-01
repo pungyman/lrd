@@ -10,7 +10,7 @@ conversation is lost. Keep entries dated, keep the newest at the top of each sec
 anything that hardens into a design decision over to
 [`decisions.md`](decisions.md) (or, if still undecided, [`open.md`](../../open.md)).
 
-Last updated: **2026-09-01**, by a Prajna session that found PART C **wiped mid-flight by an administrative cancellation at 16:49** and restarted it. Three of the seven PART C steps had completed before the event — both `mgsmacts` jobs (300106/300107, under six minutes each on an L40S) and R1-Distill's Version-A sweep (300108) — and the other four were `CANCELLED by 0`, uid 0, alongside unrelated jobs across the account and two `NODE_FAIL`s at exactly `16:49:01`. That is an admin `scancel`, not an OOM and not a code error, so every killed step was resubmitted unchanged: **300201–300205**, all on `a40`/`l40`, none on `dgx`, all five RUNNING within ninety seconds. The session also read out R1-Distill's Version A (**trough at layer 16**, rho=0.4586, with a pivot gap of **+0.2033** at the trough collapsing to **+0.0530** at the last layer — the pivot reading replicates on a reasoning-distilled model) and seeded **both** trough JSONs, R1-Distill's via the rank-sweep fallback exactly as the brief predicted. Two things need the user's eye: the Qwen3-8B E10 probe (300204) scales to **~23 h against a 24 h limit** and may time out with nothing written, and **peak GPU memory is still unmeasured** — the samples the previous session took were never written to a file, and `mgsmacts` was the last GPU work in the chain, so it now needs a one-line instrumentation change rather than another job. Before that, **2026-09-01**, by a Prajna session that found both new-model `extract` jobs already **COMPLETE** and published the fact: 299864 (R1-Distill) and 299865 (Qwen3-8B) returned `COMPLETED 0:0` on `cn45-l40` in **21m28s and 24m45s**, and both caches match their predicted byte counts to within 6 kB, so the stratified sample and the layer counts are exactly what we thought. Prefetch verifies clean for both models. The one thing it could not deliver is the peak-GPU-memory number — nothing in the pipeline records it, so the route-around-`dgx` question stays open; see the entry for what is being done about that. With both caches real, the PART C chain was started for both models. Before that, **2026-09-01**, by a Prajna session that established and published the state of the two new-model extractions and changed nothing else: the R1-Distill prefetch is complete and verified, both `extract` jobs went to `l40` as intended but had been `PENDING (Priority)` since last night with no node ever assigned. On the user's go-ahead they were cancelled and resubmitted at `--time=08:00:00` — **299864** (R1-Distill) and **299865** (Qwen3-8B) — and both started within seconds on `cn45-l40`, confirming the 24 h walltime, not fair-share or QOS, was what kept them out of backfill. Both are due to finish by 17:05 today; PART C is unblocked per model as each cache lands. It also validated the cache-size formula against the existing 7B cache to five significant figures, and left one question open — whether to resubmit at a shorter walltime to become backfill-eligible. A laptop session the same day landed the E9 read-out ([`E9_results.md`](E9_results.md) — no dot dominates and there is no frontier) and with it two corrections to numbers quoted below. Before that, **2026-08-31**, by three sessions on the same day. The third (Prajna) read out E10 (298249 — language is displaced, not erased, but `pooled` does not discriminate and the probe is at ceiling), settled the en/zh pivot with jobs 299139/299140, and landed the E9 `lamgrid` clean cell at the 1024 cap. The Prajna session read out E3 Version B (298250 — the trough holds at layer 18 across the corpus swap), banked both sweeps and their job logs to the HF repo, and confirmed E10 (298249) landed. The laptop session pulled those artifacts down, found the L18→L19 recovery to be a 4.1σ *dispersion* discontinuity unique to Qwen2.5-7B, struck the `pooled > alg1` caveat from `paper_outline.md` as an n=512 artifact, and landed the per-pair patch to `e3_rank_sweep.py` (unsubmitted). Earlier the same day, the session that reconciled this branch with the landed `lamgrid` status entry, and recorded the two loose ends the 297712 read-out had left: the job log missing from its export bundle, and the tracked `promptctl_{agg,paired}` aggregates still carrying superseded 295383 numbers. Both are closed; see the `c3` section. Before that, **2026-08-29**: the session that ran the `en`-complete 7B C3 re-run (job 297712) and used its new `en` cells to **correct** the script-family claim written the day before: script gates whether a pivot can beat the Chinese attractor, it does not choose the destination. Earlier the same day: the session that submitted the E9 `lamgrid` asymmetric-λ grid (job 297691, see "Live now"). Before that, **2026-08-28**: the session that read out job 295383, banked its per-item rows into `exports/`, and found both the (now-corrected) script split and the replicate-based decode-noise floor recorded in the `c3` section.
+Last updated: **2026-09-01**, by a Prajna session that closed out PART C on both models and answered two long-open questions. **Peak GPU memory is measured at last: 31.99 GiB (R1-Distill) and 33.88 GiB (Qwen3-8B) of a 44.40 GiB L40S — 72% and 76% of the card**, against a standing prediction of ~16 GB, so the prediction was low by more than 2x and the headroom is ~11 GiB, not ~30. The work still routes around `dgx` (a 40 GB A100 would in fact be *tighter* than the 46 GB L40S) but the margin is 24%, so batch sizes must not be raised and nothing above 8B may be assumed to fit. The reason no such number ever existed is that the instrumentation was **MPS-only** and returned NaN on CUDA; that is fixed in `b3a57b9`, along with an `nvidia-smi` sampler in both sbatch wrappers, and the two independent instruments agree to 527 MiB (the CUDA context). The E10 probes were also **rescheduled from 24 h to 36 h** — 300223/300224 replaced 300204/300205, started before the old pair was cancelled so no time was lost — because the Qwen3-8B probe scaled to ~23 h against a 24 h wall and does not checkpoint. All three resubmitted sweeps landed `rc=0`, and they carry two findings: **R1-Distill replicates the en/zh pivot reading and Qwen3-8B does not** (gaps of +0.2033/+0.1616 at the trough decaying to +0.0530/+0.0000, against +0.05/+0.04 decaying to *negative* values), and — unprompted — **the committed Qwen3-8B headline CSV is stale**, derived from a pre-`enable_thinking` cache seven hours before commit `0c3ea45` fixed the extraction template. It disagrees with the current cache by a mean of 0.127 growing to 0.31 with depth, while the Qwen2.5-7B control reproduces to 1e-4 on all 28 layers. Three questions are left for the user at the end of that section. Before that, **2026-09-01**, by a Prajna session that found PART C **wiped mid-flight by an administrative cancellation at 16:49** and restarted it. Three of the seven PART C steps had completed before the event — both `mgsmacts` jobs (300106/300107, under six minutes each on an L40S) and R1-Distill's Version-A sweep (300108) — and the other four were `CANCELLED by 0`, uid 0, alongside unrelated jobs across the account and two `NODE_FAIL`s at exactly `16:49:01`. That is an admin `scancel`, not an OOM and not a code error, so every killed step was resubmitted unchanged: **300201–300205**, all on `a40`/`l40`, none on `dgx`, all five RUNNING within ninety seconds. The session also read out R1-Distill's Version A (**trough at layer 16**, rho=0.4586, with a pivot gap of **+0.2033** at the trough collapsing to **+0.0530** at the last layer — the pivot reading replicates on a reasoning-distilled model) and seeded **both** trough JSONs, R1-Distill's via the rank-sweep fallback exactly as the brief predicted. Two things need the user's eye: the Qwen3-8B E10 probe (300204) scales to **~23 h against a 24 h limit** and may time out with nothing written, and **peak GPU memory is still unmeasured** — the samples the previous session took were never written to a file, and `mgsmacts` was the last GPU work in the chain, so it now needs a one-line instrumentation change rather than another job. Before that, **2026-09-01**, by a Prajna session that found both new-model `extract` jobs already **COMPLETE** and published the fact: 299864 (R1-Distill) and 299865 (Qwen3-8B) returned `COMPLETED 0:0` on `cn45-l40` in **21m28s and 24m45s**, and both caches match their predicted byte counts to within 6 kB, so the stratified sample and the layer counts are exactly what we thought. Prefetch verifies clean for both models. The one thing it could not deliver is the peak-GPU-memory number — nothing in the pipeline records it, so the route-around-`dgx` question stays open; see the entry for what is being done about that. With both caches real, the PART C chain was started for both models. Before that, **2026-09-01**, by a Prajna session that established and published the state of the two new-model extractions and changed nothing else: the R1-Distill prefetch is complete and verified, both `extract` jobs went to `l40` as intended but had been `PENDING (Priority)` since last night with no node ever assigned. On the user's go-ahead they were cancelled and resubmitted at `--time=08:00:00` — **299864** (R1-Distill) and **299865** (Qwen3-8B) — and both started within seconds on `cn45-l40`, confirming the 24 h walltime, not fair-share or QOS, was what kept them out of backfill. Both are due to finish by 17:05 today; PART C is unblocked per model as each cache lands. It also validated the cache-size formula against the existing 7B cache to five significant figures, and left one question open — whether to resubmit at a shorter walltime to become backfill-eligible. A laptop session the same day landed the E9 read-out ([`E9_results.md`](E9_results.md) — no dot dominates and there is no frontier) and with it two corrections to numbers quoted below. Before that, **2026-08-31**, by three sessions on the same day. The third (Prajna) read out E10 (298249 — language is displaced, not erased, but `pooled` does not discriminate and the probe is at ceiling), settled the en/zh pivot with jobs 299139/299140, and landed the E9 `lamgrid` clean cell at the 1024 cap. The Prajna session read out E3 Version B (298250 — the trough holds at layer 18 across the corpus swap), banked both sweeps and their job logs to the HF repo, and confirmed E10 (298249) landed. The laptop session pulled those artifacts down, found the L18→L19 recovery to be a 4.1σ *dispersion* discontinuity unique to Qwen2.5-7B, struck the `pooled > alg1` caveat from `paper_outline.md` as an n=512 artifact, and landed the per-pair patch to `e3_rank_sweep.py` (unsubmitted). Earlier the same day, the session that reconciled this branch with the landed `lamgrid` status entry, and recorded the two loose ends the 297712 read-out had left: the job log missing from its export bundle, and the tracked `promptctl_{agg,paired}` aggregates still carrying superseded 295383 numbers. Both are closed; see the `c3` section. Before that, **2026-08-29**: the session that ran the `en`-complete 7B C3 re-run (job 297712) and used its new `en` cells to **correct** the script-family claim written the day before: script gates whether a pivot can beat the Chinese attractor, it does not choose the destination. Earlier the same day: the session that submitted the E9 `lamgrid` asymmetric-λ grid (job 297691, see "Live now"). Before that, **2026-08-28**: the session that read out job 295383, banked its per-item rows into `exports/`, and found both the (now-corrected) script split and the replicate-based decode-noise floor recorded in the `c3` section.
 
 ---
 
@@ -28,6 +28,194 @@ swaps the output language. The two experiments in flight are the ones that pin t
 
 E3–E7 are complete or parked; their read-outs live in `docs/experiments/E<N>_results.md`. Nothing
 below re-litigates them.
+
+---
+
+## Peak GPU memory, finally measured — 72–76% of an L40S, not the predicted ~16 GB (2026-09-01)
+
+The question is answered, and the answer is **not** the comfortable one. Peak usage for a 7B/8B
+extraction is **31.99 GiB (R1-Distill) and 33.88 GiB (Qwen3-8B) of a 44.40 GiB L40S — 72% and 76% of
+the card**. The standing prediction was ~16 GB against 48 GB, i.e. roughly a third of the card. It is
+low by **more than a factor of two**, and the headroom is 10.5–12.4 GiB rather than the ~30 GiB the
+prediction implied.
+
+```
+$ sbatch scripts/prajna/measure_gpu_peak.sbatch <model>      # 300235, 300237 — l40/l40, 1 GPU
+
+--- Qwen/Qwen3-8B (300235, COMPLETED 0:0, 4m26s) ---
+card: NVIDIA L40S  44.40 GiB total
+after weight load: allocated 15.26 GiB, reserved 15.26 GiB
+corpus: 82500 prompts over 11 langs | longest 5545 tok (te), median of selection 1385 tok
+ran 256 worst-case prompts at bs=128
+PEAK GPU: allocated 21.30 GiB, reserved 33.88 GiB of 44.40 GiB (76.3% of card), headroom 10.52 GiB
+  of which weights ~15.26 GiB, transient ~18.62 GiB
+peak GPU memory (nvidia-smi, 35211 MiB of 46068 MiB) = 76% of card
+
+--- deepseek-ai/DeepSeek-R1-Distill-Qwen-7B (300237, COMPLETED 0:0, 3m20s) ---
+card: NVIDIA L40S  44.40 GiB total
+after weight load: allocated 14.19 GiB, reserved 14.19 GiB
+corpus: 82500 prompts over 11 langs | longest 5538 tok (te), median of selection 1378 tok
+ran 256 worst-case prompts at bs=128
+PEAK GPU: allocated 18.81 GiB, reserved 31.99 GiB of 44.40 GiB (72.0% of card), headroom 12.41 GiB
+  of which weights ~14.19 GiB, transient ~17.80 GiB
+peak GPU memory (nvidia-smi, 33275 MiB of 46068 MiB) = 72% of card
+```
+
+**The two instruments agree, which is why these numbers can be trusted.** Torch's
+`max_memory_reserved` and the independent `nvidia-smi` sampler are separate mechanisms — one counts
+the caching allocator, the other asks the driver — and they differ by **527 MiB (Qwen3-8B) and
+522 MiB (R1-Distill)**. That is the CUDA context, which torch cannot see, and it is the size the
+context is expected to be. Two independent measurements landing half a gigabyte apart, in the
+direction predicted and by the predicted amount, is a much stronger result than either alone.
+
+**Read `reserved`, not `allocated`.** Live tensor bytes peak at only 21.30 / 18.81 GiB, but the
+allocator holds 33.88 / 31.99 GiB from the driver, and it is the reserved figure that has to fit on
+the card. The ~13 GiB gap is caching and fragmentation across wildly uneven batch shapes. Quoting
+`allocated` here would understate the requirement by 40% and is probably how the ~16 GB estimate
+arose in the first place.
+
+**Where the transient comes from.** It is ~18 GiB, larger than the weights, because extraction runs
+`output_hidden_states=True` — every one of 36 layers' hidden states is materialised for the batch,
+and `torch.stack(hs[1:])` builds the full `(L, B, S, d)` tensor before slicing to the last token.
+The longest prompt in the corpus is **5545 tokens, in `te`**, which exceeds the 4096
+`max_batch_tokens` cap and therefore gets a batch to itself — the worst case is a single very long
+Telugu prompt, not a full batch of short ones. This is the same over-long-`te`-prompt population
+behind Corrections #4 in `CLAUDE.md`, showing up again in a different guise.
+
+### What this means for routing around `dgx`
+
+**It still works, but the margin is 24%, not 65%, and that changes the advice.**
+
+- **An L40S is enough for 7B/8B at `batch_size=128`, and is the right card.** Note the irony: a
+  **40 GB A100 would be *tighter* than the 46 GB L40S**, and at 33.88 GiB reserved a 40 GB card
+  leaves only ~6 GiB. Routing this work to `l40` is not a compromise forced by the `dgx` QOS
+  ceiling — for extraction it is the better hardware.
+- **Do not raise `batch_size` or `max_batch_tokens` on this path.** The 24% margin is the whole
+  safety budget, and the peak is driven by the long-prompt tail rather than by the batch count, so
+  the usual "we have headroom, raise the batch" reasoning does not apply.
+- **Do not assume a larger model fits.** Weights scale roughly linearly (14.19 GiB at 7B, 15.26 GiB
+  at 8B) while the transient is set by depth x width x sequence length. A 14B model would exceed a
+  46 GB L40S at these settings. Anything above 8B needs this measured, not extrapolated — which is
+  now a four-minute job rather than an open question.
+
+### Why the number did not exist until today
+
+Not because nobody looked. **The instrumentation was MPS-only.** `src/extract.py`'s `_mps_mem_gb`
+and `_mps_empty_cache` were written on the Mac this project started on; on CUDA `_mps_mem_gb`
+returns `(nan, nan)`, so the per-batch `profile` line rendered `mps_live=  nan` and told nobody
+anything. `sacct`'s `MaxRSS` is host RAM. Both sbatch wrappers ran
+`nvidia-smi --query-gpu=name,memory.total` — the card's *capacity*, never its usage. So every
+component that looked like instrumentation silently degraded to nothing the moment the work moved
+off a laptop, and the failure was invisible because NaN prints without complaint.
+
+Fixed in `b3a57b9`: device-generic `_dev_mem_gb` / `_dev_reset_peak_mem` / `_dev_peak_mem_gb`
+alongside the MPS originals, a CUDA branch in the profile timer's synchronise, and a peak-memory
+line that `load_or_extract_acts` now prints **unconditionally** rather than behind `profile` —
+on the cluster that line is the only record that survives the job. Both sbatch wrappers gained an
+`nvidia-smi` sampler that reports the high-water mark in the epilogue, so the figure is banked with
+the job log from now on whether or not anyone thinks to ask.
+
+Re-running the `extract` phase could not have produced this, which is worth recording so nobody
+tries: `load_or_extract_acts` returns early once the cache is on disk, and deleting a 33–46 GB cache
+to force a re-extraction is expensive and unsafe while E10 probes are reading it. Hence
+`scripts/measure_gpu_peak.py`, which runs **only the longest-prompt batches**. That detail is the
+method, not an optimisation: the peak is set by the worst-case batch, so a random subsample would
+never approach the token cap and would report a comfortable, wrong number.
+
+---
+
+## PART C landed on both models — and it exposed a stale Qwen3-8B cache (2026-09-01)
+
+All three resubmitted sweeps returned `COMPLETED 0:0` (300201 in 20m35s, 300202 in 22m39s, 300203
+in 31m13s), so Version A and Version B now exist for both new models. Two of the three read out
+cleanly. The third did not, and what it exposed matters more than the sweep itself.
+
+### The read-outs
+
+| model | Version A (MATH held-out) | Version B (MGSM cross-corpus) | pivot gap A, trough → last | pivot gap B, trough → last |
+|---|---|---|---|---|
+| `DeepSeek-R1-Distill-Qwen-7B` | **L16** (59% depth), rho=0.4586 | **L17** (63% depth), rho=0.2397 | **+0.2033 → +0.0530** | **+0.1616 → +0.0000** |
+| `Qwen3-8B` | L1 (3% depth), rho=0.5431 ⚠ | **L21** (60% depth), rho=0.4481 | +0.0513 → −0.0099 | +0.0422 → −0.0587 |
+
+**R1-Distill replicates the campaign's core reading, and cross-corpus.** The trough sits mid-band in
+both protocols and the two agree to a single layer (16 vs 17) despite Version B never letting the
+subspace see MATH at evaluation time. The pivot test is the cleaner result: the `en`/`zh` advantage
+is **+0.2033** at the Version-A trough and **+0.1616** at the Version-B trough, and it decays to
+**+0.0530** and **exactly +0.0000** at the last layer. A gap that is large in the mid-band and
+identically zero at the output layer is the shape the test was designed to detect, and getting it on
+a reasoning-distilled model — trained on long English chains of thought, i.e. the model most likely
+to pivot through English — is an independent replication rather than a restatement.
+
+**Qwen3-8B does not replicate the pivot reading.** Its gaps are small at the trough (+0.05, +0.04)
+and *negative* at the last layer (−0.01, −0.06), i.e. `en`/`zh` pairs are slightly *worse* than the
+rest by the output. On the pivot question Qwen3-8B is a genuine negative, and the paper should say so
+rather than average it away: the mechanism that is loud on Qwen2.5-7B and R1-Distill is absent here.
+
+### The Version-A trough for Qwen3-8B is layer 1 — and chasing that down found a stale artifact
+
+A trough at 3% depth is not a trough, and the sweep's own gate says to stop and compare against the
+committed headline CSV before believing anything. Doing that comparison is what found the real
+problem. Against the committed `E3_headline_by_layer_Qwen3-8B_n7500.csv`, the fresh Version-A sweep
+disagrees by a **mean of 0.127 and a max of 0.309**, and the disagreement is not noise — it is
+**monotone in depth**, near zero at L0–L3 and growing steadily to +0.31 by L35.
+
+The control settles what that means. Running the identical comparison on Qwen2.5-7B, the sweep
+reproduces its committed headline to **1e-4 on every one of 28 layers** (trough L18, rho 0.4311 vs
+0.4312). The sweep code is not the problem.
+
+```
+### Qwen3-8B            headline trough: L20 rho=0.4963 | sweep trough: L1 rho=0.5431
+  mean |diff| = 0.1271   max |diff| = 0.3085
+  L0 +0.0117   L3 +0.0144   L6 -0.0751   L18 +0.0993   L20 +0.1037   L27 +0.2430   L35 +0.3085
+
+### Qwen2.5-7B-Instruct headline trough: L18 rho=0.4311 | sweep trough: L18 rho=0.4312
+  mean |diff| = 0.0001   max |diff| = 0.0001
+```
+
+The cause is in the git history, and the commit message spells out the mechanism:
+
+```
+0c3ea45  2026-07-12 12:22:25 +0000  Fix extraction template: route through build_chat_inputs (enable_thinking=False)
+
+    Extraction had its own inline apply_chat_template lacking enable_thinking=False,
+    so Qwen3 caches were captured at the thinking-ON generation boundary (assistant\n)
+    while eval used thinking-OFF (</think>). Reroute extract_last_token_per_layer
+    through corpus.build_chat_inputs for train/test template consistency. No-op for Qwen2.5.
+```
+
+The committed Qwen3-8B trough JSON records `"created": "2026-07-12T05:12:52+00:00"` — **seven hours
+before that fix landed**. So the committed Qwen3-8B headline CSV was derived from a *pre-fix* cache,
+captured at the thinking-ON boundary, while the cache extracted on 2026-09-01 is post-fix. They are
+not measurements of the same quantity. "No-op for Qwen2.5" is exactly why the 7B control agrees to
+1e-4 and Qwen3-8B does not: the fix changes Qwen3 and nothing else.
+
+**What this invalidates, and what it does not.** The stale artifact is
+`results/E3/Qwen3-8B/E3_headline_by_layer_Qwen3-8B_n7500.csv` and anything derived from it —
+including `results/shared/trough_Qwen3-8B.json`, whose L20 is therefore *provenance-wrong* even
+though it is nearly right by luck. It does **not** invalidate the new caches, the new sweeps, or any
+Qwen2.5 number. And the mid-band structure survives: Version A still has a local minimum at L21
+(0.5916) and Version B's global minimum is **L21** (0.4481), so the honest current-cache trough for
+Qwen3-8B is **L21**, one layer from the stale L20.
+
+That one-layer offset is why **E10 probe 300223 was left running rather than cancelled**: it is
+anchored at L20, the probe sweeps all 36 layers anyway, and re-running it to move the anchor one
+layer would cost 20+ hours to buy nothing. Its `trough` label needs a footnote, not a re-run.
+
+**The layer-1 result is also a warning about `extract_trough.py`.** It takes a global argmin over the
+rank sweep, and on this model the global argmin is an early-layer edge artifact rather than the
+language subspace the campaign is about. Had R1-Distill's Version A landed the same way, C4 would
+have silently seeded a layer-1 trough and E10 would have measured the wrong band. The rule wants a
+mid-band restriction (or at least an explicit guard against the first and last few layers). **Not
+changed here** — it is a scientific convention, not a bug fix, and it belongs to the user.
+
+### Open questions this leaves — for the user, not for a session to decide
+
+1. **Regenerate the Qwen3-8B headline CSV from the post-fix cache?** The data already exists in
+   `E3_rank_sweep_math_Qwen3-8B_n7500.csv`; nothing needs recomputing. Until it is regenerated, the
+   committed headline is pre-`enable_thinking` and should not be quoted.
+2. **Are other Qwen3-8B artifacts pre-fix too?** `results/E5/Qwen3-8B/` dates to the same era and
+   was not audited here.
+3. **Should `extract_trough.py` restrict to a mid-band?** See above.
 
 ---
 

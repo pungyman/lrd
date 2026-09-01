@@ -1,0 +1,152 @@
+========================================================
+SLURM JOB 300235 | phase=gpumem | node=cn43-l40.prajna.iitb.ac.in | GPU=0
+NVIDIA L40S, 46068 MiB
+model=Qwen/Qwen3-8B tag=Qwen3-8B n=7500 repo=/home/vis-comp/vaibhav.rathore/shaanil/LRD HF_HOME=/home/vis-comp/vaibhav.rathore/shaanil/LRD/.hf_cache
+========================================================
+  model Qwen/Qwen3-8B: /home/vis-comp/vaibhav.rathore/shaanil/LRD/.hf_cache/hub/models--Qwen--Qwen3-8B/snapshots/b968826d9c46dd6066d109eabc6255188de91218
+prefetch ok: corpus + MGSM(train,test)x11 + model snapshot all local.
+card: NVIDIA L40S  44.40 GiB total
+after weight load: allocated 15.26 GiB, reserved 15.26 GiB
+corpus: 82500 prompts over 11 langs | longest 5545 tok (te), median of selection 1385 tok
+    batch   0  bs=3  seq_len= 1094   13.27s  cuda_live=17.10G  cuda_reserved=17.48G
+    batch   1  bs=3  seq_len= 1114    0.33s  cuda_live=17.13G  cuda_reserved=19.52G
+    batch   2  bs=3  seq_len= 1116    0.34s  cuda_live=17.13G  cuda_reserved=20.47G
+    batch   3  bs=3  seq_len= 1125    0.34s  cuda_live=17.15G  cuda_reserved=21.43G
+    batch   4  bs=3  seq_len= 1139    0.34s  cuda_live=17.17G  cuda_reserved=22.40G
+    batch   5  bs=3  seq_len= 1163    0.35s  cuda_live=17.21G  cuda_reserved=23.38G
+    batch   6  bs=3  seq_len= 1166    0.35s  cuda_live=17.21G  cuda_reserved=24.38G
+    batch   7  bs=3  seq_len= 1183    0.35s  cuda_live=17.24G  cuda_reserved=25.38G
+    batch   8  bs=3  seq_len= 1216    0.45s  cuda_live=17.30G  cuda_reserved=26.41G
+    batch   9  bs=3  seq_len= 1225    0.36s  cuda_live=17.31G  cuda_reserved=27.46G
+    batch  10  bs=3  seq_len= 1312    0.39s  cuda_live=17.46G  cuda_reserved=28.57G
+    batch  11  bs=3  seq_len= 1324    0.40s  cuda_live=17.48G  cuda_reserved=29.70G
+    batch  12  bs=2  seq_len= 1366    0.27s  cuda_live=16.79G  cuda_reserved=29.70G
+    batch  13  bs=2  seq_len= 1375    0.27s  cuda_live=16.80G  cuda_reserved=29.70G
+    batch  14  bs=2  seq_len= 1385    0.27s  cuda_live=16.81G  cuda_reserved=29.70G
+    batch  15  bs=2  seq_len= 1410    0.28s  cuda_live=16.84G  cuda_reserved=29.70G
+    batch  16  bs=2  seq_len= 1473    0.29s  cuda_live=16.91G  cuda_reserved=29.70G
+    batch  17  bs=2  seq_len= 1544    0.31s  cuda_live=16.98G  cuda_reserved=29.70G
+    batch  18  bs=2  seq_len= 1624    0.32s  cuda_live=17.07G  cuda_reserved=29.70G
+    batch  19  bs=2  seq_len= 1666    0.35s  cuda_live=17.12G  cuda_reserved=29.70G
+    batch  20  bs=2  seq_len= 1745    0.36s  cuda_live=17.21G  cuda_reserved=29.70G
+    batch  21  bs=2  seq_len= 1767    0.36s  cuda_live=17.23G  cuda_reserved=29.70G
+    batch  22  bs=2  seq_len= 1800    0.37s  cuda_live=17.27G  cuda_reserved=29.70G
+    batch  23  bs=2  seq_len= 1836    0.38s  cuda_live=17.31G  cuda_reserved=29.70G
+    batch  24  bs=2  seq_len= 1870    0.40s  cuda_live=17.35G  cuda_reserved=29.70G
+    batch  25  bs=2  seq_len= 1942    0.41s  cuda_live=17.43G  cuda_reserved=29.70G
+    batch  26  bs=2  seq_len= 1957    0.41s  cuda_live=17.44G  cuda_reserved=29.70G
+    batch  27  bs=2  seq_len= 2015    0.42s  cuda_live=17.51G  cuda_reserved=30.84G
+    batch  28  bs=1  seq_len= 2026    0.18s  cuda_live=16.39G  cuda_reserved=30.84G
+    batch  29  bs=1  seq_len= 2073    0.19s  cuda_live=16.42G  cuda_reserved=30.84G
+    batch  30  bs=1  seq_len= 2077    0.19s  cuda_live=16.42G  cuda_reserved=30.84G
+    batch  31  bs=1  seq_len= 2089    0.19s  cuda_live=16.43G  cuda_reserved=30.84G
+    batch  32  bs=1  seq_len= 2092    0.19s  cuda_live=16.43G  cuda_reserved=30.84G
+    batch  33  bs=1  seq_len= 2135    0.19s  cuda_live=16.45G  cuda_reserved=30.84G
+    batch  34  bs=1  seq_len= 2174    0.19s  cuda_live=16.48G  cuda_reserved=30.84G
+    batch  35  bs=1  seq_len= 2179    0.22s  cuda_live=16.48G  cuda_reserved=30.84G
+    batch  36  bs=1  seq_len= 2198    0.22s  cuda_live=16.49G  cuda_reserved=30.84G
+    batch  37  bs=1  seq_len= 2202    0.21s  cuda_live=16.49G  cuda_reserved=30.84G
+    batch  38  bs=1  seq_len= 2211    0.21s  cuda_live=16.50G  cuda_reserved=30.84G
+    batch  39  bs=1  seq_len= 2255    0.22s  cuda_live=16.52G  cuda_reserved=30.84G
+    batch  40  bs=1  seq_len= 2258    0.22s  cuda_live=16.52G  cuda_reserved=30.84G
+    batch  41  bs=1  seq_len= 2268    0.22s  cuda_live=16.53G  cuda_reserved=30.84G
+    batch  42  bs=1  seq_len= 2294    0.22s  cuda_live=16.54G  cuda_reserved=30.84G
+    batch  43  bs=1  seq_len= 2297    0.22s  cuda_live=16.54G  cuda_reserved=30.84G
+    batch  44  bs=1  seq_len= 2357    0.22s  cuda_live=16.58G  cuda_reserved=30.84G
+    batch  45  bs=1  seq_len= 2363    0.23s  cuda_live=16.58G  cuda_reserved=30.84G
+    batch  46  bs=1  seq_len= 2417    0.23s  cuda_live=16.61G  cuda_reserved=30.84G
+    batch  47  bs=1  seq_len= 2449    0.23s  cuda_live=16.63G  cuda_reserved=30.84G
+    batch  48  bs=1  seq_len= 2453    0.23s  cuda_live=16.63G  cuda_reserved=30.84G
+    batch  49  bs=1  seq_len= 2592    0.25s  cuda_live=16.71G  cuda_reserved=30.84G
+    batch  50  bs=1  seq_len= 2657    0.26s  cuda_live=16.74G  cuda_reserved=30.84G
+    batch  51  bs=1  seq_len= 2729    0.26s  cuda_live=16.78G  cuda_reserved=30.84G
+    batch  52  bs=1  seq_len= 5199    0.54s  cuda_live=18.16G  cuda_reserved=32.31G
+    batch  53  bs=1  seq_len= 5545    0.58s  cuda_live=18.35G  cuda_reserved=33.88G
+    batch   0  bs=3  seq_len= 1109    0.31s  cuda_live=17.12G  cuda_reserved=33.88G
+    batch   1  bs=3  seq_len= 1125    0.34s  cuda_live=17.15G  cuda_reserved=33.88G
+    batch   2  bs=3  seq_len= 1127    0.34s  cuda_live=17.15G  cuda_reserved=33.88G
+    batch   3  bs=3  seq_len= 1156    0.35s  cuda_live=17.20G  cuda_reserved=33.88G
+    batch   4  bs=3  seq_len= 1176    0.35s  cuda_live=17.23G  cuda_reserved=33.88G
+    batch   5  bs=3  seq_len= 1178    0.35s  cuda_live=17.23G  cuda_reserved=33.88G
+    batch   6  bs=3  seq_len= 1239    0.38s  cuda_live=17.33G  cuda_reserved=33.88G
+    batch   7  bs=3  seq_len= 1259    0.39s  cuda_live=17.37G  cuda_reserved=33.88G
+    batch   8  bs=3  seq_len= 1303    0.40s  cuda_live=17.44G  cuda_reserved=33.88G
+    batch   9  bs=3  seq_len= 1333    0.41s  cuda_live=17.49G  cuda_reserved=33.88G
+    batch  10  bs=2  seq_len= 1356    0.27s  cuda_live=16.77G  cuda_reserved=33.88G
+    batch  11  bs=2  seq_len= 1390    0.28s  cuda_live=16.81G  cuda_reserved=33.88G
+    batch  12  bs=2  seq_len= 1410    0.29s  cuda_live=16.84G  cuda_reserved=33.88G
+    batch  13  bs=2  seq_len= 1438    0.29s  cuda_live=16.87G  cuda_reserved=33.88G
+    batch  14  bs=2  seq_len= 1445    0.29s  cuda_live=16.87G  cuda_reserved=33.88G
+    batch  15  bs=2  seq_len= 1452    0.29s  cuda_live=16.88G  cuda_reserved=33.88G
+    batch  16  bs=2  seq_len= 1505    0.30s  cuda_live=16.94G  cuda_reserved=33.88G
+    batch  17  bs=2  seq_len= 1533    0.30s  cuda_live=16.97G  cuda_reserved=33.88G
+    batch  18  bs=2  seq_len= 1545    0.31s  cuda_live=16.99G  cuda_reserved=33.88G
+    batch  19  bs=2  seq_len= 1615    0.32s  cuda_live=17.06G  cuda_reserved=33.88G
+    batch  20  bs=2  seq_len= 1652    0.33s  cuda_live=17.11G  cuda_reserved=33.88G
+    batch  21  bs=2  seq_len= 1655    0.30s  cuda_live=17.11G  cuda_reserved=33.88G
+    batch  22  bs=2  seq_len= 1659    0.33s  cuda_live=17.11G  cuda_reserved=33.88G
+    batch  23  bs=2  seq_len= 1685    0.35s  cuda_live=17.14G  cuda_reserved=33.88G
+    batch  24  bs=2  seq_len= 1692    0.35s  cuda_live=17.15G  cuda_reserved=33.88G
+    batch  25  bs=2  seq_len= 1725    0.36s  cuda_live=17.19G  cuda_reserved=33.88G
+    batch  26  bs=2  seq_len= 1748    0.36s  cuda_live=17.21G  cuda_reserved=33.88G
+    batch  27  bs=2  seq_len= 1779    0.37s  cuda_live=17.25G  cuda_reserved=33.88G
+    batch  28  bs=2  seq_len= 1878    0.40s  cuda_live=17.36G  cuda_reserved=33.88G
+    batch  29  bs=2  seq_len= 1983    0.42s  cuda_live=17.47G  cuda_reserved=33.88G
+    batch  30  bs=2  seq_len= 1997    0.42s  cuda_live=17.49G  cuda_reserved=33.88G
+    batch  31  bs=1  seq_len= 2024    0.19s  cuda_live=16.39G  cuda_reserved=33.88G
+    batch  32  bs=1  seq_len= 2217    0.22s  cuda_live=16.50G  cuda_reserved=33.88G
+    batch  33  bs=1  seq_len= 2855    0.27s  cuda_live=16.85G  cuda_reserved=33.88G
+    batch  34  bs=1  seq_len= 3595    0.35s  cuda_live=17.27G  cuda_reserved=33.88G
+    batch  35  bs=1  seq_len= 3846    0.39s  cuda_live=17.41G  cuda_reserved=33.88G
+    batch   0  bs=3  seq_len= 1163    0.35s  cuda_live=17.21G  cuda_reserved=33.88G
+    batch   1  bs=2  seq_len= 1341    0.27s  cuda_live=16.76G  cuda_reserved=33.88G
+    batch   2  bs=1  seq_len= 1639    0.16s  cuda_live=16.18G  cuda_reserved=33.88G
+    batch   3  bs=1  seq_len= 2282    0.22s  cuda_live=16.54G  cuda_reserved=33.88G
+    batch   4  bs=1  seq_len= 2468    0.23s  cuda_live=16.64G  cuda_reserved=33.88G
+    batch   0  bs=3  seq_len= 1134    0.34s  cuda_live=17.16G  cuda_reserved=33.88G
+    batch   1  bs=2  seq_len= 1309    0.27s  cuda_live=16.72G  cuda_reserved=33.88G
+    batch   2  bs=1  seq_len= 1520    0.15s  cuda_live=16.11G  cuda_reserved=33.88G
+    batch   3  bs=1  seq_len= 2239    0.22s  cuda_live=16.51G  cuda_reserved=33.88G
+    batch   4  bs=1  seq_len= 2386    0.23s  cuda_live=16.59G  cuda_reserved=33.88G
+    batch   0  bs=3  seq_len= 1139    0.34s  cuda_live=17.17G  cuda_reserved=33.88G
+    batch   1  bs=2  seq_len= 1551    0.32s  cuda_live=17.00G  cuda_reserved=33.88G
+    batch   2  bs=1  seq_len= 2121    0.19s  cuda_live=16.45G  cuda_reserved=33.88G
+    batch   3  bs=1  seq_len= 2283    0.22s  cuda_live=16.54G  cuda_reserved=33.88G
+    batch   0  bs=3  seq_len= 1276    0.39s  cuda_live=17.40G  cuda_reserved=33.88G
+    batch   1  bs=2  seq_len= 1327    0.27s  cuda_live=16.74G  cuda_reserved=33.88G
+    batch   2  bs=1  seq_len= 1619    0.15s  cuda_live=16.17G  cuda_reserved=33.88G
+    batch   3  bs=1  seq_len= 2095    0.19s  cuda_live=16.43G  cuda_reserved=33.88G
+    batch   4  bs=1  seq_len= 2277    0.22s  cuda_live=16.53G  cuda_reserved=33.88G
+    batch   0  bs=3  seq_len= 1101    0.31s  cuda_live=17.11G  cuda_reserved=33.88G
+    batch   1  bs=3  seq_len= 1114    0.34s  cuda_live=17.13G  cuda_reserved=33.88G
+    batch   2  bs=3  seq_len= 1140    0.35s  cuda_live=17.17G  cuda_reserved=33.88G
+    batch   3  bs=2  seq_len= 1208    0.24s  cuda_live=16.61G  cuda_reserved=33.88G
+    batch   4  bs=2  seq_len= 1651    0.33s  cuda_live=17.11G  cuda_reserved=33.88G
+    batch   5  bs=1  seq_len= 2090    0.19s  cuda_live=16.43G  cuda_reserved=33.88G
+    batch   6  bs=1  seq_len= 2239    0.22s  cuda_live=16.51G  cuda_reserved=33.88G
+    batch   0  bs=3  seq_len= 1119    0.34s  cuda_live=17.13G  cuda_reserved=33.88G
+    batch   1  bs=3  seq_len= 1125    0.34s  cuda_live=17.15G  cuda_reserved=33.88G
+    batch   2  bs=3  seq_len= 1175    0.35s  cuda_live=17.23G  cuda_reserved=33.88G
+    batch   3  bs=2  seq_len= 1600    0.32s  cuda_live=17.05G  cuda_reserved=33.88G
+    batch   4  bs=1  seq_len= 2056    0.19s  cuda_live=16.41G  cuda_reserved=33.88G
+    batch   5  bs=1  seq_len= 2235    0.22s  cuda_live=16.51G  cuda_reserved=33.88G
+    batch   0  bs=3  seq_len= 1153    0.35s  cuda_live=17.19G  cuda_reserved=33.88G
+    batch   1  bs=3  seq_len= 1362    0.41s  cuda_live=17.54G  cuda_reserved=33.88G
+    batch   2  bs=2  seq_len= 1422    0.29s  cuda_live=16.85G  cuda_reserved=33.88G
+    batch   3  bs=1  seq_len= 1952    0.18s  cuda_live=16.35G  cuda_reserved=33.88G
+    batch   4  bs=1  seq_len= 2138    0.19s  cuda_live=16.46G  cuda_reserved=33.88G
+    batch   0  bs=3  seq_len= 1145    0.34s  cuda_live=17.18G  cuda_reserved=33.88G
+    batch   1  bs=2  seq_len= 1161    0.24s  cuda_live=16.56G  cuda_reserved=33.88G
+    batch   2  bs=2  seq_len= 1391    0.28s  cuda_live=16.81G  cuda_reserved=33.88G
+    batch   3  bs=2  seq_len= 1488    0.30s  cuda_live=16.92G  cuda_reserved=33.88G
+    batch   4  bs=2  seq_len= 1904    0.40s  cuda_live=17.39G  cuda_reserved=33.88G
+    batch   5  bs=1  seq_len= 2085    0.19s  cuda_live=16.43G  cuda_reserved=33.88G
+    batch   0  bs=2  seq_len= 1304    0.27s  cuda_live=16.72G  cuda_reserved=33.88G
+    batch   1  bs=2  seq_len= 1666    0.35s  cuda_live=17.12G  cuda_reserved=33.88G
+
+ran 256 worst-case prompts at bs=128
+PEAK GPU: allocated 21.30 GiB, reserved 33.88 GiB of 44.40 GiB (76.3% of card), headroom 10.52 GiB
+  of which weights ~15.26 GiB, transient ~18.62 GiB
+  note: excludes the CUDA context (~0.3-0.6 GiB); nvidia-smi reads slightly higher.
+peak GPU memory (nvidia-smi, 35211 MiB of 46068 MiB) = 76% of card
+phase gpumem finished rc=0
