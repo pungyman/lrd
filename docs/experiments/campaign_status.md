@@ -10,7 +10,7 @@ conversation is lost. Keep entries dated, keep the newest at the top of each sec
 anything that hardens into a design decision over to
 [`decisions.md`](decisions.md) (or, if still undecided, [`open.md`](../../open.md)).
 
-Last updated: **2026-09-01**, by a Prajna session that established and published the state of the two new-model extractions and changed nothing else: the R1-Distill prefetch is complete and verified, both `extract` jobs (**299653** R1-Distill, **299658** Qwen3-8B) are on `l40` as intended but have been `PENDING (Priority)` since last night with no node ever assigned, so there is no peak-GPU-memory measurement and every downstream step is blocked. It also validated the cache-size formula against the existing 7B cache to five significant figures, and left one question open — whether to resubmit at a shorter walltime to become backfill-eligible. A laptop session the same day landed the E9 read-out ([`E9_results.md`](E9_results.md) — no dot dominates and there is no frontier) and with it two corrections to numbers quoted below. Before that, **2026-08-31**, by three sessions on the same day. The third (Prajna) read out E10 (298249 — language is displaced, not erased, but `pooled` does not discriminate and the probe is at ceiling), settled the en/zh pivot with jobs 299139/299140, and landed the E9 `lamgrid` clean cell at the 1024 cap. The Prajna session read out E3 Version B (298250 — the trough holds at layer 18 across the corpus swap), banked both sweeps and their job logs to the HF repo, and confirmed E10 (298249) landed. The laptop session pulled those artifacts down, found the L18→L19 recovery to be a 4.1σ *dispersion* discontinuity unique to Qwen2.5-7B, struck the `pooled > alg1` caveat from `paper_outline.md` as an n=512 artifact, and landed the per-pair patch to `e3_rank_sweep.py` (unsubmitted). Earlier the same day, the session that reconciled this branch with the landed `lamgrid` status entry, and recorded the two loose ends the 297712 read-out had left: the job log missing from its export bundle, and the tracked `promptctl_{agg,paired}` aggregates still carrying superseded 295383 numbers. Both are closed; see the `c3` section. Before that, **2026-08-29**: the session that ran the `en`-complete 7B C3 re-run (job 297712) and used its new `en` cells to **correct** the script-family claim written the day before: script gates whether a pivot can beat the Chinese attractor, it does not choose the destination. Earlier the same day: the session that submitted the E9 `lamgrid` asymmetric-λ grid (job 297691, see "Live now"). Before that, **2026-08-28**: the session that read out job 295383, banked its per-item rows into `exports/`, and found both the (now-corrected) script split and the replicate-based decode-noise floor recorded in the `c3` section.
+Last updated: **2026-09-01**, by a Prajna session that established and published the state of the two new-model extractions and changed nothing else: the R1-Distill prefetch is complete and verified, both `extract` jobs went to `l40` as intended but had been `PENDING (Priority)` since last night with no node ever assigned. On the user's go-ahead they were cancelled and resubmitted at `--time=08:00:00` — **299864** (R1-Distill) and **299865** (Qwen3-8B) — and both started within seconds on `cn45-l40`, confirming the 24 h walltime, not fair-share or QOS, was what kept them out of backfill. Both are due to finish by 17:05 today; PART C is unblocked per model as each cache lands. It also validated the cache-size formula against the existing 7B cache to five significant figures, and left one question open — whether to resubmit at a shorter walltime to become backfill-eligible. A laptop session the same day landed the E9 read-out ([`E9_results.md`](E9_results.md) — no dot dominates and there is no frontier) and with it two corrections to numbers quoted below. Before that, **2026-08-31**, by three sessions on the same day. The third (Prajna) read out E10 (298249 — language is displaced, not erased, but `pooled` does not discriminate and the probe is at ceiling), settled the en/zh pivot with jobs 299139/299140, and landed the E9 `lamgrid` clean cell at the 1024 cap. The Prajna session read out E3 Version B (298250 — the trough holds at layer 18 across the corpus swap), banked both sweeps and their job logs to the HF repo, and confirmed E10 (298249) landed. The laptop session pulled those artifacts down, found the L18→L19 recovery to be a 4.1σ *dispersion* discontinuity unique to Qwen2.5-7B, struck the `pooled > alg1` caveat from `paper_outline.md` as an n=512 artifact, and landed the per-pair patch to `e3_rank_sweep.py` (unsubmitted). Earlier the same day, the session that reconciled this branch with the landed `lamgrid` status entry, and recorded the two loose ends the 297712 read-out had left: the job log missing from its export bundle, and the tracked `promptctl_{agg,paired}` aggregates still carrying superseded 295383 numbers. Both are closed; see the `c3` section. Before that, **2026-08-29**: the session that ran the `en`-complete 7B C3 re-run (job 297712) and used its new `en` cells to **correct** the script-family claim written the day before: script gates whether a pivot can beat the Chinese attractor, it does not choose the destination. Earlier the same day: the session that submitted the E9 `lamgrid` asymmetric-λ grid (job 297691, see "Live now"). Before that, **2026-08-28**: the session that read out job 295383, banked its per-item rows into `exports/`, and found both the (now-corrected) script split and the replicate-based decode-noise floor recorded in the `c3` section.
 
 ---
 
@@ -134,10 +134,8 @@ activations, and neither new model has a cache to check.
 do not exist, because sbatch only creates them when the job starts. `results/E9/<tag>/logs/` has
 been created for both tags with a `.gitkeep`, so the copy is a one-liner the moment they run:
 
-```
-cp slurm_logs/lrd-e9-299653.out results/E9/DeepSeek-R1-Distill-Qwen-7B/logs/e9_extract_299653_DeepSeek-R1-Distill-Qwen-7B.log
-cp slurm_logs/lrd-e9-299658.out results/E9/Qwen3-8B/logs/e9_extract_299658_Qwen3-8B.log
-```
+(299653/299658 were later cancelled and resubmitted as **299864**/**299865** — see the closing
+subsection; those are the job ids whose logs will actually exist.)
 
 **Publishing, so the next session does not have to re-derive any of this.** The state above was
 committed and pushed to `origin/shaanil` before anything else was attempted, which turned up a
@@ -149,7 +147,7 @@ both new tags against `MO-AI-Research/LRD-E7-prajna`; both uploaded, and both pr
 `acts_<tag>_n7500_stratified-s0.meta.json not found yet (extract not run?) — skipping`, which is
 the same fact this entry opens with, observed from the other end.
 
-### The open question this session is stopping on
+### The walltime was the whole problem — resubmitted at 8 h, both started in seconds
 
 **Should 299653 and 299658 be cancelled and resubmitted with a shorter `--time`?** They are
 ineligible for backfill at 24 h and are ranked near the bottom of the `l40` queue on fair-share, so
@@ -157,10 +155,47 @@ on the current trajectory they may not start for a long time — possibly not be
 reservation at the head of the queue clears. Dropping to, say, `--time=08:00:00` would make them
 backfill candidates against the free GPUs on `cn45-l40` immediately. The cost of being wrong is a
 walltime kill with a partial cache, and `extract` does **not** resume mid-phase (only `e9 grid` and
-`e8 d1` shard-skip), so a kill means starting over. We have no measured precedent for how long the
+`e8 d1` shard-skip), so a kill means starting over. There is no measured precedent for how long the
 extract phase takes on an L40 — no prior `extract` log exists in any worktree, and the H100-era
-caches were built elsewhere — so the 24 h was a guess and 8 h would also be a guess. Cancelling and
-resubmitting is job control, which needs an explicit go-ahead in-turn, so nothing was touched.
+caches were built elsewhere — so the 24 h was a guess. But the repo had already made this judgement
+once: `submit_e9.sh:42` budgets `extract` at **06:00:00**, under a comment calling its walltimes
+"generous, since a kill costs a resubmit". 8 h is therefore *above* the repo's own considered
+number, not a gamble below it.
+
+**Answered, and the diagnosis was right.** With the user's explicit go-ahead, 299653 and 299658
+were cancelled (`CANCELLED`, `ExitCode 0:0`, nothing written — they had never started) and
+resubmitted identically except for `--time=08:00:00`:
+
+| phase | model | old job | new job | state | node | limit | ends |
+|---|---|---|---|---|---|---|---|
+| `extract` | `deepseek-ai/DeepSeek-R1-Distill-Qwen-7B` | 299653 | **299864** | RUNNING | `cn45-l40` | 08:00:00 | 2026-09-01T17:05 |
+| `extract` | `Qwen/Qwen3-8B` | 299658 | **299865** | RUNNING | `cn45-l40` | 08:00:00 | 2026-09-01T17:05 |
+
+Both were dispatched **within about thirty seconds of submission**, backfilled onto the two free
+GPUs on `cn45-l40` — the same two that had been sitting idle in front of the 24 h jobs for nine
+hours. So the pending was never fair-share in any deep sense and never QOS: a 24 h request simply
+cannot fit in front of a 2-day reservation, and an 8 h one can. **Keep `extract` walltimes at or
+below 8 h on `l40` from now on**; the partition's reservations are routinely 2 days long and the
+backfill window is the only way onto it at this account's priority.
+
+Both logs confirm the positional model argument survived `--export=NONE` — `model=deepseek-ai/DeepSeek-R1-Distill-Qwen-7B tag=DeepSeek-R1-Distill-Qwen-7B` and `model=Qwen/Qwen3-8B tag=Qwen3-8B`. One
+correction to the hardware assumption while we are here: the card is an **NVIDIA L40S with 46,068
+MiB**, i.e. ~45 GiB usable, not the 48 GB the ~16 GB prediction was framed against. The prediction
+still has ample headroom, but the margin is 45 − 16, not 48 − 16.
+
+Log copies, once they finish:
+
+```
+cp slurm_logs/lrd-e9-299864.out results/E9/DeepSeek-R1-Distill-Qwen-7B/logs/e9_extract_299864_DeepSeek-R1-Distill-Qwen-7B.log
+cp slurm_logs/lrd-e9-299865.out results/E9/Qwen3-8B/logs/e9_extract_299865_Qwen3-8B.log
+```
+
+Once a cache lands, check it against the predicted byte count above before anything reads it, then
+the PART C chain is unblocked for that model: `mgsmacts` (l40, 4 h), E3 Version A `sweep` (a40),
+E3 Version B `sweepmgsm` (a40, after `mgsmacts`), `extract_trough.py` to seed the JSON E10 exits 3
+without, then the E10 `probe`. Qwen3-8B should resolve to layer 20 from its existing headline CSV;
+R1-Distill has no headline CSV and must fall back to the Version-A rank sweep, so its `sweep` has
+to finish first.
 
 ---
 
