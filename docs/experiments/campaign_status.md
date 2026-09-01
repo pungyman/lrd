@@ -129,6 +129,44 @@ its own terms — the prefetch was already complete and neither extraction faile
 `results/E9/<tag>/logs/e9_extract_<jobid>_<tag>.log` as the brief specified, since
 `hf_sync_results.py` globs `results/` and `figs/` and never sees `slurm_logs/`.
 
+### PART C started for both models — four jobs out, none on `dgx`
+
+With both caches verified real (local files in this worktree, not symlinks, byte-exact), the PART C
+chain was started for **both** models at once rather than one behind the other, because the two
+models share no artifact and the QOS had room for it.
+
+| # | phase | model | job | partition/QOS | limit | state at submit |
+|---|---|---|---|---|---|---|
+| C1 | `mgsmacts` | `deepseek-ai/DeepSeek-R1-Distill-Qwen-7B` | **300106** | `l40` / `l40`, 1 GPU | 04:00:00 | PENDING (Priority) |
+| C1 | `mgsmacts` | `Qwen/Qwen3-8B` | **300107** | `l40` / `l40`, 1 GPU | 04:00:00 | PENDING (Priority) |
+| C2 | `sweep` (Version A) | `deepseek-ai/DeepSeek-R1-Distill-Qwen-7B` | **300108** | `a40` / `a40`, no GPU | 06:00:00 | RUNNING, `cn39-a40` |
+| C2 | `sweep` (Version A) | `Qwen/Qwen3-8B` | **300109** | `a40` / `a40`, no GPU | 06:00:00 | RUNNING, `cn36-a40` |
+
+The two `sweep` jobs were dispatched **within five seconds** of submission — they are CPU-only
+linear algebra over an existing cache and take the `e3_prajna.sbatch` header defaults, which is
+where the `a40` in that column comes from rather than any flag. That fills the account's `a40`
+running slots (3 of 3, counting `rmimic-mt3-policy`), which is worth knowing but not a problem:
+`rmimic-mt3-eval` is held on a dependency behind a job with two and a half days left, and the sweeps
+are 15–40 minute work. The two `mgsmacts` jobs went out with the GPU flags on the command line, to
+`l40` and not `dgx` — the brief's hard constraint, and the same route the extractions took.
+
+C2 was **not** made to wait for C1. They are independent: Version A fits and evaluates inside the
+MATH cache, while `mgsmacts` builds the separate MGSM cache that only Version B (`sweepmgsm`, C3)
+consumes. Running them concurrently costs nothing and shortens the chain by one queue wait.
+
+Steps C3 (`sweepmgsm`), C4 (`extract_trough.py`) and C5 (the E10 `probe`) are held behind these,
+and for the reason the brief gives: R1-Distill has no headline CSV, so `extract_trough.py` must fall
+back to its Version-A rank sweep, which is exactly what 300108 is producing.
+
+**Taking the GPU-memory measurement this time.** Since nothing in the pipeline records peak GPU
+memory (see above), a read-only sampler was started on the login node against 300106/300107:
+`srun --jobid=<id> --overlap nvidia-smi --query-gpu=index,memory.used,memory.total` every 20
+seconds for as long as either job is RUNNING. It changes nothing about the jobs and costs nothing;
+it is the same mechanism that leaves the stray `nvidia-smi` job steps visible in `sacct`. The number
+it returns is `mgsmacts` at 0-shot over MGSM, not `extract` at `batch_size=128` over MATH, so it is
+a *lower* bound on the extraction peak rather than the number itself — but it is a real measurement
+on the real card, and it is the first one this line of work has.
+
 ## The two new-model extractions — prefetched, queued, not started (2026-09-01)
 
 The overnight brief was: prefetch `deepseek-ai/DeepSeek-R1-Distill-Qwen-7B`, then submit two E9
