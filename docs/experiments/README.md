@@ -66,7 +66,10 @@ estimate of the same language directions. That tension is the payoff of E4.
    [../workshop/tradeoff_grid.md](../workshop/tradeoff_grid.md), with
    [design_rationale.md](../workshop/design_rationale.md),
    [implementation.md](../workshop/implementation.md) and
-   [paper_thoughts.md](../workshop/paper_thoughts.md).
+   [paper_thoughts.md](../workshop/paper_thoughts.md). Executed results in
+   [E9_results.md](E9_results.md) — no dot dominates the untouched model, but the frontier the grid
+   was built to find is absent, and partly by its own construction: the dose ladder only ever
+   samples the −1:1 diagonal, which is why the `lamgrid` sweep exists.
 8. [E8_promptctl_table.md](E8_promptctl_table.md) — the **C3 prompt control**, the deflationary
    baseline the intervention has to beat: can you get the gain by *asking*, with no residual-stream
    edit? Seven arms — a native baseline, a 2×2 of English/Chinese exemplars against whether the

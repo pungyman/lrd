@@ -250,7 +250,7 @@ Stated plainly, because it is a real decision and not a formatting question.
 the full E9 grid was read for the first time. The paper stopped being "the intervention trades
 fidelity for accuracy" and became "the intervention degrades both, and the published gain is a
 metric artifact." The joint metric — correct **and** answered in the asked language — is
-contribution 1, and 36 of 37 arms lose on it.
+contribution 1, and 34 of 37 arms lose on it.
 
 The constructive outline above has no natural home for that. Its beats 1–5 build toward an
 intervention, and the substitution finding lands inside beat 6 under "interesting patterns" — which

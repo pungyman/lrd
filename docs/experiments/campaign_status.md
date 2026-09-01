@@ -771,6 +771,14 @@ below). Ordered by what blocks the paper.
    script: run with Holm correction across the arm family, `e9_alg1_proj_r1_d100` comes back at
    **holm_p = 0.0625**. The falsifier dot fails correction.
 
+   **Corrected 2026-09-01.** That 0.0625 came from a throwaway run at `E8_BOOT=800` with `clean`
+   as the only reference. The **committed** table (`E8_BOOT=4000`, refs `clean` +
+   `e9_alg1_proj_r10_d100`) gives **holm_p = 0.045**, which *clears* α=0.05. The p straddles the
+   line and depends on bootstrap size and Holm family, so it must not be leaned on in either
+   direction — "fails correction" was too strong. The mechanical argument is the one that carries
+   weight: the arm flips 294 items to net 46, while its four sibling rank-1 arms churn the same
+   8.8–12.3% and net ±0.003. Written up properly in [`E9_results.md`](E9_results.md).
+
 8. ~~**Land the small artifacts in the tree.**~~ **Done 2026-08-25.** `E9_grid_{agg,dots}`,
    `E9_calib` and `promptctl_{agg,paired}` are in, plus a new artifact that did not exist before:
    **`results/E9/joint_{perlang,pooled}_Qwen2.5-7B-Instruct.csv` and `joint_summary.csv`** — the
@@ -883,7 +891,8 @@ below). Ordered by what blocks the paper.
 - **"No arm buys accuracy" is not what the numbers say.** Twelve arms sit above clean on accuracy;
   `alg1_proj_r10_d050` is +0.0295 and survives Holm (McNemar p=1.2e-4). The defensible claim is the
   one already in `paper_thoughts.md` — *no dot dominates the reference dot* — and on the joint metric
-  that holds: 36 of 37 arms lose, from −0.002 to −0.570.
+  that holds: **34** of 37 arms lose, from −0.002 to −0.570 (corrected 2026-09-01 from "36 of 37";
+  three arms are nominally positive, only one with a CI excluding zero).
 - **The headline replication, stated properly.** Zhao's published schedule (`alg1_proj_r10_d100`) is
   +0.020 accuracy, −0.223 fidelity, **joint −0.125**. And the accuracy gain is *not* concentrated in
   low-resource languages: for `alg1_proj_r10_d050`, high-resource mean Δacc +0.033 against

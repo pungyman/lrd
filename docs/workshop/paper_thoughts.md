@@ -57,7 +57,8 @@ cannot show the absence of a frontier — absence has no shape — but a dose-re
 
 1. **A joint metric** (correct AND answered in the asked language) that makes the substitution
    visible, and the argument that it should be the default in multilingual evaluation. Computed on
-   the grid: **36 of 37 arms lose on it**, from −0.002 to −0.570.
+   the grid: **34 of 37 arms lose on it**, from −0.002 to −0.570. Of the three that do not, only
+   one has a CI excluding zero, and it is the near-no-op discussed under the falsifier below.
 2. **A family-level result, not an arm-level one**: 2 estimators × 3 operators × a rank × λ grid,
    so no reviewer can say we picked the wrong recipe or the wrong strength. The layer band stays
    at theirs — one fewer degree of freedom to be accused of exploiting.
