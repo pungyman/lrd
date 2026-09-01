@@ -1,0 +1,15 @@
+========================================================
+SLURM JOB 299864 | phase=extract | node=cn45-l40.prajna.iitb.ac.in | GPU=0
+NVIDIA L40S, 46068 MiB
+model=deepseek-ai/DeepSeek-R1-Distill-Qwen-7B tag=DeepSeek-R1-Distill-Qwen-7B n=7500 repo=/home/vis-comp/vaibhav.rathore/shaanil/LRD HF_HOME=/home/vis-comp/vaibhav.rathore/shaanil/LRD/.hf_cache
+========================================================
+  model deepseek-ai/DeepSeek-R1-Distill-Qwen-7B: /home/vis-comp/vaibhav.rathore/shaanil/LRD/.hf_cache/hub/models--deepseek-ai--DeepSeek-R1-Distill-Qwen-7B/snapshots/916b56a44061fd5cd7d6a8fb632557ed4f724f60
+prefetch ok: corpus + MGSM(train,test)x11 + model snapshot all local.
+
+=== deepseek-ai/DeepSeek-R1-Distill-Qwen-7B  (n=7500, full=True, reasoning cap=16384, search=optuna, pool_dev=off) -> /home/vis-comp/vaibhav.rathore/shaanil/LRD/results/scaleout_logs/DeepSeek-R1-Distill-Qwen-7B.log ===
+  extract: rc=0
+
+=== summary ===
+  DeepSeek-R1-Distill-Qwen-7B      ok
+WARN: HF results sync failed (air-gapped node or missing HF_TOKEN) — run hf_sync_results.py from the login node.
+phase extract finished rc=0

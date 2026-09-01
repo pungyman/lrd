@@ -1,0 +1,15 @@
+========================================================
+SLURM JOB 299865 | phase=extract | node=cn45-l40.prajna.iitb.ac.in | GPU=0
+NVIDIA L40S, 46068 MiB
+model=Qwen/Qwen3-8B tag=Qwen3-8B n=7500 repo=/home/vis-comp/vaibhav.rathore/shaanil/LRD HF_HOME=/home/vis-comp/vaibhav.rathore/shaanil/LRD/.hf_cache
+========================================================
+  model Qwen/Qwen3-8B: /home/vis-comp/vaibhav.rathore/shaanil/LRD/.hf_cache/hub/models--Qwen--Qwen3-8B/snapshots/b968826d9c46dd6066d109eabc6255188de91218
+prefetch ok: corpus + MGSM(train,test)x11 + model snapshot all local.
+
+=== Qwen/Qwen3-8B  (n=7500, full=True, reasoning cap=16384, search=optuna, pool_dev=off) -> /home/vis-comp/vaibhav.rathore/shaanil/LRD/results/scaleout_logs/Qwen3-8B.log ===
+  extract: rc=0
+
+=== summary ===
+  Qwen3-8B                         ok
+WARN: HF results sync failed (air-gapped node or missing HF_TOKEN) — run hf_sync_results.py from the login node.
+phase extract finished rc=0
