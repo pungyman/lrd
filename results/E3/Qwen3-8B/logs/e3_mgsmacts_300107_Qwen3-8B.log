@@ -1,0 +1,23 @@
+========================================================
+SLURM JOB 300107 | phase=mgsmacts | node=cn45-l40.prajna.iitb.ac.in
+model=Qwen/Qwen3-8B tag=Qwen3-8B n=7500 repo=/home/vis-comp/vaibhav.rathore/shaanil/LRD HF_HOME=/home/vis-comp/vaibhav.rathore/shaanil/LRD/.hf_cache
+NVIDIA L40S, 46068 MiB
+========================================================
+loading MGSM (test, 0-shot) for 11 languages
+  250 parallel problems per language
+[   50.8s] bn: (250, 36, 4096) in 20.3s
+[   53.6s] de: (250, 36, 4096) in 2.8s
+[   55.6s] en: (250, 36, 4096) in 2.0s
+[   58.0s] es: (250, 36, 4096) in 2.4s
+[   60.5s] fr: (250, 36, 4096) in 2.5s
+[   62.9s] ja: (250, 36, 4096) in 2.4s
+[   65.6s] ru: (250, 36, 4096) in 2.7s
+[   68.7s] sw: (250, 36, 4096) in 3.1s
+[   79.1s] te: (250, 36, 4096) in 10.4s
+[   82.7s] th: (250, 36, 4096) in 3.6s
+[   84.9s] zh: (250, 36, 4096) in 2.1s
+massive-activation check ok: worst layer 5 max|act|/median = 152x (< 1000x threshold).
+
+wrote /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/mgsm_acts_Qwen3-8B_nshot0.pt and its sidecar  (90.6s)
+WARN: HF results sync failed (air-gapped node or missing HF_TOKEN) — run hf_sync_results.py from the login node.
+phase mgsmacts finished rc=0

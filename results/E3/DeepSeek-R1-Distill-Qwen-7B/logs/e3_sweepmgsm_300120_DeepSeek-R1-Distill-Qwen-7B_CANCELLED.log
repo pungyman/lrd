@@ -1,0 +1,25 @@
+========================================================
+SLURM JOB 300120 | phase=sweepmgsm | node=cn37-a40.prajna.iitb.ac.in
+model=deepseek-ai/DeepSeek-R1-Distill-Qwen-7B tag=DeepSeek-R1-Distill-Qwen-7B n=7500 repo=/home/vis-comp/vaibhav.rathore/shaanil/LRD HF_HOME=/home/vis-comp/vaibhav.rathore/shaanil/LRD/.hf_cache
+No devices were found
+(no GPU — expected for the sweep phases)
+========================================================
+-rw-r--r-- 1 vaibhav.rathore vis-comp 33116165899 Sep  1 09:25 /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/acts_DeepSeek-R1-Distill-Qwen-7B_n7500_stratified-s0.pt
+using activation cache /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/acts_DeepSeek-R1-Distill-Qwen-7B_n7500_stratified-s0.pt (31G)
+using MGSM activations /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/mgsm_acts_DeepSeek-R1-Distill-Qwen-7B_nshot0.pt (1.1G)
+[    0.1s] loading fit cache /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/acts_DeepSeek-R1-Distill-Qwen-7B_n7500_stratified-s0.pt
+           fit acts: 11 langs x (7500 problems, 28 layers, d=3584)
+[   30.2s] loading MGSM acts /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/mgsm_acts_DeepSeek-R1-Distill-Qwen-7B_nshot0.pt
+           mode=mgsm | eval=MGSM (250 problems, 0-shot) | 55 pairs | ranks=[1, 2, 3, 5, 10, 20, 50, 100] | layers=28
+[   74.9s] layer   0 (1/28) done in  42.2s
+[  108.4s] layer   1 (2/28) done in  33.4s
+[  149.8s] layer   2 (3/28) done in  41.4s
+[  187.4s] layer   3 (4/28) done in  37.6s
+[  235.6s] layer   4 (5/28) done in  48.1s
+[  269.2s] layer   5 (6/28) done in  33.6s
+[  307.4s] layer   6 (7/28) done in  38.2s
+[  348.5s] layer   7 (8/28) done in  41.1s
+[  382.0s] layer   8 (9/28) done in  33.5s
+[  421.4s] layer   9 (10/28) done in  39.5s
+[  456.1s] layer  10 (11/28) done in  34.7s
+[  491.5s] layer  11 (12/28) done in  35.3s

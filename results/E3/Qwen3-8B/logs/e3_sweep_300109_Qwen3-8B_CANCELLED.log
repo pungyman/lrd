@@ -1,0 +1,41 @@
+========================================================
+SLURM JOB 300109 | phase=sweep | node=cn36-a40.prajna.iitb.ac.in
+model=Qwen/Qwen3-8B tag=Qwen3-8B n=7500 repo=/home/vis-comp/vaibhav.rathore/shaanil/LRD HF_HOME=/home/vis-comp/vaibhav.rathore/shaanil/LRD/.hf_cache
+No devices were found
+(no GPU — expected for the sweep phases)
+========================================================
+-rw-r--r-- 1 vaibhav.rathore vis-comp 48660485128 Sep  1 09:29 /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/acts_Qwen3-8B_n7500_stratified-s0.pt
+using activation cache /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/acts_Qwen3-8B_n7500_stratified-s0.pt (46G)
+[    0.1s] loading fit cache /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/acts_Qwen3-8B_n7500_stratified-s0.pt
+           fit acts: 11 langs x (7500 problems, 36 layers, d=4096)
+           mode=math | eval=MATH held-out (3750 problems, seed 0) | 55 pairs | ranks=[1, 2, 3, 5, 10, 20, 50, 100] | layers=36
+[  106.4s] layer   0 (1/36) done in  52.4s
+[  146.7s] layer   1 (2/36) done in  40.3s
+[  193.2s] layer   2 (3/36) done in  46.4s
+[  243.9s] layer   3 (4/36) done in  50.7s
+[  282.9s] layer   4 (5/36) done in  39.0s
+[  320.0s] layer   5 (6/36) done in  37.2s
+[  356.2s] layer   6 (7/36) done in  36.2s
+[  398.6s] layer   7 (8/36) done in  42.4s
+[  435.8s] layer   8 (9/36) done in  37.2s
+[  476.3s] layer   9 (10/36) done in  40.5s
+[  514.0s] layer  10 (11/36) done in  37.7s
+[  553.1s] layer  11 (12/36) done in  39.2s
+[  598.1s] layer  12 (13/36) done in  44.9s
+[  642.7s] layer  13 (14/36) done in  44.7s
+[  689.7s] layer  14 (15/36) done in  47.0s
+[  725.2s] layer  15 (16/36) done in  35.5s
+[  765.9s] layer  16 (17/36) done in  40.6s
+[  810.6s] layer  17 (18/36) done in  44.7s
+[  854.6s] layer  18 (19/36) done in  44.0s
+[  894.1s] layer  19 (20/36) done in  39.4s
+[  945.7s] layer  20 (21/36) done in  51.7s
+[  989.1s] layer  21 (22/36) done in  43.3s
+[ 1034.0s] layer  22 (23/36) done in  45.0s
+[ 1080.4s] layer  23 (24/36) done in  46.4s
+[ 1125.3s] layer  24 (25/36) done in  44.9s
+[ 1165.9s] layer  25 (26/36) done in  40.6s
+[ 1204.3s] layer  26 (27/36) done in  38.4s
+[ 1245.2s] layer  27 (28/36) done in  41.0s
+[ 1286.1s] layer  28 (29/36) done in  40.8s
+[ 1333.2s] layer  29 (30/36) done in  47.1s

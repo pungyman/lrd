@@ -10,7 +10,7 @@ conversation is lost. Keep entries dated, keep the newest at the top of each sec
 anything that hardens into a design decision over to
 [`decisions.md`](decisions.md) (or, if still undecided, [`open.md`](../../open.md)).
 
-Last updated: **2026-09-01**, by a Prajna session that found both new-model `extract` jobs already **COMPLETE** and published the fact: 299864 (R1-Distill) and 299865 (Qwen3-8B) returned `COMPLETED 0:0` on `cn45-l40` in **21m28s and 24m45s**, and both caches match their predicted byte counts to within 6 kB, so the stratified sample and the layer counts are exactly what we thought. Prefetch verifies clean for both models. The one thing it could not deliver is the peak-GPU-memory number — nothing in the pipeline records it, so the route-around-`dgx` question stays open; see the entry for what is being done about that. With both caches real, the PART C chain was started for both models. Before that, **2026-09-01**, by a Prajna session that established and published the state of the two new-model extractions and changed nothing else: the R1-Distill prefetch is complete and verified, both `extract` jobs went to `l40` as intended but had been `PENDING (Priority)` since last night with no node ever assigned. On the user's go-ahead they were cancelled and resubmitted at `--time=08:00:00` — **299864** (R1-Distill) and **299865** (Qwen3-8B) — and both started within seconds on `cn45-l40`, confirming the 24 h walltime, not fair-share or QOS, was what kept them out of backfill. Both are due to finish by 17:05 today; PART C is unblocked per model as each cache lands. It also validated the cache-size formula against the existing 7B cache to five significant figures, and left one question open — whether to resubmit at a shorter walltime to become backfill-eligible. A laptop session the same day landed the E9 read-out ([`E9_results.md`](E9_results.md) — no dot dominates and there is no frontier) and with it two corrections to numbers quoted below. Before that, **2026-08-31**, by three sessions on the same day. The third (Prajna) read out E10 (298249 — language is displaced, not erased, but `pooled` does not discriminate and the probe is at ceiling), settled the en/zh pivot with jobs 299139/299140, and landed the E9 `lamgrid` clean cell at the 1024 cap. The Prajna session read out E3 Version B (298250 — the trough holds at layer 18 across the corpus swap), banked both sweeps and their job logs to the HF repo, and confirmed E10 (298249) landed. The laptop session pulled those artifacts down, found the L18→L19 recovery to be a 4.1σ *dispersion* discontinuity unique to Qwen2.5-7B, struck the `pooled > alg1` caveat from `paper_outline.md` as an n=512 artifact, and landed the per-pair patch to `e3_rank_sweep.py` (unsubmitted). Earlier the same day, the session that reconciled this branch with the landed `lamgrid` status entry, and recorded the two loose ends the 297712 read-out had left: the job log missing from its export bundle, and the tracked `promptctl_{agg,paired}` aggregates still carrying superseded 295383 numbers. Both are closed; see the `c3` section. Before that, **2026-08-29**: the session that ran the `en`-complete 7B C3 re-run (job 297712) and used its new `en` cells to **correct** the script-family claim written the day before: script gates whether a pivot can beat the Chinese attractor, it does not choose the destination. Earlier the same day: the session that submitted the E9 `lamgrid` asymmetric-λ grid (job 297691, see "Live now"). Before that, **2026-08-28**: the session that read out job 295383, banked its per-item rows into `exports/`, and found both the (now-corrected) script split and the replicate-based decode-noise floor recorded in the `c3` section.
+Last updated: **2026-09-01**, by a Prajna session that found PART C **wiped mid-flight by an administrative cancellation at 16:49** and restarted it. Three of the seven PART C steps had completed before the event — both `mgsmacts` jobs (300106/300107, under six minutes each on an L40S) and R1-Distill's Version-A sweep (300108) — and the other four were `CANCELLED by 0`, uid 0, alongside unrelated jobs across the account and two `NODE_FAIL`s at exactly `16:49:01`. That is an admin `scancel`, not an OOM and not a code error, so every killed step was resubmitted unchanged: **300201–300205**, all on `a40`/`l40`, none on `dgx`, all five RUNNING within ninety seconds. The session also read out R1-Distill's Version A (**trough at layer 16**, rho=0.4586, with a pivot gap of **+0.2033** at the trough collapsing to **+0.0530** at the last layer — the pivot reading replicates on a reasoning-distilled model) and seeded **both** trough JSONs, R1-Distill's via the rank-sweep fallback exactly as the brief predicted. Two things need the user's eye: the Qwen3-8B E10 probe (300204) scales to **~23 h against a 24 h limit** and may time out with nothing written, and **peak GPU memory is still unmeasured** — the samples the previous session took were never written to a file, and `mgsmacts` was the last GPU work in the chain, so it now needs a one-line instrumentation change rather than another job. Before that, **2026-09-01**, by a Prajna session that found both new-model `extract` jobs already **COMPLETE** and published the fact: 299864 (R1-Distill) and 299865 (Qwen3-8B) returned `COMPLETED 0:0` on `cn45-l40` in **21m28s and 24m45s**, and both caches match their predicted byte counts to within 6 kB, so the stratified sample and the layer counts are exactly what we thought. Prefetch verifies clean for both models. The one thing it could not deliver is the peak-GPU-memory number — nothing in the pipeline records it, so the route-around-`dgx` question stays open; see the entry for what is being done about that. With both caches real, the PART C chain was started for both models. Before that, **2026-09-01**, by a Prajna session that established and published the state of the two new-model extractions and changed nothing else: the R1-Distill prefetch is complete and verified, both `extract` jobs went to `l40` as intended but had been `PENDING (Priority)` since last night with no node ever assigned. On the user's go-ahead they were cancelled and resubmitted at `--time=08:00:00` — **299864** (R1-Distill) and **299865** (Qwen3-8B) — and both started within seconds on `cn45-l40`, confirming the 24 h walltime, not fair-share or QOS, was what kept them out of backfill. Both are due to finish by 17:05 today; PART C is unblocked per model as each cache lands. It also validated the cache-size formula against the existing 7B cache to five significant figures, and left one question open — whether to resubmit at a shorter walltime to become backfill-eligible. A laptop session the same day landed the E9 read-out ([`E9_results.md`](E9_results.md) — no dot dominates and there is no frontier) and with it two corrections to numbers quoted below. Before that, **2026-08-31**, by three sessions on the same day. The third (Prajna) read out E10 (298249 — language is displaced, not erased, but `pooled` does not discriminate and the probe is at ceiling), settled the en/zh pivot with jobs 299139/299140, and landed the E9 `lamgrid` clean cell at the 1024 cap. The Prajna session read out E3 Version B (298250 — the trough holds at layer 18 across the corpus swap), banked both sweeps and their job logs to the HF repo, and confirmed E10 (298249) landed. The laptop session pulled those artifacts down, found the L18→L19 recovery to be a 4.1σ *dispersion* discontinuity unique to Qwen2.5-7B, struck the `pooled > alg1` caveat from `paper_outline.md` as an n=512 artifact, and landed the per-pair patch to `e3_rank_sweep.py` (unsubmitted). Earlier the same day, the session that reconciled this branch with the landed `lamgrid` status entry, and recorded the two loose ends the 297712 read-out had left: the job log missing from its export bundle, and the tracked `promptctl_{agg,paired}` aggregates still carrying superseded 295383 numbers. Both are closed; see the `c3` section. Before that, **2026-08-29**: the session that ran the `en`-complete 7B C3 re-run (job 297712) and used its new `en` cells to **correct** the script-family claim written the day before: script gates whether a pivot can beat the Chinese attractor, it does not choose the destination. Earlier the same day: the session that submitted the E9 `lamgrid` asymmetric-λ grid (job 297691, see "Live now"). Before that, **2026-08-28**: the session that read out job 295383, banked its per-item rows into `exports/`, and found both the (now-corrected) script split and the replicate-based decode-noise floor recorded in the `c3` section.
 
 ---
 
@@ -28,6 +28,222 @@ swaps the output language. The two experiments in flight are the ones that pin t
 
 E3–E7 are complete or parked; their read-outs live in `docs/experiments/E<N>_results.md`. Nothing
 below re-litigates them.
+
+---
+
+## An administrative cancellation at 16:49 wiped PART C mid-flight — what survived, and the resubmit (2026-09-01)
+
+PART C went out at 15:03 and was **not** allowed to finish. Three of its seven steps completed
+normally; the rest were destroyed at 16:49 by something outside this project entirely. The
+accounting record is unambiguous about what happened and about whose fault it was not, so it is
+worth stating precisely before anything else: at **2026-09-01T16:49:01**, to the second, two
+long-running jobs belonging to other work on this account (`pol_FSQ1000_s44`, 299306, on `dgx`;
+`rmimic-mt3-policy`, 299505, on `a40`) went `NODE_FAIL`, and our three still-live E3/E10 jobs were
+**requeued with a fresh `Submit` stamp of that same second** — which is why their `Submit` times in
+the block below are *later* than the timestamps in their own logs, and why `Elapsed` reads
+`00:00:00` for jobs that demonstrably ran for twenty minutes. Two to three minutes later, at
+16:51:11 and 16:52:40, uid 0 cancelled every pending job in the account — ours and unrelated ones
+alike, `FedProx_AGCL` (296631) among them. `CANCELLED by 0` is the accounting database's way of
+recording an administrative `scancel`. It is not an OOM, not a non-zero exit, and not a code error:
+all three killed logs simply stop in the middle of a progress line, with no traceback and no
+`rc=` epilogue. By the brief's own test this is the textbook transient failure, so every killed
+step was resubmitted unchanged; see the resubmit table below.
+
+**The raw record**, since the requeue makes the `sacct` columns misleading if quoted second-hand:
+
+```
+$ sacct -j 300106,300107,300108,300109,300120,300123,300125 -X --format=JobID,Partition,QOS,State,ExitCode,Elapsed,Submit,Start,End,NodeList
+   JobID Partit  QOS                State ExitCo   Elapsed               Submit                Start                  End  NodeList
+-------- ------ ---- -------------------- ------ --------- -------------------- -------------------- -------------------- ---------
+  300106    l40  l40            COMPLETED    0:0  00:05:57  2026-09-01T15:03:24  2026-09-01T15:03:42  2026-09-01T15:09:39  cn44-l40
+  300107    l40  l40            COMPLETED    0:0  00:05:15  2026-09-01T15:03:24  2026-09-01T15:05:42  2026-09-01T15:10:57  cn45-l40
+  300108    a40  a40            COMPLETED    0:0  00:14:44  2026-09-01T15:03:36  2026-09-01T15:03:36  2026-09-01T15:18:20  cn39-a40
+  300123    a40  a40       CANCELLED by 0    0:0  00:00:00  2026-09-01T15:10:58                 None  2026-09-01T16:52:40 None ass+
+  300109    a40  a40       CANCELLED by 0    0:0  00:00:00  2026-09-01T16:49:01                 None  2026-09-01T16:52:40 None ass+
+  300120    a40  a40       CANCELLED by 0    0:0  00:00:00  2026-09-01T16:49:01                 None  2026-09-01T16:52:40 None ass+
+  300125    l40  l40       CANCELLED by 0    0:0  00:00:00  2026-09-01T16:49:01                 None  2026-09-01T16:51:11 None ass+
+
+$ sacct -j 300106,300107,300108 --format=JobID,MaxRSS | grep batch
+  300106.batch   1885992K
+  300107.batch   2495100K
+  300108.batch  54209076K
+
+$ du -hL data/activations/{acts,mgsm_acts}_*.pt   (both new models)
+31G     data/activations/acts_DeepSeek-R1-Distill-Qwen-7B_n7500_stratified-s0.pt
+46G     data/activations/acts_Qwen3-8B_n7500_stratified-s0.pt
+1.1G    data/activations/mgsm_acts_DeepSeek-R1-Distill-Qwen-7B_nshot0.pt
+1.6G    data/activations/mgsm_acts_Qwen3-8B_nshot0.pt
+
+$ ls -la data/activations/*.pt   (symlink check)
+-rw-r--r-- 1 33116165899 Sep  1 09:25 acts_DeepSeek-R1-Distill-Qwen-7B_n7500_stratified-s0.pt
+-rw-r--r-- 1 24330245187 Jul 18 16:31 acts_Qwen2.5-3B-Instruct_n7500_stratified-s0.pt
+lrwxrwxrwx 1         112 Aug 24 13:28 acts_Qwen2.5-7B-Instruct_n7500_stratified-s0.pt -> ~/shaanil/LRD-mmlu/data/activations/acts_Qwen2.5-7B-Instruct_n7500_stratified-s0.pt
+-rw-r--r-- 1 48660485128 Sep  1 09:29 acts_Qwen3-8B_n7500_stratified-s0.pt
+-rw-r--r-- 1  1103876983 Sep  1 15:08 mgsm_acts_DeepSeek-R1-Distill-Qwen-7B_nshot0.pt
+-rw-r--r-- 1  1103876783 Aug 29 20:18 mgsm_acts_Qwen2.5-7B-Instruct_nshot0.pt
+-rw-r--r-- 1  1622020596 Sep  1 15:10 mgsm_acts_Qwen3-8B_nshot0.pt
+```
+
+Every row reads `Partition=l40 QOS=l40` or `Partition=a40 QOS=a40`. **Nothing in PART C touched
+`dgx`**, before the cancellation or after it. Both MATH caches are still on disk at the byte counts
+verified this morning and both are real local files, not symlinks — only the old Qwen2.5-7B cache
+still links into `LRD-mmlu`, as it always has.
+
+### What survived, per model
+
+| step | model | job | outcome |
+|---|---|---|---|
+| C1 `mgsmacts` | R1-Distill | 300106 | **done**, `rc=0`, 5m57s on `cn44-l40` |
+| C1 `mgsmacts` | Qwen3-8B | 300107 | **done**, `rc=0`, 5m15s on `cn45-l40` |
+| C2 `sweep` (Version A) | R1-Distill | 300108 | **done**, `rc=0`, 14m44s on `cn39-a40` |
+| C2 `sweep` (Version A) | Qwen3-8B | 300109 | killed at layer 29 of 36, ~22 min in |
+| C3 `sweepmgsm` (Version B) | R1-Distill | 300120 | killed at layer 11 of 28, ~8 min in |
+| C3 `sweepmgsm` (Version B) | Qwen3-8B | 300123 | never started — pending 1h42m, then cancelled |
+| C4 `extract_trough` | both | — | **done this session**, on the login node |
+| C5 E10 `probe` | Qwen3-8B | 300125 | killed ~2 min in, during the permutation floor |
+
+Nothing partial was written by the three killed jobs: `sweep` and `sweepmgsm` hold their results in
+memory and write one model-stamped CSV at the end, and `results/E3/Qwen3-8B/` still contains only
+its August files. Neither phase resumes mid-run — the sbatch header says so explicitly — so each
+killed step is a clean re-run from scratch, overwriting its own stamped artifact. Nothing was
+clobbered and nothing needs repair.
+
+The one number worth keeping from the wreckage is the **memory profile of the sweep**: 300108 peaked
+at `MaxRSS 54209076K`, i.e. **51.7 GiB of host RAM** for the 28-layer / d=3584 cache. That is the
+fp32 cache being held resident, so Qwen3-8B (36 layers, d=4096, a 46 GB cache) should want roughly
+77 GiB. Both fit the 192 GB the sbatch requests, but the margin is smaller than the header's
+generosity suggests, and a 70B-class model on this path would not fit at all.
+
+### The R1-Distill Version A read-out — the trough is layer 16, and the pivot reading holds
+
+300108 is the first real science on a new model since the extractions landed, and it behaves the way
+the 7B did. The `alg1 r=10` trough sits at **rho=0.4586 @ layer 16**, which is **59% depth** on a
+28-layer model — the same mid-band location the whole campaign has been reading, not an edge effect.
+The rank ladder at that layer shows the usual saturating curve with a negligible permutation floor,
+so the subspace is real and not a dimension-counting artifact:
+
+```
+diffpca at the trough layer (16) — how much each rank buys:
+   rank      rho    floor   excess
+      1   0.1879   0.0002   0.1877
+      2   0.2821   0.0005   0.2816
+      3   0.3373   0.0007   0.3366
+      5   0.3942   0.0012   0.3930
+     10   0.4936   0.0023   0.4913
+     20   0.5755   0.0048   0.5707
+     50   0.6632   0.0127   0.6505
+    100   0.7249   0.0263   0.6987
+
+pivot test at the trough (alg1 r=10, layer 16) — pivots=en,zh:
+  layer  pivot-pairs  other-pairs      gap  n_piv
+     16       0.5917       0.3883  +0.2033     19
+     27       0.9320       0.8790  +0.0530     19
+  a gap that is large at the trough and small at the last layer supports the pivot reading; a flat gap does not. Per-language detail is in the side file.
+```
+
+That is the shape the test was built to detect: a **+0.2033** pivot gap at the trough collapsing to
+**+0.0530** at the last layer. On a reasoning-distilled model, trained on long English chains of
+thought, an `en`/`zh` pivot advantage that is concentrated in the mid-band and gone by the output
+layer is a genuinely independent replication of the pivot reading rather than a restatement of it.
+The artifacts are `E3_rank_sweep_math_…` (952 rows) and the per-pair side file
+`E3_pairrho_math_…` (52,360 rows, 55 pairs), both under `results/E3/DeepSeek-R1-Distill-Qwen-7B/`.
+
+### Both trough JSONs now exist, and the fallback path worked exactly as predicted
+
+E10 exits 3 without `results/shared/trough_<tag>.json`, so this was the real gate on C5. Both are now
+seeded, by the two different routes the brief anticipated:
+
+```
+[extract_trough] DeepSeek-R1-Distill-Qwen-7B: trough layer 16 (rho=0.4586, n=7500, rank 10) from E3_rank_sweep_math_DeepSeek-R1-Distill-Qwen-7B_n7500.csv -> results/shared/trough_DeepSeek-R1-Distill-Qwen-7B.json
+```
+
+R1-Distill has no headline CSV, so it fell back to the Version-A rank sweep 300108 had just
+produced — which is precisely why the brief ordered C4 behind C2 — and the layer it resolves,
+**16**, is the same one the sweep printed, with `"rank": 10` recorded to mark the fallback provenance.
+Qwen3-8B resolved the ordinary way, from its committed headline CSV, to **layer 20** at
+`rho_min=0.4963`; its JSON is modified in the tree only because the rewrite added the now-standard
+`"rank": null` field and a fresh timestamp. **The layer did not move**, so nothing downstream of the
+old file is invalidated.
+
+### The MGSM caches are sound
+
+Both `mgsmacts` jobs wrote their cache and passed the massive-activation guard with a wide margin —
+worst layer 27 at 127x for R1-Distill, worst layer 5 at 152x for Qwen3-8B, against the 1000x
+threshold. The shapes printed per language are `(250, 28, 3584)` and `(250, 36, 4096)`, which are the
+layer counts and widths the MATH caches already agreed on. At 1.1 GB and 1.6 GB these are trivial
+next to the MATH caches, and both jobs ran in **under six minutes on an L40S**, which retires any
+worry that Version B needed A100s: the sbatch header comment still claims `mgsmacts` "needs the dgx
+partition/QOS for an A100", and that claim is now **wrong by measurement** — it is a six-minute L40S
+job. Worth correcting in the header the next time that file is touched.
+
+### The resubmit — five jobs, all `a40`/`l40`, none on `dgx`
+
+Every killed step was resubmitted unchanged, and the two remaining C5 probes went out with them,
+since both models now have a trough JSON and both caches verify real by `du -hL`:
+
+| # | phase | model | job | partition/QOS | limit | state |
+|---|---|---|---|---|---|---|
+| C2 | `sweep` (Version A) | Qwen3-8B | **300201** | `a40` / `a40` | 06:00:00 | RUNNING, `cn21-a40` |
+| C3 | `sweepmgsm` (Version B) | R1-Distill | **300202** | `a40` / `a40` | 06:00:00 | RUNNING, `cn22-a40` |
+| C3 | `sweepmgsm` (Version B) | Qwen3-8B | **300203** | `a40` / `a40` | 06:00:00 | RUNNING, `cn22-a40` |
+| C5 | E10 `probe` | Qwen3-8B | **300204** | `l40` / `l40` | 24:00:00 | RUNNING, `cn43-l40` |
+| C5 | E10 `probe` | R1-Distill | **300205** | `l40` / `l40` | 24:00:00 | RUNNING, `cn43-l40` |
+
+All five were dispatched within ninety seconds of submission — the cluster came back healthy
+(15 idle `a40`, 2 idle `l40`) and the account's queue was empty. The three sweeps take the
+`e3_prajna.sbatch` header defaults, which is where their `a40` comes from; the two probes take the
+`e10_prajna.sbatch` defaults, which are already `l40`/`l40`. No flag in any of the five names `dgx`.
+
+From the killed jobs' own pacing the sweeps should be short: 300109 was averaging **41 s/layer** over
+36 layers and 300120 **37 s/layer** over 28, so 300201 and 300203 should land in roughly 25–35 minutes
+and 300202 in about 20, all far inside the 6 h limit.
+
+**The E10 probe for Qwen3-8B is the one job at genuine walltime risk, and it deserves a warning.**
+The committed 7B probe (298249) took **17h24m** for **99 arm cells over 28 layers** at d=3584. Qwen3-8B
+is **115 arm cells over 36 layers** at d=4096 — about 1.16x the cells and 1.14x the width, so a naive
+scaling puts it near **23 hours against a 24 h limit**. It may well finish; it may equally be killed
+at 99% with nothing written, because the probe does not checkpoint. If 300204 dies on `TIMEOUT`, that
+is not a transient to be blindly resubmitted at the same limit — it needs either a longer walltime
+(the `l40` partition caps at 2 days, so `--time=40:00:00` is available and is the obvious fix) or
+checkpointing. R1-Distill's probe, 300205, is the same shape as the 7B (28 layers, d=3584) and should
+land near 17–18 h with comfortable margin.
+
+### Peak GPU memory is still unmeasured — and the chain has now run out of GPU work
+
+The route-around-`dgx` question the user wants settled is **still open, and got harder today**. The
+previous session identified the fix — sample `nvidia-smi --query-gpu=memory.used` via
+`srun --jobid=<id> --overlap` while a GPU job runs — and did fire those samples against 299864/299865
+and 300106/300107 (they appear in `sacct` as `nvidia-smi` job steps). But their output went to that
+session's terminal and was never written to a file, so **it is lost**, and this session cannot recover
+it: `mgsmacts` was the **last GPU work in the entire PART C chain**. The three sweeps and the two E10
+probes are all CPU-only. There is nothing left running with a GPU to sample.
+
+So the honest bound is unchanged from this morning and cannot be tightened without new work: both
+`extract` jobs and both `mgsmacts` jobs completed without OOM on a 46,068 MiB L40S, which bounds peak
+usage below ~45 GiB and says nothing more. The ~16 GB prediction remains untested. The permanent fix
+is a one-line instrumentation change rather than another job — have `src/extract.py` print
+`torch.cuda.max_memory_allocated()` at the end of the phase, or background a sampling loop inside
+`e9_prajna.sbatch` so the number lands in the job log where it can be banked. **That is a code change,
+which is outside what this session was authorized to do**, so it is recorded here rather than done.
+It costs nothing and should be folded into the next touch of either file.
+
+### Queue, headroom, and what this session did beyond the brief
+
+At the time of writing our five jobs are the account's entire `squeue`: three on `a40` and two on
+`l40`, nothing on `dgx`. That puts us **exactly at the `a40` ceiling** (`MaxJobsPU=3`, `MaxSubmitPU=6`)
+and at 2 of 4 running on `l40`. Anything further on `a40` will pend until a sweep finishes, which is
+fine given they are half-hour jobs, but it means the `a40` QOS is the constraint to watch for the rest
+of the evening. `dgx` sits at 5 mixed and 4 idle nodes; the brief says stay off it and this session
+stayed off it entirely.
+
+**Beyond the brief, this session did nothing to the science.** No sweeps or probes beyond the five
+resubmissions the brief authorizes, no `mgsmacts` re-run, no `dgx`, no retuned batch size, no code
+changes. `extract_trough.py` for R1-Distill was run on the login node — it is PART C step 4, it reads
+one CSV and writes a 300-byte JSON, and it is the same class of work as the prefetch and sync the
+login node is sanctioned for. The six job logs from 300106–300125 were banked under
+`results/E3/<tag>/logs/` and `results/E10/Qwen3-8B/logs/` following the pattern PART A step 3
+specifies, with `_CANCELLED` in the filename for the three that were killed, since
+`hf_sync_results.py` globs `results/` and never sees `slurm_logs/`.
 
 ---
 

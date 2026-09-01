@@ -1,0 +1,11 @@
+========================================================
+SLURM JOB 300125 | phase=probe | node=cn44-l40.prajna.iitb.ac.in
+model=Qwen/Qwen3-8B tag=Qwen3-8B n=7500 repo=/home/vis-comp/vaibhav.rathore/shaanil/LRD
+========================================================
+-rw-r--r-- 1 vaibhav.rathore vis-comp 48660485128 Sep  1 09:29 /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/acts_Qwen3-8B_n7500_stratified-s0.pt
+-rw-r--r-- 1 vaibhav.rathore vis-comp  1622020596 Sep  1 15:10 /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/mgsm_acts_Qwen3-8B_nshot0.pt
+[    0.1s] loading /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/acts_Qwen3-8B_n7500_stratified-s0.pt
+[   36.7s] loading /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/mgsm_acts_Qwen3-8B_nshot0.pt
+           tag=Qwen3-8B d=4096 layers=36 trough=L20 | MGSM 250 items x 11 langs | slices=['dose', 'layer', 'rank']
+           115 arm cells over 36 layers (~1150 probe fits + baselines)
+           floor measured at layers [0, 20, 35] x 5 perms (others inherit the mean — see _floor)

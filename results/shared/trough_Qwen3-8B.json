@@ -5,7 +5,8 @@
   "trough_layer": 20,
   "rho_min": 0.4963,
   "subspace": "alg1",
+  "rank": null,
   "column": "rho_perprompt",
   "source_csv": "E3_headline_by_layer_Qwen3-8B_n7500.csv",
-  "created": "2026-07-12T05:12:52+00:00"
+  "created": "2026-09-01T09:42:38+00:00"
 }
