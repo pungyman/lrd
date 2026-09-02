@@ -44,12 +44,22 @@
 #SBATCH --export=NONE
 set -euo pipefail
 
-PHASE="${1:?usage: sbatch e8_prajna.sbatch <extract|c3|d1|b2|d2> [model] [hf|vllm]}"
+PHASE="${1:?usage: sbatch e8_prajna.sbatch <extract|c3|d1|b2|d2> [model] [hf|vllm] [think|nothink]}"
 MODEL_ARG="${2:-}"
 # The engine must arrive POSITIONALLY for the same reason the model does: --export=NONE drops an
 # E5_ENGINE exported by the submitting shell, so an env-only knob would silently always pick the
 # default. The env form still works when this script is run directly (not under sbatch).
 ENGINE_ARG="${3:-}"
+# 4th arg: thinking mode, POSITIONAL for the same reason the model is. --export=NONE drops an
+# exported E5_ENABLE_THINKING, so `E5_ENABLE_THINKING=0 sbatch ...` is silently ignored and a
+# thinking-OFF run would quietly come back thinking-ON. Only meaningful for models whose template
+# honours the flag -- Qwen3. R1-distill and GLM-Z1 emit `<think>` unconditionally and ignore it.
+THINK_ARG="${4:-}"
+case "${THINK_ARG:-}" in
+  ""|think)   ;;
+  nothink)  export E5_ENABLE_THINKING=0 ;;
+  *) echo "ERROR: thinking '$THINK_ARG' unknown (want think|nothink)" >&2; exit 2 ;;
+esac
 case "${ENGINE_ARG:-}" in
   ""|hf|vllm) ;;
   *) echo "ERROR: engine '$ENGINE_ARG' unknown (want hf|vllm)" >&2; exit 2 ;;
@@ -189,7 +199,16 @@ case "$PHASE" in
     export PC_SPLIT=all
     export PC_PIVOTS=en,zh
     export PC_NATIVE_CUE=1
-    export PC_MAX_NEW=1024
+    # 1024 is C3's floor for NON-reasoning models only. A reasoning model must fall through to the
+    # registry's 16384: clipping a `<think>` trace makes strip_reasoning return "" and the item
+    # scores WRONG, not truncated. Ask the registry rather than hardcoding a model list here.
+    IS_REASONING=$("$PY" -c "import sys; sys.path.insert(0, '$REPO/src'); from models import model_spec; print(int(model_spec('$LRD_MODEL').is_reasoning))")
+    if [[ "$IS_REASONING" == "0" ]]; then
+      export PC_MAX_NEW="${PC_MAX_NEW:-1024}"
+      echo "c3: non-reasoning model -> PC_MAX_NEW=$PC_MAX_NEW"
+    else
+      echo "c3: reasoning model -> cap left to the registry (16384), sampling per model card"
+    fi
     export PC_LANGS=bn,de,en,es,fr,ja,ru,sw,te,th,zh
     ENGINE="${ENGINE_ARG:-${E5_ENGINE:-vllm}}"
     if [[ "$ENGINE" == "vllm" ]]; then

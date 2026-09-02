@@ -49,8 +49,7 @@ Output: results/E8/promptctl_items_<tag>.csv   per-item rows, all three conditio
                                                (which is which: the `contrast` column)
 
 Knobs: E5_MODEL, PC_LANGS, PC_NSHOT (default 8, matching the rest of the paper), HTH_DTYPE,
-       E5_EVAL_BATCH, E5_EVAL_MAX_BATCH_TOKENS, PC_MAX_NEW (default 512 -- raise to 1024 for any
-       run including `te` or `bn`, whose clean truncation is 0.78 / 0.37 at 512), E5_ENGINE=hf|vllm
+       E5_EVAL_BATCH, E5_EVAL_MAX_BATCH_TOKENS, PC_MAX_NEW (see below), E5_ENGINE=hf|vllm
        (default hf), PC_SPLIT=test|all, PC_PIVOTS (default `en`), PC_NATIVE_CUE=1, PC_DRYRUN=1.
        PC_DRYRUN exercises the whole model-free construction and its asserts -- use it before
        spending a GPU.
@@ -82,6 +81,7 @@ from benchmarks import BenchItem, _load_hf_split, eval_languages, split_dev_test
 from config import Config, get_device, set_seeds
 from evaluate import aggregate, paired_delta, run_eval
 from extract import load_model_and_tokenizer
+from models import model_spec
 from prompts import build_mgsm_prompt
 
 set_seeds(0)
@@ -91,7 +91,19 @@ _DT = {"bf16": torch.bfloat16, "fp16": torch.float16, "fp32": torch.float32}[
 cfg = Config(model_name=os.environ.get("E5_MODEL", "Qwen/Qwen2.5-7B-Instruct"), dtype=_DT)
 TAG = cfg.model_name.split("/")[-1]
 N_SHOT = int(os.environ.get("PC_NSHOT", "8"))
-MAX_NEW = int(os.environ.get("PC_MAX_NEW", "512"))
+# Generation cap. An explicit PC_MAX_NEW always wins; otherwise the per-model registry decides.
+# This used to be a flat `PC_MAX_NEW` default of 512 passed EXPLICITLY to run_eval, which silently
+# overrode the registry -- fatal for a reasoning model. `run_eval` resolves 16384 for Qwen3 and the
+# R1-distills, but only when the caller passes nothing; passing 1024 clips the `<think>` trace, and
+# `scoring.strip_reasoning(expect_trace=True)` then returns "" rather than scoring a number out of
+# mid-reasoning. Every such item lands as WRONG, not as truncated, so the failure is silent and the
+# whole run reads as a near-zero-accuracy model.
+# For non-reasoning models the registry supplies no cap and 512 stands -- but raise it to 1024 for
+# any run including `te` or `bn`, whose clean truncation is 0.78 / 0.37 at 512 (e8_prajna.sbatch
+# does this for you).
+_SPEC = model_spec(cfg.model_name)
+_PC_MAX_NEW_ENV = os.environ.get("PC_MAX_NEW")
+MAX_NEW = int(_PC_MAX_NEW_ENV) if _PC_MAX_NEW_ENV else (_SPEC.max_new_tokens or 512)
 # Which problems to score. `test` = the frozen seeded half (125/lang), the split every A1 number
 # uses; `all` = all 250, which is what E9 scores. The split exists to protect a TUNED
 # hyperparameter (lambda was selected on dev in E6) and C3 tunes nothing -- three fixed prompts, no
@@ -225,7 +237,9 @@ def main() -> None:
     n = len(conds["clean"])
     per_lang = n // max(1, len(LANGS))
     print(f"model={cfg.model_name} engine={ENGINE} langs={LANGS} n_shot={N_SHOT} "
-          f"max_new={MAX_NEW} split={SPLIT} pivots={PIVOTS} native_cue={NATIVE_CUE}")
+          f"max_new={MAX_NEW} ({'PC_MAX_NEW' if _PC_MAX_NEW_ENV else 'registry'}) "
+          f"reasoning={_SPEC.is_reasoning} sampling={_SPEC.gen.do_sample} "
+          f"split={SPLIT} pivots={PIVOTS} native_cue={NATIVE_CUE}")
     print(f"clean: {n} items ({per_lang} per language x {len(LANGS)} languages)")
     # Conditions may legitimately differ in length -- a pivot arm skips its own language -- so the
     # gate is per-condition against the matching subset of `clean`, not one global length.
