@@ -1,0 +1,85 @@
+========================================================
+SLURM JOB 301051 | phase=c3 | node=cn44-l40.prajna.iitb.ac.in | GPU=0
+NVIDIA L40S, 46068 MiB
+model=deepseek-ai/DeepSeek-R1-Distill-Qwen-7B tag=DeepSeek-R1-Distill-Qwen-7B n=7500 repo=/home/vis-comp/vaibhav.rathore/shaanil/LRD HF_HOME=/home/vis-comp/vaibhav.rathore/shaanil/LRD/.hf_cache
+========================================================
+  model deepseek-ai/DeepSeek-R1-Distill-Qwen-7B: /home/vis-comp/vaibhav.rathore/shaanil/LRD/.hf_cache/hub/models--deepseek-ai--DeepSeek-R1-Distill-Qwen-7B/snapshots/916b56a44061fd5cd7d6a8fb632557ed4f724f60
+prefetch ok: corpus + MGSM(train,test)x11 + model snapshot all local.
+c3: reasoning model -> cap left to the registry (16384), sampling per model card
+vllm 0.7.3 | torch 2.5.1+cu124
+c3 import surface OK
+model=deepseek-ai/DeepSeek-R1-Distill-Qwen-7B engine=vllm langs=['bn', 'de', 'en', 'es', 'fr', 'ja', 'ru', 'sw', 'te', 'th', 'zh'] n_shot=8 out_tag=DeepSeek-R1-Distill-Qwen-7B max_new=16384 (registry) reasoning=True sampling=True split=all pivots=['en', 'zh'] native_cue=True
+clean: 2750 items (250 per language x 11 languages)
+en_cot: 2500 items over 10 languages
+en_question: 2500 items over 10 languages
+en_cot_nativecue: 2500 items over 10 languages
+zh_cot: 2500 items over 10 languages
+zh_question: 2500 items over 10 languages
+zh_cot_nativecue: 2500 items over 10 languages
+total: 17750 generations across 7 conditions
+vLLM: longest prompt 5086 tok + 16384 new -> E5_VLLM_MAX_MODEL_LEN=21598 (floor 8192)
+--- clean: 2750 items
+WARNING 09-02 11:43:51 scheduler.py:1754] Sequence group 137 is preempted by PreemptionMode.RECOMPUTE mode because there is not enough KV cache space. This can affect the end-to-end performance. Increase gpu_memory_utilization or tensor_parallel_size to provide more KV cache memory. total_num_cumulative_preemption=1
+WARNING 09-02 12:04:43 scheduler.py:1754] Sequence group 2060 is preempted by PreemptionMode.RECOMPUTE mode because there is not enough KV cache space. This can affect the end-to-end performance. Increase gpu_memory_utilization or tensor_parallel_size to provide more KV cache memory. total_num_cumulative_preemption=51
+WARNING 09-02 12:22:12 scheduler.py:1754] Sequence group 2427 is preempted by PreemptionMode.RECOMPUTE mode because there is not enough KV cache space. This can affect the end-to-end performance. Increase gpu_memory_utilization or tensor_parallel_size to provide more KV cache memory. total_num_cumulative_preemption=101
+--- en_cot: 2500 items
+WARNING 09-02 12:47:04 scheduler.py:1754] Sequence group 4699 is preempted by PreemptionMode.RECOMPUTE mode because there is not enough KV cache space. This can affect the end-to-end performance. Increase gpu_memory_utilization or tensor_parallel_size to provide more KV cache memory. total_num_cumulative_preemption=151
+--- en_question: 2500 items
+--- en_cot_nativecue: 2500 items
+WARNING 09-02 13:31:26 scheduler.py:1754] Sequence group 9677 is preempted by PreemptionMode.RECOMPUTE mode because there is not enough KV cache space. This can affect the end-to-end performance. Increase gpu_memory_utilization or tensor_parallel_size to provide more KV cache memory. total_num_cumulative_preemption=201
+WARNING 09-02 13:39:12 scheduler.py:1754] Sequence group 10171 is preempted by PreemptionMode.RECOMPUTE mode because there is not enough KV cache space. This can affect the end-to-end performance. Increase gpu_memory_utilization or tensor_parallel_size to provide more KV cache memory. total_num_cumulative_preemption=251
+--- zh_cot: 2500 items
+--- zh_question: 2500 items
+--- zh_cot_nativecue: 2500 items
+WARNING 09-02 14:39:50 scheduler.py:1754] Sequence group 17475 is preempted by PreemptionMode.RECOMPUTE mode because there is not enough KV cache space. This can affect the end-to-end performance. Increase gpu_memory_utilization or tensor_parallel_size to provide more KV cache memory. total_num_cumulative_preemption=301
+WARNING 09-02 14:44:30 scheduler.py:1754] Sequence group 17615 is preempted by PreemptionMode.RECOMPUTE mode because there is not enough KV cache space. This can affect the end-to-end performance. Increase gpu_memory_utilization or tensor_parallel_size to provide more KV cache memory. total_num_cumulative_preemption=351
+
+wrote promptctl_{items,agg,paired}_DeepSeek-R1-Distill-Qwen-7B.csv to /home/vis-comp/vaibhav.rathore/shaanil/LRD/results/E8
+
+--- accuracy / response fidelity by condition (mean over languages) ---
+                       acc  response_fidelity
+cond                                         
+clean             0.548364           0.982391
+en_cot            0.532000           0.776578
+en_cot_nativecue  0.536400           0.813946
+en_question       0.822000           0.000000
+zh_cot            0.547600           0.618956
+zh_cot_nativecue  0.547200           0.787658
+zh_question       0.780800           0.000000
+
+--- the comparison that matters: en_cot-clean, per language ---
+lang   n  acc_a  acc_b  delta  delta_lo  delta_hi
+  bn 250  0.448  0.464  0.016    -0.048    0.0760
+  de 250  0.660  0.644 -0.016    -0.076    0.0441
+  es 250  0.724  0.668 -0.056    -0.108   -0.0080
+  fr 250  0.660  0.668  0.008    -0.044    0.0640
+  ja 250  0.532  0.556  0.024    -0.036    0.0760
+  ru 250  0.640  0.736  0.096     0.040    0.1520
+  sw 250  0.064  0.080  0.016    -0.020    0.0560
+  te 250  0.224  0.192 -0.032    -0.084    0.0280
+  th 250  0.500  0.540  0.040    -0.024    0.1120
+  zh 250  0.780  0.772 -0.008    -0.052    0.0360
+
+--- the comparison that matters: zh_cot-clean, per language ---
+lang   n  acc_a  acc_b  delta  delta_lo  delta_hi
+  bn 250  0.448  0.508  0.060   -0.0080    0.1240
+  de 250  0.660  0.704  0.044   -0.0160    0.0961
+  en 250  0.800  0.792 -0.008   -0.0640    0.0520
+  es 250  0.724  0.716 -0.008   -0.0560    0.0400
+  fr 250  0.660  0.692  0.032   -0.0280    0.0920
+  ja 250  0.532  0.540  0.008   -0.0480    0.0680
+  ru 250  0.640  0.740  0.100    0.0399    0.1640
+  sw 250  0.064  0.088  0.024   -0.0160    0.0640
+  te 250  0.224  0.164 -0.060   -0.1200    0.0000
+  th 250  0.500  0.532  0.032   -0.0400    0.1080
+
+--- off-target destinations by condition (share of that arm's off-target rows) ---
+  clean                   3.9% off-target -> ?:57%  en:33%  zh:5%  ja:3%
+  en_cot                 23.2% off-target -> en:87%  zh:6%  ?:6%  ja:0%
+  en_cot_nativecue       19.7% off-target -> en:86%  ?:9%  zh:5%  fr:0%
+  en_question            100.0% off-target -> en:100%
+  zh_cot                 39.0% off-target -> zh:88%  en:7%  ?:4%  ru:1%
+  zh_cot_nativecue       22.6% off-target -> zh:63%  en:28%  ?:8%  ja:1%
+  zh_question            100.0% off-target -> zh:100%
+WARN: HF results sync failed (air-gapped node or missing HF_TOKEN) — run hf_sync_results.py from the login node.
+phase c3 finished rc=0

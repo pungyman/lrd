@@ -1015,6 +1015,9 @@ no E9 output.
 
 | model | job | outcome |
 |---|---|---|
+| DeepSeek-R1-Distill-Qwen-7B | **301051** | ✅ **2026-09-02, COMPLETED rc=0, 03:26 on `cn44-l40`.** The first C3 on a *reasoning* model, and the first replication of the finding on a second architecture. 71 cells / 17,750 generations, all present. Decoded per the registry for a reasoning model: `max_new_tokens=16384` with sampling (`temperature=0.6, top_p=0.95`), **not** the 1024-greedy the 7B run used — so the two tables share a design, not an axis. Banked as `exports/e8c3_promptctl_DeepSeek-R1-Distill-Qwen-7B_2026-09-02/`; table in `docs/experiments/E8_promptctl_table_DeepSeek-R1-Distill-Qwen-7B.md`. |
+| Qwen3-8B (think) | 301052 | ❌ rc=1 on 2026-09-02, ~1 min in, before a token was generated. `KeyError: 'qwen3'` inside `VllmRunner.__init__`. See the env note below. |
+| Qwen3-8B (nothink) | 301053 | ❌ rc=1 on 2026-09-02, same failure, same minute. The `PC_MAX_NEW=1024` non-reasoning path never got far enough to matter. |
 | Qwen2.5-7B | **297712** | ✅ **2026-08-29, COMPLETED rc=0, 00:42:55.** The `en`-complete re-run: `PC_LANGS` now carries all 11 languages (`47834be`), so 71 cells / 17,750 generations against 295383's 67 / 16,750. The four new cells are clean/en, zh_cot/en, zh_cot_nativecue/en, zh_question/en. **Supersedes 295383** — it overwrites `results/E8/promptctl_*_Qwen2.5-7B-Instruct.csv` unconditionally; the 16,750-row predecessor survives only in `exports/`. Unlike 295383 this exited rc=0 — the HF-sync WARN is printed but no longer sets rc. Read out and re-banked as `exports/e8c3_promptctl_Qwen2.5-7B-Instruct_2026-08-29/`. |
 | Qwen2.5-7B | **295383** | ✅ 2026-08-26, 11:53. The full run: 7 arms, all 250, `PC_PIVOTS=en,zh`, 1024-token cap. **Supersedes 294096.** The `rc=1` is the in-job HF sync on an air-gapped node (`httpx.ConnectError`); all 16,750 generations landed. |
 | Qwen2.5-7B | ~~294096~~ | superseded — 3 arms, en pivot only, frozen 125, 512-token cap. Its numbers are truncation-confounded (item 5) and must not be quoted. |
@@ -1123,6 +1126,66 @@ the 7B file lived on one filesystem, so the output-language breakdown above was 
 Prajna. `75e159e` commits it gzipped (3.4 MB) with the job log, the script as run, sha256s and a
 pandas-only reader, under `exports/e8c3_promptctl_Qwen2.5-7B-Instruct_2026-08-26/` — a `git pull`
 now gets you the whole experiment. Do the same for 3B/gemma when they run.
+
+#### DeepSeek-R1-Distill-Qwen-7B (301051) — the finding replicates, the attractor does not
+
+Read 2026-09-02 from the tracked CSVs. Arm means over each arm's own languages, against `clean`
+restricted to match: clean 0.548 acc / 0.982 response fidelity; `en_cot` 0.532 / 0.777;
+`en_cot_nativecue` 0.536 / 0.814; `zh_cot` 0.548 / 0.619; `zh_cot_nativecue` 0.547 / 0.788;
+`en_question` 0.822 / 0.000; `zh_question` 0.781 / 0.000. **The headline holds**: against the
+matched `clean` cells the four CoT arms move fidelity by −0.17 to −0.36 and accuracy by only +0.009
+to +0.022 — none of it clearing this run's noise floor — while translating the question moves accuracy
++0.299 (`en`) and +0.256 (`zh`), concentrated on the low-resource four (`sw` +0.760, `te` +0.600,
+`bn` +0.360, `th` +0.316). Two orders of magnitude between what a prompt moves and what it buys,
+now on a second architecture.
+
+**Nothing in the CoT arms clears this run's noise floor, and the floor is five times the 7B's.**
+This run samples where 297712 was greedy, so the `{p}_question` replicate trick returns a much
+larger number: accuracy SD 0.0097 (`en_question`) / 0.0088 (`zh_question`), with **10.8%** and
+**6.8%** of problems not unanimous across the ten replicates, against 2.0% on the greedy run. The
+`en_cot` mean delta is +0.009 — inside that. Per language `en_cot − clean` is significant in 2 of
+10 and they point *opposite ways* (`ru` +0.096, `es` −0.056), which is what noise looks like;
+`en_cot_nativecue − clean` is 0 of 10. **Do not quote a CoT-arm gain from this model.**
+
+**The Chinese attractor is a Qwen2.5-7B property, not a property of the manipulation.** This is the
+sharpest disagreement between the two runs and it forces a hedge on the claim above. Under `en_cot`
+here, off-target output lands in **English 87%** of the time and Chinese 6% — where the same arm on
+Qwen2.5-7B sent **63% of its off-target mass to Chinese**. The script-gating table does not
+reproduce either: Latin inputs go 97% `en`, non-Latin inputs 81% `en` / 11% `zh` — the same winner
+with a mild rate difference, against the 66/34 vs 16/83 split that made script look decisive on the
+7B. Off-target rates are also far lower throughout (`en_cot` 23.2% here against 59.2%). So "displaced
+output goes to Chinese unless a same-script pivot outcompetes it" must be restated as a claim about
+Qwen2.5-7B until a third model arbitrates. What survives across both models is the weaker and more
+important claim: **the prompt buys language substitution, not reasoning.**
+
+**The cue contrast goes to zero here.** `cot − cot_nativecue`, the one-factor experiment that
+returned a clean +0.022 on both pivots for the 7B, returns `en` **−0.004** and `zh` **+0.000** on
+this model (for −0.037 and −0.169 fidelity). The 7B's "the entire accuracy gain is the cue flip" is
+therefore also model-specific — here there is no accuracy gain for the cue flip to account for.
+
+**`reasoning_lang` is the column this model adds**, and it is worth a look because it is separately
+measurable only on a reasoning model. Under `zh_cot` the chain of thought follows the pivot further
+than the answer does (reasoning fidelity 0.545 against response fidelity 0.620). The standing
+oddity is `th`: its *clean* reasoning fidelity is 0.613 against a clean response fidelity of 0.899,
+so the model answers in Thai without thinking in it before any manipulation is applied.
+
+**Truncation is not a confound here** — the 16384 cap sees a worst-case 9.6% (`te` clean) and
+nothing else above 5%, so the Correction #7 artifact that forced `te` out of the 7B table is gone.
+That is also why a `clean` accuracy difference between the two tables is not a model comparison:
+cap and decode both moved. Worth flagging separately, because it is not explained by either:
+**clean `sw` is 0.064 here against the 7B's 0.208** — the lowest clean cell in either table.
+
+#### Qwen3-8B c3 (301052 / 301053) — blocked on the vLLM env, not on the science
+
+Both died in ~1 minute with `KeyError: 'qwen3'` raised from
+`transformers/models/auto/configuration_auto.py`, inside `VllmRunner.__init__` → `LLM(...)` →
+`get_config`. Cause confirmed by direct probe on 2026-09-02: the `vllm-lrd` conda env carries
+**transformers 4.49.0** with vLLM 0.7.3, and `'qwen3' in CONFIG_MAPPING` is `False` there —
+Qwen3 support landed in transformers 4.51. It is specifically the *vLLM* env: the repo's own
+`.venv` has transformers 5.14.1, which is why the Qwen3-8B E3 sweep (300201–300203) and the E10
+probe (301105) run fine on the HF path. Nothing about the runs was wrong; they cannot load the
+model. The tails of both `.err` files show only the expected air-gapped `HF results sync failed`
+traceback, which is *not* the cause — read further up for the real one.
 
 **The 297712 bundle was completed on 2026-08-30, and the tracked aggregates were stale until
 then.** Two gaps, both worth knowing about because both recur. First, provenance:

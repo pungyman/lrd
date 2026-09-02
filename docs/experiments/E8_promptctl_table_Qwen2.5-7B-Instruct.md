@@ -4,7 +4,7 @@
 these digits cannot drift from the CSV the way the superseded 295383 numbers did.
 
 Job **297712** (2026-08-29), MGSM all-250 split, n=250 per cell, 1024-token decode cap,
-vLLM. Source: `exports/e8c3_promptctl_Qwen2.5-7B-Instruct_2026-08-29/`.
+greedy, vLLM. Source: `exports/e8c3_promptctl_Qwen2.5-7B-Instruct_2026-08-29/`.
 
 The question these arms answer is whether multilingual reasoning gains can be had by
 *asking* — no residual-stream edit — and they are only readable side by side. `clean` is
@@ -44,9 +44,9 @@ no single `clean` mean is comparable to every arm — see the summary table.
 
 ## Response fidelity — the fraction answering *in* the asked language
 
-Over detectable generations only, matching `response_fidelity` in the agg CSV. 16 of
-17,750 generations are undetectable, so the convention moves nothing above the third
-decimal — but it is not the same convention as `joint`, which counts them against you.
+Over detectable generations only, matching `response_fidelity` in the agg CSV. 16 of 17,750
+generations are undetectable (0.1%), so that is the most the convention can move a cell — it is
+not the same convention as `joint`, which counts an undetectable generation against you.
 
 | lang | clean | en cot | en cot +nc | zh cot | zh cot +nc | en question | zh question |
 |---|---|---|---|---|---|---|---|
@@ -99,15 +99,21 @@ bootstrap CI excluding zero (up/down) from `promptctl_paired_*.csv`.
 
 ## Two things to carry when quoting this table
 
-**`te`'s CoT gains are a truncation artifact, not a gain.** `te` is the one language
-whose clean arm truncates heavily at 1024 (21.6% of items, against 3.6% under `en_cot`
-and 0.0% under `zh_cot`), so the arms are not being scored on comparable outputs. It is
-significant in both CoT arms and should be excluded from any claim about which languages
-the prompt helps. `es` is the one clean significant `en_cot` gain.
+**Truncation is not comparable in every cell.** These (lang, arm) cells truncate more than 5
+points away from that language's own `clean` arm at this 1024-token decode cap, so the arms are
+not being scored on comparable outputs there and the cell should be excluded from any claim
+about which languages the prompt helps:
 
-**The cue carries the gain, not the exemplars.** Reading the 2×2 down its columns is the
-point of running it: holding the cue native recovers most of the fidelity at no accuracy
-cost, so the `cot − cot_nativecue` contrast isolates the cue as a one-factor experiment.
-Both pivots return +0.022 accuracy for it. The gain the prompt buys *is* the language
-substitution — which is the same mechanism the E9 intervention grid shows, reached here
-without any representation claim.
+- `te` / `en_cot` — 3.6% against clean 21.6%
+- `te` / `en_cot_nativecue` — 14.4% against clean 21.6%
+- `te` / `en_question` — 0.0% against clean 21.6%
+- `te` / `zh_cot` — 0.0% against clean 21.6%
+- `te` / `zh_cot_nativecue` — 1.6% against clean 21.6%
+- `te` / `zh_question` — 0.0% against clean 21.6%
+
+**The cue is the one-factor experiment.** Reading the 2×2 down its columns is the point of
+running it: `cot` and `cot_nativecue` share exemplars and languages, so their difference
+isolates the answer cue and nothing else. Here that contrast is `en` +0.022 accuracy for -0.407
+fidelity, `zh` +0.022 accuracy for -0.263 fidelity. Whatever accuracy the prompt buys is bought
+by substituting the language — which is the same mechanism the E9 intervention grid shows,
+reached here without any representation claim.

@@ -1,0 +1,10 @@
+# sha256 of every data file in this bundle
+# generated 2026-09-02, job 301051, repo @ 048023b
+
+7c19bc1f872f574a0e9ec1a8c77cf3cdc871728c04068268e3a58366da3e5343  data/promptctl_agg_DeepSeek-R1-Distill-Qwen-7B.csv
+3a46bbb0bb39ab992f3af02cd0907e8234db7085188fc891aa41c1385f8c42f2  data/promptctl_items_DeepSeek-R1-Distill-Qwen-7B.csv.gz
+c0739493987b21be348803d4dc94bd8d7faa190338a1c48b72aa793c2b412df2  data/promptctl_paired_DeepSeek-R1-Distill-Qwen-7B.csv
+4b9a01db3491dd43f4710b5dfdc61b74449c2385f0fcd1203b03e30ba753778d  provenance/e8-c3-dsr1-301051.err
+dcb91933d3d4a6f1691e3738fb96f91d321a71705660fc63f32649180f17a603  provenance/e8-c3-dsr1-301051.out
+fb0f9991730137a912b66447fcb4f42d3c0449e2575abfb1423f321a849264f1  provenance/e8_prajna.sbatch
+a47fcc3a90e464b4ba1ff9276a754d60bc70605bf356f8cdc6911c2dc9811276  provenance/e8_prompt_control.py

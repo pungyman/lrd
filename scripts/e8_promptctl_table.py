@@ -5,33 +5,48 @@ The arms answer a single question -- can you get multilingual reasoning gains by
 side. Baseline first, then the four CoT arms as a 2x2 (English or Chinese exemplars,
 answer cue moved or held native), then the two translate-test ceilings.
 
-Reads the committed 297712 bundle, which is the run in hand; nothing here needs the
-cluster or a GPU. Writes a MultiIndex CSV, a heat-mapped HTML, and the markdown table
-that docs/ and the paper quote -- the markdown is generated so its digits cannot
-drift from the CSV the way the 295383 numbers did.
+Reads a committed export bundle, so nothing here needs the cluster or a GPU. Writes a
+MultiIndex CSV, a heat-mapped HTML, and the markdown table that docs/ and the paper
+quote -- the markdown is generated so its digits cannot drift from the CSV the way the
+295383 numbers did.
 
-  uv run python scripts/e8_promptctl_table.py
+Every run-specific number in the prose (decode cap, undetectable count, which languages
+truncate, the cue contrast) is COMPUTED from the bundle, not typed. Adding a model means
+adding a RUNS entry, not editing prose -- the hand-written 1024-cap sentences that used
+to live here were true only of Qwen2.5-7B and would have been silently wrong for the
+16k-cap DeepSeek run.
+
+  uv run python scripts/e8_promptctl_table.py --tag Qwen2.5-7B-Instruct
+  uv run python scripts/e8_promptctl_table.py --tag DeepSeek-R1-Distill-Qwen-7B
   -> results/E8/<tag>/E8_promptctl_table_<tag>.csv   (reload: header=[0,1], index_col=0)
      results/E8/<tag>/E8_promptctl_table_<tag>.html  (open in any browser)
-     docs/experiments/E8_promptctl_table.md
+     docs/experiments/E8_promptctl_table_<tag>.md
 """
-import sys, pathlib
+import argparse
+import sys, pathlib, textwrap
 
 _root = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_root / "src"))
 import pandas as pd
 from config import results_path
 
-TAG = "Qwen2.5-7B-Instruct"
-JOB = "297712"
-BUNDLE = _root / "exports" / f"e8c3_promptctl_{TAG}_2026-08-29" / "data"
-ITEMS = BUNDLE / f"promptctl_items_{TAG}.csv.gz"
-PAIRED = BUNDLE / f"promptctl_paired_{TAG}.csv"
-DOC = _root / "docs" / "experiments" / "E8_promptctl_table.md"
+# One entry per banked c3 run. `decode` is prose because it is the one thing the
+# per-item CSV cannot tell you: max_new_tokens is in the data, greedy-vs-sampling is not.
+RUNS = {
+    "Qwen2.5-7B-Instruct": dict(
+        job="297712", date="2026-08-29", bundle="e8c3_promptctl_Qwen2.5-7B-Instruct_2026-08-29",
+        decode="greedy", reasoning=False,
+    ),
+    "DeepSeek-R1-Distill-Qwen-7B": dict(
+        job="301051", date="2026-09-02",
+        bundle="e8c3_promptctl_DeepSeek-R1-Distill-Qwen-7B_2026-09-02",
+        decode="sampling per model card (temperature 0.6, top_p 0.95)", reasoning=True,
+    ),
+}
 
 # (cond, short label, one-line gloss) -- order is the argument, not alphabetical.
 ARMS = [
-    ("clean",            "clean",       "native prompt, native cue \u2014 the baseline"),
+    ("clean",            "clean",       "native prompt, native cue — the baseline"),
     ("en_cot",           "en cot",      "English exemplars, cue moved to English"),
     ("en_cot_nativecue", "en cot +nc",  "English exemplars, cue held native"),
     ("zh_cot",           "zh cot",      "Chinese exemplars, cue moved to Chinese"),
@@ -49,8 +64,8 @@ def cells(items: pd.DataFrame) -> pd.DataFrame:
 
     Fidelity is over *detectable* generations, matching `response_fidelity` in the
     agg CSV and scripts/e7_fixed_table.py; joint is strict, so an undetectable
-    generation counts against it. There are 16 undetectable rows in 17,750, so the
-    two conventions differ in the third decimal at most -- but say which you used.
+    generation counts against it. The two conventions differ by at most the
+    undetectable rate, which `facts()` reports so the doc can say which it used.
     """
     ol = items["output_lang"].astype(str)
     items = items.assign(in_lang=ol == items["lang"], detectable=ol != "?")
@@ -66,6 +81,47 @@ def cells(items: pd.DataFrame) -> pd.DataFrame:
             truncation=g["truncated"].mean(),
         ))
     return pd.DataFrame(recs)
+
+
+def facts(items: pd.DataFrame, r: pd.DataFrame) -> dict:
+    """The run-specific numbers the prose quotes, measured rather than typed.
+
+    `trunc_flag` is the honest version of the old hand-written "te is a truncation
+    artifact" note: any (lang, arm) whose truncation differs from that language's
+    clean arm by more than 5 points is not being scored on comparable outputs, and
+    the reader is told which cells those are instead of trusting a stale sentence.
+    """
+    caps = sorted(items["max_new_tokens"].unique())
+    ol = items["output_lang"].astype(str)
+    clean = r[r.cond == "clean"].set_index("lang").truncation
+    flags = []
+    for _, row in r[r.cond != "clean"].iterrows():
+        base = clean.get(row.lang, float("nan"))
+        if abs(row.truncation - base) > 0.05:
+            flags.append((row.lang, row.cond, base, row.truncation))
+    return dict(
+        n_items=len(items),
+        n_undetectable=int((ol == "?").sum()),
+        cap=caps[0] if len(caps) == 1 else None,
+        caps=caps,
+        max_trunc=float(r.truncation.max()),
+        trunc_flag=sorted(flags),
+    )
+
+
+def cue_contrast(r: pd.DataFrame) -> dict:
+    """`{p}_cot` minus `{p}_cot_nativecue` -- the cue isolated as one factor.
+
+    Both arms share exemplars and languages, so the difference is the answer cue and
+    nothing else. Computed per pivot because the two pivots need not agree.
+    """
+    out = {}
+    for p in ("en", "zh"):
+        a, b = r[r.cond == f"{p}_cot"], r[r.cond == f"{p}_cot_nativecue"]
+        if len(a) and len(b):
+            out[p] = dict(acc=a.accuracy.mean() - b.accuracy.mean(),
+                          fid=a.fidelity.mean() - b.fidelity.mean())
+    return out
 
 
 def wide(r: pd.DataFrame, metrics: list[str]) -> pd.DataFrame:
@@ -105,7 +161,7 @@ def heat(v, lo_is_bad=True):
     return f"hsl({v * 120:.0f},70%,87%)" if lo_is_bad else "#fff"
 
 
-def html(t: pd.DataFrame) -> str:
+def html(t: pd.DataFrame, tag: str, run: dict, f: dict) -> str:
     head = "".join(f'<th colspan="{len(METRICS)}">{lab}</th>' for _, lab, _ in ARMS)
     sub = "".join(f"<th>{m[:3]}</th>" for _ in ARMS for m in METRICS)
     body = []
@@ -116,11 +172,12 @@ def html(t: pd.DataFrame) -> str:
             for c, _, _ in ARMS for m in METRICS)
         mark = " *" if lang in LOW_RESOURCE else ""
         body.append(f"<tr><th>{lang}{mark}</th>{tds}</tr>")
-    return (f"<!doctype html><meta charset=utf-8><title>E8 prompt control — {TAG}</title>"
+    cap = f"{f['cap']}-token cap" if f["cap"] else f"caps {f['caps']}"
+    return (f"<!doctype html><meta charset=utf-8><title>E8 prompt control — {tag}</title>"
             "<style>body{font:13px/1.5 system-ui;padding:24px}table{border-collapse:collapse}"
             "th,td{border:1px solid #ccc;padding:3px 7px;text-align:right}"
             "th{background:#f4f4f4}caption{text-align:left;padding-bottom:8px;color:#444}</style>"
-            f"<table><caption>E8 C3 prompt control — {TAG}, job {JOB}, n=250/cell, 1024-token cap."
+            f"<table><caption>E8 C3 prompt control — {tag}, job {run['job']}, n=250/cell, {cap}."
             " Green is high. `·` = no cell (an arm has no row for its own pivot language)."
             " * = low-resource.</caption>"
             f"<tr><th></th>{head}</tr><tr><th>lang</th>{sub}</tr>{''.join(body)}</table>")
@@ -138,14 +195,22 @@ def md_table(t: pd.DataFrame, metric: str) -> list[str]:
     return out
 
 
-def markdown(t: pd.DataFrame, m: pd.DataFrame, sig: dict) -> str:
-    L = [f"# E8 · C3 prompt control — {TAG}, per language",
+def para(text: str) -> list[str]:
+    """Wrap a generated paragraph to the width the hand-written docs here use."""
+    return textwrap.fill(" ".join(text.split()), width=95).splitlines()
+
+
+def markdown(t: pd.DataFrame, m: pd.DataFrame, sig: dict, tag: str, run: dict,
+             f: dict, cue: dict) -> str:
+    cap = f"{f['cap']}-token decode cap" if f["cap"] else f"decode caps {f['caps']}"
+    undet_pct = f["n_undetectable"] / f["n_items"]
+    L = [f"# E8 · C3 prompt control — {tag}, per language",
          "",
-         f"**Generated by `scripts/e8_promptctl_table.py`. Do not hand-edit** — regenerate it, so",
-         f"these digits cannot drift from the CSV the way the superseded 295383 numbers did.",
+         "**Generated by `scripts/e8_promptctl_table.py`. Do not hand-edit** — regenerate it, so",
+         "these digits cannot drift from the CSV the way the superseded 295383 numbers did.",
          "",
-         f"Job **{JOB}** (2026-08-29), MGSM all-250 split, n=250 per cell, 1024-token decode cap,",
-         "vLLM. Source: `exports/e8c3_promptctl_" + TAG + "_2026-08-29/`.",
+         f"Job **{run['job']}** ({run['date']}), MGSM all-250 split, n=250 per cell, {cap},",
+         f"{run['decode']}, vLLM. Source: `exports/{run['bundle']}/`.",
          "",
          "The question these arms answer is whether multilingual reasoning gains can be had by",
          "*asking* — no residual-stream edit — and they are only readable side by side. `clean` is",
@@ -162,9 +227,11 @@ def markdown(t: pd.DataFrame, m: pd.DataFrame, sig: dict) -> str:
     L += ["", "`*` marks the four low-resource languages.", "",
           "## Accuracy", "", *md_table(t, "accuracy"), "",
           "## Response fidelity — the fraction answering *in* the asked language", "",
-          "Over detectable generations only, matching `response_fidelity` in the agg CSV. 16 of",
-          "17,750 generations are undetectable, so the convention moves nothing above the third",
-          "decimal — but it is not the same convention as `joint`, which counts them against you.",
+          *para("Over detectable generations only, matching `response_fidelity` in the agg CSV. "
+                f"{f['n_undetectable']} of {f['n_items']:,} generations are undetectable "
+                f"({undet_pct:.1%}), so that is the most the convention can move a cell — it is "
+                "not the same convention as `joint`, which counts an undetectable generation "
+                "against you."),
           "", *md_table(t, "fidelity"), "",
           "## Joint — correct **and** answered in the asked language", "",
           "The metric the paper leads with, included because accuracy and fidelity are not",
@@ -184,42 +251,69 @@ def markdown(t: pd.DataFrame, m: pd.DataFrame, sig: dict) -> str:
           "bootstrap CI excluding zero (up/down) from `promptctl_paired_*.csv`.",
           "",
           "## Two things to carry when quoting this table",
-          "",
-          "**`te`'s CoT gains are a truncation artifact, not a gain.** `te` is the one language",
-          "whose clean arm truncates heavily at 1024 (21.6% of items, against 3.6% under `en_cot`",
-          "and 0.0% under `zh_cot`), so the arms are not being scored on comparable outputs. It is",
-          "significant in both CoT arms and should be excluded from any claim about which languages",
-          "the prompt helps. `es` is the one clean significant `en_cot` gain.",
-          "",
-          "**The cue carries the gain, not the exemplars.** Reading the 2×2 down its columns is the",
-          "point of running it: holding the cue native recovers most of the fidelity at no accuracy",
-          "cost, so the `cot − cot_nativecue` contrast isolates the cue as a one-factor experiment.",
-          "Both pivots return +0.022 accuracy for it. The gain the prompt buys *is* the language",
-          "substitution — which is the same mechanism the E9 intervention grid shows, reached here",
-          "without any representation claim.",
           ""]
+
+    if f["trunc_flag"]:
+        L += para(
+            "**Truncation is not comparable in every cell.** These (lang, arm) cells truncate "
+            f"more than 5 points away from that language's own `clean` arm at this {cap}, so the "
+            "arms are not being scored on comparable outputs there and the cell should be "
+            "excluded from any claim about which languages the prompt helps:") + [""]
+        for lang, cond, base, tr in f["trunc_flag"]:
+            L.append(f"- `{lang}` / `{cond}` — {tr:.1%} against clean {base:.1%}")
+        L.append("")
+    else:
+        L += para(
+            "**No cell is truncation-confounded.** The worst truncation rate anywhere in the "
+            f"table is {f['max_trunc']:.1%}, and no arm differs from its language's `clean` arm by "
+            f"more than 5 points, so at this {cap} every arm is scored on outputs that ran to "
+            "completion. This is the check that has to be re-run per model, not inherited: the "
+            "same experiment on Qwen2.5-7B at a 1024-token cap truncated 21.6% of `te`'s clean "
+            "arm, and its `te` CoT gains were an artifact of that.") + [""]
+
+    if cue:
+        parts = ", ".join(f"`{p}` {v['acc']:+.3f} accuracy for {v['fid']:+.3f} fidelity"
+                          for p, v in cue.items())
+        L += para(
+            "**The cue is the one-factor experiment.** Reading the 2×2 down its columns is the "
+            "point of running it: `cot` and `cot_nativecue` share exemplars and languages, so "
+            "their difference isolates the answer cue and nothing else. Here that contrast is "
+            f"{parts}. Whatever accuracy the prompt buys is bought by substituting the language "
+            "— which is the same mechanism the E9 intervention grid shows, reached here without "
+            "any representation claim.") + [""]
     return "\n".join(L)
 
 
 def main() -> int:
-    items = pd.read_csv(ITEMS)
-    r = cells(items)
-    t = wide(r, METRICS + ["truncation"])
-    t.round(4).to_csv(results_path(f"E8_promptctl_table_{TAG}.csv", TAG))
-    out_html = results_path(f"E8_promptctl_table_{TAG}.html", TAG)
-    out_html.write_text(html(t))
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--tag", default="Qwen2.5-7B-Instruct", choices=sorted(RUNS),
+                    help="model tag; must have a RUNS entry naming its export bundle")
+    args = ap.parse_args()
+    tag, run = args.tag, RUNS[args.tag]
 
-    paired = pd.read_csv(PAIRED)
+    bundle = _root / "exports" / run["bundle"] / "data"
+    items = pd.read_csv(bundle / f"promptctl_items_{tag}.csv.gz")
+    r = cells(items)
+    f = facts(items, r)
+    t = wide(r, METRICS + ["truncation"])
+
+    out_csv = results_path(f"E8_promptctl_table_{tag}.csv", tag)
+    t.round(4).to_csv(out_csv)
+    out_html = results_path(f"E8_promptctl_table_{tag}.html", tag)
+    out_html.write_text(html(t, tag, run, f))
+
+    paired = pd.read_csv(bundle / f"promptctl_paired_{tag}.csv")
     sig = {}
     for cond, _, _ in ARMS:
         g = paired[paired.contrast == f"{cond}-clean"]
         if len(g):
             sig[cond] = f"[{(g.delta_lo > 0).sum()}↑ {(g.delta_hi < 0).sum()}↓ of {len(g)}]"
-    DOC.write_text(markdown(t, macro(r), sig))
+    doc = _root / "docs" / "experiments" / f"E8_promptctl_table_{tag}.md"
+    doc.write_text(markdown(t, macro(r), sig, tag, run, f, cue_contrast(r)))
 
-    print(f"wrote {results_path(f'E8_promptctl_table_{TAG}.csv', TAG)}")
+    print(f"wrote {out_csv}")
     print(f"wrote {out_html}")
-    print(f"wrote {DOC}")
+    print(f"wrote {doc}")
     return 0
 
 

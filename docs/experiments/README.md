@@ -70,11 +70,17 @@ estimate of the same language directions. That tension is the payoff of E4.
    [E9_results.md](E9_results.md) — no dot dominates the untouched model, but the frontier the grid
    was built to find is absent, and partly by its own construction: the dose ladder only ever
    samples the −1:1 diagonal, which is why the `lamgrid` sweep exists.
-8. [E8_promptctl_table.md](E8_promptctl_table.md) — the **C3 prompt control**, the deflationary
-   baseline the intervention has to beat: can you get the gain by *asking*, with no residual-stream
-   edit? Seven arms — a native baseline, a 2×2 of English/Chinese exemplars against whether the
-   answer cue moves with them, and two translate-test ceilings — read per language on Qwen2.5-7B.
-   Generated from the run bundle by [`scripts/e8_promptctl_table.py`](../../scripts/e8_promptctl_table.py);
+8. **The C3 prompt control**, one table per model — the deflationary baseline the intervention
+   has to beat: can you get the gain by *asking*, with no residual-stream edit? Seven arms — a
+   native baseline, a 2×2 of English/Chinese exemplars against whether the answer cue moves with
+   them, and two translate-test ceilings — read per language.
+   [E8_promptctl_table_Qwen2.5-7B-Instruct.md](E8_promptctl_table_Qwen2.5-7B-Instruct.md) is the
+   greedy 1024-cap run;
+   [E8_promptctl_table_DeepSeek-R1-Distill-Qwen-7B.md](E8_promptctl_table_DeepSeek-R1-Distill-Qwen-7B.md)
+   is the reasoning-model replication at a 16384 cap with sampling. **Read either one's own
+   truncation and noise-floor notes before quoting it, and do not put the two on a shared axis** —
+   they differ in both cap and decode. Both are generated from their run bundles by
+   [`scripts/e8_promptctl_table.py`](../../scripts/e8_promptctl_table.py) (`--tag`);
    the surrounding argument is in [../workshop/paper_outline.md](../workshop/paper_outline.md) § 5
    and the campaign ledger's `c3` section.
 9. [decisions.md](decisions.md) — resolved study-design choices (sample size `n`, models,
