@@ -55,8 +55,11 @@ ENGINE_ARG="${3:-}"
 # thinking-OFF run would quietly come back thinking-ON. Only meaningful for models whose template
 # honours the flag -- Qwen3. R1-distill and GLM-Z1 emit `<think>` unconditionally and ignore it.
 THINK_ARG="${4:-}"
+# `think` exports 1 rather than doing nothing: the flag is also what stamps the OUTPUT TAG, and
+# without it both Qwen3 runs write promptctl_*_Qwen3-8B.csv and clobber each other.
 case "${THINK_ARG:-}" in
-  ""|think)   ;;
+  "")       ;;
+  think)    export E5_ENABLE_THINKING=1 ;;
   nothink)  export E5_ENABLE_THINKING=0 ;;
   *) echo "ERROR: thinking '$THINK_ARG' unknown (want think|nothink)" >&2; exit 2 ;;
 esac

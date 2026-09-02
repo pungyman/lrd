@@ -104,6 +104,15 @@ N_SHOT = int(os.environ.get("PC_NSHOT", "8"))
 _SPEC = model_spec(cfg.model_name)
 _PC_MAX_NEW_ENV = os.environ.get("PC_MAX_NEW")
 MAX_NEW = int(_PC_MAX_NEW_ENV) if _PC_MAX_NEW_ENV else (_SPEC.max_new_tokens or 512)
+
+# Output tag. All three CSVs key on the model tag alone, so the SAME model run twice -- Qwen3
+# thinking-ON and thinking-OFF -- would overwrite each other's results, and would interleave into a
+# corrupt file if the two jobs ran concurrently. When a mode is asked for explicitly, stamp it.
+# Left bare when E5_ENABLE_THINKING is unset, so every committed artifact keeps its filename:
+# Qwen2.5-7B and the forced-`<think>` models (R1-distill, GLM-Z1) never set it.
+_THINK_ENV = os.environ.get("E5_ENABLE_THINKING")
+OUT_TAG = TAG if _THINK_ENV is None else (
+    f"{TAG}_{'think' if _THINK_ENV not in ('', '0', 'false', 'False') else 'nothink'}")
 # Which problems to score. `test` = the frozen seeded half (125/lang), the split every A1 number
 # uses; `all` = all 250, which is what E9 scores. The split exists to protect a TUNED
 # hyperparameter (lambda was selected on dev in E6) and C3 tunes nothing -- three fixed prompts, no
@@ -237,6 +246,7 @@ def main() -> None:
     n = len(conds["clean"])
     per_lang = n // max(1, len(LANGS))
     print(f"model={cfg.model_name} engine={ENGINE} langs={LANGS} n_shot={N_SHOT} "
+          f"out_tag={OUT_TAG} "
           f"max_new={MAX_NEW} ({'PC_MAX_NEW' if _PC_MAX_NEW_ENV else 'registry'}) "
           f"reasoning={_SPEC.is_reasoning} sampling={_SPEC.gen.do_sample} "
           f"split={SPLIT} pivots={PIVOTS} native_cue={NATIVE_CUE}")
@@ -292,7 +302,7 @@ def main() -> None:
         frames.append(df)
 
     items_df = pd.concat(frames, ignore_index=True)
-    items_df.to_csv(OUT / f"promptctl_items_{TAG}.csv", index=False)
+    items_df.to_csv(OUT / f"promptctl_items_{OUT_TAG}.csv", index=False)
     finalize(items_df)
 
 
@@ -307,7 +317,7 @@ def finalize(items_df: pd.DataFrame) -> None:
     # Same pattern as e7_fixed_headtohead.py / e6_phase2_behavioral.py.
     agg = pd.concat([aggregate(g).assign(cond=c) for c, g in items_df.groupby("cond")],
                     ignore_index=True)
-    agg.to_csv(OUT / f"promptctl_agg_{TAG}.csv", index=False)
+    agg.to_csv(OUT / f"promptctl_agg_{OUT_TAG}.csv", index=False)
     # `paired_delta` emits no column naming the comparison, so stamp `contrast` ourselves before
     # concatenating: without it the two blocks of rows are indistinguishable in the CSV and the
     # reader has to know the concat order to tell an en_cot delta from an en_question one.
@@ -327,9 +337,9 @@ def finalize(items_df: pd.DataFrame) -> None:
         sub = items_df[items_df.lang.isin(langs_c)]
         paired_frames.append(paired_delta(sub, c, "clean").assign(contrast=f"{c}-clean"))
     paired = pd.concat(paired_frames, ignore_index=True)
-    paired.to_csv(OUT / f"promptctl_paired_{TAG}.csv", index=False)
+    paired.to_csv(OUT / f"promptctl_paired_{OUT_TAG}.csv", index=False)
 
-    print(f"\nwrote promptctl_{{items,agg,paired}}_{TAG}.csv to {OUT}")
+    print(f"\nwrote promptctl_{{items,agg,paired}}_{OUT_TAG}.csv to {OUT}")
     print("\n--- accuracy / response fidelity by condition (mean over languages) ---")
     # `aggregate` names the accuracy column `acc`, not `accuracy`.
     print(agg.groupby("cond")[["acc", "response_fidelity"]].mean().to_string())
