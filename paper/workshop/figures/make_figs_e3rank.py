@@ -193,12 +193,85 @@ def _parse(path: pathlib.Path) -> tuple[str, str]:
     return mode, tag
 
 
+# Emphasis, not decoration: the operating point is drawn heaviest, and the architecturally
+# identical control next to it. Distinct markers so the contrast survives greyscale.
+CROSS = {
+    "Qwen2.5-7B-Instruct":        ("#c8481f", "o", 2.6, "Qwen2.5-7B  (operating point)"),
+    "DeepSeek-R1-Distill-Qwen-7B": ("#1f6fb4", "s", 2.0, "R1-Distill-7B  (same architecture)"),
+    "Qwen3-8B":                   ("#4f8a2e", "^", 2.0, "Qwen3-8B"),
+}
+
+
+def fig_cross_model(frames: dict, mode: str) -> pathlib.Path | None:
+    """rho vs RELATIVE DEPTH, one line per model, at the protocol arm (alg1, rank 10).
+
+    Relative depth on the x-axis, not raw layer: the models are 28, 36 and 28 layers deep, and
+    the claim is that the trough sits at the same *fraction* of the stack in all of them. Raw
+    layer numbers would make three troughs at 59-67% look like three different findings.
+
+    rho is NOT normalized per model. Qwen3-8B genuinely sits higher and troughs shallower, and
+    flattening that to compare shapes would hide a real difference in how dispersed its language
+    geometry is. The shape claim is carried by the trough markers and the step annotation instead.
+    """
+    have = [t for t in CROSS if t in frames]
+    if len(have) < 2:
+        return None
+    fig, ax = plt.subplots(figsize=(8.2, 5.0))
+    note = []
+    for tag in have:
+        df = frames[tag]
+        a = df[(df.subspace == "alg1") & (df["rank"] == 10)].sort_values("layer")
+        layers, rho = a.layer.tolist(), a.rho_perprompt.tolist()
+        span = max(layers)
+        t_layer, t_val, _g, _gv = interior_trough(layers, rho)
+        colour, marker, lw, label = CROSS[tag]
+        ax.plot([l / span for l in layers], rho, color=colour, lw=lw, marker=marker, ms=3.6,
+                label=label, zorder=3)
+        ax.plot([t_layer / span], [t_val], marker=marker, ms=11, mfc="none", mec=colour,
+                mew=2.0, zorder=4)
+        # Two ways to say "abrupt", because sigma alone misleads here. Qwen3-8B LOOKS steep on
+        # this axis, but it spends three layers climbing; Qwen2.5-7B spends one. The share of the
+        # three-layer recovery banked in the first layer separates them (86% vs 22% vs 1-6%) and
+        # is stable across both corpora, where sigma is not.
+        ser = a.set_index("layer").rho_perprompt
+        d = ser.diff()
+        step = d.get(t_layer + 1, float("nan"))
+        sd = d.drop(index=[i for i in [t_layer + 1] if i in d.index]).std()
+        r1, r3 = ser.get(t_layer + 1, float("nan")) - ser[t_layer], ser.get(t_layer + 3, float("nan")) - ser[t_layer]
+        share = (r1 / r3 * 100) if r3 and r3 == r3 and abs(r3) > 1e-9 else float("nan")
+        note.append(f"{label.split('  ')[0]}: L{t_layer} ({t_layer/span:.0%})   "
+                    f"step {step:+.3f} ({step/sd:.1f}$\\sigma$)   "
+                    f"{share:.0f}% of recovery in 1 layer")
+    ax.axvspan(0.55, 0.70, color="#000000", alpha=0.045, zorder=0)
+    # Mid-height: the legend occupies the bottom of the band and the per-model note the top.
+    ax.text(0.625, 0.30, "55-70%\ndepth", ha="center", fontsize=8, color=INK2,
+            linespacing=1.4, transform=ax.get_xaxis_transform())
+    ax.text(0.02, 0.975, "\n".join(note), transform=ax.transAxes, va="top", fontsize=8.5,
+            color=INK, linespacing=1.5)
+    ax.set_xlabel("relative depth  (layer / final layer)")
+    ax.set_ylabel(r"captured fraction $\rho$   (alg1, rank 10, held-out)")
+    ax.set_ylim(0, 1)
+    ax.set_xlim(-0.02, 1.02)
+    ax.legend(loc="lower right", frameon=False, fontsize=9)
+    ax.set_title(rf"E3 · the trough is universal, the step is not — {CORPUS.get(mode, mode)}",
+                 fontsize=11, color=INK)
+    _style(ax)
+    fig.tight_layout()
+    out = OUT / f"fig_rho_cross_model_{mode}"
+    for ext in ("pdf", "png"):
+        fig.savefig(f"{out}.{ext}", dpi=200, bbox_inches="tight")
+    plt.close(fig)
+    print(f"  wrote {out}.pdf / .png   ({len(have)} models: {', '.join(have)})")
+    return out
+
+
 def main(argv: list[str]) -> int:
     paths = ([pathlib.Path(a) for a in argv[1:]] if len(argv) > 1
              else sorted(pathlib.Path(p) for p in glob.glob(str(E3 / "*" / "E3_rank_sweep_*.csv"))))
     if not paths:
         print(f"no E3 rank-sweep CSVs under {E3}/ — run the `sweep` phase first.", file=sys.stderr)
         return 3
+    frames: dict[str, dict] = {}
     for p in paths:
         if not p.exists():
             print(f"missing: {p}", file=sys.stderr)
@@ -214,6 +287,9 @@ def main(argv: list[str]) -> int:
         print(f"{p}  ({len(df)} rows, mode={mode}, tag={tag})")
         fig_rho_by_layer(df, mode, tag)
         fig_rank_curve(df, mode, tag)
+        frames.setdefault(mode, {})[tag] = df
+    for mode, by_tag in sorted(frames.items()):
+        fig_cross_model(by_tag, mode)
     return 0
 
 
