@@ -31,6 +31,100 @@ below re-litigates them.
 
 ---
 
+## PICK UP HERE — three Qwen3-8B jobs left in flight 2026-09-02 ~16:00 IST
+
+Written as a hand-off because the session that launched them was expected to lose its login. Delete
+this section once the runs are read out; everything in it is also recorded in full in the `c3`
+sections below.
+
+**Step 1 — `scripts/status.sh`, then look at these three job ids.**
+
+| job | what | wall | expected |
+|---|---|---|---|
+| 301259 | GPU smoke gating the other two, both thinking modes | 1 h | ~10–20 min |
+| 301260 | `c3 Qwen/Qwen3-8B vllm think` | 12 h | 5–8 h (R1-Distill took 3 h 35 m) |
+| 301261 | `c3 Qwen/Qwen3-8B vllm nothink` | 4 h | 1–1.5 h |
+
+`sacct -j 301259,301260,301261 --format=JobID%10,JobName%22,State%14,ExitCode,Elapsed,NodeList`
+
+**Step 2 — read the outcome against these three cases, in order.**
+
+1. **301259 FAILED → 301260/301261 will show `DependencyNeverSatisfied` and never ran.** This is the
+   gate doing its job, not a lost afternoon. The smoke prints exactly which of its four checks
+   failed; the two that matter are zero-token generations (the KV window is too small — raise
+   `E5_VLLM_MAX_MODEL_LEN`, Correction #4) and a surviving literal `<think>` (the trace is being cut,
+   which makes `strip_reasoning` return `""` so items score WRONG, not truncated). Fix, then
+   resubmit all three with the commands at the bottom of this section. **`scancel` the two dependent
+   jobs first** if they are still sitting there.
+2. **All three COMPLETED rc=0** — the good case. Go to step 3.
+3. **301260 killed at 12:00:00 walltime.** `c3` does **not** shard or resume: the phase writes
+   nothing until the end, so a walltime kill loses all of it and the fix is a resubmit at a longer
+   wall, not a resume. If it got close, resubmit at `--time=20:00:00` (a40 allows 4 days) and
+   consider that Qwen3 thinking traces are long. **Nothing is salvageable from the log.**
+
+**Step 3 — when the two c3 jobs are green, the read-out is four commands.**
+
+```bash
+# 1. the aggregates land as promptctl_{items,agg,paired}_Qwen3-8B_{think,nothink}.csv in results/E8/
+ls -la results/E8/promptctl_*_Qwen3-8B_*.csv
+
+# 2. push the raw CSVs off-cluster (the in-job sync ALWAYS fails on a compute node — expected)
+.venv/bin/python scripts/prajna/hf_sync_results.py --tag Qwen3-8B
+
+# 3. the per-language table. NOTE: needs a RUNS entry first — see the caveat below.
+.venv/bin/python scripts/e8_promptctl_table.py --tag Qwen3-8B_think
+
+# 4. bank a bundle like exports/e8c3_promptctl_DeepSeek-R1-Distill-Qwen-7B_2026-09-02/,
+#    whitelist it by name in .gitignore, commit, push.
+```
+
+**The one thing that will bite you in step 3.** `scripts/e8_promptctl_table.py` reads a committed
+export **bundle**, not `results/`, and dispatches on a `RUNS` dict keyed by tag. `Qwen3-8B_think`
+and `Qwen3-8B_nothink` have no entries yet, and `--tag` is `choices`-constrained to the RUNS keys, so
+it will refuse with `argparse: invalid choice` until you add two — each naming its job id, date,
+bundle directory, and decode string (`sampling per model card
+(temperature 0.6, top_p 0.95, top_k 20)` for think; the same for nothink, which also samples — only
+the cap and the `enable_thinking` flag differ). Build the bundle first, then add the entry. All the
+prose in the generated doc is computed from the data, so nothing else needs editing per model.
+
+**What the numbers should be compared against — and what they must not be.** The two Qwen3 runs are
+a matched pair: same model, same items, same decode, differing only in `enable_thinking`, so
+`think − nothink` is a genuine one-factor contrast and the most interesting thing here. Against the
+*other* models it is much weaker: Qwen2.5-7B is greedy at a 1024 cap and R1-Distill samples at
+16384, so a `clean` accuracy difference across models confounds cap and decode. Use the
+`{p}_question` replicate spread in each run as its own noise floor before calling any CoT-arm
+delta real — on R1-Distill that floor was five times the 7B's, and it swallowed the entire `en_cot`
+effect.
+
+**Two things are owed before any *E9* arm runs on the new env** (neither blocks these c3 runs, which
+are prompt-only, `hooks=None`): the first-token gate,
+`sbatch scripts/prajna/vllm_firsttoken_prajna.sbatch Qwen/Qwen3-8B` — **not** end-to-end `pred`
+agreement, which is the wrong instrument (Correction #2) — and the V1 question: vLLM 0.8.5 runs its
+engine core in a **separate process**, where the in-process forward hook `src/vllm_backend.py`
+installs cannot reach the model, so an intervention arm needs `VLLM_ENABLE_V1_MULTIPROCESSING=0`
+or `VLLM_USE_V1=0`. Untested either way.
+
+**The exact resubmit commands**, from the repo root. `a40`, not `dgx` — Qwen3-8B peaks at 33.88 GiB
+of a 44.40 GiB card, so a 40 GB A100 is *tighter*, and `l40` was at its `MaxSubmitJobsPerUser=5`
+cap. The model, engine and thinking mode are all **positional**: jobs run `--export=NONE`, so
+`E5_ENABLE_THINKING=0 sbatch ...` is dropped in silence and a thinking-OFF run comes back
+thinking-ON, into the *same* filename.
+
+```bash
+S=$(sbatch --parsable --job-name=lrd-qwen3-smoke --partition=a40 --qos=a40 --time=01:00:00 \
+      scripts/prajna/qwen3_smoke_prajna.sbatch Qwen/Qwen3-8B)
+sbatch --job-name=e8-c3-qwen3-think   --partition=a40 --qos=a40 --time=12:00:00 \
+  --dependency=afterok:$S scripts/prajna/e8_prajna.sbatch c3 Qwen/Qwen3-8B vllm think
+sbatch --job-name=e8-c3-qwen3-nothink --partition=a40 --qos=a40 --time=04:00:00 \
+  --dependency=afterok:$S scripts/prajna/e8_prajna.sbatch c3 Qwen/Qwen3-8B vllm nothink
+```
+
+Everything else from this session is already committed and pushed to `origin/shaanil` (`01bdf7d`,
+`3cc1c53`, `3ff00e3`): the DeepSeek c3 read-out and its bundle, the per-tag table script, the
+`vllm-lrd-qwen3` env and its setup script, and the smoke. A laptop `git pull` has all of it.
+
+---
+
 ## The new-model `c3` prompt-control runs: R1-Distill is in flight, Qwen3-8B cannot run on this vLLM (2026-09-02)
 
 Three E8 `c3` jobs went out at 11:35 today, before this session started, and none had been recorded
