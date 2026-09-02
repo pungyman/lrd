@@ -1175,6 +1175,42 @@ That is also why a `clean` accuracy difference between the two tables is not a m
 cap and decode both moved. Worth flagging separately, because it is not explained by either:
 **clean `sw` is 0.064 here against the 7B's 0.208** — the lowest clean cell in either table.
 
+#### Qwen3-8B c3 re-run — 301259 (gate) → 301260 (think) / 301261 (nothink), launched 2026-09-02
+
+On the user's explicit go-ahead. All three on `a40`, **not** `dgx` — Qwen3-8B peaked at 33.88 GiB
+of a 44.40 GiB L40S, so a 40 GB A100 is the tighter card, and `l40` was at its
+`MaxSubmitJobsPerUser=5` cap with the user's own dora/rft jobs.
+
+| job | what | wall | depends on |
+|---|---|---|---|
+| **301259** | `qwen3_smoke_prajna.sbatch` — GPU smoke, both modes, 8 items x {en,sw} | 01:00:00 | — |
+| **301260** | `c3 Qwen/Qwen3-8B vllm think` → `promptctl_*_Qwen3-8B_think.csv` | 12:00:00 | `afterok:301259` |
+| **301261** | `c3 Qwen/Qwen3-8B vllm nothink` → `promptctl_*_Qwen3-8B_nothink.csv` | 04:00:00 | `afterok:301259` |
+
+**Why a gate at all, when the c3 phases would fail fast anyway.** The `KeyError` class of failure
+does surface in minutes — but the failures a fresh engine actually costs you are the *quiet* ones:
+a KV window that returns zero tokens with `finish_reason="length"` instead of erroring
+(Correction #4, which floored `te` for a month), or a thinking template whose `<think>` never
+closes, so `strip_reasoning` returns `""` and every item scores WRONG rather than truncated. c3
+writes nothing until the end and does not resume, so either of those costs the whole 12 h arm.
+`scripts/qwen3_vllm_smoke.py` runs the *same* seam c3 does — `run_eval` with `model=None` under
+`E5_ENGINE=vllm`, window sized from the actual longest prompt — over 8 items x {`en`, `sw`}, and
+fails on zero-token generations, a surviving literal `<think>`, or `en` accuracy under 0.5. `en`
+is the ceiling check and `sw` the floor check.
+
+This is **not** `vllm_firsttoken_prajna.sbatch`. That gate validates the *intervention* seam
+(vLLM/HF first-token equivalence under an `InterventionSpec`), which c3 never touches — c3 is
+prompt-only, `hooks=None`. The first-token gate is still owed before any **E9** arm runs on this
+env, and that remains open along with the V1-multiprocessing question.
+
+Preflight, all clean before submitting: prefetch verified (corpus + MGSM(train,test)x11 + snapshot
+all local); `PC_DRYRUN` for **both** modes returns 17,750 generations over 7 conditions with
+`clean: 2750` (so `PC_LANGS` took) and, critically, **distinct output tags** — `Qwen3-8B_think`
+and `Qwen3-8B_nothink`, `max_new` 16384 vs 1024, `reasoning=True` vs `False`. Without that stamp
+the two runs would overwrite each other, and run concurrently they would interleave into one
+corrupt file; `E5_ENABLE_THINKING` is passed **positionally** (4th arg) for the same
+`--export=NONE` reason the model is.
+
 #### Qwen3-8B c3 (301052 / 301053) — blocked on the vLLM env, not on the science
 
 Both died in ~1 minute with `KeyError: 'qwen3'` raised from
