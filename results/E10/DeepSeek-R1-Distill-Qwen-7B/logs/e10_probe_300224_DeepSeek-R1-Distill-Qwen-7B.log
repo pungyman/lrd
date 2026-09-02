@@ -1,0 +1,178 @@
+========================================================
+SLURM JOB 300224 | phase=probe | node=cn44-l40.prajna.iitb.ac.in
+model=deepseek-ai/DeepSeek-R1-Distill-Qwen-7B tag=DeepSeek-R1-Distill-Qwen-7B n=7500 repo=/home/vis-comp/vaibhav.rathore/shaanil/LRD
+========================================================
+-rw-r--r-- 1 vaibhav.rathore vis-comp 33116165899 Sep  1 09:25 /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/acts_DeepSeek-R1-Distill-Qwen-7B_n7500_stratified-s0.pt
+-rw-r--r-- 1 vaibhav.rathore vis-comp  1103876983 Sep  1 15:08 /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/mgsm_acts_DeepSeek-R1-Distill-Qwen-7B_nshot0.pt
+[    0.1s] loading /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/acts_DeepSeek-R1-Distill-Qwen-7B_n7500_stratified-s0.pt
+[   24.9s] loading /home/vis-comp/vaibhav.rathore/shaanil/LRD/data/activations/mgsm_acts_DeepSeek-R1-Distill-Qwen-7B_nshot0.pt
+           tag=DeepSeek-R1-Distill-Qwen-7B d=3584 layers=28 trough=L16 | MGSM 250 items x 11 langs | slices=['dose', 'layer', 'rank']
+           99 arm cells over 28 layers (~990 probe fits + baselines)
+           floor measured at layers [0, 16, 27] x 5 perms (others inherit the mean — see _floor)
+[ 7572.4s] L0   clean=1.0000 floor=0.0911 | 2 arms
+           L0   alg1     r=10   lam=1.00  frozen=0.5418 retrained=1.0000 gap=+0.4582
+           L0   diffpca  r=10   lam=1.00  frozen=0.5113 retrained=1.0000 gap=+0.4887
+[ 7923.7s] layer 0 done in 7897.7s (1/28)
+[ 8003.0s] L1   clean=1.0000 floor=0.0911 (inherited) | 2 arms
+           L1   alg1     r=10   lam=1.00  frozen=0.2887 retrained=1.0000 gap=+0.7113
+           L1   diffpca  r=10   lam=1.00  frozen=0.3884 retrained=1.0000 gap=+0.6116
+[ 8354.9s] layer 1 done in 431.2s (2/28)
+[ 8400.4s] L2   clean=1.0000 floor=0.0911 (inherited) | 2 arms
+           L2   alg1     r=10   lam=1.00  frozen=0.6007 retrained=1.0000 gap=+0.3993
+           L2   diffpca  r=10   lam=1.00  frozen=0.5353 retrained=1.0000 gap=+0.4647
+[ 8620.9s] layer 2 done in 266.0s (3/28)
+[ 8686.3s] L3   clean=1.0000 floor=0.0911 (inherited) | 2 arms
+           L3   alg1     r=10   lam=1.00  frozen=0.8862 retrained=1.0000 gap=+0.1138
+           L3   diffpca  r=10   lam=1.00  frozen=0.8753 retrained=1.0000 gap=+0.1247
+[ 8958.5s] layer 3 done in 337.6s (4/28)
+[ 9031.8s] L4   clean=1.0000 floor=0.0911 (inherited) | 2 arms
+           L4   alg1     r=10   lam=1.00  frozen=0.9091 retrained=1.0000 gap=+0.0909
+           L4   diffpca  r=10   lam=1.00  frozen=0.9091 retrained=1.0000 gap=+0.0909
+[ 9316.5s] layer 4 done in 358.0s (5/28)
+[ 9392.2s] L5   clean=1.0000 floor=0.0911 (inherited) | 2 arms
+           L5   alg1     r=10   lam=1.00  frozen=0.8087 retrained=1.0000 gap=+0.1913
+           L5   diffpca  r=10   lam=1.00  frozen=0.7273 retrained=1.0000 gap=+0.2727
+[ 9689.6s] layer 5 done in 373.1s (6/28)
+[ 9749.0s] L6   clean=1.0000 floor=0.0911 (inherited) | 2 arms
+           L6   alg1     r=10   lam=1.00  frozen=0.7356 retrained=1.0000 gap=+0.2644
+           L6   diffpca  r=10   lam=1.00  frozen=0.8182 retrained=1.0000 gap=+0.1818
+[10030.7s] layer 6 done in 341.1s (7/28)
+[10091.0s] L7   clean=1.0000 floor=0.0911 (inherited) | 2 arms
+           L7   alg1     r=10   lam=1.00  frozen=0.8818 retrained=1.0000 gap=+0.1182
+           L7   diffpca  r=10   lam=1.00  frozen=0.8287 retrained=1.0000 gap=+0.1713
+[10381.1s] layer 7 done in 350.4s (8/28)
+[10426.7s] L8   clean=1.0000 floor=0.0911 (inherited) | 2 arms
+           L8   alg1     r=10   lam=1.00  frozen=0.9265 retrained=1.0000 gap=+0.0735
+           L8   diffpca  r=10   lam=1.00  frozen=0.8258 retrained=1.0000 gap=+0.1742
+[10630.4s] layer 8 done in 249.3s (9/28)
+[10682.9s] L9   clean=1.0000 floor=0.0911 (inherited) | 2 arms
+           L9   alg1     r=10   lam=1.00  frozen=0.9935 retrained=1.0000 gap=+0.0065
+           L9   diffpca  r=10   lam=1.00  frozen=0.8713 retrained=1.0000 gap=+0.1287
+[10934.5s] layer 9 done in 304.2s (10/28)
+[10995.8s] L10  clean=1.0000 floor=0.0911 (inherited) | 2 arms
+           L10  alg1     r=10   lam=1.00  frozen=1.0000 retrained=1.0000 gap=+0.0000
+           L10  diffpca  r=10   lam=1.00  frozen=0.9756 retrained=1.0000 gap=+0.0244
+[11257.8s] layer 10 done in 323.3s (11/28)
+[11331.2s] L11  clean=1.0000 floor=0.0911 (inherited) | 2 arms
+           L11  alg1     r=10   lam=1.00  frozen=0.9978 retrained=1.0000 gap=+0.0022
+           L11  diffpca  r=10   lam=1.00  frozen=0.9000 retrained=1.0000 gap=+0.1000
+[11593.4s] layer 11 done in 335.6s (12/28)
+[11655.8s] L12  clean=1.0000 floor=0.0911 (inherited) | 2 arms
+           L12  alg1     r=10   lam=1.00  frozen=0.9422 retrained=1.0000 gap=+0.0578
+           L12  diffpca  r=10   lam=1.00  frozen=0.8255 retrained=1.0000 gap=+0.1745
+[11912.0s] layer 12 done in 318.6s (13/28)
+[11978.9s] L13  clean=1.0000 floor=0.0911 (inherited) | 2 arms
+           L13  alg1     r=10   lam=1.00  frozen=0.9425 retrained=1.0000 gap=+0.0575
+           L13  diffpca  r=10   lam=1.00  frozen=0.9058 retrained=1.0000 gap=+0.0942
+[12290.4s] layer 13 done in 378.4s (14/28)
+[12372.7s] L14  clean=1.0000 floor=0.0911 (inherited) | 2 arms
+           L14  alg1     r=10   lam=1.00  frozen=0.9985 retrained=1.0000 gap=+0.0015
+           L14  diffpca  r=10   lam=1.00  frozen=0.9967 retrained=1.0000 gap=+0.0033
+[12666.4s] layer 14 done in 376.0s (15/28)
+[12730.1s] L15  clean=1.0000 floor=0.0911 (inherited) | 2 arms
+           L15  alg1     r=10   lam=1.00  frozen=0.9945 retrained=1.0000 gap=+0.0055
+           L15  diffpca  r=10   lam=1.00  frozen=0.9840 retrained=1.0000 gap=+0.0160
+[12964.4s] layer 15 done in 298.0s (16/28)
+[25475.0s] L16  clean=1.0000 floor=0.0889 | 45 arms
+           L16  alg1     r=1    lam=1.00  frozen=1.0000 retrained=1.0000 gap=+0.0000
+           L16  alg1     r=2    lam=1.00  frozen=1.0000 retrained=1.0000 gap=+0.0000
+           L16  alg1     r=3    lam=1.00  frozen=1.0000 retrained=1.0000 gap=+0.0000
+           L16  alg1     r=5    lam=1.00  frozen=0.9996 retrained=1.0000 gap=+0.0004
+           L16  alg1     r=10   lam=0.00  frozen=1.0000 retrained=1.0000 gap=+0.0000
+           L16  alg1     r=10   lam=0.25  frozen=1.0000 retrained=1.0000 gap=+0.0000
+           L16  alg1     r=10   lam=0.50  frozen=1.0000 retrained=1.0000 gap=+0.0000
+           L16  alg1     r=10   lam=0.75  frozen=0.9996 retrained=1.0000 gap=+0.0004
+           L16  alg1     r=10   lam=1.00  frozen=0.9458 retrained=1.0000 gap=+0.0542
+           L16  diffpca  r=1    lam=1.00  frozen=1.0000 retrained=1.0000 gap=+0.0000
+           L16  diffpca  r=2    lam=1.00  frozen=1.0000 retrained=1.0000 gap=+0.0000
+           L16  diffpca  r=3    lam=1.00  frozen=1.0000 retrained=1.0000 gap=+0.0000
+           L16  diffpca  r=5    lam=1.00  frozen=0.9964 retrained=1.0000 gap=+0.0036
+           L16  diffpca  r=10   lam=0.00  frozen=1.0000 retrained=1.0000 gap=+0.0000
+           L16  diffpca  r=10   lam=0.25  frozen=1.0000 retrained=1.0000 gap=+0.0000
+           L16  diffpca  r=10   lam=0.50  frozen=1.0000 retrained=1.0000 gap=+0.0000
+           L16  diffpca  r=10   lam=0.75  frozen=0.9989 retrained=1.0000 gap=+0.0011
+           L16  diffpca  r=10   lam=1.00  frozen=0.9255 retrained=1.0000 gap=+0.0745
+           L16  diffpca  r=20   lam=1.00  frozen=0.9313 retrained=1.0000 gap=+0.0687
+           L16  diffpca  r=50   lam=1.00  frozen=0.9920 retrained=1.0000 gap=+0.0080
+           L16  diffpca  r=100  lam=1.00  frozen=0.9949 retrained=1.0000 gap=+0.0051
+           L16  pooled   r=1    lam=1.00  frozen=1.0000 retrained=1.0000 gap=+0.0000
+           L16  pooled   r=2    lam=1.00  frozen=1.0000 retrained=1.0000 gap=+0.0000
+           L16  pooled   r=3    lam=1.00  frozen=0.9993 retrained=1.0000 gap=+0.0007
+           L16  pooled   r=5    lam=1.00  frozen=0.9985 retrained=1.0000 gap=+0.0015
+           L16  pooled   r=10   lam=0.00  frozen=1.0000 retrained=1.0000 gap=+0.0000
+           L16  pooled   r=10   lam=0.25  frozen=1.0000 retrained=1.0000 gap=+0.0000
+           L16  pooled   r=10   lam=0.50  frozen=1.0000 retrained=1.0000 gap=+0.0000
+           L16  pooled   r=10   lam=0.75  frozen=1.0000 retrained=1.0000 gap=+0.0000
+           L16  pooled   r=10   lam=1.00  frozen=0.9920 retrained=1.0000 gap=+0.0080
+           L16  pooled   r=20   lam=1.00  frozen=0.9909 retrained=1.0000 gap=+0.0091
+           L16  pooled   r=50   lam=1.00  frozen=0.9956 retrained=1.0000 gap=+0.0044
+           L16  pooled   r=100  lam=1.00  frozen=0.9916 retrained=1.0000 gap=+0.0084
+           L16  random   r=1    lam=1.00  frozen=1.0000 retrained=1.0000 gap=+0.0000
+           L16  random   r=2    lam=1.00  frozen=1.0000 retrained=1.0000 gap=+0.0000
+           L16  random   r=3    lam=1.00  frozen=1.0000 retrained=1.0000 gap=+0.0000
+           L16  random   r=5    lam=1.00  frozen=1.0000 retrained=1.0000 gap=+0.0000
+           L16  random   r=10   lam=0.00  frozen=1.0000 retrained=1.0000 gap=+0.0000
+           L16  random   r=10   lam=0.25  frozen=1.0000 retrained=0.9996 gap=-0.0004
+           L16  random   r=10   lam=0.50  frozen=1.0000 retrained=0.9996 gap=-0.0004
+           L16  random   r=10   lam=0.75  frozen=1.0000 retrained=1.0000 gap=+0.0000
+           L16  random   r=10   lam=1.00  frozen=1.0000 retrained=1.0000 gap=+0.0000
+           L16  random   r=20   lam=1.00  frozen=1.0000 retrained=1.0000 gap=+0.0000
+           L16  random   r=50   lam=1.00  frozen=1.0000 retrained=1.0000 gap=+0.0000
+           L16  random   r=100  lam=1.00  frozen=1.0000 retrained=1.0000 gap=+0.0000
+[32037.6s] layer 16 done in 19073.2s (17/28)
+[32098.7s] L17  clean=1.0000 floor=0.0900 (inherited) | 2 arms
+           L17  alg1     r=10   lam=1.00  frozen=0.8618 retrained=1.0000 gap=+0.1382
+           L17  diffpca  r=10   lam=1.00  frozen=0.8596 retrained=1.0000 gap=+0.1404
+[32352.0s] layer 17 done in 314.4s (18/28)
+[32442.3s] L18  clean=1.0000 floor=0.0900 (inherited) | 2 arms
+           L18  alg1     r=10   lam=1.00  frozen=0.8073 retrained=1.0000 gap=+0.1927
+           L18  diffpca  r=10   lam=1.00  frozen=0.8291 retrained=1.0000 gap=+0.1709
+[32795.5s] layer 18 done in 443.5s (19/28)
+[32853.2s] L19  clean=1.0000 floor=0.0900 (inherited) | 2 arms
+           L19  alg1     r=10   lam=1.00  frozen=0.9498 retrained=1.0000 gap=+0.0502
+           L19  diffpca  r=10   lam=1.00  frozen=0.8320 retrained=1.0000 gap=+0.1680
+[33141.5s] layer 19 done in 346.0s (20/28)
+[33197.6s] L20  clean=0.9996 floor=0.0900 (inherited) | 2 arms
+           L20  alg1     r=10   lam=1.00  frozen=0.8789 retrained=0.9996 gap=+0.1207
+           L20  diffpca  r=10   lam=1.00  frozen=0.9451 retrained=1.0000 gap=+0.0549
+[33451.7s] layer 20 done in 310.2s (21/28)
+[33490.4s] L21  clean=1.0000 floor=0.0900 (inherited) | 2 arms
+           L21  alg1     r=10   lam=1.00  frozen=0.8615 retrained=0.9996 gap=+0.1382
+           L21  diffpca  r=10   lam=1.00  frozen=0.8822 retrained=0.9996 gap=+0.1175
+[33692.4s] layer 21 done in 240.7s (22/28)
+[33729.8s] L22  clean=1.0000 floor=0.0900 (inherited) | 2 arms
+           L22  alg1     r=10   lam=1.00  frozen=0.9396 retrained=0.9993 gap=+0.0596
+           L22  diffpca  r=10   lam=1.00  frozen=0.8978 retrained=1.0000 gap=+0.1022
+[33946.0s] layer 22 done in 253.6s (23/28)
+[33959.9s] L23  clean=0.9993 floor=0.0900 (inherited) | 2 arms
+           L23  alg1     r=10   lam=1.00  frozen=0.7593 retrained=0.9996 gap=+0.2404
+           L23  diffpca  r=10   lam=1.00  frozen=0.7796 retrained=0.9996 gap=+0.2200
+[34171.4s] layer 23 done in 225.5s (24/28)
+[34183.6s] L24  clean=0.9996 floor=0.0900 (inherited) | 2 arms
+           L24  alg1     r=10   lam=1.00  frozen=0.8964 retrained=0.9993 gap=+0.1029
+           L24  diffpca  r=10   lam=1.00  frozen=0.9175 retrained=0.9989 gap=+0.0815
+[34309.4s] layer 24 done in 137.9s (25/28)
+[34310.8s] L25  clean=1.0000 floor=0.0900 (inherited) | 2 arms
+           L25  alg1     r=10   lam=1.00  frozen=0.9571 retrained=0.9996 gap=+0.0425
+           L25  diffpca  r=10   lam=1.00  frozen=0.9796 retrained=0.9989 gap=+0.0193
+[34416.4s] layer 25 done in 107.1s (26/28)
+[34417.9s] L26  clean=1.0000 floor=0.0900 (inherited) | 2 arms
+           L26  alg1     r=10   lam=1.00  frozen=0.9771 retrained=0.9985 gap=+0.0215
+           L26  diffpca  r=10   lam=1.00  frozen=0.9778 retrained=0.9993 gap=+0.0215
+[34508.5s] layer 26 done in 92.1s (27/28)
+[43132.2s] L27  clean=1.0000 floor=0.0937 | 2 arms
+           L27  alg1     r=10   lam=1.00  frozen=0.9927 retrained=0.9996 gap=+0.0069
+           L27  diffpca  r=10   lam=1.00  frozen=0.9735 retrained=0.9996 gap=+0.0262
+[43223.2s] layer 27 done in 8714.7s (28/28)
+
+wrote /home/vis-comp/vaibhav.rathore/shaanil/LRD/results/E10/DeepSeek-R1-Distill-Qwen-7B/E10_probe_erasure_DeepSeek-R1-Distill-Qwen-7B.csv  (226 rows, 43226.6s)
+
+headline — trough L16, rank 10, lam 1.0:
+probe_kind  frozen  retrained     gap
+subspace                             
+alg1        0.9458        1.0  0.0542
+diffpca     0.9255        1.0  0.0745
+pooled      0.9920        1.0  0.0080
+random      1.0000        1.0  0.0000
+WARN: HF results sync failed (air-gapped node or missing HF_TOKEN) — run hf_sync_results.py from the login node.
+phase probe finished rc=0
