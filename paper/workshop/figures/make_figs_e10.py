@@ -29,6 +29,7 @@ Usage:
 from __future__ import annotations
 
 import glob
+import json
 import os
 import pathlib
 import sys
@@ -50,6 +51,33 @@ BLUE, ORANGE, AQUA, PLUM = "#2a78d6", "#eb6834", "#1baf7a", "#8b5fbf"
 KIND = {"frozen": (ORANGE, "o"), "retrained": (BLUE, "s")}
 SUB = {"alg1": (INK, "o"), "diffpca": (BLUE, "s"), "pooled": (AQUA, "^"), "random": (PLUM, "D")}
 RECIPES = ("alg1", "diffpca")
+
+
+def _anchor(df, tag):
+    """The layer the run was ANCHORED at, plus a disclosure when the repo now disagrees.
+
+    `trough_layer` in the CSV is the anchor the probe job was *launched* with, and the rank and
+    lambda ladders were only computed there — so it cannot be retargeted after the fact by reading
+    a different layer, the way the layer sweep can. Qwen3-8B was launched at L20 from the stale
+    pre-`enable_thinking` headline CSV; `results/shared/trough_Qwen3-8B.json` now says L21 (see
+    CLAUDE.md Correction #8). Rather than relabel a panel with a layer it does not contain, the
+    figure keeps the honest anchor and says so on its face.
+    """
+    anchor = int(df.trough_layer.iloc[0])
+    j = pathlib.Path("results/shared") / f"trough_{tag}.json"
+    if j.exists():
+        cur = int(json.loads(j.read_text())["trough_layer"])
+        if cur != anchor:
+            return anchor, (f"anchored at L{anchor}; the current-cache trough is L{cur} "
+                            f"— ladders exist only at the anchor, so this is not retargetable")
+    return anchor, ""
+
+
+def _note(fig, text, y=-0.055):
+    # `y` is passed explicitly because Figure 1 carries a three-column legend below the axes and
+    # the note has to clear it; the single-panel figures have nothing under them.
+    if text:
+        fig.text(0.5, y, text, ha="center", fontsize=7.5, color=INK2, style="italic")
 
 
 def _style(ax):
@@ -82,7 +110,7 @@ def fig_layer(df, tag):
         print("  (no rank-10 / lam-1 rows — skipping Figure 1)")
         return
     clean = df[df.subspace == "clean"].sort_values("layer")
-    trough = int(df.trough_layer.iloc[0])
+    trough, note = _anchor(df, tag)
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.3), sharey=True)
     for ax, name in zip(axes, RECIPES):
         sub = arms[arms.subspace == name]
@@ -106,6 +134,7 @@ def fig_layer(df, tag):
                bbox_to_anchor=(0.5, -0.10))
     fig.suptitle(f"E10 · does ablation erase language, or move it? — {tag} · rank 10, λ=1",
                  fontsize=11, color=INK, y=1.02)
+    _note(fig, note, y=-0.20)
     fig.tight_layout()
     _save(fig, f"fig_e10_layer_{tag}")
 
@@ -120,7 +149,7 @@ def _line_panel(df, tag, *, xcol, xlabel, fname, title, logx, subset, probe="fro
     if sub.empty:
         print(f"  (no rows for {fname} — skipping)")
         return
-    trough = int(df.trough_layer.iloc[0])
+    trough, note = _anchor(df, tag)
     fig, ax = plt.subplots(figsize=(6.4, 4.3))
     _floor_band(ax, df, [trough])
     cl = df[(df.subspace == "clean") & (df.layer == trough)]
@@ -147,12 +176,13 @@ def _line_panel(df, tag, *, xcol, xlabel, fname, title, logx, subset, probe="fro
     ax.set_title(f"{title} — {tag}, trough L{trough}", fontsize=10.5, color=INK)
     ax.legend(frameon=False, fontsize=8)
     _style(ax)
+    _note(fig, note)
     fig.tight_layout()
     _save(fig, fname)
 
 
 def fig_rank(df, tag):
-    trough = int(df.trough_layer.iloc[0])
+    trough, _ = _anchor(df, tag)
     _line_panel(df, tag, xcol="rank", xlabel="rank ablated (log scale)",
                 fname=f"fig_e10_rank_{tag}", logx=True,
                 title="E10 · how many dimensions erasure needs (λ=1)",
@@ -160,7 +190,7 @@ def fig_rank(df, tag):
 
 
 def fig_dose(df, tag):
-    trough = int(df.trough_layer.iloc[0])
+    trough, _ = _anchor(df, tag)
     _line_panel(df, tag, xcol="lam", xlabel="λ (ablation strength)",
                 fname=f"fig_e10_dose_{tag}", logx=False,
                 title="E10 · how hard a push erasure needs (rank 10)",
