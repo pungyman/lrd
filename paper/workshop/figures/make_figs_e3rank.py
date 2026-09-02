@@ -44,6 +44,14 @@ mpl.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 
+# src/trough.py is deliberately dependency-free (no torch, no config) precisely so this script,
+# which runs under a plotting interpreter, can share the ONE trough rule with the sweep and with
+# extract_trough.py. Three copies of that rule is what let Qwen3-8B report layer 1 three times.
+_ROOT = next(p for p in [pathlib.Path.cwd(), *pathlib.Path.cwd().parents]
+             if (p / "src" / "trough.py").exists())
+sys.path.insert(0, str(_ROOT / "src"))
+from trough import depth, interior_trough  # noqa: E402
+
 E3 = pathlib.Path(os.environ.get("E3_DIR", "results/E3"))
 OUT = pathlib.Path(__file__).parent / "E3"   # per-experiment subdir; \graphicspath in
 OUT.mkdir(parents=True, exist_ok=True)          # main.tex lists it, so .tex keeps bare names
@@ -70,12 +78,21 @@ def _rank_colors(ranks):
 
 
 def _trough_layer(df) -> int:
-    """The alg1 r=10 argmin — the same rule scripts/extract_trough.py uses, so the figure and
-    the band placement cannot disagree. Falls back to diffpca r=10 if alg1 is absent."""
+    """The alg1 r=10 INTERIOR argmin — the same rule scripts/extract_trough.py uses, so the
+    figure, the printed read-out and the band placement cannot disagree. Falls back to diffpca
+    r=10 if alg1 is absent.
+
+    Interior, not global: on Qwen3-8B the global argmin is layer 1, which put the trough marker
+    at 3% depth AND computed the entire rank-curve panel there. See src/trough.py."""
     for name in ("alg1", "diffpca"):
         sub = df[(df.subspace == name) & (df["rank"] == 10)]
         if not sub.empty:
-            return int(sub.loc[sub.rho_perprompt.idxmin()].layer)
+            layer, _v, g_layer, _gv = interior_trough(sub.layer.tolist(),
+                                                      sub.rho_perprompt.tolist())
+            if g_layer != layer:
+                print(f"  note: global argmin is L{g_layer} ({depth(g_layer, sub.layer.tolist()):.0%} "
+                      f"depth) — using interior trough L{layer}")
+            return int(layer)
     return int(df.layer.median())
 
 

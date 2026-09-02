@@ -41,6 +41,7 @@ _root = next(p for p in [pathlib.Path.cwd(), *pathlib.Path.cwd().parents]
              if (p / "src" / "config.py").exists())
 sys.path.insert(0, str(_root / "src"))
 from config import results_path  # noqa: E402
+from trough import depth, describe, interior_trough  # noqa: E402
 
 
 def main() -> int:
@@ -93,15 +94,21 @@ def main() -> int:
     if alg1.empty:
         print(f"[extract_trough] ERROR: {csv} has no alg1 rows", file=sys.stderr)
         return 1
-    row = alg1.loc[alg1["rho_perprompt"].idxmin()]
+    # Interior-guarded. A global argmin returns layer 1 on the post-fix Qwen3-8B cache, which
+    # would seed E10's intervention band at 3% depth. See src/trough.py and CLAUDE.md #9.
+    t_layer, t_value, g_layer, g_value = interior_trough(alg1["layer"].tolist(),
+                                                         alg1["rho_perprompt"].tolist())
+    row = alg1[alg1["layer"] == t_layer].iloc[0]
 
     out = args.out or results_path(f"trough_{tag}.json", tag)
     payload = {
         "model": args.model,
         "model_tag": tag,
         "n": args.n,
-        "trough_layer": int(row["layer"]),
-        "rho_min": float(row["rho_perprompt"]),
+        "trough_layer": int(t_layer),
+        "rho_min": float(t_value),
+        "relative_depth": round(depth(t_layer, alg1["layer"].tolist()), 4),
+        "global_argmin_layer": int(g_layer),
         "subspace": "alg1",
         "rank": rank_used,
         "column": "rho_perprompt",
@@ -109,10 +116,10 @@ def main() -> int:
         "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
     out.write_text(json.dumps(payload, indent=2) + "\n")
-    print(f"[extract_trough] {tag}: trough layer {payload['trough_layer']} "
-          f"(rho={payload['rho_min']:.4f}, n={args.n}"
-          f"{'' if rank_used is None else f', rank {rank_used}'}) "
-          f"from {csv.name} -> {out}")
+    print(f"[extract_trough] {tag}: "
+          f"{describe(t_layer, t_value, g_layer, g_value, alg1['layer'].tolist())}"
+          f" | n={args.n}{'' if rank_used is None else f', rank {rank_used}'}"
+          f" from {csv.name} -> {out}")
     return 0
 
 

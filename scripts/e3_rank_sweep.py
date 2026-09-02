@@ -94,6 +94,7 @@ from controls import pooled_pca_subspace, random_orthonormal_subspace    # noqa:
 from extract import acts_cache_path                                      # noqa: E402
 from geometry import ordered_or_unordered_pairs, split_problems          # noqa: E402
 from subspace import build_language_subspace, build_subspace_variant, language_means  # noqa: E402
+from trough import describe, interior_trough                            # noqa: E402
 
 # Nested in rank (prefix sums valid) vs refit per rank.
 NESTED = ("diffpca", "pooled", "random")
@@ -290,10 +291,14 @@ def main() -> int:
 
     # ---- read-out ------------------------------------------------------------------------------
     a10 = df[(df.subspace == "alg1") & (df["rank"] == 10)]
+    trough_layer = None
     if not a10.empty:
-        tr = a10.loc[a10.rho_perprompt.idxmin()]
-        print(f"\nalg1 r=10 trough: rho={tr.rho_perprompt:.4f} @ layer {int(tr.layer)} "
-              f"({int(tr.layer)/max(n_layers-1,1):.0%} depth)")
+        # Interior-guarded, not a global argmin: an early-layer dip is an embedding-adjacent
+        # artifact, not the mid-band subspace. See src/trough.py.
+        trough_layer, tv, g_layer, g_value = interior_trough(a10.layer.tolist(),
+                                                             a10.rho_perprompt.tolist())
+        print(f"\nalg1 r=10 trough: "
+              f"{describe(trough_layer, tv, g_layer, g_value, a10.layer.tolist())}")
         if mode == "math":
             print("  gate: compare against the committed E3 headline CSV AT THE SAME n — "
                   "results/E3/<tag>/E3_headline_by_layer_<tag>[_n<N>].csv. The n matters: 7B is "
@@ -301,7 +306,7 @@ def main() -> int:
                   "n=512 figure. A mismatch at the right n means the protocol drifted; stop here.")
     dp = df[df.subspace == "diffpca"]
     if not dp.empty:
-        lay = int(a10.loc[a10.rho_perprompt.idxmin()].layer) if not a10.empty else layers[len(layers)//2]
+        lay = int(trough_layer) if trough_layer is not None else layers[len(layers)//2]
         at = dp[dp.layer == lay].set_index("rank")
         print(f"\ndiffpca at the trough layer ({lay}) — how much each rank buys:")
         print(f"  {'rank':>5}  {'rho':>7}  {'floor':>7}  {'excess':>7}")
@@ -314,7 +319,7 @@ def main() -> int:
     # above the non-pivot rows at the trough and the gap closes by the last layer, that is the
     # English/Chinese-pivot reading with a number attached rather than a colour read off a heatmap.
     if pdf is not None and pivots and not a10.empty:
-        lay = int(a10.loc[a10.rho_perprompt.idxmin()].layer)
+        lay = int(trough_layer)
         at = pdf[(pdf.subspace == "alg1") & (pdf["rank"] == 10)]
         is_piv = at.lang_a.isin(pivots) | at.lang_b.isin(pivots)
         print(f"\npivot test at the trough (alg1 r=10, layer {lay}) — pivots={','.join(pivots)}:")

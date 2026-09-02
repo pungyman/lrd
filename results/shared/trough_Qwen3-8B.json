@@ -2,11 +2,13 @@
   "model": "Qwen/Qwen3-8B",
   "model_tag": "Qwen3-8B",
   "n": 7500,
-  "trough_layer": 20,
-  "rho_min": 0.4963,
+  "trough_layer": 21,
+  "rho_min": 0.591636,
+  "relative_depth": 0.6,
+  "global_argmin_layer": 1,
   "subspace": "alg1",
-  "rank": null,
+  "rank": 10,
   "column": "rho_perprompt",
-  "source_csv": "E3_headline_by_layer_Qwen3-8B_n7500.csv",
-  "created": "2026-09-01T09:42:38+00:00"
+  "source_csv": "E3_rank_sweep_math_Qwen3-8B_n7500.csv",
+  "created": "2026-09-02T00:05:59+00:00"
 }

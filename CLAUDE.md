@@ -136,11 +136,18 @@ Verify against these before repeating anything from an older doc.
    layer. Measured 2026-09-01; the honest current-cache numbers are in
    `E3_rank_sweep_{math,mgsm}_Qwen3-8B_n7500.csv`. `results/E5/Qwen3-8B/` is the same era and has
    **not** been audited.
-9. **`extract_trough.py` takes a global argmin and will happily return an edge layer.** On the
-   post-fix Qwen3-8B cache the Version-A global minimum is **layer 1 (3% depth)**, an early-layer
-   artifact, not the mid-band language subspace the campaign is about (that is L21). The fallback
-   path fires whenever a model has no headline CSV, so a new model can silently seed a layer-1
-   trough and send E10 to the wrong band. Check the layer it prints before trusting it.
+9. **~~`extract_trough.py` takes a global argmin~~ — FIXED 2026-09-02, but read the numbers it
+   replaced.** On the post-fix Qwen3-8B cache the Version-A *global* minimum is **layer 1 (3%
+   depth)**, an early-layer artifact rather than the mid-band subspace the campaign is about (L21,
+   60%). That single rule was duplicated in three places and so produced three wrong Qwen3-8B
+   outputs at once: the sweep's printed read-out **and its whole rank table** (job 300201's log
+   reports rank buys at layer 1), the figure's trough marker, **and the figure's entire rank-curve
+   panel**. It stood ready to seed E10's band at layer 1 for any model lacking a headline CSV.
+   The rule now lives once, in `src/trough.py`, guarded to the interior `[0.15, 0.95]` of the
+   stack and **reporting** any override rather than masking it — a genuine edge trough would be a
+   finding, not something to clip. Distrust any pre-2026-09-02 Qwen3-8B trough, rank table, or
+   `fig_rank_curve_*_Qwen3-8B`; `results/E3/Qwen3-8B/logs/e3_sweep_300201_Qwen3-8B.log` is
+   uncorrected and stays that way as the record of what ran.
 
 ## Persistent-memory split
 

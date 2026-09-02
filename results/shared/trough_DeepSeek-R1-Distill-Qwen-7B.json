@@ -4,9 +4,11 @@
   "n": 7500,
   "trough_layer": 16,
   "rho_min": 0.458587,
+  "relative_depth": 0.5926,
+  "global_argmin_layer": 16,
   "subspace": "alg1",
   "rank": 10,
   "column": "rho_perprompt",
   "source_csv": "E3_rank_sweep_math_DeepSeek-R1-Distill-Qwen-7B_n7500.csv",
-  "created": "2026-09-01T13:11:59+00:00"
+  "created": "2026-09-02T00:06:00+00:00"
 }
