@@ -52,7 +52,7 @@ No anchor argument and no `E10_TROUGH` — the script falls back to the shared J
 fits) and the user may hold up to three GPU `c3` jobs across `l40`/`a40`; and 14 h rather than
 24 h, because the 36 h hedge was against a ~23 h estimate that 300223's actual 7.7 h showed to be
 badly wrong — 14 h is ~1.8× measured and short enough to stay backfill-eligible. The startup gate
-(`trough=L21`, floor measured at layers `[0, 21, 35]`) is recorded below once the log has it.
+**passed** within two minutes of start on `cn39-a40`: the log reads `tag=Qwen3-8B d=4096 layers=36 trough=L21` and `floor measured at layers [0, 21, 35] x 5 perms`, so the anchor came from the JSON by design and the job was left to run.
 
 **When it lands, the read-out has one extra obligation**: say whether the `layer` slice reproduced
 300223's. It is anchor-independent and should match row for row; only `acc_floor` should shift,
