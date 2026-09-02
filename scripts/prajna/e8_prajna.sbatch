@@ -83,9 +83,12 @@ export LRD_REPO="$REPO"
 source "$REPO/scripts/prajna/prajna_env.sh"
 cd "$REPO"
 PY="$REPO/.venv/bin/python"
-# vLLM 0.7.3 pins an older transformers than the main venv, so it lives in its own env (same env the
-# E9 chain uses; see scripts/prajna/e9_prajna.sbatch). Override with E8_VLLM_PY if that path moves.
-VPY="${E8_VLLM_PY:-${E9_VLLM_PY:-/home/vis-comp/vaibhav.rathore/miniconda3/envs/vllm-lrd/bin/python}}"
+# vLLM pins an older transformers than the main venv, so it lives in its own conda env -- and
+# WHICH env depends on the model: prajna_env.sh sets LRD_VLLM_PY from LRD_TAG, because Qwen3 needs
+# vLLM 0.8.5 while everything else stays on the validated 0.7.3. The rationale is there, not here.
+# E8_VLLM_PY still overrides, but only if set INSIDE this script -- jobs run --export=NONE, so
+# exporting it in your submitting shell does nothing.
+VPY="${E8_VLLM_PY:-${E9_VLLM_PY:-$LRD_VLLM_PY}}"
 [[ -x "$PY" ]] || { echo "ERROR: $PY missing — run scripts/prajna/setup_prajna.sh first." >&2; exit 1; }
 
 echo "========================================================"

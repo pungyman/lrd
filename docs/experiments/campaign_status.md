@@ -1187,6 +1187,48 @@ probe (301105) run fine on the HF path. Nothing about the runs was wrong; they c
 model. The tails of both `.err` files show only the expected air-gapped `HF results sync failed`
 traceback, which is *not* the cause — read further up for the real one.
 
+**Resolved the same day by a second env, not by upgrading the first.** `vllm-lrd-qwen3` is
+vLLM 0.8.5.post1 / torch 2.6.0 / **transformers 4.51.3**, built by
+`scripts/prajna/setup_vllm_qwen3_env.sh` (login node, ~15 min, 8.4 GB). `vllm-lrd` is untouched:
+upgrading in place would move the engine under every other model at once and put every committed
+vLLM number back in question, so Qwen2.5, gemma, Mistral and the R1-distills stay on 0.7.3 until
+each is separately re-gated. Selection is by `LRD_TAG` in `prajna_env.sh`, which exports
+`LRD_VLLM_PY`, and **that is where it has to live**: jobs run `--export=NONE`, so an
+`E8_VLLM_PY=... sbatch ...` from the submitting shell is dropped in silence — the same trap
+CLAUDE.md documents for `LRD_MODEL`. `e8_prajna.sbatch` and `e9_prajna.sbatch` now read
+`$LRD_VLLM_PY` instead of a hardcoded path.
+
+**The transformers pin is load-bearing and cost a debugging pass.** vLLM 0.8.5.post1 declares
+`transformers>=4.51.1` with no upper bound, so a plain install resolves to 5.x — which imports
+fine and resolves Qwen3 configs fine, then dies at tokenizer construction for *every* model with
+`AttributeError: Qwen2Tokenizer has no attribute all_special_tokens_extended`
+(`vllm/transformers_utils/tokenizer.py:84`), because transformers 5.x dropped that attribute and
+vLLM 0.8.5 still calls it. Measured here on 5.16.1. Anyone rebuilding this env must pin 4.51.3
+and install it *after* vllm.
+
+What is validated is CPU-side only, all of it on login2: vLLM `get_config`, `get_tokenizer` and
+`ModelConfig` for Qwen3-8B; the same two for Qwen2.5-7B as a regression check; the c3 import
+surface; and `enable_thinking=False` producing its empty `<think></think>` block, which
+Correction #8 depends on. **A forward pass is still ungated** — that needs a GPU job. Gate it with
+`scripts/validate_vllm_firsttoken.py`, *not* end-to-end `pred` agreement (Correction #2), before
+quoting any number out of this env.
+
+Package diff against `vllm-lrd`, for anyone chasing a discrepancy later: everything the scoring
+path touches is identical (`langdetect` 1.0.9, `pandas` 3.0.3, `datasets` 5.0.0, `tokenizers`
+0.21.4, `scipy` 1.17.1, `accelerate` 1.14.0). Only the engine stack moves — vllm 0.7.3→0.8.5.post1,
+torch 2.5.1→2.6.0, xformers 0.0.28.post3→0.0.29.post2 — plus **numpy 1.26.4 → 2.2.6**, which vLLM
+0.8.5 requires and which is the one difference not deliberately held constant. Scoring is
+string/exact-match rather than float-sensitive, so this is expected to be inert; confirm it when
+the first Qwen3 numbers land.
+
+**Two open items before a Qwen3 c3 is worth submitting.** First, the forward-pass gate above.
+Second, **interventions need an engine flag in this env**: vLLM 0.8.5 defaults to the V1 engine,
+whose engine core runs in a *separate process*, where the in-process forward hook
+`src/vllm_backend.py` installs cannot reach the model. `_INNER_MODEL_PATHS` already carries the V1
+layouts, so the fix is `VLLM_ENABLE_V1_MULTIPROCESSING=0` (in-process V1) or `VLLM_USE_V1=0` (the
+V0 path 0.7.3 used) — untested either way. c3 itself is prompt-only (`hooks=None`) and needs
+neither, so the Qwen3 c3 re-run is not blocked on this; E9 on Qwen3 is.
+
 **The 297712 bundle was completed on 2026-08-30, and the tracked aggregates were stale until
 then.** Two gaps, both worth knowing about because both recur. First, provenance:
 `hf_sync_results.py` carries `results/scaleout_logs/<tag>.log` but **not** `slurm_logs/`, so a job's

@@ -39,6 +39,30 @@ export HF_HOME="${HF_HOME:-$LRD_REPO/.hf_cache}"
 # "namespace/name", or a bare "name" -> resolved under YOUR HF namespace by hf_sync_results.py.
 export LRD_HF_RESULTS_REPO="${LRD_HF_RESULTS_REPO:-LRD-E7-prajna}"
 
+# --- which vLLM env can load this model -------------------------------------------------------
+# There are two, because one vLLM cannot cover the ladder. `vllm-lrd` is vLLM 0.7.3 with
+# transformers 4.49, which every arch through Qwen2.5/gemma/Mistral/R1-distill has been validated
+# on -- but 4.49 has no `qwen3` in CONFIG_MAPPING, so a Qwen3 job dies in about a minute with
+# `KeyError: 'qwen3'` raised out of VllmRunner.__init__ before a single token is generated (jobs
+# 301052 and 301053, 2026-09-02). `vllm-lrd-qwen3` is vLLM 0.8.5.post1 / transformers >=4.51,
+# the smallest step that can load Qwen3.
+#
+# This selection MUST live here rather than in the sbatch's caller: jobs run `--export=NONE`, so
+# `E8_VLLM_PY=... sbatch ...` is silently dropped and you would get the default env back without
+# any warning -- the same trap CLAUDE.md documents for LRD_MODEL. LRD_VLLM_PY is derived from
+# LRD_MODEL, which the sbatches export before sourcing this file.
+#
+# Deliberately narrow: it keys on the model, not "newest wins", so a Qwen2.5 or gemma run keeps
+# the interpreter its committed numbers were produced on. Widen the case only for a model you
+# have re-gated with scripts/validate_vllm_firsttoken.py.
+_LRD_VLLM_ENVS="/home/vis-comp/vaibhav.rathore/miniconda3/envs"
+case "$LRD_TAG" in
+  Qwen3*|*-Qwen3-*)  _lrd_vllm_env="vllm-lrd-qwen3" ;;
+  *)                 _lrd_vllm_env="vllm-lrd" ;;
+esac
+export LRD_VLLM_PY="${LRD_VLLM_PY:-$_LRD_VLLM_ENVS/$_lrd_vllm_env/bin/python}"
+unset _LRD_VLLM_ENVS _lrd_vllm_env
+
 # Secrets + (if required on this cluster) proxy exports. Compute-node jobs run with --export=NONE,
 # so anything needed at runtime MUST come from this file or ~/.lrd_secrets, not your login shell.
 # NB: this MUST be an `if`, not `[ -f x ] && . x` — the latter returns 1 when the file is absent,
