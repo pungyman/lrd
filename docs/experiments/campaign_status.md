@@ -31,7 +31,7 @@ below re-litigates them.
 
 ---
 
-## PICK UP HERE — the Qwen3 c3 chain needs a relaunch off cn11-dgx; E10 lands this evening (2026-09-03 ~15:30 IST)
+## PICK UP HERE — Qwen3 c3 chain relaunched as 301929→301930/301931; E10 (301775) lands this evening (2026-09-03 15:40 IST)
 
 Written for the next session. Delete once the chain is relaunched and E10 is read out; the dated
 sections below carry the full record.
@@ -66,7 +66,13 @@ card on the box. Recorded as CLAUDE.md Corrections #10 and in the smoke sbatch's
 `qwen3_smoke_prajna.sbatch` now wraps the import probe in `timeout 900` and exits 5 with a message
 naming the node and the `--exclude` to use, so a repeat costs 15 min, not the hour.
 
-**Step 1 — relaunch the chain (needs the user's go-ahead; not done).** Both dependents must be
+**Step 1 — DONE at 15:37 IST on the user's go-ahead.** 301773/301774 cancelled; the chain went
+in as **301929** (smoke, `l40`, 1 h), **301930** (`c3 think`, `dgx`, 12 h, `--exclude=cn11-dgx`,
+`afterok:301929`) and **301931** (`c3 nothink`, `dgx`, 4 h, same). The smoke moved to l40 because
+it fit l40's last submit slot while dgx, after the cancel, had exactly two — one per arm — and a
+46 GB smoke is the stricter gate for an 80 GB run. The original reasoning, kept for the record:
+
+**Step 1 (as planned) — relaunch the chain.** Both dependents must be
 cancelled first: they are dead weight and they hold two of the five `dgx` submit slots
 (`MaxSubmitPU=5`; the account currently holds 5 on dgx: 301846/301847 running, 301879 pending, and
 these two). After the cancel the account is at 3, so **only the smoke and the `think` arm fit**; the
