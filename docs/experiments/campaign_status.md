@@ -101,6 +101,12 @@ vLLM work on a 40 GB A100; the campaign had routed Qwen3 around dgx on the stren
 peak (33.88 GiB at the 16384 cap), and the smoke is the test of whether vLLM's own KV budgeting fits
 the thinking window there. If it fails on zero-token generations, that is the window, not the model.
 
+**E10 resubmitted at ~11:50 IST, on the user's go-ahead, as 301775** — `l40`, 14 h, no anchor argument
+(JSON reads L21), fresh run (no `_INFLIGHT` present), started within seconds on `cn42-l40` once the
+account's own l40 jobs had cleared the submit cap. First job to run with the thread pin and the
+per-layer checkpoint; L0 on this partition took 1888 s in 300223, and a comparable figure here is the
+check that the pin did no harm. If it is killed, resubmit the same command and it resumes.
+
 **Step 1 — clear the dead dependents** — DONE (301260/301261 cancelled):
 
 ```bash
