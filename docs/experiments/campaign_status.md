@@ -31,7 +31,7 @@ below re-litigates them.
 
 ---
 
-## PICK UP HERE — Qwen3 smoke 301929 died on a vLLM fork bug (fixed, relaunch pending); E10 (301775) lands this evening (2026-09-03 15:50 IST)
+## PICK UP HERE — Qwen3 chain relaunched as 301937→301938/301939 after the fork fix; E10 (301775) lands this evening (2026-09-03 16:00 IST)
 
 Written for the next session. Delete once the chain is relaunched and E10 is read out; the dated
 sections below carry the full record.
@@ -77,8 +77,9 @@ in-process and never cared. `e8_prajna.sbatch` and `e9_prajna.sbatch` have expor
 `VLLM_WORKER_MULTIPROC_METHOD=spawn` all along; `qwen3_smoke_prajna.sbatch` never mirrored that
 block, so the gate was not running under the runtime it gates. Fixed: the smoke now exports the
 same three lines as c3 (`VLLM_LOGGING_LEVEL`, `TOKENIZERS_PARALLELISM`, the spawn method). Both
-scripts keep `if __name__ == "__main__":` guards, which spawn's re-import needs. **Relaunch is the
-same three commands as Step 1 with new ids; needs the user's go-ahead.**
+scripts keep `if __name__ == "__main__":` guards, which spawn's re-import needs. **Relaunched at 15:58 IST on the user's go-ahead: 301930/301931 cancelled; the chain is now
+**301937** (smoke, `l40` cn41, started at once), **301938** (`c3 think`, dgx, 12 h) and **301939**
+(`c3 nothink`, dgx, 4 h), both `afterok:301937` with `--exclude=cn11-dgx`.**
 
 **Step 1 — DONE at 15:37 IST on the user's go-ahead.** 301773/301774 cancelled; the chain went
 in as **301929** (smoke, `l40`, 1 h), **301930** (`c3 think`, `dgx`, 12 h, `--exclude=cn11-dgx`,
