@@ -69,6 +69,16 @@ fi
 (( rc_imp == 0 )) || exit 5
 
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_DATASETS_OFFLINE=1
+# Mirror e8_prajna.sbatch's vLLM block EXACTLY -- this smoke gates c3, so it must run under c3's
+# runtime, and on 2026-09-03 (job 301929) it did not: vLLM 0.8.5's V1 engine forks its EngineCore,
+# and `run_eval` calls `get_device()` -> `torch.cuda.is_available()` first, which poisons the fork
+# (torch raises "Cannot re-initialize CUDA in forked subprocess") while vLLM's own spawn guard only
+# checks `torch.cuda.is_initialized()`, which stays False. The 0.7.3 env ran in-process and never
+# cared. `spawn` re-imports the script in the child, so scripts/qwen3_vllm_smoke.py keeps its
+# `if __name__ == "__main__":` guard for that reason.
+export VLLM_LOGGING_LEVEL="${VLLM_LOGGING_LEVEL:-WARNING}"
+export TOKENIZERS_PARALLELISM=false
+export VLLM_WORKER_MULTIPROC_METHOD=spawn
 "$REPO/.venv/bin/python" scripts/prajna/prefetch_prajna.py --check --model "$LRD_MODEL" || exit 4
 
 rc=0

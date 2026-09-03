@@ -31,7 +31,7 @@ below re-litigates them.
 
 ---
 
-## PICK UP HERE — Qwen3 c3 chain relaunched as 301929→301930/301931; E10 (301775) lands this evening (2026-09-03 15:40 IST)
+## PICK UP HERE — Qwen3 smoke 301929 died on a vLLM fork bug (fixed, relaunch pending); E10 (301775) lands this evening (2026-09-03 15:50 IST)
 
 Written for the next session. Delete once the chain is relaunched and E10 is read out; the dated
 sections below carry the full record.
@@ -65,6 +65,20 @@ routing of Qwen3-8B around dgx that followed, were built on a wrong number; dgx 
 card on the box. Recorded as CLAUDE.md Corrections #10 and in the smoke sbatch's header. (ii)
 `qwen3_smoke_prajna.sbatch` now wraps the import probe in `timeout 900` and exits 5 with a message
 naming the node and the `--exclude` to use, so a repeat costs 15 min, not the hour.
+
+**Step 1b — 301929 FAILED at 15:39 in six minutes; 301930/301931 are `DependencyNeverSatisfied`
+again. A new environment bug, and the smoke's own fault, not cn42's.** The import probe passed in
+three minutes on the L40S (so the cn11 diagnosis stands), prefetch verified, and both arms then
+died at engine start with `RuntimeError: Cannot re-initialize CUDA in forked subprocess`. vLLM
+0.8.5's V1 engine forks an EngineCore subprocess; `run_eval` calls `get_device()` →
+`torch.cuda.is_available()` before the engine exists, which poisons the fork, and vLLM's own
+spawn guard only tests `torch.cuda.is_initialized()`, which stays False. The 0.7.3 env runs V0
+in-process and never cared. `e8_prajna.sbatch` and `e9_prajna.sbatch` have exported
+`VLLM_WORKER_MULTIPROC_METHOD=spawn` all along; `qwen3_smoke_prajna.sbatch` never mirrored that
+block, so the gate was not running under the runtime it gates. Fixed: the smoke now exports the
+same three lines as c3 (`VLLM_LOGGING_LEVEL`, `TOKENIZERS_PARALLELISM`, the spawn method). Both
+scripts keep `if __name__ == "__main__":` guards, which spawn's re-import needs. **Relaunch is the
+same three commands as Step 1 with new ids; needs the user's go-ahead.**
 
 **Step 1 — DONE at 15:37 IST on the user's go-ahead.** 301773/301774 cancelled; the chain went
 in as **301929** (smoke, `l40`, 1 h), **301930** (`c3 think`, `dgx`, 12 h, `--exclude=cn11-dgx`,
