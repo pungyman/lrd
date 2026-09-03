@@ -84,7 +84,16 @@ caps: `a40` has `MaxJobsPU=3 / MaxSubmitPU=6` and the user has 3 running + 3 pen
 and could go to `dgx` with `--qos=dgx` and no `--gres` — untested whether the partition admits a
 job without one; the sbatch will say immediately.
 
-**Step 1 — clear the dead dependents** (needs the user's go-ahead):
+**Launched 2026-09-03 ~11:30 IST, on the user's go-ahead.** 301260/301261 cancelled. The chain went
+out on `a40` as below: smoke **301770** (1 h) and `c3 think` **301771** (12 h, `afterok:301770`).
+The **`nothink` arm was refused** — `QOSMaxSubmitJobPerUserLimit`, the sixth a40 slot is 301681 from the
+other project — and is **not submitted**. Both live jobs are `PENDING (QOSMaxJobsPerUserLimit)`:
+the three running `m2_mask_*` jobs fill a40's `MaxJobsPU=3`, each on a 47 h wall and ~10 h in, so
+nothing here starts until one of them ends. Once a submit slot opens, the nothink arm is the third
+command in Step 2 with `--dependency=afterok:301770`; if 301770 has already completed by then, drop
+the dependency. E10 (Step 3) is not submitted either.
+
+**Step 1 — clear the dead dependents** — DONE (301260/301261 cancelled):
 
 ```bash
 scancel 301260 301261
