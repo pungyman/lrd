@@ -62,17 +62,19 @@ for verifying font embedding. The checker uses it when present and says so when 
 - **`main_long.tex` + `sections_long/` are not the submission.** They are the pre-cut long-form draft
   (single-column, 11pt, `plainnat`), kept for the arXiv/archival copy. Only `main.tex` +
   `sections/` go to OpenReview. Do not "fix" `main_long.tex` to ACL style; it is deliberately not.
-- **The figure scripts emit Type 3 fonts.** matplotlib's default `pdf.fonttype` is 3, and
-  `figures/make_figs_e3rank.py` and `make_figs_e10.py` never set a font family at all, so those
-  figures come out in DejaVu Sans against the paper's Times. Fix once, at the top of each script:
+- **Figure fonts are set in one place: `figures/paperstyle.py`.** Every figure script must open
+  with
 
   ```python
-  plt.rcParams.update({"pdf.fonttype": 42, "ps.fonttype": 42,
-                       "font.family": "serif",
-                       "font.serif": ["Times New Roman", "DejaVu Serif"]})
+  import paperstyle; paperstyle.assert_serif_available(); paperstyle.apply()
   ```
 
-  Type 3 is embedded, so it passes the letter of the rule; it fails the spirit and looks wrong.
+  and any per-script tuning goes *after* that call. This is what keeps figures out of matplotlib's
+  default Type 3 (`pdf.fonttype: 3`) and in the document's Times rather than DejaVu Sans. Type 3 is
+  embedded, so it passes the letter of the embedding rule; it fails the spirit and looks wrong next
+  to the body text. The `assert_serif_available()` call is not decoration — matplotlib falls back
+  silently when a named font is missing, so without it a machine lacking Times ships DejaVu and
+  nothing complains. Do not re-add `font.family` or `pdf.fonttype` to an individual script.
 
 ## Rules that shape the drafting, not just the build
 

@@ -40,7 +40,16 @@ import pandas as pd
 
 mpl.use("Agg")
 import matplotlib.pyplot as plt
+
 from matplotlib.lines import Line2D
+
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+import paperstyle  # noqa: E402
+
+# This script previously set no font at all, so its figures came out in matplotlib's DejaVu Sans
+# against the paper's Times, in Type 3. paperstyle fixes both; see its docstring.
+paperstyle.assert_serif_available()
+paperstyle.apply()
 
 E10 = pathlib.Path(os.environ.get("E10_DIR", "results/E10"))
 OUT = pathlib.Path(__file__).parent / "E10"   # per-experiment subdir; \graphicspath in

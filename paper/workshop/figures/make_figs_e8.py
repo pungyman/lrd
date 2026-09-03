@@ -35,6 +35,9 @@ import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 from matplotlib.patches import Rectangle
 
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+import paperstyle  # noqa: E402
+
 E8 = pathlib.Path(os.environ.get("E8_DIR", "results/E8"))
 OUT = pathlib.Path(__file__).parent / "E8"   # per-experiment subdir; \graphicspath in
 OUT.mkdir(parents=True, exist_ok=True)          # main.tex lists it, so .tex keeps bare names
@@ -57,13 +60,14 @@ SHORT = {"gemma-2-2b-it": "gemma-2-2b", "Qwen2.5-3B-Instruct": "Qwen2.5-3B",
          "Qwen2.5-7B-Instruct": "Qwen2.5-7B", "Llama-3.1-8B-Instruct": "Llama-3.1-8B",
          "Mistral-7B-Instruct-v0.3": "Mistral-7B", "Phi-3.5-mini-instruct": "Phi-3.5-mini"}
 
-plt.rcParams.update({
-    "font.family": "serif", "font.serif": ["Times New Roman", "DejaVu Serif"],
+# Family, fonttype and savefig defaults come from paperstyle so the ACL font rules live in one
+# place; only the sizes and inks tuned for a two-column float belong here.
+paperstyle.assert_serif_available()
+paperstyle.apply(**{
     "font.size": 8, "axes.labelsize": 8.5, "axes.titlesize": 9,
     "xtick.labelsize": 7.5, "ytick.labelsize": 7.5, "legend.fontsize": 7.5,
     "axes.edgecolor": INK2, "axes.linewidth": 0.6,
     "xtick.color": INK2, "ytick.color": INK2, "text.color": INK,
-    "figure.dpi": 200, "savefig.bbox": "tight", "savefig.pad_inches": 0.02,
 })
 
 

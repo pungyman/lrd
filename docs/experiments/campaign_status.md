@@ -152,12 +152,19 @@ illegal preamble packages, body pages past the budget (measured at `\label{end:b
 stay the last line of the conclusion), wrong page size, text in the margin, unembedded figure fonts
 and missing DOIs. The rules behind it are written up in the `acl-paper` skill.
 
-It surfaced two things worth fixing before the camera-ready, neither blocking:
-**10 of 16 `references.bib` entries carry neither a DOI nor a URL**, which the guidelines call
-mandatory where available; and **every figure PDF is Type 3**, matplotlib's default, with the E3 and
-E10 scripts setting no font family at all so those figures render in DejaVu Sans against the paper's
-Times. One `rcParams` line in each of `figures/make_figs_*.py` fixes the second
-(`pdf.fonttype: 42` plus the serif family) and the figures must then be regenerated.
+It surfaced two things, one now closed. **Every figure PDF was Type 3**, matplotlib's default,
+with the E3 and E10 scripts setting no font family at all so those figures rendered in DejaVu Sans
+against the paper's Times. That is fixed: `figures/paperstyle.py` now owns `pdf.fonttype: 42` and
+the serif stack for all three scripts, and refuses to run rather than let matplotlib fall back
+silently to a sans default. **24 figure PDFs regenerated clean.** Five did not, and none can be
+fixed by the font change alone — `fig_tradeoff` and `fig_tradeoff_low` need `results/E8/items/`,
+which is not on the laptop, and the three `fig_e10_*_Qwen3-8B` files are output of the archived
+**L20-anchored** run, so they are wrong in the anchor and not merely in the font. They should be
+regenerated from **301105** when it lands, not patched. None of the five is in the paper.
+
+Still open: **10 of 16 `references.bib` entries carry neither a DOI nor a URL**, which the
+guidelines call mandatory where available. Three entries also abbreviate author given names to
+initials. Both are camera-ready blockers rather than submission blockers.
 
 ---
 
