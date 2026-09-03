@@ -151,6 +151,16 @@ Verify against these before repeating anything from an older doc.
    `fig_rank_curve_*_Qwen3-8B`; `results/E3/Qwen3-8B/logs/e3_sweep_300201_Qwen3-8B.log` is
    uncorrected and stays that way as the record of what ran.
 
+10. **The dgx A100s are 80 GB, not 40 GB.** Every dgx job header this account has logged (13 of ours,
+    plus the other project's) reads `NVIDIA A100-SXM4-80GB, 81920 MiB`. The 2026-09-01 rule that
+    "a 40 GB A100 would be *tighter* than the 46 GB L40S" and the routing of Qwen3-8B around `dgx`
+    that followed from it (`campaign_status.md`, the smoke sbatch's old header) rest on a false
+    premise; dgx is the roomiest card. The 40 GB-safe batch caps in `e8_prajna.sbatch` /
+    `e9_prajna.sbatch` are merely conservative, not wrong. Separately, **`cn11-dgx` is a bad node as
+    of 2026-09-03**: `import vllm` hung there for the full hour (job 301772) and two unrelated vLLM
+    servers never came up on it the same morning while identical launches on cn14/cn17-dgx did.
+    Pass `--exclude=cn11-dgx` on dgx submissions until it is cleared.
+
 ## Persistent-memory split
 
 - **This file + `docs/experiments/campaign_status.md`**: project facts and campaign state. Committed,

@@ -15,9 +15,12 @@
 # not use -- c3 is prompt-only, hooks=None. Run the first-token gate before an E9 arm on this env;
 # run this one before a c3.
 #
-# Partition: NOT dgx. Qwen3-8B peaked at 33.88 GiB of a 44.40 GiB L40S on the HF path, and a 40 GB
-# A100 is TIGHTER than the 46 GB L40S/A40 -- the campaign has routed this work around dgx since
-# 2026-09-01. Pass --partition/--qos explicitly; the #SBATCH defaults below are l40 for that reason.
+# Partition: any of l40 / a40 / dgx. The "route Qwen3 around dgx" rule of 2026-09-01 assumed 40 GB
+# A100s; every dgx node this account has logged on is an A100-SXM4-80GB (CLAUDE.md Corrections #10),
+# so dgx is the ROOMIEST card, not the tightest. What dgx has instead is a bad node: cn11-dgx hung
+# `import vllm` for a full hour on 2026-09-03 (job 301772) and failed two unrelated vLLM launches
+# the same morning -- pass --exclude=cn11-dgx until an admin clears it. The #SBATCH defaults below
+# are l40 only because that is where the reference timings were taken; pass --partition/--qos.
 #SBATCH --job-name=lrd-qwen3-smoke
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
@@ -51,7 +54,19 @@ echo "model=$LRD_MODEL tag=$LRD_TAG"
 echo "vllm interpreter: $VPY"
 echo "========================================================"
 [[ -x "$VPY" ]] || { echo "ERROR: vLLM interpreter not found: $VPY" >&2; exit 5; }
-"$VPY" -c 'import vllm, torch, transformers; print("vllm", vllm.__version__, "| torch", torch.__version__, "| transformers", transformers.__version__)' || exit 5
+# Bounded: on 2026-09-03 this import never returned on cn11-dgx (job 301772) and burned the whole
+# hour, with the two dependent c3 jobs flipping to DependencyNeverSatisfied. The same morning two
+# unrelated vLLM launches on that node also never came up, while identical launches on cn14/cn17-dgx
+# did, so a stall here is the node, not the env -- fail in 15 min and say so. A healthy node imports
+# in ~3 min (a40, 301259; login node, 2m42s FS-bound).
+timeout 900 "$VPY" -c 'import vllm, torch, transformers; print("vllm", vllm.__version__, "| torch", torch.__version__, "| transformers", transformers.__version__)'
+rc_imp=$?
+if (( rc_imp == 124 )); then
+  echo "ERROR: import vllm/torch hung for 15 min on $(hostname) -- suspect the node (cf. cn11-dgx 2026-09-03);" \
+       "resubmit the chain with --exclude=$(hostname | cut -d. -f1)" >&2
+  exit 5
+fi
+(( rc_imp == 0 )) || exit 5
 
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_DATASETS_OFFLINE=1
 "$REPO/.venv/bin/python" scripts/prajna/prefetch_prajna.py --check --model "$LRD_MODEL" || exit 4
