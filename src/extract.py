@@ -67,6 +67,14 @@ def _configure_hf_http() -> None:
     import httpx
     from huggingface_hub.utils import _http
 
+    # huggingface_hub < 1.0 is requests-based: no client factory to swap, and requests already
+    # honours REQUESTS_CA_BUNDLE / SSL_CERT_FILE on its own. The vLLM conda envs on Prajna pin
+    # hub 0.36 (vLLM 0.8.5 caps it), so this branch is what they take; without it the first
+    # benchmark load died with AttributeError: no attribute 'set_client_factory' (job 301259).
+    if not hasattr(_http, "set_client_factory"):
+        _HF_HTTP_CONFIGURED = True
+        return
+
     def factory() -> "httpx.Client":
         return httpx.Client(
             event_hooks={"request": [_http.hf_request_event_hook]},
