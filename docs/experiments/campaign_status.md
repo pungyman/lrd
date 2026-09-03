@@ -93,6 +93,14 @@ nothing here starts until one of them ends. Once a submit slot opens, the nothin
 command in Step 2 with `--dependency=afterok:301770`; if 301770 has already completed by then, drop
 the dependency. E10 (Step 3) is not submitted either.
 
+**Moved to `dgx` at ~11:40 IST, on the user's go-ahead**, because a40 could neither accept the third
+arm nor start the first two. 301770/301771 cancelled; the whole chain resubmitted with
+`--partition=dgx --qos=dgx`: smoke **301772** (1 h, started within seconds on `cn11-dgx`), `c3 think`
+**301773** (12 h), `c3 nothink` **301774** (4 h), both `afterok:301772`. This is the first Qwen3-8B
+vLLM work on a 40 GB A100; the campaign had routed Qwen3 around dgx on the strength of the HF-path
+peak (33.88 GiB at the 16384 cap), and the smoke is the test of whether vLLM's own KV budgeting fits
+the thinking window there. If it fails on zero-token generations, that is the window, not the model.
+
 **Step 1 — clear the dead dependents** — DONE (301260/301261 cancelled):
 
 ```bash
