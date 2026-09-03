@@ -16,10 +16,12 @@
 #     scripts/prajna/e9_prajna.sbatch grid Qwen/Qwen2.5-7B-Instruct
 # (the model is POSITIONAL — the job runs --export=NONE, so LRD_MODEL=... sbatch is dropped)
 #
-# Stage the grid to keep every intermediate state a complete figure:
-#   E9_STAGES=clean,centre  sbatch ... grid ...   # 6 centre points, all languages
-#   E9_STAGES=lambda        sbatch ... grid ...   # then the dose axis
-#   E9_STAGES=rank          sbatch ... grid ...   # then the rank axis
+# Stage the grid to keep every intermediate state a complete figure. The stage is a POSITIONAL
+# KEY=VALUE after the model -- `E9_STAGES=... sbatch ...` is dropped by --export=NONE (found the
+# hard way 2026-09-03; the job would have run all four stages):
+#   sbatch ... grid <model> E9_STAGES=clean,centre   # 6 centre points, all languages
+#   sbatch ... grid <model> E9_STAGES=lambda         # then the dose axis
+#   sbatch ... grid <model> E9_STAGES=rank           # then the rank axis
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

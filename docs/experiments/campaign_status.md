@@ -31,7 +31,7 @@ below re-litigates them.
 
 ---
 
-## PICK UP HERE — Qwen3 chain relaunched as 301937→301938/301939 after the fork fix; E10 (301775) lands this evening (2026-09-03 16:00 IST)
+## PICK UP HERE — Qwen3 chain relaunched as 301967→301968 after the in-process fix; the `nothink` arm still needs a dgx slot; E10 (301775) lands this evening (2026-09-03 16:30 IST)
 
 Written for the next session. Delete once the chain is relaunched and E10 is read out; the dated
 sections below carry the full record.
@@ -65,6 +65,47 @@ routing of Qwen3-8B around dgx that followed, were built on a wrong number; dgx 
 card on the box. Recorded as CLAUDE.md Corrections #10 and in the smoke sbatch's header. (ii)
 `qwen3_smoke_prajna.sbatch` now wraps the import probe in `timeout 900` and exits 5 with a message
 naming the node and the `--exclude` to use, so a repeat costs 15 min, not the hour.
+
+**Step 1c — 301937 FAILED at 15:56 on a third distinct bug; fixed in code (`08a46c7`) and
+relaunched as 301967→301968 at 16:30 IST on the user's go-ahead.** The spawn fix worked — the
+import probe passed in three minutes on cn41-l40, prefetch verified, and the forked-CUDA error is
+gone — but both arms then died at engine construction, after all five weight shards had loaded,
+in `resolve_inner_model` (`src/vllm_backend.py:71`): `'SyncMPClient' object has no attribute
+'engine_core'`. That is not a missing entry in `_INNER_MODEL_PATHS`. **vLLM 0.8.5's V1 engine runs
+`EngineCore`, and therefore the model, in a child process**, behind a ZMQ handle; the `nn.Module`
+the hook seam needs is not in our process at all, so no attribute walk can reach it. Every
+validated run to date was 0.7.3 running V0 in-process, which is why the V1 branch of the path
+table had never actually been exercised.
+
+Fixed by `os.environ.setdefault("VLLM_ENABLE_V1_MULTIPROCESSING", "0")` before the vLLM import in
+`VllmRunner.__init__`, which selects `InprocClient` — whose chain
+`engine_core.engine_core.model_executor.driver_worker.model_runner.model` is exactly
+`_INNER_MODEL_PATHS[0]`, verified against the installed 0.8.5 source (`InprocClient.engine_core`
+→ `EngineCore.model_executor` → `UniProcExecutor.driver_worker`, a `WorkerWrapperBase` whose
+`__getattr__` delegates to the real Worker, → `.model_runner.model`). It also **retires** the
+301929 fork bug rather than working around it: with no child process there is no fork for
+`get_device()` to poison. `setdefault`, so an explicit override still wins and then fails loudly.
+`vllm_backend.py` is the only place in the repo that constructs an `LLM`, so the fix covers the
+smoke, `e8 c3` and `e9` with no sbatch change — which matters, because **the c3 arms would have
+died the same way even if the smoke had passed**: `resolve_inner_model` runs unconditionally in
+`VllmRunner.__init__`, so it breaks clean arms too, and `e8_prajna.sbatch` has the same env gap.
+
+**The queue, and why only two jobs went in.** `scancel 301938 301939`, then **301967** (smoke,
+`dgx`, 1 h, `--exclude=cn11-dgx`) and **301968** (`c3 think`, `dgx`, 12 h, same,
+`afterok:301967`). All three partitions were at their submit cap when this was written — l40 5/5
+and a40 6/6, both held by the account's other project — and dgx had exactly **two** free slots
+after the cancel (`MaxSubmitPU=5`, three of the other project's jobs running). So the `nothink`
+arm could not be submitted yet: **it goes in as soon as the smoke leaves the queue**, with no
+dependency needed, as
+
+```bash
+sbatch --job-name=e8-c3-qwen3-nothink --partition=dgx --qos=dgx --time=04:00:00 \
+  --exclude=cn11-dgx scripts/prajna/e8_prajna.sbatch c3 Qwen/Qwen3-8B vllm nothink
+```
+
+Note also `MaxJobsPU=4` on dgx against the other project's three running jobs: only one of our two
+c3 arms can *run* at a time until one of theirs ends, so `nothink` will likely pend behind
+`think` even once it is submitted. That is queueing, not a fault.
 
 **Step 1b — 301929 FAILED at 15:39 in six minutes; 301930/301931 are `DependencyNeverSatisfied`
 again. A new environment bug, and the smoke's own fault, not cn42's.** The import probe passed in

@@ -46,8 +46,19 @@
 #SBATCH --export=NONE
 set -euo pipefail
 
-PHASE="${1:?usage: sbatch e9_prajna.sbatch <extract|calib|smoke|grid|lamgrid> [model]}"
+PHASE="${1:?usage: sbatch e9_prajna.sbatch <extract|calib|smoke|grid|lamgrid> [model] [KEY=VALUE ...]}"
 MODEL_ARG="${2:-}"
+# Phase knobs arrive POSITIONALLY too, as KEY=VALUE after the model, for the same reason the model
+# does: --export=NONE drops `E9_STAGES=... sbatch ...` silently and the grid runs every stage. Only
+# the knobs the phase scripts read are accepted, so a typo fails here rather than being ignored.
+#   sbatch ... e9_prajna.sbatch grid deepseek-ai/DeepSeek-R1-Distill-Qwen-7B E9_STAGES=clean,centre
+for kv in "${@:3}"; do
+  case "$kv" in
+    E9_STAGES=*|E9_LANGS=*|E9_ARMS=*|E9_N=*|E9_NSHOT=*|E5_ENGINE=*|E9_SMOKE_LANG=*|E9_SMOKE_ARMS=*)
+      export "${kv?}"; echo "knob: $kv" ;;
+    *) echo "ERROR: unknown phase knob '$kv' (accepted: E9_STAGES E9_LANGS E9_ARMS E9_N E9_NSHOT E5_ENGINE E9_SMOKE_LANG E9_SMOKE_ARMS)" >&2; exit 2 ;;
+  esac
+done
 
 # --export=NONE gives a clean env, so no stale E5_*/E9_* export from the login shell can leak in
 # (the E5_TROUGH class of bug). Everything needed is re-established below.
