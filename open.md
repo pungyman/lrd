@@ -180,6 +180,46 @@ argument no longer holds, for two reasons, both silent:
 Both are new in the 0.8.5 env. 0.7.3 ran V0, which honoured `enable_chunked_prefill=False` and
 defaulted prefix caching off, which is why every validated intervention run to date is unaffected.
 
+### Does it invalidate anything already measured? No — audited 2026-09-03
+
+Asked directly of E9, the fidelity/accuracy trade-off grid (Figure 3). It does not touch it, and
+the audit is worth keeping because the question will recur for every artifact in the paper.
+
+- **Every E8/E9 Qwen2.5-7B job ran on vLLM 0.7.3 / torch 2.5.1**, per the version banner each
+  sbatch prints: `e9-grid-7b-293992` (the grid itself), `e9-smoke-7b-293924`,
+  `lrd-e9-lamgrid-297691`, `vllm-ft-7b-293967` (the first-token gate) and the `c3` jobs
+  294096 / 295383 / 297712 / 301051. Ten logs, all 0.7.3; the only 0.8.5 logs in `slurm_logs/`
+  are the four Qwen3-8B attempts.
+- **0.7.3 defaults to V0.** `envs.py:504` reads `VLLM_USE_V1` with a default of `"0"`, and nothing
+  in `scripts/` or `src/` sets it (the sole mention is a comment in `setup_vllm_qwen3_env.sh`).
+- **So prefix caching was off.** `arg_utils.py:219-220`: an unset `enable_prefix_caching` becomes
+  `bool(envs.VLLM_USE_V1)`, i.e. `False` under V0. The shared-prefix hazard never existed on that
+  path.
+- **And `enable_chunked_prefill=False` was honoured.** Both auto-enable branches are gated on
+  `is None` (`arg_utils.py:1165, 1193`) and we pass an explicit `False`; the unconditional
+  `enable_chunked_prefill = True` lives in `_override_v1_engine_args`, which opens with
+  `assert envs.VLLM_USE_V1`. The long-context auto-enable also needs `max_model_len > 32768`
+  against our 8192.
+- **Corroborated at runtime, not just in the source.** Those runs resolved the inner model through
+  `_INNER_MODEL_PATHS[2]`, the V0 layout — V1 in-process would have matched entry 0 and V1 with
+  multiprocessing fails outright, which is exactly what 301937 did. The layout the process actually
+  saw was V0's.
+- **And the edits demonstrably fired.** Fidelity moves in 46% of the grid's cells, to −0.57 at the
+  extreme, all six dose ladders are monotone in the rung, and the first-token gate passed. Dropped
+  edits present as no-ops; the five no-op arms are the light rungs, where a no-op is the prediction.
+
+**Scope, therefore: entirely prospective.** It bites any *intervention-bearing* arm on the 0.8.5
+env — Qwen3-8B, and anything else whose tag routes to `vllm-lrd-qwen3` — and nothing of that kind
+has run yet. The two `c3` arms in flight pass `hooks=None` and register nothing.
+
+Half of this was already known and not wired in: `setup_vllm_qwen3_env.sh` (lines 41-44) records
+that V1 runs the engine core in a separate process and that interventions need
+`VLLM_ENABLE_V1_MULTIPROCESSING=0` or `VLLM_USE_V1=0`. It was written when the env was built,
+never reached the runtime, and 301937 walked into it regardless — the argument for fixing this in
+`vllm_backend.py` rather than in an sbatch. What this question adds beyond that comment is that
+going in-process is **necessary but not sufficient**: chunked prefill and prefix caching are the
+two remaining holes, and neither announces itself.
+
 ### What would settle it
 
 `enable_prefix_caching=False` closes the second hole outright and should simply be passed. The
