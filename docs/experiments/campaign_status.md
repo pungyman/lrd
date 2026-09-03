@@ -31,7 +31,77 @@ below re-litigates them.
 
 ---
 
-## PICK UP HERE — both 2026-09-02 launches died; fixes are committed, resubmits need a go-ahead (2026-09-03)
+## PICK UP HERE — four jobs live as of 2026-09-03 ~12:00 IST (smoke-gated Qwen3 c3 on dgx, E10 on l40)
+
+Written for the session that resumes ~14:00 IST. Delete once the runs are read out; the dated
+sections below ("Both 2026-09-02 launches died", "Venue fixed", the `c3` and E10 entries) carry the
+full record of how we got here.
+
+**Step 1 — `scripts/status.sh`, then these four ids.**
+
+| job | what | where | wall | expected | resumes? |
+|---|---|---|---|---|---|
+| 301772 | Qwen3-8B vLLM smoke, both thinking modes — gates the next two | `dgx` cn11 | 1 h | 10–20 min | n/a |
+| 301773 | `c3 Qwen/Qwen3-8B vllm think`, `afterok:301772` | `dgx` | 12 h | 5–8 h | **no** — writes only at the end |
+| 301774 | `c3 Qwen/Qwen3-8B vllm nothink`, `afterok:301772` | `dgx` | 4 h | 1–1.5 h | **no** |
+| 301775 | E10 probe, Qwen3-8B at the L21 anchor | `l40` cn42 | 14 h | ~8 h (l40 ref: 7.7 h) | **yes** — per-layer `_INFLIGHT.csv` |
+
+`sacct -j 301772,301773,301774,301775 --format=JobID%10,JobName%22,State%14,ExitCode,Elapsed,NodeList`
+
+**Why these partitions.** a40 could neither accept a third submission nor start the first two (the
+account's other project holds a40's `MaxJobsPU=3` with three 47 h `m2_mask_*` jobs), so on the
+user's go-ahead the chain went to `dgx`. That makes 301772 the **first Qwen3-8B vLLM run on a 40 GB
+A100** — the campaign had routed Qwen3 around dgx on the HF-path peak of 33.88 GiB, which does not
+carry over to vLLM's own KV budgeting. The smoke is the test. E10 went to l40 once the user's l40
+jobs cleared the submit cap; its log already reads `threads pinned to 16 (SLURM_CPUS_PER_TASK)`.
+
+**Step 2 — read the smoke against these cases.**
+
+1. **301772 FAILED → 301773/301774 show `DependencyNeverSatisfied`.** Read `SMOKE FAILED:` in
+   `slurm_logs/lrd-qwen3-smoke-301772.out`. Zero-token generations = the KV window on a 40 GB card
+   (raise `E5_VLLM_MAX_MODEL_LEN` or go back to a 46 GB a40/l40 — l40 now has room). A surviving
+   literal `<think>` = the trace is being cut. A traceback before any `== smoke:` line is a new
+   environment bug, not one of the four checks — yesterday's was the hub-0.36 `set_client_factory`
+   call, fixed in `b4e4ce1`. `scancel` the two dependents before resubmitting the chain.
+2. **All three COMPLETED rc=0** — go to Step 3.
+3. **301773 killed at 12 h** — c3 does not resume; resubmit at `--time=20:00:00` on a partition
+   that allows it (`dgx` and `a40` do). Nothing is salvageable from the log.
+
+**Step 3 — c3 read-out**, unchanged from the 2026-09-02 hand-off: `promptctl_{items,agg,paired}_Qwen3-8B_{think,nothink}.csv`
+land in `results/E8/`; sync from the login node (`hf_sync_results.py --tag Qwen3-8B`); add two
+`RUNS` entries to `scripts/e8_promptctl_table.py` (`Qwen3-8B_think`, `Qwen3-8B_nothink` — job id,
+date, bundle dir, decode string `sampling per model card (temperature 0.6, top_p 0.95, top_k 20)`)
+**before** calling it, since `--tag` is `choices`-bound; bank a bundle like
+`exports/e8c3_promptctl_DeepSeek-R1-Distill-Qwen-7B_2026-09-02/`, whitelist it in `.gitignore`,
+commit. The interesting contrast is `think − nothink` (one factor); across models the cap and decode
+confound. Use each run's `{p}_question` replicate spread as its noise floor.
+
+**Step 4 — E10 read-out.** `results/E10/Qwen3-8B/E10_probe_erasure_Qwen3-8B.csv` (the `_INFLIGHT`
+file is deleted on success). Two things to say: whether `acc_floor` at L21 differs from the L20
+run's, and whether the trough's rank/dose ladders move the headline — 300223's 2-arm layer slice put
+`alg1` frozen at rank 10 / λ=1 at **0.243 at L21**, and this run's layer slice should match 300223's
+to |Δ| ≲ 0.01, as 301105's did. Then regenerate the three `fig_e10_*_Qwen3-8B` figures the laptop
+session flagged as L20-anchored. **If 301775 is killed**, resubmit the same command and it resumes:
+`sbatch --partition=l40 --qos=l40 --time=14:00:00 scripts/prajna/e10_prajna.sbatch probe Qwen/Qwen3-8B`.
+
+**Resubmit commands for the chain**, if needed (from the repo root; positional args; `--export=NONE`):
+
+```bash
+S=$(sbatch --parsable --job-name=lrd-qwen3-smoke --partition=dgx --qos=dgx --time=01:00:00 \
+      scripts/prajna/qwen3_smoke_prajna.sbatch Qwen/Qwen3-8B)
+sbatch --job-name=e8-c3-qwen3-think   --partition=dgx --qos=dgx --time=12:00:00 \
+  --dependency=afterok:$S scripts/prajna/e8_prajna.sbatch c3 Qwen/Qwen3-8B vllm think
+sbatch --job-name=e8-c3-qwen3-nothink --partition=dgx --qos=dgx --time=04:00:00 \
+  --dependency=afterok:$S scripts/prajna/e8_prajna.sbatch c3 Qwen/Qwen3-8B vllm nothink
+```
+
+Everything is committed and pushed to `origin/shaanil` through this entry. One untracked file remains:
+`scripts/prajna/vllm_firsttoken_prajna.sbatch` (2026-08-24), the first-token gate owed before any
+*E9* arm on the Qwen3 env; not needed for c3, which is prompt-only.
+
+---
+
+## Both 2026-09-02 launches died — causes, fixes, and the relaunch (2026-09-03)
 
 Written by a Prajna session that read out yesterday's hand-off. Delete this section once the resubmits
 are in flight; the `c3` and E10 sections below carry the full record.
@@ -106,43 +176,6 @@ the thinking window there. If it fails on zero-token generations, that is the wi
 account's own l40 jobs had cleared the submit cap. First job to run with the thread pin and the
 per-layer checkpoint; L0 on this partition took 1888 s in 300223, and a comparable figure here is the
 check that the pin did no harm. If it is killed, resubmit the same command and it resumes.
-
-**Step 1 — clear the dead dependents** — DONE (301260/301261 cancelled):
-
-```bash
-scancel 301260 301261
-```
-
-**Step 2 — resubmit the smoke-gated c3 chain.** Same commands as yesterday; the code fix is in the
-working tree, and the sbatch reads it from `SLURM_SUBMIT_DIR`. Three jobs need three a40 submit
-slots and only two open after Step 1, so either wait for 301681 to start or put the smoke on
-another partition (it is short; on dgx vLLM's own KV budgeting makes a 40 GB card fine for a smoke).
-
-```bash
-S=$(sbatch --parsable --job-name=lrd-qwen3-smoke --partition=a40 --qos=a40 --time=01:00:00 \
-      scripts/prajna/qwen3_smoke_prajna.sbatch Qwen/Qwen3-8B)
-sbatch --job-name=e8-c3-qwen3-think   --partition=a40 --qos=a40 --time=12:00:00 \
-  --dependency=afterok:$S scripts/prajna/e8_prajna.sbatch c3 Qwen/Qwen3-8B vllm think
-sbatch --job-name=e8-c3-qwen3-nothink --partition=a40 --qos=a40 --time=04:00:00 \
-  --dependency=afterok:$S scripts/prajna/e8_prajna.sbatch c3 Qwen/Qwen3-8B vllm nothink
-```
-
-**Step 3 — resubmit E10 at L21.** 14 h was right for an l40 and is now, with the thread pin, the
-right figure for a40 too; with per-layer resume a kill costs at most the trough block.
-
-```bash
-sbatch --partition=l40 --qos=l40 --time=14:00:00 scripts/prajna/e10_prajna.sbatch probe Qwen/Qwen3-8B
-# or, if l40 is still at its submit cap:   --partition=a40 --qos=a40   /   --partition=dgx --qos=dgx
-```
-
-**Step 4 — the read-out** is unchanged from yesterday's hand-off: `promptctl_*_Qwen3-8B_{think,nothink}.csv`
-in `results/E8/`, sync from the login node, add the two `RUNS` entries to `scripts/e8_promptctl_table.py`
-before calling it, bank a bundle. For E10, say whether `acc_floor` at L21 differs from the L20 run
-and whether the trough block's rank/dose ladders move the headline (0.243 at L21 from 300223's
-2-arm layer slice is the number to beat).
-
-One loose end: `scripts/prajna/vllm_firsttoken_prajna.sbatch` (2026-08-24) is still untracked, so
-the first-token gate yesterday's hand-off names does not exist on the laptop. Not touched here.
 
 ---
 
