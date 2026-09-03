@@ -1,27 +1,35 @@
 % Workshop paper: language substitution in language-subspace ablation.
 %
-% VENUE NOT YET FIXED (as of 2026-08-18). Multi-LLL 2026 requires the official ACL
-% style template; this skeleton is deliberately venue-neutral so the sections drop into
-% either acl.sty or the existing AAAI project without edits. When the venue is settled:
-%   1. swap the documentclass/usepackage block for the target template,
-%   2. keep \input{macros} and the \input{sections/...} lines exactly as they are.
-% Nothing in sections/ contains a venue-specific command.
-% Two-column 10pt at approximately ACL geometry (text block 16cm x 24.7cm, 0.6cm column gap),
-% so the page count seen here is the page count that will matter. Swap in the venue's own .sty
-% when the venue is fixed; the sections use no template-specific commands.
-\documentclass[10pt,twocolumn]{article}
-\usepackage[hyphens]{url}
+% VENUE: Multi-LLL 2026 (AACL-IJCNLP 2026 workshop, Hengqin/Zhuhai, 2026-11-09).
+% Deadline 2026-09-15. Archival (ACL Anthology). Double-blind, >=3 reviewers.
+% Budget: 8 pages main body; references AND appendices are unlimited and do not count.
+%
+% The template is the official ACL one, vendored unmodified at ./acl.sty and ./acl_natbib.bst --
+% see aclref/PROVENANCE.md. The call forbids modifying it, so layout problems must be solved in
+% the prose or the floats, never in the .sty. Formatting rules: aclref/formatting.md.
+% Build and check: see the `acl-paper` skill (.claude/skills/acl-paper/).
+%
+% Switch [review] -> nothing for the camera-ready (and de-anonymize \author then, not before).
+\documentclass[11pt]{article}
+\usepackage[review]{acl}
+
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{inconsolata}
+
 \usepackage{graphicx}
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{booktabs}
-\usepackage{natbib}
-\usepackage[letterpaper,textwidth=16cm,textheight=24.7cm,columnsep=0.6cm]{geometry}
 \graphicspath{{figures/}{figures/E3/}{figures/E8/}{figures/E10/}}
 
 % Full-width (figure*) floats in two columns are deferred aggressively under the defaults, which
 % pushed both figures a page or two past the text discussing them. Let a top float occupy more of
-% the page and allow two per page.
+% the page and allow two per page. These are float-placement parameters only -- they touch no
+% font, margin or caption setting, so they are not a modification of the style file.
 \renewcommand{\dbltopfraction}{0.9}
 \renewcommand{\dblfloatpagefraction}{0.7}
 \renewcommand{\textfraction}{0.07}
@@ -30,8 +38,13 @@
 
 \title{Language Substitution, Not Language Disentanglement:\\
        Re-scoring Subspace Interventions for Multilingual Reasoning}
-\author{Anonymous}
-\date{}
+
+% Under [review] acl.sty prints "Anonymous ACL submission" and ignores this block. Fill it in for
+% the camera-ready: full given names (no initials), surnames not in caps, affiliation and address
+% on their own lines. Must match the OpenReview record exactly.
+\author{First Author \\
+  Affiliation / Address line 1 \\
+  \texttt{email@domain} \\}
 
 \begin{document}
 \maketitle
@@ -48,12 +61,14 @@
 % \input{sections/reproducibility} % pending D1/D2 on the cluster
 \input{sections/conclusion}
 
-% Limitations / ethics / appendix sit AFTER the conclusion and, by ACL convention, outside the
-% page limit. The 4-page budget therefore covers abstract..conclusion only.
+% Limitations is REQUIRED by ACL, sits after the conclusion and before the references, is an
+% unnumbered \section*, and does not count against the 8 pages. No \newpage before it.
 \input{sections/limitations}
 
-\bibliographystyle{plainnat}
+% acl.sty already issues \bibliographystyle{acl_natbib}; a second one is a BibTeX hard error
+% ("Illegal, another \bibstyle command"). Do not add one back.
 \bibliography{../references}
 
+% \appendix is issued inside sections/appendix.tex. Appendices come after the references.
 \input{sections/appendix}
 \end{document}

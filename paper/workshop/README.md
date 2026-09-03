@@ -4,19 +4,37 @@ Draft for the workshop submission described in
 [`docs/workshop/proposal_and_plan.md`](../../docs/workshop/proposal_and_plan.md).
 Kept separate from the AAAI project in `paper/` so neither clobbers the other.
 
-**Venue not yet fixed.** `main.tex` is deliberately venue-neutral (plain `article`); nothing in
-`sections/` uses a template-specific command, so switching to the ACL style is a preamble edit.
+**Venue fixed 2026-09-03: Multi-LLL 2026**, an AACL-IJCNLP 2026 workshop (Hengqin/Zhuhai,
+2026-11-09), archival to the ACL Anthology, deadline **2026-09-15**, double-blind, **8 pages of
+main body** with unlimited references and appendices. `main.tex` now loads the official ACL
+template, vendored unmodified at `acl.sty` and `acl_natbib.bst` — see
+[`aclref/PROVENANCE.md`](aclref/PROVENANCE.md) for the upstream commit and why those two files must
+not be edited, and [`aclref/formatting.md`](aclref/formatting.md) for the *ACL formatting rules.
+
+Before any upload, run the compliance check:
+
+```
+python3 .claude/skills/acl-paper/scripts/check_acl.py --build
+```
+
+It gates on the things that get papers desk-rejected — modified style files, illegal preamble, body
+over the page budget, wrong page size, text in the margin, unembedded figure fonts. The rules it
+encodes, and the traps this paper has already hit, are written up in `.claude/skills/acl-paper/`.
 
 ## Two versions
 
-- **`main.tex` + `sections/` — the short version** (current target). The page-limited body
-  (abstract → conclusion) **ends on page 4**, verified from `main.aux`. `main.tex` now renders two-column 10pt at approximately ACL geometry
-  (16 x 24.7 cm text block, 0.6 cm gutter) so the page numbers you see are the ones that count;
-  swap in the venue's own `.sty` when the venue is fixed. Limitations, ethics, references and the
-  appendix sit after the conclusion and, by ACL convention, outside the limit — confirm the venue
-  follows that convention before relying on it.
-- **`main_long.tex` + `sections_long/` — the 8-page version** it was cut from (~5.7k words),
-  kept for a venue with more room or for the archival/arXiv copy.
+- **`main.tex` + `sections/` — the submission.** Built on the real ACL template, the
+  page-limited body (abstract → conclusion) **ends on page 4 of the 8 allowed**, read from the
+  `end:body` label in `main.aux`; the whole PDF including references and appendix is 8 pages.
+  That leaves roughly four pages of headroom, so the short version is no longer the constraint it
+  was drafted against — the probe section and the prompt control both fit. Limitations, ethics,
+  references and the appendix sit after the conclusion and outside the limit, which the workshop
+  call confirms ("unlimited but reasonable references and appendices").
+  Keep `\label{end:body}` as the last line of `sections/conclusion.tex`: it is how the body length
+  is measured apart from the unlimited back matter.
+- **`main_long.tex` + `sections_long/` — the long-form draft** it was cut from (~5.7k words),
+  kept for the arXiv/archival copy. Deliberately *not* on the ACL template — it is single-column
+  11pt with `plainnat`, for reading rather than submitting. Do not migrate it.
 
 Cut in two passes, 5.7k → 2.65k → 1.9k words. What moved: `background` folded into `setup`; the
 bound section (931 words) became one paragraph at the end of `selection`, with the oracle patch,
