@@ -28,6 +28,14 @@
 # MEMORY is set by the MATH cache, not by the probe: torch.load pulls the whole ~33 GB n=7500
 # tensor in at 7B. Lower --mem only if you also narrow E10_LAYERS.
 #
+# RESUME: the probe flushes results/E10/<tag>/E10_probe_erasure_<tag>_INFLIGHT.csv after every layer
+# and a resubmit of the same phase skips the layers already in it, so a walltime kill costs at most
+# one layer (the trough block, ~45 arms, is the big one). E10_RESUME=0 in the environment below
+# forces a fresh run; a changed trough invalidates the file automatically.
+#
+# WALLTIME: 300223 (Qwen3-8B, l40, 16 threads) took 7.7 h. Do NOT size an a40 run from that figure
+# unless the thread pin below is in place: 301105 ran 3.5x slower there without it.
+#
 # NOTE sbatch spools this script, so paths derive from SLURM_SUBMIT_DIR, not $0.
 #SBATCH --job-name=lrd-e10
 #SBATCH --nodes=1
@@ -63,6 +71,15 @@ export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_DATASETS_OFFLINE=1
 
 PY="$REPO/.venv/bin/python"
 [[ -x "$PY" ]] || { echo "ERROR: $PY missing — run scripts/prajna/setup_prajna.sh first." >&2; exit 1; }
+
+# Pin BLAS/torch threads to the cgroup, not the node. OpenBLAS (numpy/sklearn) and torch size their
+# pools from the visible core count: 64 on an a40 node, 32 on an l40, against the 16 this job is
+# allowed. Job 301105 on cn39-a40 ran every layer ~3.5x slower than 300223 on cn44-l40 for the same
+# work (L0 6562 s vs 1888 s), which is oversubscription, not a slower CPU -- and it timed out at 14 h
+# with the trough block unfinished. Unset, this bites hardest exactly where the a40 fallback is used.
+NT="${SLURM_CPUS_PER_TASK:-16}"
+export OMP_NUM_THREADS="$NT" OPENBLAS_NUM_THREADS="$NT" MKL_NUM_THREADS="$NT"
+echo "threads pinned to $NT (SLURM_CPUS_PER_TASK)"
 
 echo "========================================================"
 echo "SLURM JOB ${SLURM_JOB_ID:-<not-under-slurm>} | phase=$PHASE | node=$(hostname)"

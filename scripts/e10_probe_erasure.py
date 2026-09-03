@@ -123,6 +123,39 @@ def _build(name: str, Afit: dict, W: torch.Tensor, rank: int, d: int, seed: int)
     raise ValueError(name)
 
 
+_ROW_COLS = ["layer", "subspace", "rank", "lam", "probe_kind", "acc", "acc_floor", "floor_measured"]
+
+
+def _flush_inflight(path: pathlib.Path, rows: list[dict], trough: int) -> None:
+    """Write the rows so far, atomically, stamped with the trough they were computed against."""
+    df = pd.DataFrame(rows, columns=_ROW_COLS)
+    df["trough_layer"] = trough
+    tmp = path.with_suffix(".tmp")
+    df.to_csv(tmp, index=False)
+    os.replace(tmp, path)
+
+
+def _load_inflight(path: pathlib.Path, trough: int) -> tuple[list[dict], dict[int, float], set[int]]:
+    """Rows, measured floors, and completed layers from a previous run's _INFLIGHT file.
+
+    Empty when there is none, when E10_RESUME=0, or when the file was written against a different
+    trough -- the rank and dose ladders exist only at the trough, so such rows cannot be reused.
+    """
+    if not path.exists() or os.environ.get("E10_RESUME", "1") == "0":
+        return [], {}, set()
+    df = pd.read_csv(path)
+    if "trough_layer" not in df.columns or int(df.trough_layer.iloc[0]) != trough:
+        print(f"           WARN: {path.name} was written at trough "
+              f"L{df.trough_layer.iloc[0] if 'trough_layer' in df.columns else '?'}, "
+              f"this run is L{trough} -- ignoring it", flush=True)
+        return [], {}, set()
+    df["floor_measured"] = df.floor_measured.astype(bool)
+    rows = df[_ROW_COLS].to_dict("records")
+    meas = df[(df.subspace == "clean") & df.floor_measured]
+    measured = {int(r.layer): float(r.acc_floor) for r in meas.itertuples()}
+    return rows, measured, {int(k) for k in df.layer.unique()}
+
+
 def main() -> int:
     t0 = time.time()
     seed = 0
@@ -206,9 +239,23 @@ def main() -> int:
     print(f"           floor measured at layers {sorted(floor_layers)} x {perms} perms "
           f"(others inherit the mean — see _floor)", flush=True)
 
-    rows: list[dict] = []
-    measured: dict[int, float] = {}
+    # ---- per-layer checkpoint --------------------------------------------------------------------
+    # The trough layer alone is ~45 arms (3.7 h on an l40; job 301105 lost 14 h to a walltime kill
+    # with the layer slice done and the trough block half-way). Rows are flushed to an _INFLIGHT
+    # CSV after every layer, and a resubmit skips the layers already there. A layer is either fully
+    # present or absent, because the flush happens only at the layer boundary. E10_RESUME=0 ignores
+    # the file; a different trough invalidates it (the rank/dose ladders live at the trough).
+    out = results_path(f"E10_probe_erasure_{tag}.csv", model_tag=tag)
+    inflight = out.with_name(out.stem + "_INFLIGHT.csv")
+    rows, measured, done = _load_inflight(inflight, trough)
+    if done:
+        print(f"           resuming from {inflight.name}: {len(done)} layers done "
+              f"{sorted(done)}, floors measured at {sorted(measured)}", flush=True)
+
     for ki, (k, arms) in enumerate(sorted(by_layer.items())):
+        if k in done:
+            print(f"           layer {k} skipped (in _INFLIGHT) ({ki+1}/{len(by_layer)})", flush=True)
+            continue
         t_k = time.time()
         Afit = {l: acts[l][:, k, :].float() for l in langs}
         W = language_means(Afit)
@@ -242,6 +289,7 @@ def main() -> int:
                   f"frozen={frozen:.4f} retrained={retr:.4f} gap={retr-frozen:+.4f}", flush=True)
         print(f"[{time.time()-t0:7.1f}s] layer {k} done in {time.time()-t_k:.1f}s "
               f"({ki+1}/{len(by_layer)})", flush=True)
+        _flush_inflight(inflight, rows, trough)
 
     df = pd.DataFrame(rows)
     if measured:
@@ -252,8 +300,8 @@ def main() -> int:
     df["acc_over_floor"] = (df.acc - df.acc_floor).round(6)
     df["model_tag"] = tag
     df["trough_layer"] = trough
-    out = results_path(f"E10_probe_erasure_{tag}.csv", model_tag=tag)
     df.to_csv(out, index=False)
+    inflight.unlink(missing_ok=True)
     print(f"\nwrote {out}  ({len(df)} rows, {time.time()-t0:.1f}s)")
 
     head = df[(df.layer == trough) & (df["rank"] == 10) & (df.lam == 1.0)]
