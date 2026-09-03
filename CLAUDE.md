@@ -90,8 +90,10 @@ Model weights: `$HF_HOME` = `.hf_cache/` inside the repo (git-ignored).
   their engine provenance is an open tracing job (`open.md` Q1).
 - **Interventions are `scope="prompt_only"`** (prefill positions only, no decode steps). Every E7/E8
   number in hand is prefill-only. An `all_steps` scope exists and is unused (`open.md` Q2).
-- Phase granularity is the checkpointing. Only `e9 grid` and `e8 d1` resume mid-phase, by skipping
-  existing per-`(lang, arm)` shards — a walltime kill is fixed by resubmitting the same phase.
+- Phase granularity is the checkpointing. Only `e9 grid`, `e8 d1` and `e10 probe` resume mid-phase —
+  the first two by skipping existing per-`(lang, arm)` shards, E10 by skipping layers already in its
+  `_INFLIGHT.csv` (since 2026-09-03) — so a walltime kill is fixed by resubmitting the same phase.
+  `e8 c3` does **not**: it writes nothing until the end, and a walltime kill loses the whole phase.
 
 ## Corrections — claims in this repo that are known wrong or superseded
 
