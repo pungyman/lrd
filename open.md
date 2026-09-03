@@ -149,3 +149,46 @@ cleaner causal claim, and it is what all our existing numbers use. Report the pr
 the faithful-to-their-code comparison in §8, and state plainly which of the two each cited number
 comes from. Do **not** silently switch the primary setting; the existing results would all need
 regenerating.
+
+---
+
+## Q3 · Is the vLLM hook seam still sound under vLLM 0.8.5's V1 engine?
+
+Raised 2026-09-03, from reading the 0.8.5 source while fixing the Qwen3-8B smoke (job 301937).
+**Not** a blocker for `c3`, which passes `hooks=None` and registers nothing — but it must be
+settled before any *intervention* arm runs on the `vllm-lrd-qwen3` env (E9 grid, and any
+Qwen3/R1-Distill replication of the E7/E8 arms).
+
+### What we know
+
+`VllmRunner` passes `enable_chunked_prefill=False`, and `docs`/the module docstring lean on that:
+`_is_prefill` decides "this forward is a prompt pass" by testing whether the `positions` tensor
+contains a zero, which is only sound if a prompt is never split across steps. Under V1 that
+argument no longer holds, for two reasons, both silent:
+
+- `EngineArgs._set_default_args_v1` (`engine/arg_utils.py:1569`) sets
+  `self.enable_chunked_prefill = True` **unconditionally**, with the comment "V1 always uses
+  chunked prefills". Our `False` is overridden with no warning. A prompt chunk that does not
+  contain position 0 therefore looks exactly like a decode step, and a `prompt_only` edit would
+  be skipped on it.
+- The same function turns **prefix caching on by default**. The 8-shot MGSM prompts share a long
+  identical prefix within a language, so from the second item onward the shared prefix is served
+  from cached KV and those layers never re-run — an edit that should have applied to the prefix
+  would silently not be applied at all. This is the more dangerous of the two: it does not merely
+  clip the edit, it removes it from most of the prompt for most items.
+
+Both are new in the 0.8.5 env. 0.7.3 ran V0, which honoured `enable_chunked_prefill=False` and
+defaulted prefix caching off, which is why every validated intervention run to date is unaffected.
+
+### What would settle it
+
+`enable_prefix_caching=False` closes the second hole outright and should simply be passed. The
+first needs a decision: either size the token budget so a prompt is never split (costly in
+activation memory, and still not airtight when several requests share a step), or replace the
+position-0 heuristic with something that reads V1's own batch metadata
+(`forward_context.attn_metadata.query_start_loc` plus the scheduled-token counts give exact
+request boundaries). The second is the real fix; the first is a stopgap.
+
+Until then, the gate is `scripts/validate_vllm_firsttoken.py` plus a **non-no-op check** on the
+new env: an intervention arm whose fidelity does not move is now an expected failure mode, not
+evidence of a weak edit.
