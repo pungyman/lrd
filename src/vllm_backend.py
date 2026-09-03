@@ -150,6 +150,15 @@ class VllmRunner:
         # first E7 campaign. 8192 covers the longest prompt + the 512 cap and is still within every
         # roster model's context (gemma-2's hard limit is exactly 8192). KV-pool size is set by
         # gpu_memory_utilization, not by this cap — raising it costs no VRAM.
+        # The hook seam needs the model IN THIS PROCESS. vLLM 0.8.5's V1 engine defaults to
+        # running EngineCore -- and therefore the model -- in a child process (`SyncMPClient`), so
+        # no attribute walk from `LLM` can reach it and `resolve_inner_model` fails outright
+        # (job 301937, 2026-09-03). Disabling V1 multiprocessing puts EngineCore back in-process
+        # (`InprocClient`), which is what `_INNER_MODEL_PATHS[0]` was written for, and removes the
+        # forked-CUDA hazard (job 301929) at the same time: there is no fork left to poison.
+        # 0.7.3 ran V0 in-process and never needed this. `setdefault`, so an explicit override
+        # still wins -- and then fails loudly at `resolve_inner_model` rather than silently.
+        os.environ.setdefault("VLLM_ENABLE_V1_MULTIPROCESSING", "0")
         from vllm import LLM                            # heavy; import only when used
         self.model_name = model_name
         self.max_model_len = max_model_len
