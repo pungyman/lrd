@@ -6,7 +6,7 @@ preserved, so mid-run syncs and the final sync all land in the same place (the r
 version trail). Reads LRD_HF_RESULTS_REPO ("namespace/name", or bare "name" -> your namespace) and
 HF_TOKEN from the environment (scripts/prajna/prajna_env.sh sources ~/.lrd_secrets).
 
-  .venv/bin/python scripts/prajna/hf_sync_results.py                # results/figs/logs for LRD_TAG
+  .venv/bin/python scripts/prajna/hf_sync_results.py                # results/figs/logs/paper figs for LRD_TAG
   .venv/bin/python scripts/prajna/hf_sync_results.py --acts         # ... plus the ~23 GB acts cache
   .venv/bin/python scripts/prajna/hf_sync_results.py --tag <tag>    # a different model's artifacts
 """
@@ -42,12 +42,33 @@ def main() -> int:
     api.create_repo(repo_id=repo_id, repo_type="dataset", private=True, exist_ok=True)
 
     tag = args.tag
+    # `*` matches across `/` here (huggingface_hub filters with fnmatch, not shell globbing), so a
+    # single `results/*{tag}*` reaches results/E10/<tag>/logs/... as well as the flat older files.
+    #
+    # Paper figures are stamped with a SHORTENED tag in places -- E8 wrote
+    # fig_dose_response_Qwen2.5-7B.pdf for what everything else calls Qwen2.5-7B-Instruct -- so the
+    # figure patterns are emitted once per alias. The shortened alias is a superset of the long one
+    # for the same model, which is harmless; it cannot reach a different model.
+    tag_aliases = list(dict.fromkeys([tag, tag.removesuffix("-Instruct")]))
     patterns = [
         f"results/*{tag}*",                  # phase CSVs, trough JSON, progress sidecars
         f"results/executed_nb/{tag}/**",     # the executed per-model notebook copies (provenance)
         f"results/scaleout_logs/{tag}.log",  # the per-model driver log
-        f"figs/*{tag}*",
     ]
+    for alias in tag_aliases:
+        patterns += [f"figs/*{alias}*", f"paper/workshop/figures/*{alias}*"]
+    # The cross-model panels (fig_rho_cross_model_*, fig_frontier, fig_joint, fig_tradeoff*) carry no
+    # tag because they plot every model at once, so no per-tag sync would ever pick them up and the
+    # dataset repo would hold the model-specific figures and silently miss the summary ones. They are
+    # a few hundred kB and upload_folder skips them when unchanged, so re-sending them on every sync
+    # costs nothing and keeps the repo a complete figure set rather than an almost-complete one.
+    patterns += ["paper/workshop/figures/*/fig_rho_cross_model_*",
+                 "paper/workshop/figures/*/fig_frontier.*",
+                 "paper/workshop/figures/*/fig_joint.*",
+                 "paper/workshop/figures/*/fig_tradeoff.*",
+                 "paper/workshop/figures/*/fig_tradeoff_low.*"]
+    # Deliberately NOT `fig_tradeoff*`: that also swallows fig_tradeoff_grid_Qwen2.5-7B, which is
+    # model-specific and belongs to its own tag's sync, not to every model's.
     print(f"uploading {tag} artifacts -> {repo_id}")
     api.upload_folder(
         folder_path=str(REPO),
@@ -55,7 +76,7 @@ def main() -> int:
         repo_type="dataset",
         allow_patterns=patterns,
         # never let the scanner wander into the big trees
-        ignore_patterns=[".hf_cache/**", ".venv/**", "data/**", "*.pt"],
+        ignore_patterns=[".hf_cache/**", ".venv/**", "data/**", "*.pt", "**/__pycache__/**"],
         commit_message=f"sync {tag} artifacts",
     )
 
