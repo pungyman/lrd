@@ -154,9 +154,14 @@ regenerating.
 
 ## Q3 · Is the vLLM hook seam still sound under vLLM 0.8.5's V1 engine?
 
+**Status: closed 2026-09-04 — it was not sound, and both holes are now fixed in code.** The answer
+and its audit are kept here rather than moved to `decisions.md`, which is the E3/E4 *study design*
+record; this was a correctness bug in the backend, and what makes it worth keeping is the audit of
+which artifacts it could have reached. The fix is below under "What settled it".
+
 Raised 2026-09-03, from reading the 0.8.5 source while fixing the Qwen3-8B smoke (job 301937).
-**Not** a blocker for `c3`, which passes `hooks=None` and registers nothing — but it must be
-settled before any *intervention* arm runs on the `vllm-lrd-qwen3` env (E9 grid, and any
+**Not** a blocker for `c3`, which passes `hooks=None` and registers nothing — but it had to be
+settled before any *intervention* arm ran on the `vllm-lrd-qwen3` env (E9 grid, and any
 Qwen3/R1-Distill replication of the E7/E8 arms).
 
 ### What we know
@@ -220,15 +225,44 @@ never reached the runtime, and 301937 walked into it regardless — the argument
 going in-process is **necessary but not sufficient**: chunked prefill and prefix caching are the
 two remaining holes, and neither announces itself.
 
-### What would settle it
+### What settled it (2026-09-04)
 
-`enable_prefix_caching=False` closes the second hole outright and should simply be passed. The
-first needs a decision: either size the token budget so a prompt is never split (costly in
-activation memory, and still not airtight when several requests share a step), or replace the
-position-0 heuristic with something that reads V1's own batch metadata
-(`forward_context.attn_metadata.query_start_loc` plus the scheduled-token counts give exact
-request boundaries). The second is the real fix; the first is a stopgap.
+Both holes are closed in `src/vllm_backend.py`, and the stopgap was not taken: sizing the token
+budget so a prompt is never split is not airtight once several requests share a step, and it costs
+activation memory to buy a guarantee it does not actually give.
 
-Until then, the gate is `scripts/validate_vllm_firsttoken.py` plus a **non-no-op check** on the
-new env: an intervention arm whose fidelity does not move is now an expected failure mode, not
-evidence of a weak edit.
+**Prefix caching** is now passed as an explicit `enable_prefix_caching=False`. V1's override is
+guarded on `is None` (`arg_utils.py:1572`), so an explicit `False` survives it, and nothing in
+`v1/` requires caching to be on — the scheduler takes `enable_caching` straight from the config.
+This one could not have been masked around: a cached prefix means the edited layers never re-run,
+so the edit is *absent*, not clipped.
+
+**Chunked prefill** cannot be turned off at all — `_set_default_args_v1` assigns
+`enable_chunked_prefill = True` unconditionally — so the hook stopped asking the question per
+forward and now asks it **per token**. `prompt_token_mask` reads the engine's own batch metadata
+and marks exactly the tokens that belong to a prompt:
+
+- **V0 (0.7.x)** publishes `num_prefill_tokens` and orders the batch prefill-first, so the mask is
+  a prefix. Trailing CUDA-graph padding falls outside it.
+- **V1** flattens requests in `input_batch` order with `query_start_loc` as the boundaries, and
+  `positions` already carries each token's absolute index in its own sequence — `_prepare_inputs`
+  builds it as `num_computed_tokens[req] + arange`. A token is a prompt token exactly when its
+  position is below its request's `input_batch.num_prompt_tokens`.
+
+Comparing *positions* rather than *query lengths* is what makes this exact, and it is the detail
+the original sketch of this fix would have missed. A chunked prefill's final chunk can be a single
+token, which is shaped identically to a decode step; only the position separates them (9 vs 10 on
+a 10-token prompt). `tests/test_vllm_prompt_mask.py` pins that case by name, along with the
+middle-chunk case the old rule actually got wrong — positions 4..6 of a 10-token prompt contain no
+zero, so the whole chunk was being skipped as if it were decode.
+
+Reaching `input_batch` requires the model runner, which requires the engine to be in-process; that
+is already forced by `08a46c7`, so the two fixes depend on each other. `VllmRunner` now also reads
+the built config back rather than trusting what it asked for, and `interventions()` **refuses to
+register a single hook** for a `prompt_only` spec if prefix caching came out enabled or if chunked
+prefill is on with no exact mask source. That is deliberate: a dropped edit and a weak edit look
+identical in the results, so this has to fail at setup, not read as a null finding.
+
+The gate for a new env remains `scripts/validate_vllm_firsttoken.py` plus a non-no-op check —
+unchanged, and still worth running, because these fixes make a dropped edit *loud* rather than
+impossible.

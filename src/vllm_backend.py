@@ -23,10 +23,18 @@ TWO CORRECTNESS TRAPS this module handles, both invisible until you diff against
    a hook raises. We bind the layer index in the closure, like `intervene.build_layer_hooks`.
 
 Scope: `prompt_only` (the reported setting, and Zhao's `steering_level="prompt"`) means edit the
-prompt tokens only. In vLLM those are exactly the **prefill** pass, so the hook no-ops on decode
-batches. Prefill/decode is distinguished from the `positions` tensor (decode positions are all
-≥1); this requires chunked prefill OFF, which `VllmRunner` sets, otherwise a continuation chunk
-would look like decode.
+prompt tokens only. This used to be decided per *forward* — "does the `positions` tensor contain a
+zero?" — which is sound only when a prompt is never split and never batched with a decode step.
+vLLM 0.8.5's V1 engine breaks both halves of that (`open.md` Q3): `_set_default_args_v1` sets
+`enable_chunked_prefill = True` unconditionally, overriding the `False` we pass with no warning, so
+a continuation chunk carries no zero and would be skipped as if it were decode. The decision is
+therefore made **per token**, from the engine's own batch metadata — see `prompt_token_mask`. The
+old heuristic survives only as the last-resort fallback when no metadata is reachable at all.
+
+The engine's second V1 default, prefix caching, cannot be masked around: a cached prefix means the
+edited layers never re-run for it, so the edit is not clipped but absent for most of most prompts.
+`VllmRunner` passes `enable_prefix_caching=False` and, for a `prompt_only` spec, *verifies* that the
+built config agrees before registering a single hook.
 
 Nothing here is trusted until `scripts/validate_vllm_vs_hf.py` shows per-item agreement with the
 HF path — kernel and batching differences are expected, silent semantic drift is not.
@@ -74,6 +82,23 @@ def resolve_inner_model(llm):
     )
 
 
+def resolve_model_runner(llm):
+    """vLLM's model runner (the owner of `input_batch`), or None if the layout is unknown.
+
+    Every entry in `_INNER_MODEL_PATHS` is `<runner>.model`, so the runner is that path minus its
+    last hop. V1 needs it for the exact prompt-token mask: `input_batch.num_prompt_tokens` is the
+    only place the *prompt length* of each in-flight request is written down, and without it a
+    chunked prefill cannot be told from a decode step. Returns None rather than raising — a clean
+    (spec-free) run never needs this, and `interventions()` raises with a better message.
+    """
+    for path in _INNER_MODEL_PATHS:
+        try:
+            return _dig(llm, path.rsplit(".", 1)[0])
+        except AttributeError:
+            continue
+    return None
+
+
 # `model.layers` / `layers` cover every text-only arch in the ladder. The `language_model` entries
 # are vLLM's multimodal layout: Gemma 3 12B/27B register as `Gemma3ForConditionalGeneration`, so
 # the decoder blocks hang off the text tower rather than the top-level module.
@@ -100,38 +125,120 @@ def resolve_layers(inner):
 
 
 def _is_prefill(positions) -> bool:
-    """True when this forward is a prompt (prefill) pass.
+    """True when this forward looks like a prompt (prefill) pass — the FALLBACK rule only.
 
-    Decode steps continue sequences, so every position is >=1; a prefill batch always contains
-    position 0. Requires chunked prefill OFF (VllmRunner sets it) so a continuation chunk — which
-    carries no zero — can't masquerade as decode.
+    Decode steps continue sequences, so every position is >=1; an unsplit prefill batch always
+    contains position 0. That reasoning holds only with chunked prefill off, which V1 does not
+    allow, so this is used only when `prompt_token_mask` cannot reach the engine's metadata.
     """
     if positions is None or not torch.is_tensor(positions) or positions.numel() == 0:
         return True                                    # unknown layout: treat as prompt (edit)
     return bool((positions == 0).any())
 
 
-def _layer_hook(fn, scope: str):
+def _unwrap_attn_metadata(md):
+    """One metadata object, whatever the version hands us (>=0.9 keys it per layer name)."""
+    if isinstance(md, dict):
+        return next(iter(md.values())) if md else None
+    return md
+
+
+def prompt_token_mask(positions, attn_metadata, num_prompt_tokens=None):
+    """Per-token bool mask over the flattened batch: True where the token belongs to a PROMPT.
+
+    This is what `prompt_only` actually means once continuous batching is in play — a single
+    forward can carry one request's prefill chunk next to another's decode step, so the question
+    is per token, never per forward. Returns None when the metadata cannot answer it; the caller
+    then falls back to `_is_prefill`.
+
+    Two engine layouts, both exact:
+
+    * **V0 (vLLM 0.7.x)** orders the batch prefill-tokens-first and publishes the split point as
+      `num_prefill_tokens`, so the mask is a prefix. Trailing CUDA-graph padding falls outside it
+      and is correctly False.
+    * **V1 (vLLM >=0.8)** flattens requests in `input_batch` order with `query_start_loc` as the
+      boundaries, and `positions` already holds each token's ABSOLUTE index in its sequence
+      (`gpu_model_runner._prepare_inputs` computes it as `num_computed_tokens[req] + arange`).
+      A token is therefore a prompt token exactly when its position is below its own request's
+      prompt length. That is what makes this robust where a query-length heuristic is not: a
+      chunked prefill's final chunk can be a single token, which is indistinguishable from a
+      decode step by shape alone but differs by one in position.
+
+    `num_prompt_tokens` is `input_batch.num_prompt_tokens` (indexed by request slot). Anything
+    unexpected — no metadata, no prompt lengths, a token count that disagrees with the batch —
+    returns None rather than a guess, because a wrong mask silently mis-edits.
+    """
+    md = _unwrap_attn_metadata(attn_metadata)
+    if md is None or positions is None or not torch.is_tensor(positions):
+        return None
+    n_tokens = int(positions.numel())
+    if n_tokens == 0:
+        return None
+
+    n_prefill = getattr(md, "num_prefill_tokens", None)
+    if n_prefill is not None:                          # V0: an exact prefix of the batch
+        idx = torch.arange(n_tokens, device=positions.device)
+        return idx < int(n_prefill)
+
+    qsl = getattr(md, "query_start_loc", None)         # V1
+    if qsl is None or num_prompt_tokens is None or not torch.is_tensor(qsl) or qsl.numel() < 2:
+        return None
+    qsl = qsl.to(device=positions.device, dtype=torch.long)
+    query_lens = qsl[1:] - qsl[:-1]
+    n_reqs = int(query_lens.numel())
+    if n_reqs > len(num_prompt_tokens):
+        return None                                    # metadata wider than the batch: don't guess
+    n_real = int(query_lens.sum().item())
+    if n_real <= 0 or n_real > n_tokens:
+        return None
+    plens = torch.as_tensor(list(num_prompt_tokens[:n_reqs]),
+                            device=positions.device, dtype=positions.dtype)
+    per_token_prompt_len = torch.repeat_interleave(plens, query_lens)
+    mask = torch.zeros(n_tokens, dtype=torch.bool, device=positions.device)
+    mask[:n_real] = positions[:n_real] < per_token_prompt_len
+    return mask                                        # tail (CUDA-graph padding) stays False
+
+
+def _apply_edit(stream, fn, mask):
+    """`fn` over the whole tensor, kept only where `mask` says the token is a prompt token."""
+    edited = fn(stream)
+    if mask is None:
+        return edited
+    if mask.numel() != stream.shape[0]:                # unexpected layout: all-or-nothing
+        return edited if bool(mask.any()) else stream
+    return torch.where(mask.view(-1, *([1] * (stream.dim() - 1))), edited, stream)
+
+
+def _layer_hook(fn, scope: str, mask_fn=None):
     """Adapt an `intervene` edit `fn(h)->h` into a vLLM forward hook.
 
     Handles the deferred-residual layout: when a layer returns `(hidden_states, residual)`, the
     residual stream is their sum, so we project the SUM and subtract that delta from
     `hidden_states` — leaving `hidden_states + residual` equal to the intended edited stream.
+
+    `mask_fn(positions) -> mask | None` scopes a `prompt_only` edit to the prompt tokens of a
+    mixed batch. None from it means "no metadata" and drops back to the whole-forward rule.
     """
     def hook(module, inputs, output):
-        positions = inputs[0] if inputs else None
-        if scope == "prompt_only" and not _is_prefill(positions):
-            return output                              # decode step: prompt-only edits nothing
+        mask = None
+        if scope == "prompt_only":
+            positions = inputs[0] if inputs else None
+            mask = mask_fn(positions) if mask_fn is not None else None
+            if mask is None:
+                if not _is_prefill(positions):
+                    return output                      # decode step: prompt-only edits nothing
+            elif not bool(mask.any()):
+                return output                          # no prompt token in this batch
 
         if isinstance(output, tuple):
             hidden = output[0]
             residual = output[1] if len(output) > 1 and torch.is_tensor(output[1]) else None
             if residual is not None and residual.shape == hidden.shape:
                 stream = hidden + residual             # the true residual stream
-                edited = fn(stream)
+                edited = _apply_edit(stream, fn, mask)
                 return (hidden + (edited - stream),) + tuple(output[1:])
-            return (fn(hidden),) + tuple(output[1:])
-        return fn(output)
+            return (_apply_edit(hidden, fn, mask),) + tuple(output[1:])
+        return _apply_edit(output, fn, mask)
 
     return hook
 
@@ -166,13 +273,77 @@ class VllmRunner:
             model=model_name, dtype=dtype, max_model_len=max_model_len,
             tensor_parallel_size=tensor_parallel_size,
             gpu_memory_utilization=gpu_memory_utilization,
-            enable_chunked_prefill=False,               # keeps prefill/decode separable (see _is_prefill)
+            # V0 honours this and the batch stays prefill-then-decode; V1 overrides it to True
+            # regardless (`_set_default_args_v1`), which is why the hook masks per token.
+            enable_chunked_prefill=False,
+            # NOT a default we can leave alone. V1 turns prefix caching ON unless told otherwise,
+            # and the 8-shot MGSM prompts share a long identical prefix within a language, so from
+            # the second item on the shared prefix would be served from cached KV — the edited
+            # layers never re-run for it and the intervention is absent from most of most prompts.
+            # No mask can recover that, so it has to be off at the engine. V1 respects an explicit
+            # False (the override is guarded on `is None`); `_assert_prompt_only_seam` checks that
+            # it actually took rather than trusting it.
+            enable_prefix_caching=False,
             enforce_eager=enforce_eager,                # prefill runs eager regardless; graphs cover decode
             seed=seed,
         )
         self.inner = resolve_inner_model(self.llm)
+        self.model_runner = resolve_model_runner(self.llm)
         self.layers = resolve_layers(self.inner)
         self.n_layers = len(self.layers)
+        self.engine_flags = self._read_engine_flags()
+
+    def _read_engine_flags(self) -> dict:
+        """What the engine ACTUALLY does, read back from the built config, not from what we asked.
+
+        Both flags that matter here are silently rewritten by V1, so asking the config is the only
+        honest way to know; `getattr` chains because the config moved between 0.7 and 0.8.
+        """
+        engine = getattr(self.llm, "llm_engine", None)
+        cfg = getattr(engine, "vllm_config", None)
+        sched = getattr(cfg, "scheduler_config", None) or getattr(engine, "scheduler_config", None)
+        cache = getattr(cfg, "cache_config", None) or getattr(engine, "cache_config", None)
+        return {
+            "v1": hasattr(engine, "engine_core"),
+            "chunked_prefill": bool(getattr(sched, "chunked_prefill_enabled",
+                                            getattr(sched, "enable_chunked_prefill", False))),
+            "prefix_caching": bool(getattr(cache, "enable_prefix_caching", False)),
+            "exact_mask": getattr(getattr(self.model_runner, "input_batch", None),
+                                  "num_prompt_tokens", None) is not None,
+        }
+
+    def _prompt_mask(self, positions):
+        """The per-token prompt mask for the forward now running, or None if it can't be built."""
+        try:
+            from vllm.forward_context import get_forward_context
+            md = get_forward_context().attn_metadata
+        except Exception:                              # no context (V0 profiling run, or a stub)
+            return None
+        ib = getattr(self.model_runner, "input_batch", None)
+        return prompt_token_mask(positions, md, getattr(ib, "num_prompt_tokens", None))
+
+    def _assert_prompt_only_seam(self) -> None:
+        """Refuse a `prompt_only` edit the engine would silently drop (`open.md` Q3).
+
+        Registering hooks and discovering afterwards that fidelity did not move is the failure mode
+        this exists to prevent: a dropped edit looks exactly like a weak one, and the arm reads as a
+        null result rather than as a broken run.
+        """
+        f = self.engine_flags
+        if f["prefix_caching"]:
+            raise RuntimeError(
+                "vLLM has prefix caching ENABLED, which is incompatible with a prompt_only "
+                "intervention: the shared 8-shot prefix would be served from cached KV and the "
+                "edited layers would never run for it, so the edit would be absent from most of "
+                "most prompts rather than merely clipped. VllmRunner passes "
+                "enable_prefix_caching=False; this engine build ignored it.")
+        if f["chunked_prefill"] and not f["exact_mask"]:
+            raise RuntimeError(
+                "vLLM has chunked prefill ENABLED (V1 forces it) but the model runner's "
+                "input_batch.num_prompt_tokens is not reachable, so a prompt chunk cannot be told "
+                "from a decode step and a prompt_only edit would be dropped on every chunk that "
+                "does not start at position 0. Add this engine's layout to _INNER_MODEL_PATHS, or "
+                "run the arm on the V0 engine (vLLM 0.7.3).")
 
     @contextlib.contextmanager
     def interventions(self, spec):
@@ -181,13 +352,15 @@ class VllmRunner:
             yield
             return
         from intervene import build_affine_hooks, build_layer_hooks
+        if spec.scope == "prompt_only":
+            self._assert_prompt_only_seam()
         build = build_affine_hooks if isinstance(spec, AffineSpec) else build_layer_hooks
         fns = build(spec, mask_holder=None)             # {layer: fn(h)->h}; scope handled per-hook
         handles = []
         try:
             for idx, fn in fns.items():
                 handles.append(self.layers[int(idx)].register_forward_hook(
-                    _layer_hook(fn, spec.scope)))
+                    _layer_hook(fn, spec.scope, mask_fn=self._prompt_mask)))
             yield
         finally:
             for h in handles:
