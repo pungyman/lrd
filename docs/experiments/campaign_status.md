@@ -188,6 +188,38 @@ result, which is the point, since a dropped edit and a weak edit are indistingui
 output. `tests/test_vllm_prompt_mask.py` (14 cases, no vllm import) pins the mask; the full suite
 is green. None of this is exercised against a real engine yet — that needs a GPU job.
 
+**LIVE: 302603 → 302604 → 302605 — the E9 trade-off grid on R1-Distill**, submitted 2026-09-04
+~12:25 IST on the user's go-ahead, `l40`/`l40`, chained `afterok`: `calib` (6 h) → `smoke` (3 h) →
+`grid` (12 h). `calib` is RUNNING on `cn41-l40`. The run spec and the reasoning-model notes are in
+[`docs/workshop/tradeoff_grid.md`](../workshop/tradeoff_grid.md).
+
+**No code change was needed for the decode spec, which is the part worth knowing.**
+`e9_tradeoff_grid.py` passes no `gen`, no `enable_thinking` and no `max_new_tokens`, and
+`run_eval` resolves all three from the registry (`evaluate.py:287-289`). So a reasoning model gets
+thinking-ON at a 16384 cap with t=0.6 / top_p=0.95 automatically, Qwen3 additionally gets top_k=20
+because that is *its* model card, and Qwen2.5-7B keeps greedy-at-512 so the published grid stays
+reproducible. The intervention is `scope="prompt_only"` on both the `AffineSpec` and the
+`MaskHolder` (lines 224 and 260), hardcoded, and both `hooks` and `intervention_spec` are passed so
+the fail-loud guard rejects a silently-clean "intervened" row.
+
+Two expectations to set. **The grid will not finish in one job**: 104,500 generations took 5 h 19 m
+at a 512-token greedy cap on Qwen2.5-7B, and scaling from the c3 `think` arm puts a reasoning model
+at 24–40 GPU-h. `grid` is the one resumable phase — it skips existing `(lang, arm)` shards — so
+expect to resubmit the same 12 h command 2–4 times rather than to raise the walltime. And **the
+`smoke` phase is a gate**, chained `afterok` ahead of `grid`: read its VERDICT line, because a
+failure there blocks the grid by design and has once been the gate's own fault rather than the
+pipeline's (2026-08-24).
+
+**Qwen3-8B's grid is deliberately NOT submitted.** Its tag routes to `vllm-lrd-qwen3` (0.8.5, V1),
+so it would be the first *intervention* workload on the path fixed this morning, and job 302578 —
+the first-token gate that validates it — is still `PENDING` behind the other project's dgx jobs.
+R1-Distill routes to `vllm-lrd` (0.7.3, V0), the path every validated intervention run to date has
+used, which is why it could start now. Launch Qwen3 once 302578 passes.
+
+QOS accounting at submit time, since it decided the partition: `dgx` was at 4 of 5 submitted (the
+account's other project holds two, plus our 302578), `l40` at 2 of 5. The chain went to `l40`
+because that is where the three slots were, not because the L40S is the better card for it.
+
 **LIVE: job 302596 — the Qwen3-8B `nothink` prompt-control arm**, submitted 2026-09-04 ~12:05 IST
 on the user's go-ahead once L40S capacity opened. `sbatch --job-name=e8-c3-qwen3-nothink
 --partition=l40 --qos=l40 --time=08:00:00 scripts/prajna/e8_prajna.sbatch c3 Qwen/Qwen3-8B vllm

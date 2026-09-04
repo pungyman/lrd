@@ -139,14 +139,50 @@ stage, so every stage is a complete figure.
 | calib | per-language dose→λ solve off the cache (CPU, no generation) | Qwen2.5-7B | ✅ **done**, job 293923, rc=0, 14:01 — 407 rows, 19 edit-sets frozen |
 | smoke | one language, 3 conds, **both engines** — the HF/vLLM gate + the dose solve | Qwen2.5-7B | ⚠️ job 293924 returned rc=1, but the **gate** was wrong, not the pipeline — rewritten to McNemar, re-run VERDICT PASS (`campaign_status.md`) |
 | E9 | the grid above | Qwen2.5-7B | ✅ **done** 2026-08-24, job 293992, rc=0, 5h11m — 418/418 shards, 104,500 generations, engine `vllm` |
+| calib → smoke → grid | the chain, on a reasoning model | R1-Distill-7B | 🔄 **in flight** 2026-09-04 — 302603 → 302604 → 302605, `l40`, chained `afterok` |
+| calib → smoke → grid | same | Qwen3-8B | ⏸ **held** — see the V1 note below |
 | A1 | tuned-point dots (already generated, n=125) | all 6 | on disk — **not** overlaid on this figure, see above |
 
 Artifacts live in the HF dataset repo `MO-AI-Research/LRD-E7-prajna`; the per-cell summaries
 (`E9_grid_{agg,dots}`, `E9_calib`, `promptctl_{agg,paired}`) and the derived joint tables are
 committed under `results/E9/` and `results/E8/`. The 100 MB+ per-item dumps are gitignored.
 
-Extra models are **non-thinking only**. Candidates for "2 more": gemma-2-2b (the mirror case) and
-Llama-3.1-8B or Mistral-7B (both already have A1 arms).
+~~Extra models are **non-thinking only**.~~ **Superseded 2026-09-04:** the grid is being run on the
+two *reasoning* models, R1-Distill-7B and Qwen3-8B. The original restriction was about the C3
+prompt control, where a thinking model needs a 16k cap and sampling; both of those are now handled
+by the registry rather than by avoiding the models. Candidates for a further non-thinking pair
+remain gemma-2-2b (the mirror case) and Llama-3.1-8B or Mistral-7B (both already have A1 arms).
+
+## Running it on a reasoning model (2026-09-04)
+
+Nothing in `e9_tradeoff_grid.py` had to change, which is worth stating because it is easy to assume
+otherwise. The script passes no `gen`, no `enable_thinking` and no `max_new_tokens`, and
+`evaluate.run_eval` resolves all three from the registry (`evaluate.py:287-289`): thinking follows
+`spec.is_reasoning`, decode follows `spec.gen`, the cap follows `spec.max_new_tokens`. So the
+reasoning models get thinking-ON at a **16384** cap with **t=0.6, top_p=0.95** — plus **top_k=20**
+on Qwen3, which is its model card and not R1-Distill's — while Qwen2.5-7B keeps greedy-at-512 and
+the published grid stays reproducible. The intervention is `scope="prompt_only"` on both the
+`AffineSpec` and the `MaskHolder`, hardcoded at lines 224 and 260, and the run passes `hooks` *and*
+`intervention_spec` so `run_eval`'s guard rejects a silently-clean "intervened" row.
+
+**Do not put the three models' absolute accuracies on one axis.** The Qwen2.5-7B grid is greedy at
+512; these two are sampled at 16384. That is the same hazard as Corrections #5, one level up. The
+comparable quantity is each model's Δ against **its own** clean reference dot, which is what the
+figure plots anyway.
+
+**Cost, and why it arrives in pieces.** The 7B grid was 104,500 generations in 5 h 19 m at a
+512-token greedy cap. Scaling from the C3 `think` arm — 17,750 generations at 16384 in 4 h 07 m —
+puts a reasoning model at roughly **24–40 GPU-h**, the upper end because an ablated arm rambles
+(Corrections #7). `grid` is the one phase that resumes mid-flight, skipping existing `(lang, arm)`
+shards, so this is 2–4 resubmissions of the same 12 h command rather than one long job. Stage it
+with the positional `E9_STAGES=` if a complete figure is wanted at each step.
+
+**Qwen3-8B is held behind the V1 gate.** R1-Distill's tag routes to the `vllm-lrd` env (vLLM 0.7.3,
+V0) — the path every validated intervention run to date has used. Qwen3 routes to `vllm-lrd-qwen3`
+(0.8.5, V1), where chunked prefill is forced on and prefix caching defaults on; both were fixed on
+2026-09-04 (`open.md` Q3) but the fix has not yet met a real engine. Job 302578, the first-token
+gate, is what clears it. Until then a Qwen3 grid would be the first intervention workload on that
+path, and a dropped edit reads as a weak one.
 
 **The 3B C3 row was wrong (corrected 2026-08-24).** `scripts/e8_prompt_control.py` called
 `load_model_and_tokenizer(cfg)` against a `(cfg, device)` signature — the only one of 12 call sites
