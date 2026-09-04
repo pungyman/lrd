@@ -212,11 +212,29 @@ silently wrong for reasoning ones. The sbatch now asks the registry and drops th
 `E5_EVAL_BATCH=4` for a reasoning model, and `E5_EVAL_BATCH` /`E5_EVAL_MAX_BATCH_TOKENS` are
 accepted positional knobs so a caller can override. vLLM was never affected — it pages its own KV.
 
-Resubmitted as **302692** (smoke, `E9_N=64` — 192 generations instead of 750, still a real
-two-engine comparison) → **302693** (grid, 4 lanes). The partial `e9_grid_smoke_hf` directory was
-removed first; nothing was lost, as no shard had completed.
+**The first fix was placed wrong and 302692 repeated the failure verbatim** — 0 of 192 generations
+in 36 minutes, 28 OOM warnings. The sbatch sets its own `export E5_EVAL_BATCH="${E5_EVAL_BATCH:-32}"`
+at line 125, and the fix's `[[ -z "${E5_EVAL_BATCH:-}" ]]` guard sat at line 190, *below* it, so the
+value was already `32` and the block never fired. Two corrections fall out of that. The real batch
+was **32, not 16**, so the KV ask was ~35 GB rather than ~18 — comfortably past a 46 GB card. And
+that guard could never have worked where it stood, for any model: once line 125 runs, a caller's
+explicit choice is indistinguishable from the default.
 
-**LIVE: 302603 → 302692 → 302693 — the E9 trade-off grid on R1-Distill**, submitted 2026-09-04
+The decision now happens **at line 125 itself**, while the value is still unset, which also covers
+an `E5_ENGINE=hf` grid rather than only the smoke. Its fallback is deliberately not permissive: if
+the registry cannot be read it **exits 7** rather than defaulting to 32, because on a reasoning
+model that path costs a full walltime and presents as a hang, not an error. The smoke phase now only
+echoes the value it inherited.
+
+Worth keeping as a check, not just a fix: the diff was correct in isolation and wrong in its
+position, so reading it proved nothing. What would have caught it in minutes is that the fix's own
+`echo` never appeared in 302692's log. **Confirm a guard fired before trusting it.**
+
+Resubmitted as **302724** (smoke, `E9_N=64` — 192 generations instead of 750, still a real
+two-engine comparison) → **302725** (grid, 4 lanes). The partial `e9_grid_smoke_hf` directory was
+removed at each attempt; nothing was lost, as no shard ever completed.
+
+**LIVE: 302603 → 302724 → 302725 — the E9 trade-off grid on R1-Distill**, submitted 2026-09-04
 ~12:25 IST on the user's go-ahead, `l40`/`l40`, chained `afterok`: `calib` (6 h) → `smoke` (3 h) →
 `grid` (12 h, **4 GPUs**). **`calib` is DONE** — 302603, `COMPLETED` in 16 m 22 s, well under its
 6 h; it froze the per-language dose→λ solve (`diffpca_wiener` centre `lam_mid=+0.300`, off-centre

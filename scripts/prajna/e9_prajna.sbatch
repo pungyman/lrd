@@ -121,8 +121,28 @@ export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_DATASETS_OFFLINE=1
 
 # Decode settings shared by every generative phase. Batch/token caps are the 40 GB-A100-safe values
 # from the E8 job; raise E5_EVAL_MAX_BATCH_TOKENS if nvidia-smi shows headroom.
+#
+# THE BATCH DEFAULT MUST KNOW WHETHER THE MODEL REASONS. Both caps below describe the PROMPT side --
+# E5_EVAL_MAX_BATCH_TOKENS is a prompt-token budget, and nothing in run_eval's batching consults
+# max_new_tokens at all. At the 512-token cap of a non-reasoning model that is harmless. At the
+# reasoning cap of 16384 a batch of 32 asks for 32 concurrent sequences x ~19k positions of KV,
+# ~35 GB on top of a 15 GB model, and the CUDA allocator answers by retrying rather than failing:
+# job 302604 sat at 0 of 750 generations for 2h15m emitting one `allocation failed with OOM`
+# warning every 30 s, and 302692 repeated it because an earlier version of this fix was placed
+# BELOW this line and so never saw an unset value. 4 is measured-safe on a 46 GB L40S. vLLM is
+# unaffected: it pages its own KV and ignores these entirely.
 export E5_TASKS=mgsm
-export E5_EVAL_BATCH="${E5_EVAL_BATCH:-32}"
+if [[ -z "${E5_EVAL_BATCH:-}" ]]; then
+  _IS_REASONING=$("$PY" -c "import sys; sys.path.insert(0, '$REPO/src'); from models import model_spec; print(int(model_spec('$LRD_MODEL').is_reasoning))" 2>/dev/null || echo "")
+  case "$_IS_REASONING" in
+    1) E5_EVAL_BATCH=4;  echo "batch: reasoning model -> E5_EVAL_BATCH=4 (32 OOM-thrashes at the 16384 cap)" ;;
+    0) E5_EVAL_BATCH=32 ;;
+    # The registry could not be read. Do NOT fall through to 32: on a reasoning model that is the
+    # thrash above, which costs a whole walltime and looks like a hang rather than an error.
+    *) echo "ERROR: could not read is_reasoning for $LRD_MODEL — pass E5_EVAL_BATCH=<n> explicitly." >&2; exit 7 ;;
+  esac
+fi
+export E5_EVAL_BATCH
 export E5_EVAL_MAX_BATCH_TOKENS="${E5_EVAL_MAX_BATCH_TOKENS:-16384}"
 export E5_MODEL="$LRD_MODEL"
 export E5_N_SAMPLES="$LRD_N_SAMPLES"
@@ -179,21 +199,9 @@ case "$PHASE" in
     # vLLM) is a cheap price for a phase that cannot damage the grid.
     SM_LANG="${E9_SMOKE_LANG:-sw}"
     SM_ARMS="${E9_SMOKE_ARMS:-clean,e9_alg1_proj_r10_d100,e9_alg1_proj_r10_d150}"
-    # THE HF LEG NEEDS A SMALLER BATCH ON A REASONING MODEL, and it will not tell you so. run_eval
-    # defaults to E5_EVAL_BATCH=16, and E5_EVAL_MAX_BATCH_TOKENS caps PROMPT tokens only -- nothing
-    # in that pair knows about max_new_tokens. At the reasoning cap of 16384 that asks for 16
-    # concurrent sequences x ~19k positions of KV, ~18 GB on top of a 15 GB model, and on a 46 GB
-    # L40S the allocator falls into a retry loop instead of failing: job 302604 sat at 0 of 750
-    # generations for 2h15m emitting one `allocation failed with OOM` warning every 30 s. The
-    # Qwen2.5-7B smoke never saw this because its cap was 512. Halve the batch for a reasoning
-    # model unless the caller has already chosen one; vLLM is unaffected (it pages its own KV).
-    if [[ -z "${E5_EVAL_BATCH:-}" ]]; then
-      SM_REASONING=$("$PY" -c "import sys; sys.path.insert(0, '$REPO/src'); from models import model_spec; print(int(model_spec('$LRD_MODEL').is_reasoning))")
-      if [[ "$SM_REASONING" == "1" ]]; then
-        export E5_EVAL_BATCH=4
-        echo "smoke: reasoning model -> E5_EVAL_BATCH=$E5_EVAL_BATCH for the HF leg (16 OOM-thrashes at the 16384 cap)"
-      fi
-    fi
+    # The HF leg's batch is set once, above, where the value is still unset and a caller's choice is
+    # still distinguishable from the default -- not here, which is below it.
+    echo "smoke: HF leg at E5_EVAL_BATCH=$E5_EVAL_BATCH"
     echo "== smoke 1/2: HF engine | lang=$SM_LANG | arms=$SM_ARMS =="
     E5_ENGINE=hf E9_SHARD_DIR=e9_grid_smoke_hf E9_LANGS="$SM_LANG" E9_ARMS="$SM_ARMS" \
       "$PY" scripts/e9_tradeoff_grid.py || rc=$?
