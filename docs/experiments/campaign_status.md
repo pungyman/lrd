@@ -188,12 +188,41 @@ result, which is the point, since a dropped edit and a weak edit are indistingui
 output. `tests/test_vllm_prompt_mask.py` (14 cases, no vllm import) pins the mask; the full suite
 is green. None of this is exercised against a real engine yet — that needs a GPU job.
 
-**LIVE: 302603 → 302604 → 302611 — the E9 trade-off grid on R1-Distill**, submitted 2026-09-04
+**The Qwen3-8B c3 pair is COMPLETE — `nothink` landed as 302596** (`rc=0`, 1 h 20 m on `cn43-l40`),
+so `think` (301968) and `nothink` now both exist and all four aggregates are committed. The
+contrast reads cleanly and in one direction: **thinking buys the most where the model is weakest.**
+On the clean arm, `te` **+0.204** and `sw` **+0.120**, against `zh` +0.016 and `en` +0.024 — close
+to monotone in baseline strength. By condition the gain is largest on `en_cot_nativecue` (+0.090)
+and smallest on the `en_question` ceiling (+0.015), which is what you would expect if thinking
+substitutes for the pivot rather than adding to it. Still to do: add both tags to `RUNS` in
+`scripts/e8_promptctl_table.py` and generate the table.
+
+**The E9 smoke gate OOM-thrashed, and the cause is a cap that only bites reasoning models.** Job
+302604 sat at **0 of 750 generations for 2 h 15 m** on its HF leg, emitting one
+`CUDACachingAllocator ... allocation failed with OOM` warning every 30 s — allocating ~1.6 GB with
+~1 GB free on a 46 GB L40S. It was cancelled on the user's go-ahead rather than left to run out its
+wall, since `afterok` would have failed either way and taken the grid with it.
+
+`run_eval` defaults to `E5_EVAL_BATCH=16`, and `E5_EVAL_MAX_BATCH_TOKENS` caps **prompt** tokens
+only — neither knob knows about `max_new_tokens`. At the reasoning cap of 16384 that asks for 16
+concurrent sequences × ~19k positions of KV, roughly 18 GB on top of a 15 GB model, and the
+allocator retries rather than failing. The Qwen2.5-7B smoke never saw it because its cap was 512.
+This is the same shape as Corrections #4: a default that is correct for non-reasoning models and
+silently wrong for reasoning ones. The sbatch now asks the registry and drops the HF leg to
+`E5_EVAL_BATCH=4` for a reasoning model, and `E5_EVAL_BATCH` /`E5_EVAL_MAX_BATCH_TOKENS` are
+accepted positional knobs so a caller can override. vLLM was never affected — it pages its own KV.
+
+Resubmitted as **302692** (smoke, `E9_N=64` — 192 generations instead of 750, still a real
+two-engine comparison) → **302693** (grid, 4 lanes). The partial `e9_grid_smoke_hf` directory was
+removed first; nothing was lost, as no shard had completed.
+
+**LIVE: 302603 → 302692 → 302693 — the E9 trade-off grid on R1-Distill**, submitted 2026-09-04
 ~12:25 IST on the user's go-ahead, `l40`/`l40`, chained `afterok`: `calib` (6 h) → `smoke` (3 h) →
-`grid` (12 h, **4 GPUs**). `calib` is RUNNING on `cn41-l40`. The grid was originally 302605, a
-single-GPU job; it was cancelled and resubmitted as **302611** with `--gres=gpu:4
---cpus-per-task=32 … E9_LANES=4` once the lane support landed (`1e92fd0`). Nothing was lost — it
-had not started and no shards existed. The run spec and the reasoning-model notes are in
+`grid` (12 h, **4 GPUs**). **`calib` is DONE** — 302603, `COMPLETED` in 16 m 22 s, well under its
+6 h; it froze the per-language dose→λ solve (`diffpca_wiener` centre `lam_mid=+0.300`, off-centre
+0.187–0.477 over 11 langs × 3 rungs). The smoke and grid job ids above are the *second* pair: the
+grid was first 302605 (single-GPU, swapped for lanes as 302611), and both were resubmitted again
+after the smoke OOM — see the entry above. Nothing was lost at either swap. The run spec and the reasoning-model notes are in
 [`docs/workshop/tradeoff_grid.md`](../workshop/tradeoff_grid.md).
 
 **No code change was needed for the decode spec, which is the part worth knowing.**

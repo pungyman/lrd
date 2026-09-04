@@ -61,9 +61,9 @@ MODEL_ARG="${2:-}"
 # cost one slot. It is data parallel, not tensor parallel -- see the grid case block for why.
 for kv in "${@:3}"; do
   case "$kv" in
-    E9_STAGES=*|E9_LANGS=*|E9_ARMS=*|E9_N=*|E9_NSHOT=*|E5_ENGINE=*|E9_SMOKE_LANG=*|E9_SMOKE_ARMS=*|E9_LANES=*)
+    E9_STAGES=*|E9_LANGS=*|E9_ARMS=*|E9_N=*|E9_NSHOT=*|E5_ENGINE=*|E9_SMOKE_LANG=*|E9_SMOKE_ARMS=*|E9_LANES=*|E5_EVAL_BATCH=*|E5_EVAL_MAX_BATCH_TOKENS=*)
       export "${kv?}"; echo "knob: $kv" ;;
-    *) echo "ERROR: unknown phase knob '$kv' (accepted: E9_STAGES E9_LANGS E9_ARMS E9_N E9_NSHOT E5_ENGINE E9_SMOKE_LANG E9_SMOKE_ARMS E9_LANES)" >&2; exit 2 ;;
+    *) echo "ERROR: unknown phase knob '$kv' (accepted: E9_STAGES E9_LANGS E9_ARMS E9_N E9_NSHOT E5_ENGINE E9_SMOKE_LANG E9_SMOKE_ARMS E9_LANES E5_EVAL_BATCH E5_EVAL_MAX_BATCH_TOKENS)" >&2; exit 2 ;;
   esac
 done
 
@@ -179,6 +179,21 @@ case "$PHASE" in
     # vLLM) is a cheap price for a phase that cannot damage the grid.
     SM_LANG="${E9_SMOKE_LANG:-sw}"
     SM_ARMS="${E9_SMOKE_ARMS:-clean,e9_alg1_proj_r10_d100,e9_alg1_proj_r10_d150}"
+    # THE HF LEG NEEDS A SMALLER BATCH ON A REASONING MODEL, and it will not tell you so. run_eval
+    # defaults to E5_EVAL_BATCH=16, and E5_EVAL_MAX_BATCH_TOKENS caps PROMPT tokens only -- nothing
+    # in that pair knows about max_new_tokens. At the reasoning cap of 16384 that asks for 16
+    # concurrent sequences x ~19k positions of KV, ~18 GB on top of a 15 GB model, and on a 46 GB
+    # L40S the allocator falls into a retry loop instead of failing: job 302604 sat at 0 of 750
+    # generations for 2h15m emitting one `allocation failed with OOM` warning every 30 s. The
+    # Qwen2.5-7B smoke never saw this because its cap was 512. Halve the batch for a reasoning
+    # model unless the caller has already chosen one; vLLM is unaffected (it pages its own KV).
+    if [[ -z "${E5_EVAL_BATCH:-}" ]]; then
+      SM_REASONING=$("$PY" -c "import sys; sys.path.insert(0, '$REPO/src'); from models import model_spec; print(int(model_spec('$LRD_MODEL').is_reasoning))")
+      if [[ "$SM_REASONING" == "1" ]]; then
+        export E5_EVAL_BATCH=4
+        echo "smoke: reasoning model -> E5_EVAL_BATCH=$E5_EVAL_BATCH for the HF leg (16 OOM-thrashes at the 16384 cap)"
+      fi
+    fi
     echo "== smoke 1/2: HF engine | lang=$SM_LANG | arms=$SM_ARMS =="
     E5_ENGINE=hf E9_SHARD_DIR=e9_grid_smoke_hf E9_LANGS="$SM_LANG" E9_ARMS="$SM_ARMS" \
       "$PY" scripts/e9_tradeoff_grid.py || rc=$?
