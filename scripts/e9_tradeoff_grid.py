@@ -38,6 +38,9 @@ KNOBS
   E9_NSHOT=8                           few-shot exemplars (8 matches the A1 arms)
   E9_DRYRUN=1                          print the job plan and exit
   E9_REDUCE_ONLY=1                     skip generation, reduce existing shards
+  E9_LANE=                             lane id, set by the sbatch GPU fan-out; suffixes the
+                                       progress log/bar only. Shards stay shared -- lanes
+                                       cooperate by skipping each other's finished shards.
   E9_SHARD_DIR=e9_grid                 shard subdirectory under results/E9/<tag>/. The smoke gate
                                        uses its own (e9_grid_smoke_hf / _vllm) so it can never
                                        collide with, or be mistaken for, the real grid's shards.
@@ -80,8 +83,14 @@ SHARD_NAME = os.environ.get("E9_SHARD_DIR", "e9_grid")
 SHARD_DIR = CALIB_CSV.parent / SHARD_NAME
 IS_MAIN_GRID = SHARD_NAME == "e9_grid"
 _SFX = "" if IS_MAIN_GRID else f"_{SHARD_NAME}"
-PROG = results_path(f"E9_grid_progress_{TAG}.log", TAG)
-PROGBAR = results_path(f"E9_grid_bar_{TAG}.txt", TAG)
+# One lane per GPU writes into the SAME shard directory -- that is the whole point, since a shard
+# on disk is what another lane skips -- but they must not share a progress file, or four writers
+# truncate one bar and it reads as a stalled run. E9_LANE is set by the sbatch fan-out; empty for a
+# single-process run, which keeps the historical filenames.
+_LANE = os.environ.get("E9_LANE", "").strip()
+_LN = f"_lane{_LANE}" if _LANE else ""
+PROG = results_path(f"E9_grid_progress_{TAG}{_LN}.log", TAG)
+PROGBAR = results_path(f"E9_grid_bar_{TAG}{_LN}.txt", TAG)
 
 
 def prog(msg: str) -> None:

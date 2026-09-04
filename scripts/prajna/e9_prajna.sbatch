@@ -52,11 +52,18 @@ MODEL_ARG="${2:-}"
 # does: --export=NONE drops `E9_STAGES=... sbatch ...` silently and the grid runs every stage. Only
 # the knobs the phase scripts read are accepted, so a typo fails here rather than being ignored.
 #   sbatch ... e9_prajna.sbatch grid deepseek-ai/DeepSeek-R1-Distill-Qwen-7B E9_STAGES=clean,centre
+#
+# MULTI-GPU. `E9_LANES=N` runs N engines inside ONE job, one per allocated GPU, split by language.
+# Ask for the GPUs and the CPUs to go with them -- the default 16 CPUs is sized for one lane:
+#   sbatch --gres=gpu:4 --cpus-per-task=32 --partition=l40 --qos=l40 --time=12:00:00 \
+#     --job-name=e9-grid-r1d scripts/prajna/e9_prajna.sbatch grid <model> E9_LANES=4
+# This is the right axis because the QOS caps JOBS (MaxJobsPU=4), not GPUs: four lanes in one job
+# cost one slot. It is data parallel, not tensor parallel -- see the grid case block for why.
 for kv in "${@:3}"; do
   case "$kv" in
-    E9_STAGES=*|E9_LANGS=*|E9_ARMS=*|E9_N=*|E9_NSHOT=*|E5_ENGINE=*|E9_SMOKE_LANG=*|E9_SMOKE_ARMS=*)
+    E9_STAGES=*|E9_LANGS=*|E9_ARMS=*|E9_N=*|E9_NSHOT=*|E5_ENGINE=*|E9_SMOKE_LANG=*|E9_SMOKE_ARMS=*|E9_LANES=*)
       export "${kv?}"; echo "knob: $kv" ;;
-    *) echo "ERROR: unknown phase knob '$kv' (accepted: E9_STAGES E9_LANGS E9_ARMS E9_N E9_NSHOT E5_ENGINE E9_SMOKE_LANG E9_SMOKE_ARMS)" >&2; exit 2 ;;
+    *) echo "ERROR: unknown phase knob '$kv' (accepted: E9_STAGES E9_LANGS E9_ARMS E9_N E9_NSHOT E5_ENGINE E9_SMOKE_LANG E9_SMOKE_ARMS E9_LANES)" >&2; exit 2 ;;
   esac
 done
 
@@ -192,11 +199,76 @@ case "$PHASE" in
   grid)
     require_calib
     ENGINE="${E5_ENGINE:-vllm}"
-    if [[ "$ENGINE" == "vllm" ]]; then
-      require_vllm
-      E5_ENGINE=vllm "$VPY" scripts/e9_tradeoff_grid.py || rc=$?
+    [[ "$ENGINE" == "vllm" ]] && require_vllm
+    GPY="$PY"; [[ "$ENGINE" == "vllm" ]] && GPY="$VPY"
+    LANES="${E9_LANES:-1}"
+
+    if [[ "$LANES" -le 1 ]]; then
+      E5_ENGINE="$ENGINE" "$GPY" scripts/e9_tradeoff_grid.py || rc=$?
     else
-      E5_ENGINE=hf "$PY" scripts/e9_tradeoff_grid.py || rc=$?
+      # DATA parallel, one engine per GPU -- NOT tensor parallel. The grid is throughput-bound on
+      # ~104.5k independent generations, so splitting the WORK beats splitting the MODEL: an 8B
+      # model fits one card, and tensor parallelism would pay an all-reduce per layer to gain
+      # nothing. It would also move the model out of this process, which is exactly what breaks the
+      # intervention hook seam (job 301937) -- so `E5_VLLM_TP` stays unset here deliberately.
+      #
+      # Lanes cooperate through the shard directory rather than through a scheduler: a shard is
+      # written last, so a shard on disk is complete, and every lane skips what it finds. Splitting
+      # by LANGUAGE (not by arm) keeps each lane's engine loaded once and each stage a complete
+      # figure when the lanes finish.
+      #
+      # The split is round-robin over a LOW-RESOURCE-FIRST ordering, not over the alphabet. The
+      # four low-resource languages generate far longer continuations than the rest -- te and bn
+      # are the ones that truncate at 512 on the 7B (tradeoff_grid.md) -- so they set each lane's
+      # runtime, and a plain alphabetical round-robin at 4 lanes puts bn (index 0) and te (index 8)
+      # in the SAME lane while another lane gets neither. Dealing the expensive ones out first
+      # gives each lane at most one.
+      GPUS="${CUDA_VISIBLE_DEVICES:-}"
+      IFS=',' read -r -a _gpu <<< "$GPUS"
+      [[ ${#_gpu[@]} -eq 0 ]] && _gpu=(0)
+      if [[ "$LANES" -gt "${#_gpu[@]}" ]]; then
+        echo "ERROR: E9_LANES=$LANES but only ${#_gpu[@]} GPU(s) allocated (CUDA_VISIBLE_DEVICES=$GPUS)." >&2
+        echo "       submit with --gres=gpu:$LANES." >&2; exit 6
+      fi
+      # The languages come from the calibration table, not from a list duplicated here.
+      ALL_LANGS="${E9_LANGS:-$("$PY" -c "
+import pandas, sys
+print(','.join(sorted(pandas.read_csv(sys.argv[1]).lang.unique())))" "$CALIB")}"
+      # LOW_RESOURCE lives in src/evaluate.py; read it rather than restating it here.
+      ALL_LANGS="$("$PY" -c "
+import sys
+sys.path.insert(0, sys.argv[1] + '/src')
+from evaluate import LOW_RESOURCE
+langs = [l for l in sys.argv[2].split(',') if l]
+print(','.join(sorted(langs, key=lambda l: (l not in LOW_RESOURCE, l))))" "$REPO" "$ALL_LANGS")"
+      IFS=',' read -r -a _lang <<< "$ALL_LANGS"
+      echo "grid: $LANES lanes over ${#_lang[@]} languages on GPUs ${_gpu[*]:0:$LANES}"
+      declare -a _group
+      for i in "${!_lang[@]}"; do
+        j=$(( i % LANES ))
+        _group[$j]="${_group[$j]:+${_group[$j]},}${_lang[$i]}"
+      done
+      declare -a _pid
+      for (( j=0; j<LANES; j++ )); do
+        [[ -z "${_group[$j]:-}" ]] && continue          # more lanes than languages
+        lane_log="slurm_logs/${SLURM_JOB_NAME:-lrd-e9}-${SLURM_JOB_ID:-0}.lane${j}.out"
+        echo "  lane $j -> GPU ${_gpu[$j]} langs ${_group[$j]}  ($lane_log)"
+        CUDA_VISIBLE_DEVICES="${_gpu[$j]}" E9_LANE="$j" E9_LANGS="${_group[$j]}"           E5_ENGINE="$ENGINE" "$GPY" scripts/e9_tradeoff_grid.py > "$lane_log" 2>&1 &
+        _pid[$j]=$!
+      done
+      for (( j=0; j<LANES; j++ )); do
+        [[ -z "${_pid[$j]:-}" ]] && continue
+        if ! wait "${_pid[$j]}"; then
+          echo "lane $j FAILED (see its log)" >&2; rc=1
+        else
+          echo "lane $j done"
+        fi
+      done
+      # Every lane reduces at its own exit, so the last one to finish may have written a partial
+      # aggregate -- it globs the shard dir, and a lane that finished earlier saw fewer shards.
+      # This pass is the authoritative one: generation is over, so it sees every shard there is.
+      echo "grid: final reduce over all shards"
+      E5_ENGINE="$ENGINE" E9_REDUCE_ONLY=1 "$GPY" scripts/e9_tradeoff_grid.py || rc=$?
     fi
     ;;
 
