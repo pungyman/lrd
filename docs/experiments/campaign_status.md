@@ -188,6 +188,28 @@ result, which is the point, since a dropped edit and a weak edit are indistingui
 output. `tests/test_vllm_prompt_mask.py` (14 cases, no vllm import) pins the mask; the full suite
 is green. None of this is exercised against a real engine yet — that needs a GPU job.
 
+**LIVE: job 302578 — the first-token gate on the Qwen3 env**, submitted 2026-09-04 ~11:45 IST on
+the user's go-ahead. `sbatch --job-name=vllm-ft-qwen3 --exclude=cn11-dgx
+scripts/prajna/vllm_firsttoken_prajna.sbatch Qwen/Qwen3-8B` — `dgx`/`dgx`, one A100-80GB, 2 h wall,
+n=48 per language on `en,sw`. It is the validation the V1 fixes above have not had: the vLLM leg
+runs under 0.8.5, so it exercises the new per-token mask, and it is the first thing to trip
+`_assert_prompt_only_seam` if the built config disagrees with what we asked for. Expect well under
+the wall — the work is two model loads plus one forward pass per prompt.
+
+Two things had to be fixed before it could be submitted, and both were live traps rather than
+tidying. The sbatch **hard-coded the 0.7.3 interpreter** (`envs/vllm-lrd/bin/python`), written in
+August before `prajna_env.sh` learned to derive `LRD_VLLM_PY` from the tag; pointed at Qwen3 it
+would have died in about a minute with `KeyError: 'qwen3'`, exactly as 301052/301053 did. It now
+reads `${E9_VLLM_PY:-$LRD_VLLM_PY}`, which is what e8 and e9 already do. And
+`validate_vllm_firsttoken.py` built its runner at **`max_model_len=4096`** while calling no
+`check_context_window`, so an 8-shot prompt that did not fit would have come back empty and read as
+a validation failure rather than a configuration error (Corrections #4). Raised to 8192, the repo
+default; the cap costs no VRAM.
+
+Read it out from `slurm_logs/vllm-ft-qwen3-302578.out`. A pass is the relative verdict in step 3/3
+holding within `--max-drop 0.10`; a `RuntimeError` out of `interventions()` is the new guard firing
+and means the engine config came back wrong, not that the edit is weak.
+
 **Step 3 — c3 read-out**, unchanged: `promptctl_{items,agg,paired}_Qwen3-8B_{think,nothink}.csv`
 land in `results/E8/`; sync from the login node (`hf_sync_results.py --tag Qwen3-8B`); add
 `Qwen3-8B_think` and `Qwen3-8B_nothink` to `RUNS` in `scripts/e8_promptctl_table.py` (job id,

@@ -104,7 +104,12 @@ def emit_vllm(args, cfg):
     spec = InterventionSpec(subspaces=blob["subspaces"], lam=blob["lam"], scope=blob["scope"])
     tok = AutoTokenizer.from_pretrained(args.model)
     items, prompts = _prompts(cfg, [l.strip() for l in args.langs.split(",")], args.n, tok)
-    runner = VllmRunner(args.model, max_model_len=4096)
+    # 8192, not 4096: an 8-shot MGSM prompt that does not fit is admitted and returned EMPTY
+    # rather than rejected (CLAUDE.md Corrections #4), and this script does not call
+    # check_context_window, so an under-sized window would read as a validation failure rather
+    # than as a configuration error. The cap costs no VRAM -- the KV pool is sized by
+    # gpu_memory_utilization -- so err high, as the repo default does.
+    runner = VllmRunner(args.model, max_model_len=8192)
     print(f"[vllm] engine up | {runner.n_layers} layers | {len(prompts)} prompts", flush=True)
 
     sp_params = SamplingParams(temperature=0.0, max_tokens=1, logprobs=args.topk)

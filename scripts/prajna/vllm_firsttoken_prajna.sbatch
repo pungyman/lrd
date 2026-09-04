@@ -1,5 +1,6 @@
 #!/bin/bash
-# First-token vLLM/HF equivalence gate for the E9 grid model (Qwen2.5-7B).
+# First-token vLLM/HF equivalence gate. Model-generic: pass the HF id, and the vLLM env,
+# the tag, the trough anchor and the activation cache all follow from it.
 #
 #   sbatch scripts/prajna/vllm_firsttoken_prajna.sbatch [huggingface/model-id]
 #
@@ -16,8 +17,9 @@
 # The spec is frozen to disk between them so both engines ablate with byte-identical M_s and lambda.
 #
 # SCOPE LIMIT, stated up front: validate_vllm_firsttoken.py builds its OWN InterventionSpec
-# (diffPCA at cfg.rank, bands from place_bands(trough_layer(...))). Qwen2.5-7B is not in the trough
-# table, so it takes the ~0.6*n_layers fallback — those are NOT E9's bands (E9 uses
+# (diffPCA at cfg.rank, bands from place_bands(trough_layer(...))). Where the tag is absent from
+# results/shared/trough_<tag>.json that falls back to ~0.6*n_layers (Qwen2.5-7B's case); where it
+# is present the real trough is used (Qwen3-8B: L21). Either way these are NOT E9's bands (E9 uses
 # paper_fixed_schedule: ablate 10..19, re-inject 20..27). This job therefore validates the ENGINE's
 # intervention math on the shared intervention_spec seam that E9 rides on; it does not exercise an
 # E9 arm's frozen AffineSpec. Pointing it at results/E9/<tag>/e9_specs/ is the strictly better gate.
@@ -47,7 +49,13 @@ source "$REPO/scripts/prajna/prajna_env.sh"
 cd "$REPO"
 
 PY="$REPO/.venv/bin/python"
-VPY="${E9_VLLM_PY:-/home/vis-comp/vaibhav.rathore/miniconda3/envs/vllm-lrd/bin/python}"
+# The interpreter must follow the MODEL, not a hard-coded path. This line used to name
+# `vllm-lrd` (0.7.3 / transformers 4.49) outright, which has no `qwen3` in CONFIG_MAPPING and dies
+# with `KeyError: 'qwen3'` inside VllmRunner.__init__ before generating a token (jobs 301052/301053).
+# `prajna_env.sh` derives LRD_VLLM_PY from LRD_TAG -- Qwen3 -> vllm-lrd-qwen3, everything else ->
+# vllm-lrd -- which is what e8/e9 already do. E9_VLLM_PY still overrides, but only if set INSIDE
+# this script: the job is --export=NONE, so an exported one never arrives.
+VPY="${E9_VLLM_PY:-$LRD_VLLM_PY}"
 [[ -x "$PY"  ]] || { echo "ERROR: $PY missing — run setup_prajna.sh first." >&2; exit 1; }
 [[ -x "$VPY" ]] || { echo "ERROR: vLLM interpreter not found: $VPY" >&2; exit 5; }
 
