@@ -188,9 +188,12 @@ result, which is the point, since a dropped edit and a weak edit are indistingui
 output. `tests/test_vllm_prompt_mask.py` (14 cases, no vllm import) pins the mask; the full suite
 is green. None of this is exercised against a real engine yet — that needs a GPU job.
 
-**LIVE: 302603 → 302604 → 302605 — the E9 trade-off grid on R1-Distill**, submitted 2026-09-04
+**LIVE: 302603 → 302604 → 302611 — the E9 trade-off grid on R1-Distill**, submitted 2026-09-04
 ~12:25 IST on the user's go-ahead, `l40`/`l40`, chained `afterok`: `calib` (6 h) → `smoke` (3 h) →
-`grid` (12 h). `calib` is RUNNING on `cn41-l40`. The run spec and the reasoning-model notes are in
+`grid` (12 h, **4 GPUs**). `calib` is RUNNING on `cn41-l40`. The grid was originally 302605, a
+single-GPU job; it was cancelled and resubmitted as **302611** with `--gres=gpu:4
+--cpus-per-task=32 … E9_LANES=4` once the lane support landed (`1e92fd0`). Nothing was lost — it
+had not started and no shards existed. The run spec and the reasoning-model notes are in
 [`docs/workshop/tradeoff_grid.md`](../workshop/tradeoff_grid.md).
 
 **No code change was needed for the decode spec, which is the part worth knowing.**
@@ -202,11 +205,23 @@ reproducible. The intervention is `scope="prompt_only"` on both the `AffineSpec`
 `MaskHolder` (lines 224 and 260), hardcoded, and both `hooks` and `intervention_spec` are passed so
 the fail-loud guard rejects a silently-clean "intervened" row.
 
-Two expectations to set. **The grid will not finish in one job**: 104,500 generations took 5 h 19 m
-at a 512-token greedy cap on Qwen2.5-7B, and scaling from the c3 `think` arm puts a reasoning model
-at 24–40 GPU-h. `grid` is the one resumable phase — it skips existing `(lang, arm)` shards — so
-expect to resubmit the same 12 h command 2–4 times rather than to raise the walltime. And **the
-`smoke` phase is a gate**, chained `afterok` ahead of `grid`: read its VERDICT line, because a
+**The grid now fans out over 4 GPUs in one job.** It was always shardable — one shard per
+`(lang, arm)`, written last so a shard on disk is complete, existing shards skipped, plus an
+`E9_LANGS` knob — but it had only ever run one engine on one card. `E9_LANES=N` wires that up: N
+processes, one per allocated GPU, disjoint languages, then one authoritative `E9_REDUCE_ONLY` pass
+after they join. At 24–40 GPU-h single-card, 4 lanes should bring it to **7–11 h**, inside the 12 h
+wall rather than across 2–4 resubmissions. It still resumes if killed.
+
+**One job with four GPUs, not four jobs**, because the QOS caps *jobs* (`MaxJobsPU=4`,
+`MaxSubmitPU=5`) and the account is shared with the other project — `l40` was at 5 of 5 submitted
+when this was decided, so separate one-GPU jobs would have bought nothing. And **data** parallel,
+not tensor: `E5_VLLM_TP` is left unset deliberately, since an 8B model fits one card and TP would
+pay an all-reduce per layer for nothing *and* move the model out of this process, which is what
+broke the hook seam in 301937. The split deals the four low-resource languages out first so each
+lane gets exactly one — a plain alphabetical round-robin puts `bn` and `te`, the two longest
+generators, in the same lane.
+
+**The `smoke` phase is a gate**, chained `afterok` ahead of `grid`: read its VERDICT line, because a
 failure there blocks the grid by design and has once been the gate's own fault rather than the
 pipeline's (2026-08-24).
 
