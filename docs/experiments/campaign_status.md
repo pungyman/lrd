@@ -188,7 +188,32 @@ result, which is the point, since a dropped edit and a weak edit are indistingui
 output. `tests/test_vllm_prompt_mask.py` (14 cases, no vllm import) pins the mask; the full suite
 is green. None of this is exercised against a real engine yet — that needs a GPU job.
 
-**LIVE: job 302578 — the first-token gate on the Qwen3 env**, submitted 2026-09-04 ~11:45 IST on
+**LIVE: job 302596 — the Qwen3-8B `nothink` prompt-control arm**, submitted 2026-09-04 ~12:05 IST
+on the user's go-ahead once L40S capacity opened. `sbatch --job-name=e8-c3-qwen3-nothink
+--partition=l40 --qos=l40 --time=08:00:00 scripts/prajna/e8_prajna.sbatch c3 Qwen/Qwen3-8B vllm
+nothink` — RUNNING on `cn43-l40`. This is the last missing half of the `think − nothink` contrast:
+`think` landed as 301968 on 2026-09-03 (`rc=0`, 4 h 07 m on `cn18-dgx`) and `nothink` had never
+actually been submitted — 301774 and 301939 both died as `DependencyNeverSatisfied` behind failed
+smokes, so no `nothink` job has ever run.
+
+The thinking mode is the **fourth positional argument**, and it is what stamps the output tag
+(`964ceac`), so this writes `promptctl_{items,agg,paired}_Qwen3-8B_nothink.csv` and cannot clobber
+the `think` run. Walltime is 8 h against an estimate well under that: `think` took 4 h 07 m on an
+A100 while generating up to 3742 tokens an item, and `nothink` emits no `<think>` trace at all (the
+smoke's longest was 857). The generous margin is because **`c3` does not resume** — it writes
+nothing until the end, so a walltime kill costs the whole phase.
+
+Preflight: `e8_prajna.sbatch` and `e8_prompt_control.py` are both unchanged since `think` ran, so
+the grid shape is already validated by that run; the `PC_DRYRUN` check agrees exactly — 17,750
+generations over 7 conditions, `clean: 2750`, which is what the sbatch header says to expect. The
+cap is left at the registry's 16384 because `model_spec('Qwen/Qwen3-8B').is_reasoning` is True;
+that is generous for a no-trace run but cannot introduce a truncation confound.
+
+Read out per Step 3 below: add `Qwen3-8B_think` and `Qwen3-8B_nothink` to `RUNS` in
+`scripts/e8_promptctl_table.py` before calling it. Note that the `think` aggregates are still
+**untracked** in `results/E8/` — bank both arms together.
+
+**LIVE: job 302578 — the first-token gate on the Qwen3 env****LIVE: job 302578 — the first-token gate on the Qwen3 env**, submitted 2026-09-04 ~11:45 IST on
 the user's go-ahead. `sbatch --job-name=vllm-ft-qwen3 --exclude=cn11-dgx
 scripts/prajna/vllm_firsttoken_prajna.sbatch Qwen/Qwen3-8B` — `dgx`/`dgx`, one A100-80GB, 2 h wall,
 n=48 per language on `en,sw`. It is the validation the V1 fixes above have not had: the vLLM leg
