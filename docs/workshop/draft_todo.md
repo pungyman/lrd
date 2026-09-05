@@ -101,7 +101,7 @@ One item per beat. Each produces a small, committed, machine-generated file unde
 `paper/workshop/numbers/` so that phase 3 never re-derives anything, and so a reviewer question in
 December can be answered without re-reading a 52k-row CSV.
 
-### 2.1 `[ ]` B5 — the two capture curves, side by side
+### 2.1 `[x]` B5 — the two capture curves, side by side
 **Source:** `results/E3/<tag>/E3_rank_sweep_{math,mgsm}_<tag>_n7500.csv`, rows `subspace in
 {alg1, diffpca}`, `rank == 10`, column `rho_perprompt` against `layer`.
 **Produce:** per model, the alg1 and diffpca curves; their correlation across layers (the story's
@@ -118,13 +118,46 @@ relative depth 0.59--0.64 (L18/28, L21/36, L16/28). Write the depth fraction, no
 and reconcile it explicitly with Schut et al.'s middle-layer claim in B0 rather than letting the
 reader notice the mismatch.
 
-### 2.2 `[ ]` B5 supporting — is the similarity of the two curves a finding or a tautology?
+### 2.2 `[x]` B5 supporting — is the similarity of the two curves a finding or a tautology?
 DiffPCA is *defined* as maximising the captured variance the curve plots, so it must be >= alg1 at
 every layer and rank. The interesting quantity is therefore the **gap**, and how flat it is. The
 number that motivates carrying both recipes (from `paper_outline.md`, to be re-derived from CSV, not
 quoted): at rank 10 mid-layer, diffpca beats alg1 by ~+0.03 at 1.5B/3B but ~+0.10 at 7B. Recompute
 for the three story models and state the identity `alg1 == none` once
 (`E3_results.md` records it; `docs/experiments/shared_methods.md` proves it).
+
+**Done 2026-09-05** — `paper/workshop/numbers/b5_geometry.{py,json,md}`. What came back, so §3
+can be drafted against it:
+
+- **The two curves are not merely similar, they are nearly the same curve.** Pearson +0.988 to
+  +0.9995 over layers in all six model-by-corpus cells; Spearman +0.973 to +0.999. The story's
+  "strikingly similar" is quantified.
+- **The troughs coincide exactly.** alg1 and diffpca trough at the same layer in every cell:
+  L18/28 (Qwen2.5-7B), L21/36 (Qwen3-8B), L16/28 math and L17/28 mgsm (R1-Distill). Relative depth
+  **59--67%**, so write the depth fraction and reconcile it with Schut et al.'s "middle" rather
+  than inheriting the word.
+- **The absolute level is the headline, and it foreshadows B6.** At the trough the rank-10 subspace
+  captures **0.431** (7B/MATH) and **0.297** (7B/MGSM) of a held-out translation vector; R1-Distill
+  bottoms at **0.240** on MGSM. Even the recipe that is *defined* to maximise this capture reaches
+  only 0.479 / 0.352 there. Half to three quarters of a translation vector lies outside the
+  subspace at exactly the depth the intervention edits.
+- **DiffPCA's advantage is real but small, and it peaks at the trough.** Mean gap +0.005 to +0.017
+  over layers; at the trough +0.048 (7B/MATH), +0.055 (7B/MGSM), +0.017 (Qwen3-8B), +0.035/+0.057
+  (R1-Distill). The two recipes differ most exactly where capture is worst, which is the sentence
+  that earns carrying both. **Note the correction this forces:** `paper_outline.md` says diffpca
+  beats alg1 by "+0.100 at 7B" mid-layer. That figure is not reproduced by this instrument and must
+  not be quoted; use +0.048.
+- **Rank tells the structural story on its own.** `alg1` is NaN above rank 10 in every sweep,
+  because Algorithm 1 is bounded at rank L-1; diffpca is not, and climbs from 0.431 to **0.740** at
+  rank 100 on 7B/MATH. At rank 1 the two are indistinguishable (0.176 vs 0.182): the first
+  direction is shared and the gap only opens with rank. This is a table or a panel, not a sentence.
+- **Guards, all reported rather than masked.** The interior guard fired exactly once, on
+  Qwen3-8B/MATH, overriding a global argmin at L1 (rho=0.543) -- Correction #9 doing its job.
+  `alg1 == none` to 1e-6 everywhere, so state the identity once and drop `none`. `pooled` never
+  exceeds `alg1` on Qwen2.5-7B or Qwen3-8B, consistent with the struck n=512 caveat, but it does on
+  **4--5 layers of R1-Distill**; check where before claiming the content floor is uniformly below.
+  The random floor sits at 0.002--0.003 at rank 10, which is what makes these capture numbers
+  interpretable at all.
 
 ### 2.3 `[ ]` B6 — the probe table, frozen against retrained
 **Source:** `results/E10/<tag>/E10_probe_erasure_<tag>.csv`. Columns already carry the exact
