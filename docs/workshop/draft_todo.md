@@ -276,7 +276,7 @@ ladder samples only the -1:1 diagonal, so nothing here bounds the operator famil
 than overclaim. And there is no dev/test split, which is what makes the multiplicity accounting
 above the whole of the argument rather than a footnote to it.
 
-### 2.6 `[ ]` B9 — the prompt control, per model
+### 2.6 `[x]` B9 — the prompt control, per model
 **Source:** `results/E8/promptctl_{agg,paired}_<tag>.csv` and the generated tables
 `results/E8/<tag>/E8_promptctl_table_<tag>.csv`, with the written read-outs at
 `docs/experiments/E8_promptctl_table_<tag>.md`.
@@ -291,6 +291,36 @@ real; on R1-Distill that floor swallowed the entire `en_cot` effect. (iii) State
 basis whenever the prompt and intervention numbers share a sentence — `en_cot` has no `en` cell by
 construction, so the grid's all-11 figure is not on the same footing. Corrections #5 and #7 rule out
 every 512-token-cap and 256-token-cap number here.
+
+**Done 2026-09-05** — `paper/workshop/numbers/b9_prompt_control.{py,json,md}`, two models, each
+read against its own clean and never across the two. It reproduces the 297712 figures the outline
+records, and adds three things:
+
+- **The prompt and the intervention buy the same accuracy, and the prompt pays more for it.** On
+  Qwen2.5-7B over `en_cot`'s ten languages, `en_cot` is **+0.018 accuracy for −0.590 fidelity**
+  (joint −0.370); `zh_cot` is +0.027 for −0.954. The best intervention arm on the same ten
+  languages, `alg1_proj_r10_d050`, is **+0.028 for −0.212** (joint −0.101), and Zhao's own recipe
+  `alg1_proj_r10_d100` is +0.018 for −0.246. The two accuracy gains are the same size; the prompt
+  pays roughly 2.8x the fidelity for it. State the ten-language basis whenever those numbers share
+  a sentence.
+- **The translate-test ceiling is the number that ends the argument, and the outline does not have
+  it.** `en_question` translates the problem and gives **+0.251** accuracy on Qwen2.5-7B and
+  **+0.299** on R1-Distill, at total loss of fidelity. If fidelity is genuinely not the objective,
+  the available gain is an order of magnitude larger than anything the residual-stream edit
+  produces, and it needs no subspace. That is the honest upper bound on what language substitution
+  is worth, and it belongs in the section.
+- **The cue-flip mechanism is real on Qwen2.5-7B and absent on R1-Distill.** Holding the pivot
+  exemplars fixed and moving only the answer cue: **+0.0224** (en pivot) and **+0.0220** (zh pivot)
+  on Qwen2.5-7B, two independent pivots agreeing, so the whole of `en_cot`'s +0.018 is the cue. On
+  R1-Distill the same contrasts are **−0.0044** and **+0.0004**: its gain comes from the exemplars,
+  not the cue. Do not generalise the mechanism across the two.
+
+**And one limitation is retired.** R1-Distill emits an explicit reasoning trace, so trace language
+is measurable apart from response language, and the two move together: macro-mean trace fidelity
+tracks response fidelity to within 0.08 on every arm (clean 0.954 against 0.982; `zh_cot` 0.543
+against 0.619). The substitution reaches the reasoning itself, not only the surface answer. The
+drafted limitations paragraph "no reasoning-mode models ... reasoning-trace fidelity is not
+measured anywhere here" is now false and must be rewritten into a finding.
 
 ### 2.7 `[ ]` Close the bibliography gap before §2 is written
 `paper/references.bib` has 16 entries and **none of them is the MATH dataset**. B1 cannot be written

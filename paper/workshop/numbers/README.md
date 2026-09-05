@@ -17,6 +17,7 @@ module docstring. Run them from the repo root.
 | `b5_geometry.py` | B5 -- capture of held-out translation vectors | `results/E3/<tag>/E3_rank_sweep_{math,mgsm}_<tag>_n7500.csv` |
 | `b6_probes.py` | B6 -- frozen and retrained language probes | `results/E10/<tag>/E10_probe_erasure_<tag>.csv` |
 | `b8_grid.py` | B8 -- the intervention grid at the operating point | `results/E9/<tag>/E9_grid_dots_<tag>.csv`, `results/E9/joint_{perlang,pooled}_<tag>.csv` |
+| `b9_prompt_control.py` | B9 -- the prompt control against the intervention | `results/E8/<tag>/E8_promptctl_table_<tag>.csv`, `results/E8/promptctl_agg_<tag>.csv` |
 
 When a run lands that changes an input, re-run the script and commit the regenerated pair; do not
 hand-edit either output.
