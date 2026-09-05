@@ -1,0 +1,59 @@
+\section{What the two subspaces capture}
+\label{sec:geometry}
+
+\paragraph{The quantity.} For a problem $i$ presented in languages $s$ and $t$, the translation
+vector $v_i^{s\to t} = h_i^t - h_i^s$ is the change in the residual stream attributable to the
+language the problem is written in, with the problem held fixed. If a language subspace deserves
+the name, it should contain most of that vector. We therefore measure the captured fraction
+$\captured{v} = \lVert \langsub \langsub^\top v \rVert^2 / \lVert v \rVert^2$ on translation
+vectors from problems the subspace was not fitted on: half of the \MATHD{} sample estimates
+$\langsub$, the other half supplies the vectors, and all $55$ language pairs are averaged. A
+rank-10 subspace drawn at random from $\mathbb{R}^{3584}$ captures $0.002$ to $0.003$ of a
+translation vector, which is the scale against which the values below should be read. \AlgOne{} and
+the mode we call \textsc{None}, principal components of the centred means without anchor
+refinement, agree to $10^{-6}$ at every layer of every model, so we report \AlgOne{} alone.
+
+\paragraph{The two recipes trace nearly the same curve.} Over depth, the \AlgOne{} and \DiffPCA{}
+capture curves correlate at Pearson $+0.988$ to $+0.9995$ in all six model-by-corpus cells, and
+Spearman $+0.973$ to $+0.999$. Their minima fall on the same layer in every cell. \DiffPCA{} is
+constructed to maximise exactly this quantity and is unbounded in rank, while \AlgOne{} estimates
+its span from eleven mean vectors and is capped at rank $L-1$; that two constructions this
+different agree this closely on where capture is easy and where it is hard indicates the curve is a
+property of the model rather than of either estimator.
+
+\paragraph{Capture is lowest at $0.59$ to $0.67$ of the stack.} Table~\ref{tab:trough} gives the
+minima. They sit at layer 18 of 28 on Qwen2.5-7B, layer 21 of 36 on Qwen3-8B, and layers 16 and 17
+of 28 on R1-Distill, which is mid-to-late rather than middle; we quote relative depth rather than
+inherit the word. Accounts that place language-agnostic computation in the middle of the network
+\citep{schut2025english,wendler2024llamas,dumas2025tongue} are consistent with a minimum in this
+band, and the interventions we examine edit it. The inferential step is worth stating plainly:
+$\captured{\cdot}$ is the fraction of an \emph{individual} translation vector captured by a span
+shared across all languages, so a low value means the shared span accounts for less of each
+particular translation. Reading that as language and content being maximally entangled at this
+depth is an interpretation of the measurement, not a restatement of it.
+
+\paragraph{Most of a translation vector lies outside the subspace.} At its own minimum the rank-10
+\AlgOne{} subspace captures $0.431$ of a held-out \MATHD{} translation vector on Qwen2.5-7B and
+$0.297$ of an \MGSM{} one; \DiffPCA{}, optimising for this quantity, reaches $0.479$ and $0.352$.
+R1-Distill bottoms lower still, at $0.240$ on \MGSM{}. Half to three quarters of the vector these
+subspaces are meant to represent lies outside them, at precisely the depth the intervention edits.
+The two corpora are not comparable in level, since \MGSM{} vectors are outside the fitting domain,
+and only the shape over depth and the ordering across ranks carry between them.
+
+\paragraph{Rank separates the two constructions where the curves do not.} At rank one the recipes
+are indistinguishable at the Qwen2.5-7B minimum, $0.176$ against $0.182$, so the leading direction
+is shared. The gap opens as rank grows and closes again at the ceiling \AlgOne{} cannot pass:
+\DiffPCA{} continues from $0.479$ at rank 10 to $0.565$ at rank 20 and $0.740$ at rank 100, against
+a random floor that reaches only $0.028$. Averaged over layers the \DiffPCA{} advantage at rank 10
+is small, $+0.017$ on Qwen2.5-7B and $+0.006$ on Qwen3-8B, but it is largest at the minimum itself,
+$+0.048$ and $+0.017$ there. The recipes differ most where capture is worst, which is the reason to
+carry both through the rest of the paper rather than treat one as a proxy for the other.
+
+\paragraph{Two controls.} A top-variance \Pooled{} subspace of the same rank is a content baseline
+and stays below \AlgOne{} at every layer of Qwen2.5-7B and Qwen3-8B. On R1-Distill it does not: at
+layers 16 to 21, which is the band containing that model's minimum, \Pooled{} captures more of a
+translation vector than \AlgOne{} does. We return to this in Section~\ref{sec:probes}, where the
+same model behaves anomalously under ablation. Separately, on Qwen3-8B the unrestricted minimum of
+the curve falls at layer 1 rather than layer 21; we report the interior minimum, over the range
+$[0.15, 0.95]$ of depth, and disclose the edge value rather than let an embedding-adjacent artifact
+set the intervention band.

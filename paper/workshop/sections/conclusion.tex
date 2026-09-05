@@ -1,9 +1,26 @@
 \section{Conclusion}
 
-Scored jointly on answer correctness and response language, the multilingual gains of
-language-subspace ablation do not hold on any of six models. The interventions modulate response
-language, and a language-invariant answer check reports that as improved reasoning. We recommend that
-multilingual interventions be evaluated under a joint accuracy-and-language criterion, and release
-the re-scoring code and per-response tables so that existing results can be re-examined without
-regeneration.
+The localisation evidence that motivates these interventions is not in question here. Language and
+content are separable enough over depth that two very different estimators agree closely on where
+capture is hardest, and the band they identify is the one the mechanistic literature points to.
+What does not follow is that the low-rank object recovered there is where language identity lives.
+Ablating it leaves language fully decodable to a retrained probe, and displaces a frozen probe no
+more than removing an equally sized subspace of high-variance content directions does. Language
+identity is not concentrated in these subspaces; enough of it lies outside that a low-rank
+projection cannot remove it.
+
+The behavioural claim does not survive either. Enumerating the design space around the published
+configuration, rather than tuning a coefficient within it, leaves one arm of 37 improving accuracy
+after correction, none improving on the low-resource languages the method is aimed at, and accuracy
+and response fidelity falling together instead of trading. Scored jointly on answer correctness and
+response language, the gains are language substitution, and a prompt-level manipulation reproduces
+the same accuracy with no representation-level claim available to explain it.
+
+We take the general lesson to be about what this class of result is currently for. The middle-layer
+account of multilingual reasoning is well supported, and interventions derived from it do change
+model behaviour in the direction the account predicts. But the changes so far serve as evidence that
+the mechanistic picture is roughly right, not as a way of making models better: the accuracy they
+deliver is small, is obtainable more cheaply by asking, and is bought with a property of the output
+that the benchmark does not score. Reporting a joint accuracy-and-language criterion would make that
+distinction visible in the numbers rather than leaving it to be recovered afterwards.
 \label{end:body}

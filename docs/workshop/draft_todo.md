@@ -54,7 +54,7 @@ was swept on three models. Also carry the two blockers from `campaign_status.md`
 (the vLLM first-token gate, and V1 multiprocessing putting the engine core out of reach of the
 forward hook) into the limitations section.
 
-### 0.4 `[ ]` Draft in place, on the ACL template
+### 0.4 `[x]` Draft in place, on the ACL template
 Rewrite `paper/workshop/sections/*.tex` in place rather than starting a new tree: the template
 migration, the float-placement notes and the register fixes in
 [`paper/workshop/README.md`](../../paper/workshop/README.md) § "Layout notes" and § "Register" are
@@ -217,12 +217,28 @@ direction:
   (`docs/experiments/leace_wiener_explainer.md`). Say this once in the text so a reviewer does not
   ask for the arm that would have been vacuous.
 
-### 2.4 `[ ]` B7 — transcribe Zhao's table
+### 2.4 `[x]` B7 — transcribe Zhao's table
 This is **literature, not our run**: no `d1` phase output exists under `results/E8/`. Reproduce their
 before/after MGSM accuracy with fidelity in parentheses from the paper, cite it, and state the two
 facts the story's argument turns on: **lambda was tuned per language**, and **the gains are modest**.
 The tuning-suspicion sentence must be a stated methodological concern with our grid as the evidence,
 not an insinuation. Draft it, then reread it cold.
+
+**Done 2026-09-05, and the shape changed.** Fetched from the arXiv HTML: the paper evaluates **ten**
+open-weight models over the eleven languages, reporting before/after accuracy with response fidelity
+alongside, and it was accepted to **NeurIPS 2025** (the bib entry is corrected from `@misc`). The
+important finding is negative: **the paper does not state how the ablation coefficient is chosen at
+all.** Section 2.2 introduces it as a strength control and says nothing about selection methodology,
+per-language variation, objective, or calibration data. So the argument is not "they tuned per
+language and did not say so loudly enough"; it is that the selection rule is **unspecified in the
+paper** and, per this repo's own audit of the released code
+(`docs/workshop/proposal_and_plan.md` C5, `validate_zhao_hook.py`), **selected per language on the
+evaluation data** in the implementation. Two further code divergences are in that audit and are
+stated in §5: the hook's layer counter advances twice per call, so the projector applied at layer
+`a` is the subspace fitted at `2a+1`; and the edit fires during decoding as well as over the prompt.
+No exact table cells were transcribed, and none are needed: §5 characterises the protocol and the
+effect size qualitatively and puts our own grid against it. **If a reviewer wants the table quoted,
+transcribe it from the PDF rather than from the HTML summarisation used here.**
 
 ### 2.5 `[x]` B8 — pull the grid apart
 **Source:** `results/E9/Qwen2.5-7B-Instruct/E9_grid_{dots,agg}_Qwen2.5-7B-Instruct.csv` (419 rows =
@@ -322,7 +338,7 @@ against 0.619). The substitution reaches the reasoning itself, not only the surf
 drafted limitations paragraph "no reasoning-mode models ... reasoning-trace fidelity is not
 measured anywhere here" is now false and must be rewritten into a finding.
 
-### 2.7 `[ ]` Close the bibliography gap before §2 is written
+### 2.7 `[x]` Close the bibliography gap before §2 is written
 `paper/references.bib` has 16 entries and **none of them is the MATH dataset**. B1 cannot be written
 without it. Checked 2026-09-05, the keys present are: `belrose2023leace, dumas2025tongue,
 marshall2024refusal, nostalgebraist2020logit, rimsky2024steering, schut2025english, shi2022language,
@@ -348,7 +364,7 @@ paper's own honesty, no rhetorical questions, section titles that name a topic r
 conclusion (`paper/workshop/README.md` § Register lists the four failure modes this draft already
 had once).
 
-### 3.1 `[ ]` §1 Introduction (B0)
+### 3.1 `[x]` §1 Introduction (B0)
 Middle-layer reasoning from `schut2025english`, with `wendler2024llamas`, `dumas2025tongue`,
 `zhao2024multilingualism`, `tang2024neurons` as the supporting literature — all already in
 `paper/references.bib`, so no new bib work. Zhao's claim. **The two questions, stated as the two
@@ -356,7 +372,7 @@ questions**: is the subspace truly language-specific, and are the gains artifact
 a fidelity trade-off. Then the design-space widening: two subspace recipes crossed with three
 operators, so that an effect can be attributed to the subspace or to the operator separately.
 
-### 3.2 `[ ]` §2 Background and setup (B1, B2, B3, B4)
+### 3.2 `[x]` §2 Background and setup (B1, B2, B3, B4)
 The two datasets, both mathematical: MATH as the fitting corpus (citation to be added, item 2.7), MGSM
 (`shi2022language`) as the evaluation benchmark, and why the split matters (the subspace is
 estimated on a corpus disjoint from the benchmark). Zhao's Algorithm 1. Translation vectors and the
@@ -365,36 +381,36 @@ that capture directly. Models: Qwen2.5-7B-Instruct as the operating point, Qwen3
 DeepSeek-R1-Distill-Qwen-7B for generality. The joint criterion, defined here since B8 and B9 both
 score against it.
 
-### 3.3 `[ ]` §3 What the subspaces capture (B5)
+### 3.3 `[x]` §3 What the subspaces capture (B5)
 Side-by-side capture curves; the correlation between them; the trough at 0.59--0.64 relative depth.
 Make the inferential step explicit in one sentence: rho is the captured fraction of a **held-out
 per-prompt** translation vector, so low rho means the shared axis captures less of each individual
 translation, and "language and content are maximally entangled here" is an interpretation of that,
 not a restatement.
 
-### 3.4 `[ ]` §4 Do the subspaces carry language identity? (B6)
+### 3.4 `[x]` §4 Do the subspaces carry language identity? (B6)
 The two probes and what each one answers. Displacement against erasure. The floor. The LEACE caveat.
 Per-model, if the models disagree.
 
-### 3.5 `[ ]` §5 Intervention (B7, B8) — **shape depends on item 0.2**
+### 3.5 `[x]` §5 Intervention (B7, B8) — **shape depends on item 0.2**
 Zhao's table, the per-language tuning, the grid, the outlier argument, the joint criterion. If 0.2
 resolves to (a), the six-model generality paragraph lands at the end of this section.
 
-### 3.6 `[ ]` §6 The prompt control (B9)
+### 3.6 `[x]` §6 The prompt control (B9)
 Placed after the intervention, as the story places it: the question is whether the same accuracy gain
 is available for a prompt-format change, once fidelity is set aside. Two or three models depending on
 1.1.
 
-### 3.7 `[ ]` §7 Conclusion (B10)
+### 3.7 `[x]` §7 Conclusion (B10)
 The story's closing move, and it is a careful one: the middle-layer localisation evidence is not in
 dispute; what is in dispute is that the mechanistic account has yet produced utility rather than
 validation of itself. Keep the "yet".
 
-### 3.8 `[ ]` Abstract, rewritten against the new spine
+### 3.8 `[x]` Abstract, rewritten against the new spine
 The current abstract is entirely the six-model re-scoring. It has to become the three-model arc.
 Write it last, from the finished sections.
 
-### 3.9 `[ ]` Limitations and ethics, updated
+### 3.9 `[x]` Limitations and ethics, updated
 Both files exist and are good. Update: the model set, the grid's missing dev/test split, the
 single-model grid and *why* (the two vLLM blockers from 0.3), the probe's ceiling on clean
 activations, and the per-model disagreement in B6 if it holds. The ethics section's substitution

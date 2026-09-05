@@ -1,0 +1,17 @@
+\begin{tabular}{lccc}
+\toprule
+ablated subspace & frozen & retrained & frozen $-$ chance \\
+\midrule
+\multicolumn{4}{l}{\emph{Qwen2.5-7B}, layer 18, chance 0.086} \\
+\quad \AlgOne{} & 0.357 & 1.000 & +0.271 \\
+\quad \DiffPCA{} & 0.441 & 1.000 & +0.355 \\
+\quad \Pooled{} & 0.364 & 1.000 & +0.278 \\
+\quad \Rand{} & 1.000 & 1.000 & +0.914 \\
+\addlinespace
+\multicolumn{4}{l}{\emph{R1-Distill-7B}, layer 16, chance 0.089} \\
+\quad \AlgOne{} & 0.946 & 1.000 & +0.857 \\
+\quad \DiffPCA{} & 0.925 & 1.000 & +0.837 \\
+\quad \Pooled{} & 0.992 & 1.000 & +0.903 \\
+\quad \Rand{} & 1.000 & 1.000 & +0.911 \\
+\bottomrule
+\end{tabular}

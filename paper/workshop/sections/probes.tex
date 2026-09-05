@@ -1,0 +1,71 @@
+\section{Whether the subspaces carry language identity}
+\label{sec:probes}
+
+An ablation is only a language intervention if the subspace it removes is where language identity
+lives. Section~\ref{sec:geometry} shows that most of a translation vector does not lie in these
+subspaces, which is suggestive but not decisive: a subspace could carry the linearly decodable
+identity of a language while capturing only part of the geometry that separates one rendering of a
+problem from another. We test decodability directly, with an eleven-way multinomial probe over the
+same activations the intervention edits, trained under \texttt{GroupKFold} by problem index so that
+no problem's parallel translations span the train and test folds. Chance is measured by label
+permutation rather than assumed, and lands at $0.086$ to $0.094$.
+
+\paragraph{Two probes answer two questions.} A probe trained on unmodified activations and applied
+to ablated ones asks whether the signal still lies where it did. A probe trained afresh on ablated
+activations asks whether the signal is there at all. We call these the \emph{frozen} and
+\emph{retrained} probes. A drop in the first is displacement: the readout has been moved off the
+signal. A drop in the second is erasure: no linear readout can recover the signal. The distinction
+matters because the two are routinely conflated, and only the second licenses the claim that an
+ablation removes language identity. We hold the operator fixed at orthogonal projection throughout.
+\LEACE{} at $\lambda{=}1$ guarantees analytically that no linear probe exceeds chance
+\citep{belrose2023leace}, so including it would restate its construction rather than measure
+anything, and every drop reported here is empirical.
+
+\paragraph{Nothing is erased.} Table~\ref{tab:probe} gives the headline cells. Across the full
+sweep, which spans every layer, both recipes, ranks 1 through 100 and $\lambda$ from 0 to 1, the
+retrained probe's minimum is $0.9993$ on Qwen2.5-7B and $0.9985$ on R1-Distill, and no cell of the
+$127$ per model falls below $0.99$. Removing $100$ of $3584$ dimensions at full strength leaves
+language perfectly decodable to a readout permitted to look for it again. The clean probe is at
+ceiling, so this result bounds in one direction only: it establishes that identity survives, not
+that its margin is unchanged.
+
+\paragraph{Displacement is real, model-dependent, and not specific to language.} On Qwen2.5-7B the
+frozen probe falls from $1.000$ to $0.357$ under \AlgOne{} and $0.441$ under \DiffPCA{}. On
+R1-Distill the same edits reach only $0.946$ and $0.925$. The control that decides the reading is
+\Pooled{}, a rank-matched subspace of top-variance directions carrying no language construction at
+all: it displaces the Qwen2.5-7B probe to $0.364$, which is not distinguishable from \AlgOne{}'s
+$0.357$. A \Rand{} subspace of the same rank leaves the probe at $1.000$ at every rank up to $100$,
+so displacement is not an artifact of removing ten dimensions. What the frozen drop shows is that
+projecting out a data-derived subspace of the residual stream disturbs a probe trained before the
+projection. It does not show that the subspace removed was the language one. On R1-Distill, where
+\Pooled{} captured more translation variance than \AlgOne{} through the same layer band, the
+frozen probe is nearly unmoved by any of them.
+
+\paragraph{The dose is a threshold rather than a ramp.} At the Qwen2.5-7B minimum, $\lambda{=}0.25$
+leaves the frozen probe at $0.998$; the descent occupies the range from $0.5$ to $1.0$
+($0.724$, $0.550$, $0.357$). The two intervention arms that will turn out to move accuracy at all
+in Section~\ref{sec:intervention} are rank-10 projections at exactly these upper doses.
+
+\paragraph{What the frozen probe can bear.} It is an out-of-distribution readout, and it behaves
+like one. Holding recipe, rank and dose fixed and varying only the layer, \AlgOne{} frozen accuracy
+on Qwen2.5-7B ranges from $0.092$ to $0.890$ across the 28 layers without being monotone in depth.
+Single-layer frozen values should not be read as a depth profile, and we use the frozen probe only
+for the within-layer comparisons above, where recipe and control are measured against each other on
+identical activations.
+
+Taken with Section~\ref{sec:geometry}, this locates the problem. The subspaces capture between a
+quarter and a half of a held-out translation vector, and removing them displaces a probe no more
+than removing a content subspace of the same size does, while leaving language fully decodable.
+Language identity is not concentrated in these subspaces; it is spread widely enough that a
+low-rank projection cannot take it out.
+
+\begin{table}[t]
+  \centering\small
+  \input{figures/tab_probe}
+  \caption{Language-probe accuracy after rank-10 ablation at full strength, at each model's
+  minimum-capture layer. \emph{Frozen} probes are trained on unmodified activations and applied to
+  ablated ones; \emph{retrained} probes are fitted on the ablated activations. Chance is measured
+  by label permutation. No ablation reduces retrained accuracy, and \Pooled{}, a content subspace
+  of the same rank, displaces the frozen probe as much as either language subspace does.}
+  \label{tab:probe}
+\end{table}

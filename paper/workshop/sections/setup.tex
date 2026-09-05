@@ -1,53 +1,91 @@
-\section{Experimental setup}
+\section{Background and setup}
 \label{sec:setup}
 
-\paragraph{Interventions.} For an index-aligned parallel corpus, let $m^{(k)}_\ell$ be the mean
-final-token residual stream at layer $k$ for language $\ell$. \AlgOne{} takes the orthonormalised
-span of the centred means, of rank at most $L-1$; \DiffPCA{} takes the leading principal directions
-of the pairwise differences and is not so bounded. Given a basis $M$, three operators are compared:
-orthogonal projection, $h \mapsto h - \lambda MM^\top h$; \LEACE{} erasure, which projects obliquely
-in the whitened geometry so that post-edit language means coincide \citep{belrose2023leace}; and
-\Wiener{} shrinkage, which removes the posterior mean of the language component and so attenuates
-rather than deletes. The two axes are crossed, which permits an effect to be attributed to the
-subspace or to the operator separately.
+\paragraph{Two mathematical corpora, with different jobs.} The subspaces are estimated on
+\MATHD{} \citep{hendrycks2021math}, a competition-mathematics corpus, machine-translated into the
+eleven evaluation languages so that a problem index identifies the same problem in every language.
+This index alignment is what makes a translation vector definable. Behaviour is evaluated on
+\MGSM{} \citep{shi2022language}, human translations of a subset of \textsc{GSM8K}
+\citep{cobbe2021gsm8k} into the same eleven languages, with eight native-language exemplars. The two
+corpora are disjoint, so a subspace never sees the problems it is later evaluated on, and both are
+mathematical, so the fitting distribution is not obviously further from the evaluation distribution
+than the languages themselves are. We fit at $n{=}7500$ problems, splitting them so that the
+translation vectors used to measure a subspace come from problems that did not estimate it.
 
-\paragraph{Models and data.} Six instruction-tuned models are decoded greedily: gemma-2-2b,
-Qwen2.5-3B, Qwen2.5-7B, Llama-3.1-8B, Mistral-7B and Phi-3.5-mini. All six are reported. We use
-\MGSM{} \citep{shi2022language} with eight native-language exemplars and a 512-token generation cap,
-over eleven languages pooled into high-resource (de, en, es, fr, ja, ru, zh) and low-resource
-(bn, sw, th). Telugu is excluded from both pools, being at the accuracy floor on most models and
-unclassifiable by either language identifier under one intervention; per-language results including
-Telugu are in Appendix~A. Subspaces and operator statistics are estimated at $n{=}7500$ on a corpus
-disjoint from \MGSM{}. Strengths are selected on a development half and reported on a frozen test
-half of 125 problems per language.
+\paragraph{Zhao's construction.} For an index-aligned parallel corpus, let $m^{(k)}_\ell$ be the
+mean final-token residual stream at layer $k$ for language $\ell$, and $W$ the matrix of those means.
+\AlgOne{} takes the orthonormalised span of the centred means, refined against an anchor, giving a
+subspace of rank at most $L-1 = 10$ \citep{zhao2025less}. The estimate rests on eleven vectors, one
+per language, and the individual problems enter only through those means.
+
+\paragraph{Translation vectors, and a second recipe.} If a problem is held fixed and only its
+language changes, the difference between the two residual streams,
+$v_i^{s\to t} = h_i^t - h_i^s$, is attributable to language. Related work treats such differences as
+steering directions and adds or removes them to move an attribute
+\citep{turner2023steering,rimsky2024steering,marshall2024refusal}, and the same reasoning motivates
+expecting them to lie largely inside a language subspace: a subspace spanned by differences of
+per-language means should contain the per-problem differences those means average over.
+\DiffPCA{} makes that expectation the objective rather than a consequence. It takes the leading
+principal directions of the problem-residualised activations, which is the same as the leading
+directions of the pairwise translation differences, so it is by construction the rank-$r$ subspace
+that captures as much of the corpus's translation variation as any rank-$r$ subspace can. It carries
+no cap at $L-1$. Carrying both recipes means a result can be attributed to the idea of a
+mean-difference language subspace rather than to one estimator of it.
+
+\paragraph{Operators.} Given a basis $\langsub$, three edits are compared: orthogonal projection,
+$h \mapsto h - \lambda \langsub\langsub^\top h$; \LEACE{} erasure, which projects obliquely in the
+whitened geometry so that post-edit language means coincide \citep{belrose2023leace}; and \Wiener{}
+shrinkage, which removes the posterior mean of the language component and so attenuates rather than
+deletes. Crossing the two recipes with the three operators separates an effect of the subspace from
+an effect of the edit. Every intervention here acts on prompt positions only.
+
+\paragraph{Models.} The operating point is Qwen2.5-7B-Instruct \citep{qwen2025qwen25}, which carries
+every experiment in the paper. Qwen3-8B \citep{qwen2025qwen3} and DeepSeek-R1-Distill-Qwen-7B
+\citep{deepseek2025r1} carry the geometry and, where the runs exist, the probe and the prompt
+control; both are in the model set of the work under examination, and R1-Distill emits an explicit
+reasoning trace, which lets response language and reasoning language be scored apart. Section
+\ref{sec:intervention} additionally re-scores an existing corpus of generations from six
+instruction-tuned models as a generality check. Decoding is greedy at the operating point unless a
+model card specifies otherwise.
 
 \paragraph{Criterion.} Prior work reports accuracy and \emph{response fidelity}, the proportion of
-responses in the language of the prompt, as separate quantities. Separate columns cannot establish
-whether an accuracy gain and a fidelity loss occur on the same responses. We therefore score
+responses written in the language of the prompt, as separate quantities. Separate columns cannot
+establish whether an accuracy gain and a fidelity loss fall on the same responses. \MGSM{} extracts
+a final numeric answer and compares it to a gold value regardless of the language of the surrounding
+text, so an intervention that moves the response into a language the model handles better is scored
+as improved reasoning. We therefore also score
 $\joint = \Pr[\text{correct} \wedge \text{in the prompt's language}]$ per response, so that
-$\joint \le \min(\acc,\fid)$ and the difference between $\acc$ and $\joint$ measures accuracy
-obtained in a language other than the one requested.
+$\joint \le \min(\acc, \fid)$ and the gap between $\acc$ and $\joint$ is accuracy obtained in a
+language other than the one asked for.
 
-\paragraph{Statistics and language identification.} \MGSM{} is parallel, so a problem index forms
-a cluster across all languages in a pool; we bootstrap over problem indices ($B{=}2000$), pair
-contrasts on the same resampled problems, and apply Holm correction within each model's arm family.
-Contrasts between arms whose truncation rates differ by more than 0.05 are reported as confounded.
-Because the central quantity depends on identifying the language of a response, we report two
-instruments: our own, and the GlotLID configuration used by \citet{zhao2025less}. They agree on the
-in-language decision for 79--99\% of responses and on all 24 headline contrasts in sign, and GlotLID
-returns lower fidelity on every model, so the values reported here are the conservative ones.
-Appendix~C gives both instruments in full, with truncation rates and the out-of-set label rate that
-bounds the resolution of any fidelity-based claim.
+\paragraph{Statistics.} \MGSM{} is parallel, so a problem index is a cluster across languages; we
+bootstrap over problem indices, pair contrasts on the same resampled problems, and apply Holm
+correction within each model's arm family. Contrasts between arms whose truncation rates differ by
+more than $0.05$ are reported as confounded rather than as effects. Language identification combines
+a general-purpose identifier with script rules restricted to the eleven evaluation languages;
+Appendix~\ref{app:langid} reports the same quantities under the identifier used by
+\citet{zhao2025less}, which agrees on every headline contrast in sign and returns lower fidelity
+throughout.
 
 % Declared one section before the text that discusses it: a figure* can only be placed at the
 % top of a page, so it must be queued before that page begins filling.
 \begin{figure*}[!t]
   \centering
-  \includegraphics[width=\textwidth]{fig_joint}
-  \caption{Change in $\joint$ accuracy relative to the unmodified model, by model and arm, with
-  problem-cluster bootstrap intervals; hollow markers denote intervals containing zero. Nearly every
-  arm on every model lies below zero. The exception is gemma-2-2b, whose untouched baseline answers
-  low-resource prompts in English on 95\% of items and where the projections instead restore the
-  target language at a cost in accuracy.}
-  \label{fig:joint}
+  \includegraphics[width=\textwidth]{fig_rho_rank_math_Qwen2.5-7B-Instruct}
+  \caption{Captured fraction $\captured{\cdot}$ of a held-out \MATHD{} translation vector, against
+  layer, for each rank. \AlgOne{} (left) is capped at rank $L-1=10$ by construction, so its panel
+  carries fewer lines; that asymmetry is the finding rather than a plotting choice. Both recipes
+  bottom out at layer 18 of 28 and are nearly indistinguishable at rank one. The dotted line is the
+  measured random-subspace floor at the highest rank shown.}
+  \label{fig:rho}
 \end{figure*}
+
+\begin{table*}[t]
+  \centering\small
+  \input{figures/tab_trough}
+  \caption{Where the capture curve bottoms out, by model and fitting corpus, at rank 10. The two
+  recipes reach their minimum on the same layer in every cell, at $0.59$ to $0.67$ of the stack,
+  and their curves over depth correlate at $r \ge 0.988$. \MATHD{} and \MGSM{} levels are not
+  comparable: \MGSM{} vectors lie outside the fitting domain.}
+  \label{tab:trough}
+\end{table*}

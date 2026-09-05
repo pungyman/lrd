@@ -17,6 +17,7 @@ language identifiers and with truncation rates and per-language intervals, are r
 code alongside the per-response records from which they are computed.
 
 \section{The oracle bound in full}
+\label{app:oracle}
 
 For each development problem we replace the mid-network band of the low-resource run's last prompt
 token with the activations of the \emph{same problem's English translation}. No estimator in this
@@ -30,6 +31,7 @@ top $r$ \DiffPCA{} directions is flat: $0.568$ at $r{=}1$, $0.584$ at $r{=}4$, $
 $r{=}256$. Rank one captures the whole effect.
 
 \section{Two further bound experiments}
+\label{app:bounds}
 
 \paragraph{Clamp factorial.} At layers 14--21 we clamp $h \mapsto h - \lambda M(M^\top h - c)$,
 varying only the target $c$: the English mean (A1), the prompt's \emph{own} language mean (A2, a
@@ -54,6 +56,7 @@ chance $0.053$: four to five times chance, but with three quarters to four fifth
 outside the subspace these methods remove.
 
 \section{Statistics and language identification in full}
+\label{app:langid}
 
 Pools are unweighted means over languages. Bootstrap intervals resample problem \emph{indices}
 rather than responses: \MGSM{} is parallel, so one index is a cluster spanning every language in a

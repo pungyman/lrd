@@ -1,15 +1,14 @@
-A family of methods improves multilingual reasoning by estimating a low-rank \emph{language
-subspace} from per-language activation means and removing it from the residual stream, reporting
-substantial \MGSM{} gains concentrated in low-resource languages \citep{zhao2025less}. \MGSM{}
-scores the extracted numeric answer and is invariant to the language of the response
-\citep{shi2022language}, so an intervention that shifts the response toward English is credited for
-it. We re-score $\sim$87k previously generated responses from six instruction-tuned models, eleven
-languages and up to eleven intervention variants under a joint criterion: correct \emph{and} in the
-language of the prompt. Four of 114 model-arm-pool comparisons improve on the unmodified model, and
-all four occur on the single model whose untouched baseline already answers low-resource prompts in
-English 95\% of the time, where the interventions instead restore the target language and reduce
-accuracy. Two controls locate the effect. Re-selecting the intervention strength with fidelity in
-the objective shows no swept setting retains both accuracy and language on the three models that
-produce the gains, and re-scoring under the language identifier used in the original work leaves
-every headline contrast unchanged in sign. We recommend reporting a joint accuracy-and-language
-criterion for multilingual interventions.
+Ablating a low-rank ``language subspace'' from the residual stream at middle layers reportedly improves multilingual
+reasoning by freeing the computation from a language-specific bias \citep{zhao2025less}. We ask whether that subspace is language-specific in the sense the method
+requires, and whether the gains survive the design space around them. Carrying two constructions,
+the published mean-difference estimator and one built to maximise captured translation variance, both
+trace nearly the same curve over depth ($r \ge 0.988$), bottoming out at $0.59$ to $0.67$ of the
+stack while capturing a quarter to a half of a held-out translation vector. Ablating
+either erases nothing: a probe retrained on the ablated activations recovers language at $0.999$
+accuracy in every swept cell, up to rank 100 at full strength, and a rank-matched \emph{content}
+subspace displaces a frozen probe as much as the language subspaces do. Across 37 arms crossing both
+constructions with three operators, one improves accuracy after correction and none on low-resource
+languages; accuracy and response fidelity fall together rather than trading.
+A prompt-format change with no residual-stream edit delivers the same gain, and translating the
+problem delivers ten times more. We recommend a joint accuracy-and-language criterion for
+multilingual interventions.

@@ -1,37 +1,45 @@
 \section{Introduction}
 
-Multilingual language models answer arithmetic word problems correctly far more often in English
-than in low-resource languages, despite the arithmetic being identical
-\citep{shi2022language,zhao2024multilingualism}. A representational account of this gap holds that
-language identity is encoded in a low-dimensional component of the residual stream, separable from
-the computation that solves the problem. Evidence for such structure is substantial: models appear
-to pivot through English-aligned representations \citep{wendler2024llamas,dumas2025tongue}, language
-identity is linearly decodable and manipulable
-\citep{xie2022discovering,tang2024neurons}, and activation-steering methods edit comparable
-attributes by adding or removing a direction \citep{turner2023steering,rimsky2024steering}.
+Multilingual language models solve arithmetic word problems far more often in English than in
+low-resource languages, though the arithmetic is identical
+\citep{shi2022language,zhao2024multilingualism}. A representational account of that gap holds that
+the middle of the network computes in a largely language-agnostic space, with language identity
+carried by a separable low-dimensional component: models appear to pivot through English-aligned
+representations at mid depth \citep{schut2025english,wendler2024llamas,dumas2025tongue}, language
+identity is linearly decodable and manipulable \citep{xie2022discovering,tang2024neurons}, and
+steering methods edit comparable attributes by adding or removing a direction
+\citep{turner2023steering,rimsky2024steering}.
 
-Building on this, \citet{zhao2025less} estimate a language subspace from per-language mean
-activations over an index-aligned parallel corpus and ablate it at middle layers, reporting large
-\MGSM{} gains that concentrate in low-resource languages. Variants differ along two axes: how the
-subspace is estimated, and which operator acts on it, with concept-erasure operators
-\citep{belrose2023leace} an alternative to orthogonal projection.
+\citet{zhao2025less} turn that account into a method. They estimate a language subspace from
+per-language mean activations over an index-aligned parallel corpus, ablate it from the residual
+stream at middle layers, and report consistent \MGSM{} gains across ten open-weight models,
+concentrated in the languages the models handle worst. If the account is right, the intervention
+frees the reasoning computation from a language-specific bias and the gain is improved reasoning.
 
-We examine the measurement rather than the mechanism. \MGSM{} extracts a final numeric answer and
-compares it to a gold value, independently of the language in which the response is written
-\citep{shi2022language}. An intervention that removes language identity from the residual stream can
-therefore be credited for a behaviour that is not improved reasoning: producing the answer in a
-language the model handles better. Under a language-invariant answer check the two are
-indistinguishable, and benchmark-validity concerns of this kind are known to affect multilingual
-evaluation more broadly \citep{singh2025global}.
+We test that reading, and we ask two questions rather than one. The first is whether the estimated
+subspace is language-specific in the sense the method requires: not merely correlated with language,
+but the place language identity is carried, so that removing it removes the identity. The second is
+whether the reported gains survive contact with the design space around them, given that they are
+obtained at a strength the published account does not specify and that the released implementation
+selects per language on the evaluation data.
 
-We test the distinction on generations that already exist. Six instruction-tuned models, eleven
-\MGSM{} languages and up to eleven intervention variants spanning both design axes were evaluated
-with each response stored alongside a label for the language it was written in. We re-score this
-corpus under a joint criterion, requiring a response to be both correct and in the language of the
-prompt, and add two controls that isolate strength selection and language identification. No new
-generation is required.
+Both questions are asked of a family rather than a recipe. We carry a second subspace construction,
+\DiffPCA{}, which takes the leading directions of the per-problem translation differences and is
+therefore the subspace that maximises the very quantity a mean-difference subspace is supposed to
+capture, and we cross both constructions with three operators, orthogonal projection, closed-form
+concept erasure \citep{belrose2023leace}, and shrinkage. A result that holds across that grid is a
+result about the idea, not about one estimator or one edit. Qwen2.5-7B-Instruct is the operating
+point, with Qwen3-8B and DeepSeek-R1-Distill-Qwen-7B carrying the geometry and, where the runs
+exist, the probes and the prompt control.
 
-Our contributions are: a joint accuracy-and-language re-scoring of this intervention family across
-six models, which reverses its reported result; evidence that the effect is a property of the
-reachable accuracy-fidelity frontier rather than of the selected strength; and a released
-re-scoring pipeline that allows existing results to be re-read without regeneration.
+Our findings are these. The two constructions trace nearly the same capture curve over depth, and
+both bottom out at $0.59$ to $0.67$ of the stack, where they contain between a quarter and a half of
+a held-out translation vector. Ablating either one displaces a language probe trained beforehand but
+never erases language: a probe retrained on the ablated activations recovers language identity at
+$0.999$ accuracy in every one of the swept cells, and a rank-matched \emph{content} subspace
+displaces the frozen probe as much as the language subspaces do. Across 37 intervention arms at the
+operating point, one arm improves accuracy after multiplicity correction and none improves on the
+low-resource pool, accuracy and fidelity fall together rather than trading, and the only two arms
+that trade at all are the published recipe and its half-dose neighbour. Finally, a prompt-format
+change with no residual-stream edit buys the same accuracy the best intervention buys, and simply
+translating the problem buys ten times more.

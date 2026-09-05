@@ -1,60 +1,69 @@
 \section*{Limitations}
 \label{sec:limitations}
 
-\paragraph{One benchmark, one task family.} Every number here is \MGSM{}. The failure mode requires
-a scoring function that ignores the response language, which \MGSM{} has and which most
-final-answer multilingual reasoning benchmarks share. We have not demonstrated it elsewhere, and a
-benchmark scored on generated text would not exhibit it in this form.
+\paragraph{One benchmark, one task family.} Every behavioural number here is \MGSM{}. The failure
+mode requires a scoring function that ignores the response language, which \MGSM{} has and which
+most final-answer multilingual reasoning benchmarks share, but we have not demonstrated it
+elsewhere. A benchmark scored on generated text would not exhibit it in this form.
 
-\paragraph{No reasoning-mode models.} All six models are decoded greedily and none emits an
-explicit reasoning trace, so reasoning-trace fidelity, meaning the language of the
-intermediate reasoning rather than of the response, is not measured anywhere here. Methods in this family
-also report results on reasoning models. We expect the mechanism to carry over, since it is a
-property of the metric rather than the decode mode, but we do not show it.
+\paragraph{The grid is one model, and it has no development split.} The 37-arm sweep is
+Qwen2.5-7B-Instruct only. Extending it to the other two models is blocked on engine work rather than
+on compute: the intervention hook is installed in-process, and the newer serving runtime the two
+models require executes its engine core in a separate process where that hook cannot reach the model.
+Within the grid there is no development and test split, so every cell is selected and reported on the
+same data. That is what makes the multiplicity accounting in Section~\ref{sec:intervention} the
+argument rather than a footnote to it, and it means no single cell in that grid should be read as an
+estimate of an effect.
 
-\paragraph{The bound is one model.} The oracle patch, and the two appendix experiments, are
-Qwen2.5-7B only, on the development half, on three low-resource languages, at the last prompt
-token. They bound this setting; they are not a general impossibility result. The
-difference-in-differences contrast also grows toward the late layers, where an activation
-difference is as plausibly a consequence of failing as a cause, so we draw no causal direction from
-it and rely only on the layer-local alignment claim.
+\paragraph{The dose ladder samples one diagonal.} Both layer bands are scaled by a single
+coefficient, so the sweep never leaves the $-1{:}1$ ratio between ablation and re-injection. A
+separate sweep moving the bands independently does find accuracy rising as re-injection deepens at
+fixed ablation strength. Our claim is therefore that the published family does not trade along the
+axis it was published on, not that no member of it can trade anywhere.
 
-\paragraph{Language identification is imperfect.} Our central construct depends on deciding what
-language a response is in. We report two detectors, they agree on all 24 headline contrasts, and
-the stricter one is less favourable to us. Between 9.8\% and 27.1\% of responses nonetheless draw
-an out-of-set label, because short arithmetic answers mixed with digits and \LaTeX{} are hard for
-sentence-level language identification. Effects smaller than that disagreement rate should not be read from these
-tables. A token-level or generation-conditioned language measure would be a better instrument.
+\paragraph{The token cap confounds two languages.} At a 512-token cap the untouched model truncates
+$0.788$ of Telugu items and $0.368$ of Bengali ones, before any edit is applied. We gate contrasts
+at a truncation-rate difference of $0.05$ and mark failures confounded, but a gate is a filter, not
+a correction, and 112 of 407 cells fail it. The apparent capability collapse at rank 32 is one of
+these.
 
-\paragraph{Exclusions are choices.} Telugu is floored on most of these models and, under one
-intervention, wholly unclassifiable; we exclude it from both pools and report it in the appendix
-rather than let a floored language drive a pooled contrast in either direction. On the model where
-it moves most, including it \emph{widens} the deltas we report. Separately, a 512-token cap means
-some arms lose answers to truncation rather than to the edit; we gate contrasts at a truncation-rate
-difference of $0.05$ and mark failures confounded, but the gate is a filter, not a correction.
+\paragraph{The probe is at ceiling, and the frozen probe is brittle.} A probe on unmodified
+activations classifies language perfectly, so the retrained result establishes that identity
+survives ablation and not that its margin is unchanged. The frozen probe is an out-of-distribution
+readout: holding recipe, rank and dose fixed, its accuracy ranges from $0.092$ to $0.890$ across
+layers without being monotone in depth, so we use it only for within-layer comparisons against
+controls measured on identical activations.
 
-\paragraph{Selection is examined on development data.} The frontier analysis re-selects strengths
-over logged development sweeps, which is the appropriate data for a question about selection, and
-development and test fidelity agree closely where both exist. Confirming the
-fidelity-locked strengths on the frozen test half is in progress.
+\paragraph{Two of three models, twice.} The probe sweep and the prompt control are complete on
+Qwen2.5-7B and R1-Distill; the corresponding Qwen3-8B runs were still executing at submission and
+are not reported. Where the two models we do have disagree, as they do on how far the frozen probe
+falls, we report both rather than a pooled figure.
 
-\paragraph{We characterise a family, not every method.} Our claims cover interventions that remove
-a low-rank subspace estimated from per-language activation means, applied to mid-network
-residual-stream activations. Interventions at the tokeniser interface, on attention routing, during
-decoding, or through fine-tuning are outside both our evidence and our bound. The localisation
-results are an argument that such places are where the remaining headroom lies.
+\paragraph{Language identification is imperfect.} The central construct depends on deciding what
+language a response is in. We report two detectors; they agree on every headline contrast in sign,
+and the stricter one is less favourable to our own claim. Between $9.8\%$ and $27.1\%$ of responses
+nonetheless draw an out-of-set label, because short arithmetic answers mixed with digits and
+\LaTeX{} are hard for sentence-level identification. Effects smaller than that disagreement rate
+should not be read from these tables.
+
+\paragraph{We characterise a family, not every method.} Our claims cover interventions that remove a
+low-rank subspace estimated from per-language activation means, applied to mid-network
+residual-stream activations at prompt positions. Interventions at the tokeniser interface, on
+attention routing, during decoding, or through fine-tuning are outside our evidence. Appendices
+\ref{app:oracle} and \ref{app:bounds} report three further experiments on the operating point,
+bounding what a better estimator in this family could recover; they are single-model and are not a
+general impossibility result.
 
 \section*{Ethical considerations}
 
-The substitution runs \emph{from} lower-resource languages \emph{toward} English, and the benchmark
-credit accrues to the intervention. A pipeline tuned against such a benchmark is therefore
-selected, silently, for answering speakers of low-resource languages in a language they did not
-use. Where the deployment is learning-facing, that is not a neutral metric artifact but a direct
-harm to the users the method is meant to help. We report the joint criterion partly for this
+The substitution runs \emph{from} lower-resource languages \emph{toward} English and Chinese, and
+the benchmark credit accrues to the intervention. A pipeline tuned against such a benchmark is
+therefore selected, silently, for answering speakers of low-resource languages in a language they
+did not use. Where the deployment is learning-facing, that is not a neutral metric artifact but a
+direct harm to the users the method is meant to help. We report the joint criterion partly for this
 reason.
 
-We audited a publicly released implementation as part of this work, and report divergences between
-that code and the method its paper describes because they are material to interpreting published
-numbers. We pin the commit examined, release a script reproducing each observation, and contacted
-the authors before submission. This audit was possible only because they released their code, which
-most comparable work does not.
+We audited a publicly released implementation as part of this work and report divergences between
+that code and the method its paper describes, because they are material to interpreting published
+numbers. We pin the commit examined and release a script reproducing each observation. This audit
+was possible only because the implementation was released, which most comparable work does not do.

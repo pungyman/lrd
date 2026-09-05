@@ -1,0 +1,14 @@
+\begin{tabular}{llcccccc}
+\toprule
+ & & & \multicolumn{2}{c}{$\captured{\cdot}$ at min.} & & & \\
+\cmidrule(lr){4-5}
+model & corpus & layers & \AlgOne{} & \DiffPCA{} & layer & depth & $r$ \\
+\midrule
+Qwen2.5-7B & \MATHD{} & 28 & 0.431 & 0.479 & 18 & 67\% & 0.9971 \\
+Qwen2.5-7B & \MGSM{} & 28 & 0.297 & 0.352 & 18 & 67\% & 0.9918 \\
+Qwen3-8B & \MATHD{} & 36 & 0.592 & 0.608 & 21 & 60\% & 0.9995 \\
+Qwen3-8B & \MGSM{} & 36 & 0.448 & 0.462 & 21 & 60\% & 0.9972 \\
+R1-Distill-7B & \MATHD{} & 28 & 0.459 & 0.494 & 16 & 59\% & 0.9940 \\
+R1-Distill-7B & \MGSM{} & 28 & 0.240 & 0.296 & 17 & 63\% & 0.9882 \\
+\bottomrule
+\end{tabular}

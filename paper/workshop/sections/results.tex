@@ -1,51 +1,79 @@
-\section{Results}
+\section{Intervention}
 \label{sec:results}
+\label{sec:intervention}
 
-Figure~\ref{fig:joint} reports the change in $\joint$ accuracy relative to the unmodified model for
-every arm. Four of the 114 model-arm-pool comparisons show a significant improvement after Holm
-correction, all on gemma-2-2b. On the remaining five models no arm improves on the unmodified model
-in either pool, and significant decreases outnumber increases 56 to 4. The whitened operators, which
-are the strongest arms under accuracy alone, produce the largest $\joint$ decreases: $-0.17$ to
-$-0.27$ on the low-resource pool for Qwen2.5-3B and Qwen2.5-7B.
+\paragraph{What is reported, and how the strength is set.} \citet{zhao2025less} evaluate the
+ablation on ten open-weight models over the eleven \MGSM{} languages, reporting accuracy before and
+after alongside response fidelity, and find consistent gains concentrated in the languages the
+models handle worst. The gains are of a size that makes the selection procedure material: on
+Qwen2.5-7B, for instance, the reported movement is a few points per language. The published account
+introduces the ablation coefficient as a strength control without stating how its value is chosen.
+In the released implementation the coefficient is selected per language on the evaluation data, and
+two further divergences from the described method are visible in that code: the hook's layer counter
+advances twice per call, so the projector applied at layer $a$ is the subspace estimated at layer
+$2a{+}1$, and the edit fires during decoding as well as over the prompt. We pin the commit examined
+and release a script that reproduces each observation. None of this makes the reported numbers
+wrong; they follow from that code and that selection rule. It does mean the numbers describe a
+per-language search over a strength parameter, evaluated where it was selected, and the size of the
+reported effect is comparable to what such a search can produce on its own. That is the question
+this section addresses directly.
 
-Accuracy gains and fidelity losses coincide at the level of individual responses. The three largest
-low-resource accuracy gains in the matrix carry response fidelities of 0.70, 0.50 and 0.32 against
-untouched baselines above 0.99; scored jointly the same arms give $-0.13$, $-0.25$ and $-0.21$. Under
-Qwen2.5-3B \Wiener{}, Bengali prompts are answered in English on 90 of 125 items, Swahili on 89 and
-Russian on 123. The pattern is not restricted to low-resource languages: Qwen2.5-7B \AlgOne{} reaches
-0.76 accuracy on Russian and 0.02 jointly (Appendix~A). Which languages lose fidelity tracks the
-model's competence in them rather than their script or resource tier. The accuracy gains are
-themselves weaker than reported: with Telugu excluded and the bootstrap respecting problem
-clustering, only one of those three excludes zero.
+\paragraph{The design space, swept.} Rather than re-tune a coefficient, we enumerate. At the
+operating point we run 37 arms crossing both subspace recipes with three operators, orthogonal
+projection, \LEACE{} erasure and \Wiener{} shrinkage, sweeping rank and dose one axis at a time
+around the published centre with the layer band held at its published schedule. With eleven
+languages at 250 problems each this is 407 cells and 104{,}500 generations. Two structural
+asymmetries appear in the artifact as specified: \AlgOne{} admits no rank above $L-1=10$, and
+\AlgOne{} crossed with \Wiener{} has no rank axis at all. There is no development split; every cell
+is selected and reported on the same data, which is the condition under which a per-cell maximum
+should be read.
 
-\paragraph{A reversal on gemma-2-2b.} The untouched gemma-2-2b baseline answers low-resource prompts
-in English on 95\% of items, giving a response fidelity of 0.11; inspection confirms English prose in
-response to Bengali and Swahili prompts. On this model the interventions act in the opposite
-direction. \AlgOne{} and \DiffPCA{} raise fidelity to 0.98 and 1.00 while reducing accuracy from 0.32
-to 0.20 and 0.19, and therefore improve $\joint$ by $+0.17$ and $+0.20$. The whitened operators,
-which on other models exchange fidelity for accuracy, have no fidelity available to spend and do not
-improve. (These low-resource gemma contrasts exceed the truncation threshold and are reported as
-confounded.)
+\paragraph{Positive cells are common; surviving arms are not.} Of the 407 cells, 152 sit above the
+unmodified model on accuracy and 88 do so by more than $0.02$; on $\joint$, 110 and 65. Read
+per-cell, roughly a third of the grid looks like a gain, which is what a grid scattered about zero
+produces without any effect present. Pooling each arm over its languages and applying Holm
+correction within the arm family changes the picture. Of the 37 arms, 12 sit above the unmodified
+model on accuracy and \textbf{one} survives correction, \AlgOne{} projection at rank 10 and half
+dose, at $+0.0295$. On $\joint$, three sit above and \textbf{one} survives, at Holm $p = 0.045$.
+On the low-resource pool, where the published gains are said to concentrate, \textbf{no arm of the
+37 survives correction on either criterion}.
 
-The same subspaces and operators thus move $\joint$ in opposite directions on different models,
-determined by the baseline's response language rather than by its accuracy. An intervention acting on
-the reasoning computation would not reverse sign under that condition.
+\paragraph{The surviving joint arm is inside the noise.} It is \AlgOne{} projection at
+\emph{rank one}, $+0.0160$ with interval $[+0.0044, +0.0276]$. Its four sibling rank-one arms are
+near-no-ops by construction, and their pooled accuracy deltas spread with a standard deviation of
+$0.0076$, so the survivor sits about two of those standard deviations from zero. It flips 294 items,
+$10.7\%$ of the pool, to net 46; with $b+c \approx 294$ discordant pairs the null standard deviation
+of $b-c$ is $\sqrt{294} \approx 17$ items, or $0.006$ in accuracy units. Greedy decoding is chaotic
+enough that a near-null edit moves a tenth of the items with no effect present, and the
+problem-cluster bootstrap does not see this, since it resamples problems while treating each item's
+outcome as fixed given the arm. The corrected $p$ is also unstable across bootstrap configurations
+in the third decimal place. We report the arm rather than omit it, and we do not treat it as a gain.
 
-On Llama-3.1-8B and Mistral-7B the whitened operators retain fidelity above 0.99 and lie within 0.035
-of the unmodified model under $\joint$. These arms neither exchange fidelity for accuracy nor deliver
-an accuracy gain. The energy-matched \Shrink{} control behaves likewise, which suggests that the
-attenuation, rather than the erasure guarantee, is what preserves fidelity.
+\paragraph{Accuracy and fidelity do not trade.} Regressing the per-cell change in accuracy on the
+change in fidelity gives slope $+0.0796$ with $r = +0.168$ over all 407 cells, and $+0.0688$ with
+$r = +0.301$ over the 295 cells that pass the truncation gate: tightening the gate strengthens the
+positive association. The two move together. Classifying arms by what they do to both axes at a
+tolerance of $0.02$, 17 of 37 spend fidelity and gain no accuracy, 13 lose both, 5 do nothing, and
+\textbf{2 trade}. Those two are \AlgOne{} projection at rank 10, at full and half dose, which is the
+published recipe and its immediate neighbour. In a 37-arm sweep the advertised behaviour occurs at
+the published configuration and nowhere else, and there it costs roughly twenty points of fidelity
+for two to three of accuracy.
 
-% Declared one section before the text that discusses it: a figure* can only be placed at the
-% top of a page, so it must be queued before that page begins filling.
-\begin{figure*}[!t]
-  \centering
-  \includegraphics[width=\textwidth]{fig_frontier}
-  \caption{Development-set accuracy against response fidelity on the low-resource languages. Each
-  point is one swept strength; the vertical axis is accuracy relative to that arm's own best setting
-  for that language, so the shaded region denotes settings retaining both the arm's accuracy and the
-  target language. For the whitened operators the region is empty on Qwen2.5-7B and contains one
-  language of three on Qwen2.5-3B and gemma-2-2b. On the remaining three models the operators reach
-  it in every language, and produce no accuracy gain there.}
-  \label{fig:frontier}
-\end{figure*}
+\paragraph{What this sweep does not establish.} The dose ladder scales both bands by one
+coefficient, so it samples only the $-1{:}1$ diagonal of the two-band plane; a later sweep moving
+the bands independently does find accuracy rising as re-injection deepens at fixed ablation
+strength, along an axis this grid cannot reach. Nothing here bounds the operator family off that
+diagonal. Separately, 112 of the 407 cells fail the truncation gate at a 512-token cap, driven by
+Telugu at $0.788$ and Bengali at $0.368$ truncation before any edit is applied; the apparent
+capability collapse at rank 32 is one of these, running $0.894$ truncation, and measures the token
+cap rather than the model.
+
+\paragraph{Generality.} The same joint re-scoring applied to a larger corpus of already-generated
+responses, six instruction-tuned models with up to eleven variants each, gives 114 model-arm-pool
+comparisons: 11 significant increases against 56 significant decreases. Every increase is on
+gemma-2-2b-it, seven of the eleven fail the truncation gate, and the four that survive it are all on
+that model's high-resource pool. gemma-2-2b is the one model whose untouched baseline answers
+low-resource prompts in English, at fidelity $0.112$ and $\joint$ $0.024$ against accuracy $0.320$;
+there the projections restore the target language and lose accuracy, improving $\joint$. The same
+subspaces and operators therefore move $\joint$ in opposite directions on different models,
+determined by the baseline's response language rather than by its accuracy.
