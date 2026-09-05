@@ -27,7 +27,7 @@ Status key: `[ ]` not started, `[~]` in progress, `[x]` done, `[!]` blocked.
 Done: [`story_2026-09-05.md`](story_2026-09-05.md) holds the verbatim outline and numbers the beats
 B0--B10. `paper_outline.md` and `proposal_and_plan.md` §5 are demoted to historical.
 
-### 0.2 `[ ]` Decide what happens to the six-model joint re-scoring — **ask the user**
+### 0.2 `[x]` Decide what happens to the six-model joint re-scoring
 The drafted `sections/results.tex`, `sections/abstract.tex` and `sections/selection.tex` are built
 on six models (gemma-2-2b, Qwen2.5-3B, Qwen2.5-7B, Llama-3.1-8B, Mistral-7B, Phi-3.5-mini), 114
 model-arm-pool comparisons, and the gemma-2-2b sign reversal. The story names three models and a
@@ -40,7 +40,10 @@ different spine. Three live options, and they are different amounts of work:
 - **(b) Appendix only.** Named once in the setup, everything else in the back matter.
 - **(c) Cut.** Recovers about a page; loses the only multi-model evidence in the paper.
 
-Default if unanswered: **(a)**. Nothing downstream of this item is blocked by it *except* item 3.5.
+**Decided 2026-09-05: (a).** The six-model sweep becomes a generality paragraph at the end of the
+intervention section, with `fig_joint` and the per-language table in the appendix. The joint
+criterion stays the scoring lens throughout the paper, not just there. The setup section therefore
+names three models as the study and six as the re-scoring corpus, and must not blur the two.
 
 ### 0.3 `[ ]` Confirm the intervention section's model coverage is honest
 B8 is the operating point only. On disk: E9 grid CSVs exist for **Qwen2.5-7B-Instruct alone**
@@ -67,8 +70,10 @@ Do this before writing, so that no sentence is drafted against a run that will n
 ### 1.1 `[ ]` Establish the state of the three in-flight Qwen3-8B jobs
 `campaign_status.md` § "PICK UP HERE" hands off jobs **301259** (smoke), **301260** (`c3` think),
 **301261** (`c3` nothink), plus **301105** (E10 probe re-run at the corrected L21 anchor). None of
-their outputs are on disk as of 2026-09-05. This is a login-node `sacct` call and a `git pull`, not
-a laptop job. **Do not `sbatch`, `scancel` or `scontrol update` anything without the user's
+their outputs are on disk as of 2026-09-05. **Decided 2026-09-05: draft B9 on the two models in hand, widen if Qwen3-8B lands before the
+15th.** No cluster action is taken from the laptop. This remains worth doing when a Prajna session
+next opens, but nothing in phase 3 waits on it. It is a login-node `sacct` call and a `git pull`,
+not a laptop job. **Do not `sbatch`, `scancel` or `scontrol update` anything without the user's
 explicit go-ahead in the turn** (CLAUDE.md § "Job control — ask first").
 
 ### 1.2 `[ ]` Write down the coverage matrix, and design the paper around its holes
@@ -81,9 +86,9 @@ Current state on disk, per beat and model:
 | B8 grid (E9) | `E9_grid_{dots,agg}` | logs only | logs only |
 | B9 prompt control (E8 c3) | `E8_promptctl_table_*.csv` + `promptctl_{agg,paired}` | **missing** — 301260/301261 in flight | `E8_promptctl_table_*.csv` + `promptctl_{agg,paired}` |
 
-The story's B9 says "all three models". Two of three are in hand. If 301260/301261 have not landed,
-B9 is a **two-model** section and must say so; it is still the strongest deflationary move in the
-paper with two. Draft it two-model and widen if the third arrives.
+The story's B9 says "all three models". Two of three are in hand, and per 1.1 the section is being
+written **two-model**, saying so plainly. It is still the strongest deflationary move in the paper
+with two. The same holds for B6 unless 301105 has landed.
 
 ### 1.3 `[ ]` Decide the R1-Distill B5 fallback
 R1-Distill has no `E3_headline_by_layer` CSV. Its trough JSON was seeded from the **rank-sweep**
@@ -159,7 +164,7 @@ can be drafted against it:
   The random floor sits at 0.002--0.003 at rank 10, which is what makes these capture numbers
   interpretable at all.
 
-### 2.3 `[ ]` B6 — the probe table, frozen against retrained
+### 2.3 `[x]` B6 — the probe table, frozen against retrained
 **Source:** `results/E10/<tag>/E10_probe_erasure_<tag>.csv`. Columns already carry the exact
 contrast the story wants: `probe_kind in {frozen, retrained}`, `subspace in {clean, alg1, diffpca,
 pooled, random}`, `rank`, `lam`, `acc`, `acc_floor` (measured by label permutation, `floor_measured`
@@ -179,6 +184,38 @@ is informative for **projection**.
 **Second gate:** `campaign_status.md`'s E10 read-out records that `pooled` does not discriminate and
 that the probe is at ceiling on clean activations (`acc = 1.0`, first data row of the 7B CSV). A
 probe at ceiling bounds what a drop can mean; say so once.
+
+**Done 2026-09-05** — `paper/workshop/numbers/b6_probes.{py,json,md}`, two models
+(Qwen3-8B pending 301105). The result is sharper than the story anticipates, and in the same
+direction:
+
+- **There is no erasure at all, anywhere in the sweep.** The retrained probe's minimum over all
+  127 cells is **0.9993** (Qwen2.5-7B) and **0.9985** (R1-Distill), against permutation floors of
+  0.086 and 0.089. Not one cell falls below 0.99 — not at rank 100, not at lambda 1.0, not at any
+  layer, under either subspace. Removing 100 of 3584 dimensions leaves language perfectly
+  linearly decodable to a readout that is allowed to look for it again.
+- **Displacement is real on one model and marginal on the other.** At the trough, rank 10,
+  lambda 1: frozen falls 1.000 → **0.357** (alg1) and **0.441** (diffpca) on Qwen2.5-7B, but only
+  to **0.946** and **0.925** on R1-Distill. State it per model; one sentence will not cover both.
+- **The control that decides the beat is `pooled`, and it does not discriminate.** A rank-10
+  *top-variance content* subspace displaces the frozen probe to **0.364** on Qwen2.5-7B, against
+  alg1's 0.357 and diffpca's 0.441. So the frozen drop is not evidence that the ablated subspace is
+  language-specific. `random` at the same rank leaves the probe at **1.000** at every rank up to
+  100, so it is not a dimension-count artifact either: it takes a data-derived subspace, but not a
+  language-derived one. This is the sentence B6 exists to produce.
+- **The dose response is a threshold, not a ramp.** lambda 0.25 does essentially nothing (0.998);
+  the drop is all in the 0.5-to-1.0 range. Relevant to B8, where the arms that trade are exactly
+  the rank-10 projections at rungs 0.5 and 1.0.
+- **Two bounds to state, not bury.** The clean probe is at ceiling (1.000), so "retrained stays at
+  1.000" means "not erased" and cannot mean "unchanged in margin". And the frozen probe is an
+  out-of-distribution readout: alg1 rank-10 lambda-1 frozen accuracy wanders between 0.092 and
+  0.890 across the 28 layers of Qwen2.5-7B without being monotone in depth, so a single-layer
+  frozen value is a noisy instrument.
+- **LEACE is absent from this sweep, which is what makes it informative.** Every operator here is
+  an orthogonal projection, so every drop is empirical. Had LEACE at lambda=1 been included, its
+  at-floor retrained probe would have been its own construction restated
+  (`docs/experiments/leace_wiener_explainer.md`). Say this once in the text so a reviewer does not
+  ask for the arm that would have been vacuous.
 
 ### 2.4 `[ ]` B7 — transcribe Zhao's table
 This is **literature, not our run**: no `d1` phase output exists under `results/E8/`. Reproduce their
