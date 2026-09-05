@@ -1,0 +1,311 @@
+# Realising the draft — the ordered worklist
+
+**Target:** the Multi-LLL 2026 submission in [`paper/workshop/`](../../paper/workshop/), restructured
+onto the story in [`story_2026-09-05.md`](story_2026-09-05.md). Deadline **2026-09-15**; written
+2026-09-05, so ten days.
+
+Work top to bottom. The phases are ordered by dependency, not by importance: phase 1 fixes what the
+paper is allowed to say, phase 2 turns CSVs into the handful of numbers each beat needs, phase 3
+writes prose against those numbers, phase 4 proves the PDF is submittable. Writing prose before
+phase 2 is how the old draft ended up quoting an n=512 figure in an n=7500 context twice.
+
+**Two standing rules for every item below.**
+
+1. **Numbers come from CSVs, never from prose** — not from `E<N>_results.md`, not from
+   `campaign_status.md`, not from an earlier draft of this paper. Those documents say *where to
+   look* and *what to distrust*; they are not the source.
+2. **Check [CLAUDE.md](../../CLAUDE.md) § Corrections before quoting anything.** Nine entries, and
+   at least five bear directly on beats in this story. They are named per item where they bite.
+
+Status key: `[ ]` not started, `[~]` in progress, `[x]` done, `[!]` blocked.
+
+---
+
+## Phase 0 — decisions that change what gets written
+
+### 0.1 `[x]` Freeze the story
+Done: [`story_2026-09-05.md`](story_2026-09-05.md) holds the verbatim outline and numbers the beats
+B0--B10. `paper_outline.md` and `proposal_and_plan.md` §5 are demoted to historical.
+
+### 0.2 `[ ]` Decide what happens to the six-model joint re-scoring — **ask the user**
+The drafted `sections/results.tex`, `sections/abstract.tex` and `sections/selection.tex` are built
+on six models (gemma-2-2b, Qwen2.5-3B, Qwen2.5-7B, Llama-3.1-8B, Mistral-7B, Phi-3.5-mini), 114
+model-arm-pool comparisons, and the gemma-2-2b sign reversal. The story names three models and a
+different spine. Three live options, and they are different amounts of work:
+
+- **(a) Demote to a generality subsection.** One short paragraph in the results section plus
+  Figure `fig_joint` and the per-language table in the appendix. The joint criterion stays the
+  scoring lens throughout; the six-model sweep becomes the evidence that B8's finding is not one
+  model's accident. Cheapest, and keeps the strongest external-validity asset in the paper.
+- **(b) Appendix only.** Named once in the setup, everything else in the back matter.
+- **(c) Cut.** Recovers about a page; loses the only multi-model evidence in the paper.
+
+Default if unanswered: **(a)**. Nothing downstream of this item is blocked by it *except* item 3.5.
+
+### 0.3 `[ ]` Confirm the intervention section's model coverage is honest
+B8 is the operating point only. On disk: E9 grid CSVs exist for **Qwen2.5-7B-Instruct alone**
+(`results/E9/Qwen2.5-7B-Instruct/E9_grid_{dots,agg}_*.csv`, 419 rows each). `results/E9/Qwen3-8B/`
+and `results/E9/DeepSeek-R1-Distill-Qwen-7B/` contain **logs only**. The story already says "our
+operating point model", so this is a phrasing job, not a gap: the sentence must not imply the grid
+was swept on three models. Also carry the two blockers from `campaign_status.md` for why it was not
+(the vLLM first-token gate, and V1 multiprocessing putting the engine core out of reach of the
+forward hook) into the limitations section.
+
+### 0.4 `[ ]` Draft in place, on the ACL template
+Rewrite `paper/workshop/sections/*.tex` in place rather than starting a new tree: the template
+migration, the float-placement notes and the register fixes in
+[`paper/workshop/README.md`](../../paper/workshop/README.md) § "Layout notes" and § "Register" are
+worth keeping and expensive to rediscover. Git holds the old prose. `main_long.tex` and
+`sections_long/` are **not** migrated and are not touched by any item here.
+
+---
+
+## Phase 1 — the gaps, and what the paper may claim without them
+
+Do this before writing, so that no sentence is drafted against a run that will not land.
+
+### 1.1 `[ ]` Establish the state of the three in-flight Qwen3-8B jobs
+`campaign_status.md` § "PICK UP HERE" hands off jobs **301259** (smoke), **301260** (`c3` think),
+**301261** (`c3` nothink), plus **301105** (E10 probe re-run at the corrected L21 anchor). None of
+their outputs are on disk as of 2026-09-05. This is a login-node `sacct` call and a `git pull`, not
+a laptop job. **Do not `sbatch`, `scancel` or `scontrol update` anything without the user's
+explicit go-ahead in the turn** (CLAUDE.md § "Job control — ask first").
+
+### 1.2 `[ ]` Write down the coverage matrix, and design the paper around its holes
+Current state on disk, per beat and model:
+
+| beat | Qwen2.5-7B | Qwen3-8B | R1-Distill-7B |
+|---|---|---|---|
+| B5 geometry (E3) | headline + rank sweep + pairrho, both corpora | rank sweep + pairrho; **headline CSV is stale, Correction #8** | rank sweep + pairrho; **no headline CSV** |
+| B6 probes (E10) | `E10_probe_erasure_*.csv` | **missing** — 301105 in flight, L20 run archived under `superseded/` | `E10_probe_erasure_*.csv` |
+| B8 grid (E9) | `E9_grid_{dots,agg}` | logs only | logs only |
+| B9 prompt control (E8 c3) | `E8_promptctl_table_*.csv` + `promptctl_{agg,paired}` | **missing** — 301260/301261 in flight | `E8_promptctl_table_*.csv` + `promptctl_{agg,paired}` |
+
+The story's B9 says "all three models". Two of three are in hand. If 301260/301261 have not landed,
+B9 is a **two-model** section and must say so; it is still the strongest deflationary move in the
+paper with two. Draft it two-model and widen if the third arrives.
+
+### 1.3 `[ ]` Decide the R1-Distill B5 fallback
+R1-Distill has no `E3_headline_by_layer` CSV. Its trough JSON was seeded from the **rank-sweep**
+CSV instead (`trough_DeepSeek-R1-Distill-Qwen-7B.json` records `source_csv:
+E3_rank_sweep_math_...`, trough L16, rho 0.4587, relative depth 0.5926). The rank sweep at rank 10
+carries the same quantity, so B5's cross-model panel can be built from the rank sweeps for all
+three models and skip the headline CSVs entirely — which also routes around Correction #8. Prefer
+that: one instrument for all three models beats a better instrument for one.
+
+---
+
+## Phase 2 — pull the numbers
+
+One item per beat. Each produces a small, committed, machine-generated file under
+`paper/workshop/numbers/` so that phase 3 never re-derives anything, and so a reviewer question in
+December can be answered without re-reading a 52k-row CSV.
+
+### 2.1 `[ ]` B5 — the two capture curves, side by side
+**Source:** `results/E3/<tag>/E3_rank_sweep_{math,mgsm}_<tag>_n7500.csv`, rows `subspace in
+{alg1, diffpca}`, `rank == 10`, column `rho_perprompt` against `layer`.
+**Produce:** per model, the alg1 and diffpca curves; their correlation across layers (the story's
+"strikingly similar" needs a number, not an adjective); the trough layer and value for each; the
+relative depth of each trough; and the alg1--diffpca gap at the trough. Also the `rho_floor` column,
+which is the random-subspace floor and is what makes the capture numbers interpretable.
+**Gates:** take everything at matching `n` (Correction #8's failure mode is an `n` mismatch, and the
+struck `pooled > alg1` caveat in `paper_outline.md` was the same). The trough must come from
+`src/trough.py`'s guarded interior rule, not a global argmin — Correction #9; note that
+`trough_Qwen3-8B.json` records `global_argmin_layer: 1` against `trough_layer: 21`, which is exactly
+the override that rule exists to report.
+**Watch for:** the story says "trough in the middle to late layers". The three troughs sit at
+relative depth 0.59--0.64 (L18/28, L21/36, L16/28). Write the depth fraction, not "middle layers",
+and reconcile it explicitly with Schut et al.'s middle-layer claim in B0 rather than letting the
+reader notice the mismatch.
+
+### 2.2 `[ ]` B5 supporting — is the similarity of the two curves a finding or a tautology?
+DiffPCA is *defined* as maximising the captured variance the curve plots, so it must be >= alg1 at
+every layer and rank. The interesting quantity is therefore the **gap**, and how flat it is. The
+number that motivates carrying both recipes (from `paper_outline.md`, to be re-derived from CSV, not
+quoted): at rank 10 mid-layer, diffpca beats alg1 by ~+0.03 at 1.5B/3B but ~+0.10 at 7B. Recompute
+for the three story models and state the identity `alg1 == none` once
+(`E3_results.md` records it; `docs/experiments/shared_methods.md` proves it).
+
+### 2.3 `[ ]` B6 — the probe table, frozen against retrained
+**Source:** `results/E10/<tag>/E10_probe_erasure_<tag>.csv`. Columns already carry the exact
+contrast the story wants: `probe_kind in {frozen, retrained}`, `subspace in {clean, alg1, diffpca,
+pooled, random}`, `rank`, `lam`, `acc`, `acc_floor` (measured by label permutation, `floor_measured`
+flags it), `acc_over_floor`, and `trough_layer`.
+**Produce:** at the trough band, rank 10, lambda 1.0 — `frozen` accuracy and `retrained` accuracy for
+each subspace, each against its measured floor, for Qwen2.5-7B and R1-Distill (and Qwen3-8B if 301105
+landed).
+**The claim to check, in the story's own terms:** frozen drop = displacement; retrained staying high
+= no erasure. Confirm the sign pattern before writing it. The known headline from
+`campaign_status.md` is that the two new models **disagree** — Qwen3-8B's frozen probe falls to 0.112
+against a 0.09 floor under alg1, R1-Distill's stays at 0.946 — so "both subspaces accomplish only
+displacement" may need to be stated per model rather than as one sentence. Verify from CSV.
+**Gate, and it is load-bearing:** **LEACE at lambda=1 guarantees no linear probe beats chance.** That
+is its construction, not a finding (`E6_planb_operators.md`, `leace_wiener_explainer.md`). If any
+LEACE row appears in this table it must be labelled as the analytic guarantee it is. The probe beat
+is informative for **projection**.
+**Second gate:** `campaign_status.md`'s E10 read-out records that `pooled` does not discriminate and
+that the probe is at ceiling on clean activations (`acc = 1.0`, first data row of the 7B CSV). A
+probe at ceiling bounds what a drop can mean; say so once.
+
+### 2.4 `[ ]` B7 — transcribe Zhao's table
+This is **literature, not our run**: no `d1` phase output exists under `results/E8/`. Reproduce their
+before/after MGSM accuracy with fidelity in parentheses from the paper, cite it, and state the two
+facts the story's argument turns on: **lambda was tuned per language**, and **the gains are modest**.
+The tuning-suspicion sentence must be a stated methodological concern with our grid as the evidence,
+not an insinuation. Draft it, then reread it cold.
+
+### 2.5 `[ ]` B8 — pull the grid apart
+**Source:** `results/E9/Qwen2.5-7B-Instruct/E9_grid_{dots,agg}_Qwen2.5-7B-Instruct.csv` (419 rows =
+37 arms x 11 languages + clean), columns `cond, lang, acc, fid, trunc, family, basis, operator,
+rank, rung, lambda_mid`, plus `acc_lo/acc_hi` and `response_fidelity_lo/hi` in the agg file.
+**Produce:** (i) the count of cells with a nominal accuracy gain and how many survive multiplicity
+correction — this is the story's "could have very likely just been outliers", and it needs a
+multiple-comparisons argument, not an eyeball; (ii) the same count under the joint criterion; (iii)
+the arm taxonomy already read out in `E9_results.md` (17 of 37 spend fidelity and get nothing, 13
+lose both, 5 no-ops, 2 trade) **re-derived from the CSV**; (iv) the Delta-accuracy-on-Delta-fidelity
+regression (`E9_results.md` reports slope +0.080, r = +0.168 — positive, so they fall together,
+which is the opposite of a trade-off and is the single most quotable number in this beat).
+**Gates:** the `grid` dose ladder only samples the -1:1 diagonal, so "how much lambda is sufficient"
+is answerable only from `lamgrid`, which sweeps the two bands independently. Check whether
+`lamgrid` output is on disk before making any claim about lambda sufficiency. Rank-32 collapses
+everything to 0.107--0.229 accuracy, so the honest rank finding is that higher rank destroys the
+model. There is **no dev/test split in the grid** — this must appear in the limitations either way,
+and it sharpens rather than weakens the outlier argument.
+
+### 2.6 `[ ]` B9 — the prompt control, per model
+**Source:** `results/E8/promptctl_{agg,paired}_<tag>.csv` and the generated tables
+`results/E8/<tag>/E8_promptctl_table_<tag>.csv`, with the written read-outs at
+`docs/experiments/E8_promptctl_table_<tag>.md`.
+**Produce:** per model, for the macro-mean over `en_cot`'s own ten languages: Delta accuracy,
+Delta fidelity, Delta joint, with the paired problem-cluster bootstrap. Then the one-factor
+`*_nativecue` contrasts, which are the mechanism claim: exemplars held fixed, only the answer cue
+moved. Then the same three deltas for the best intervention arm from 2.5, on the same ten languages.
+**Gates, all three of them:** (i) **never put the two models on a shared axis** — Qwen2.5-7B is
+greedy at a 1024 cap, R1-Distill samples at 16384; both read-out docs say so in their own headers.
+(ii) Use each run's `{p}_question` replicate spread as its own noise floor before calling any delta
+real; on R1-Distill that floor swallowed the entire `en_cot` effect. (iii) State the ten-language
+basis whenever the prompt and intervention numbers share a sentence — `en_cot` has no `en` cell by
+construction, so the grid's all-11 figure is not on the same footing. Corrections #5 and #7 rule out
+every 512-token-cap and 256-token-cap number here.
+
+### 2.7 `[ ]` Close the bibliography gap before §2 is written
+`paper/references.bib` has 16 entries and **none of them is the MATH dataset**. B1 cannot be written
+without it. Checked 2026-09-05, the keys present are: `belrose2023leace, dumas2025tongue,
+marshall2024refusal, nostalgebraist2020logit, rimsky2024steering, schut2025english, shi2022language,
+singh2025global, sun2024massive, tang2024neurons, tikhonov2021heads, turner2023steering,
+wendler2024llamas, xie2022discovering, zhao2024multilingualism, zhao2025less`. Everything the
+introduction and the geometry sections need is there; what is missing is dataset and model
+provenance. Add at least: Hendrycks et al. MATH; Cobbe et al. GSM8K, which MGSM translates; the
+Qwen2.5 and Qwen3 technical reports; and DeepSeek-R1 for the distilled model. Use ACL Anthology
+entries where they exist rather than arXiv preprints.
+
+### 2.8 `[ ]` Fix the paper's number-provenance debt in one pass
+Every figure and table caption should be regenerable. The commands are in
+[`paper/workshop/README.md`](../../paper/workshop/README.md) § "Regenerating the floats"; extend that
+section to cover `make_figs_e3rank.py` and `make_figs_e10.py`, which post-date it.
+
+---
+
+## Phase 3 — write
+
+Section order follows the story. Write each section only after its phase-2 item is done. Match the
+repo's register: prose with rationale, no bullet dumps, no em-dashes, no meta-commentary about the
+paper's own honesty, no rhetorical questions, section titles that name a topic rather than assert a
+conclusion (`paper/workshop/README.md` § Register lists the four failure modes this draft already
+had once).
+
+### 3.1 `[ ]` §1 Introduction (B0)
+Middle-layer reasoning from `schut2025english`, with `wendler2024llamas`, `dumas2025tongue`,
+`zhao2024multilingualism`, `tang2024neurons` as the supporting literature — all already in
+`paper/references.bib`, so no new bib work. Zhao's claim. **The two questions, stated as the two
+questions**: is the subspace truly language-specific, and are the gains artifacts of tuning and of
+a fidelity trade-off. Then the design-space widening: two subspace recipes crossed with three
+operators, so that an effect can be attributed to the subspace or to the operator separately.
+
+### 3.2 `[ ]` §2 Background and setup (B1, B2, B3, B4)
+The two datasets, both mathematical: MATH as the fitting corpus (citation to be added, item 2.7), MGSM
+(`shi2022language`) as the evaluation benchmark, and why the split matters (the subspace is
+estimated on a corpus disjoint from the benchmark). Zhao's Algorithm 1. Translation vectors and the
+expectation that they lie largely in a language subspace. DiffPCA as the construction that optimises
+that capture directly. Models: Qwen2.5-7B-Instruct as the operating point, Qwen3-8B and
+DeepSeek-R1-Distill-Qwen-7B for generality. The joint criterion, defined here since B8 and B9 both
+score against it.
+
+### 3.3 `[ ]` §3 What the subspaces capture (B5)
+Side-by-side capture curves; the correlation between them; the trough at 0.59--0.64 relative depth.
+Make the inferential step explicit in one sentence: rho is the captured fraction of a **held-out
+per-prompt** translation vector, so low rho means the shared axis captures less of each individual
+translation, and "language and content are maximally entangled here" is an interpretation of that,
+not a restatement.
+
+### 3.4 `[ ]` §4 Do the subspaces carry language identity? (B6)
+The two probes and what each one answers. Displacement against erasure. The floor. The LEACE caveat.
+Per-model, if the models disagree.
+
+### 3.5 `[ ]` §5 Intervention (B7, B8) — **shape depends on item 0.2**
+Zhao's table, the per-language tuning, the grid, the outlier argument, the joint criterion. If 0.2
+resolves to (a), the six-model generality paragraph lands at the end of this section.
+
+### 3.6 `[ ]` §6 The prompt control (B9)
+Placed after the intervention, as the story places it: the question is whether the same accuracy gain
+is available for a prompt-format change, once fidelity is set aside. Two or three models depending on
+1.1.
+
+### 3.7 `[ ]` §7 Conclusion (B10)
+The story's closing move, and it is a careful one: the middle-layer localisation evidence is not in
+dispute; what is in dispute is that the mechanistic account has yet produced utility rather than
+validation of itself. Keep the "yet".
+
+### 3.8 `[ ]` Abstract, rewritten against the new spine
+The current abstract is entirely the six-model re-scoring. It has to become the three-model arc.
+Write it last, from the finished sections.
+
+### 3.9 `[ ]` Limitations and ethics, updated
+Both files exist and are good. Update: the model set, the grid's missing dev/test split, the
+single-model grid and *why* (the two vLLM blockers from 0.3), the probe's ceiling on clean
+activations, and the per-model disagreement in B6 if it holds. The ethics section's substitution
+argument survives the restructure unchanged and is one of the paper's better paragraphs.
+
+### 3.10 `[ ]` Appendix, re-cut
+Per-language tables; whichever of the oracle patch, clamp factorial and difference-in-differences
+survive 0.2; the full probe table; the full grid taxonomy; the statistics and language-identification
+detail. Appendices are unlimited at this venue, so the cut is editorial, not budgetary.
+
+---
+
+## Phase 4 — make it submittable
+
+### 4.1 `[ ]` Regenerate every float from data
+`make_figs_e3rank.py`, `make_figs_e10.py`, `make_figs_e8.py`, `make_table_e8.py`. Most target PDFs
+already exist under `paper/workshop/figures/{E3,E8,E10}/`; regenerate rather than trust them, since
+the trough fix of 2026-09-02 postdates some (Correction #9 names
+`fig_rank_curve_*_Qwen3-8B` specifically).
+
+### 4.2 `[ ]` New floats this story needs that do not exist yet
+At minimum a probe figure or table for B6 in the paper's own style, and whatever B8's outlier
+argument needs beyond `fig_tradeoff_grid_Qwen2.5-7B`. Decide figure count against the page budget
+first: 8 body pages, references and appendices unlimited.
+
+### 4.3 `[ ]` Run the compliance check, and read what it says
+```bash
+python3 .claude/skills/acl-paper/scripts/check_acl.py --build
+```
+Invoke the `acl-paper` skill before touching the preamble or the floats. `acl.sty` and
+`acl_natbib.bst` **may not be modified** — layout problems get solved in the prose or the floats.
+
+### 4.4 `[ ]` Anonymity sweep
+Double-blind. `[review]` stays on. No de-anonymised author block, no repository URL that identifies
+the authors, no acknowledgements. The ethics section says the authors were contacted before
+submission; check that sentence does not de-anonymise.
+
+### 4.5 `[ ]` Final read for register and for claims that outran their evidence
+Read the four register failure modes in `paper/workshop/README.md` and check the draft against them.
+Then check every number against its phase-2 file, and every claim against the Corrections list.
+
+---
+
+## Update this file as you go
+
+Tick items, and when an item turns out to be wrong about what is on disk, fix the item rather than
+working around it. Anything decided here that hardens into a project fact belongs in
+`docs/experiments/campaign_status.md` before the session ends.
