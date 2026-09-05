@@ -224,7 +224,7 @@ facts the story's argument turns on: **lambda was tuned per language**, and **th
 The tuning-suspicion sentence must be a stated methodological concern with our grid as the evidence,
 not an insinuation. Draft it, then reread it cold.
 
-### 2.5 `[ ]` B8 — pull the grid apart
+### 2.5 `[x]` B8 — pull the grid apart
 **Source:** `results/E9/Qwen2.5-7B-Instruct/E9_grid_{dots,agg}_Qwen2.5-7B-Instruct.csv` (419 rows =
 37 arms x 11 languages + clean), columns `cond, lang, acc, fid, trunc, family, basis, operator,
 rank, rung, lambda_mid`, plus `acc_lo/acc_hi` and `response_fidelity_lo/hi` in the agg file.
@@ -241,6 +241,40 @@ is answerable only from `lamgrid`, which sweeps the two bands independently. Che
 everything to 0.107--0.229 accuracy, so the honest rank finding is that higher rank destroys the
 model. There is **no dev/test split in the grid** — this must appear in the limitations either way,
 and it sharpens rather than weakens the outlier argument.
+
+**Done 2026-09-05** — `paper/workshop/numbers/b8_grid.{py,json,md}`, re-derived from the CSVs
+rather than quoted from `E9_results.md`, and reproducing it exactly (the 17/13/5/2 taxonomy, the
++0.0796 slope, both named arms). Four things it adds, and the outlier argument is now quantitative:
+
+- **The gain rate is what noise looks like.** 152 of 407 cells (37%) are nominally above clean on
+  accuracy, 88 by more than 0.02. On the joint criterion, 110 and 65. A grid this size scattered
+  around zero produces that many positive cells for free; the per-cell view cannot distinguish a
+  gain from a coin.
+- **Pooled and Holm-corrected, almost nothing survives.** All-11: 12 of 37 arms sit above clean on
+  accuracy, **1** survives Holm (`alg1_proj_r10_d050`, +0.0295). On the joint criterion **1** of 37
+  survives, at Holm p = **0.045**, which is the borderline `alg1_proj_r1_d100` (+0.0160
+  [+0.0044, +0.0276]). **On the low-resource pool, 0 of 37 arms survive Holm on either accuracy or
+  the joint criterion** — and low-resource is precisely where the published gains are said to
+  concentrate. That is the single most useful number in the beat.
+- **The one apparent joint winner is inside the noise floor.** The five rank-1 arms are near-no-ops
+  by construction; their pooled accuracy deltas spread with **SD 0.0076**. The +0.0160 winner is
+  2.1 SD of pure reshuffling, and it is a rank-1 arm itself. The problem-cluster bootstrap does not
+  see this, because it resamples problems while treating each item's outcome as fixed given the arm.
+  Write the mechanical argument, not the p-value; a conclusion that flips between Holm p = 0.045 and
+  0.063 on bootstrap configuration is not a conclusion.
+- **There is no trade-off to tune along.** Slope of d(accuracy) on d(fidelity) is **+0.0796**
+  (r = +0.168) over all 407 cells and **+0.0688** (r = +0.301) over the 295 that pass the truncation
+  gate — tightening the gate strengthens the positive association. They fall together. Only 2 of 37
+  arms trade at all, and they are `alg1_proj` rank 10 at rungs 0.5 and 1.0: Zhao's published recipe
+  and its half-dose neighbour, the one place in a 37-arm sweep where the advertised effect appears.
+
+**Three caveats that must travel with these numbers into the text.** 112 of 407 cells fail the
+repo's truncation gate at a 512 cap, driven by clean `te` at 0.788 and `bn` at 0.368 — confounded
+before any edit lands, so the rank-32 "collapse" is the token cap, not a capability loss. The dose
+ladder samples only the -1:1 diagonal, so nothing here bounds the operator family off that diagonal;
+`lamgrid` did find a trade-off along the axis E9 could not reach, and the paper must say so rather
+than overclaim. And there is no dev/test split, which is what makes the multiplicity accounting
+above the whole of the argument rather than a footnote to it.
 
 ### 2.6 `[ ]` B9 — the prompt control, per model
 **Source:** `results/E8/promptctl_{agg,paired}_<tag>.csv` and the generated tables
