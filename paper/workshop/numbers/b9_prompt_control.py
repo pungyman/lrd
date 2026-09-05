@@ -165,6 +165,65 @@ def intervention_on_same_basis(basis: list[str]) -> dict:
     }
 
 
+def from_agg(tag: str, suffix: str) -> dict | None:
+    """Accuracy and fidelity for a run whose per-item rows are not local.
+
+    `scripts/e8_promptctl_table.py` builds the joint column from per-item records held in a
+    committed export bundle. Qwen3-8B has no bundle on this machine (its per-item CSVs live on the
+    cluster and in the HF results repo), so only the aggregates are available: accuracy and
+    response fidelity yes, JOINT NO. Do not impute it; joint is a per-response conjunction and
+    cannot be recovered from two marginals.
+    """
+    p = ROOT / "results" / "E8" / f"promptctl_agg_{tag}_{suffix}.csv"
+    if not p.exists():
+        return None
+    rows = [r for r in csv.DictReader(p.open()) if r["lang"] != "lang"]
+    by: dict[str, dict[str, dict]] = {}
+    for r in rows:
+        by.setdefault(r["cond"], {})[r["lang"]] = r
+    clean = by["clean"]
+    out = {}
+    for cond, d in by.items():
+        if cond == "clean":
+            continue
+        basis = sorted(set(d) & set(clean))
+        rec = {
+            "basis": basis, "n": len(basis),
+            "accuracy": round(statistics.fmean(
+                float(d[l]["acc"]) - float(clean[l]["acc"]) for l in basis), 4),
+            "fidelity": round(statistics.fmean(
+                float(d[l]["response_fidelity"]) - float(clean[l]["response_fidelity"])
+                for l in basis), 4),
+            "truncation": round(statistics.fmean(
+                float(d[l]["truncation_rate"]) - float(clean[l]["truncation_rate"])
+                for l in basis), 4),
+            "joint": None,
+        }
+        if "reasoning_fidelity" in rows[0]:
+            rec["reasoning_fidelity"] = round(statistics.fmean(
+                float(d[l]["reasoning_fidelity"]) - float(clean[l]["reasoning_fidelity"])
+                for l in basis), 4)
+        out[cond] = rec
+    cue = {}
+    for pivot in ("en", "zh"):
+        a, b = f"{pivot}_cot", f"{pivot}_cot_nativecue"
+        if a in by and b in by:
+            basis = sorted(set(by[a]) & set(by[b]))
+            cue[f"{a} - {b}"] = {
+                "n": len(basis),
+                "accuracy": round(statistics.fmean(
+                    float(by[a][l]["acc"]) - float(by[b][l]["acc"]) for l in basis), 4),
+                "fidelity": round(statistics.fmean(
+                    float(by[a][l]["response_fidelity"])
+                    - float(by[b][l]["response_fidelity"]) for l in basis), 4),
+            }
+    return {"arms": out, "cue_flip_contrasts": cue, "joint_available": False,
+            "clean": {"accuracy": round(statistics.fmean(
+                          float(v["acc"]) for v in clean.values()), 4),
+                      "fidelity": round(statistics.fmean(
+                          float(v["response_fidelity"]) for v in clean.values()), 4)}}
+
+
 def main() -> None:
     models = {tag: analyse(tag) for tag in MODELS}
     basis = models["Qwen2.5-7B-Instruct"]["arms"]["en_cot"]["own_basis"]
@@ -172,8 +231,16 @@ def main() -> None:
         "generated_by": "paper/workshop/numbers/b9_prompt_control.py",
         "models": models,
         "intervention_on_en_cot_basis": intervention_on_same_basis(basis),
-        "missing": ["Qwen3-8B (jobs 301260/301261 in flight as of 2026-09-02; the section is "
-                    "written two-model until they land)"],
+        "qwen3_8b_aggregates_only": {
+            "think": from_agg("Qwen3-8B", "think"),
+            "nothink": from_agg("Qwen3-8B", "nothink"),
+            "note": ("Landed 2026-09-04. Only the aggregates reached this machine, so accuracy and "
+                     "response fidelity are available and JOINT IS NOT. The two modes are a matched "
+                     "pair differing only in enable_thinking, which makes think - nothink a genuine "
+                     "one-factor contrast; against the other two models it is much weaker, since "
+                     "cap and decode both differ."),
+        },
+        "missing": [],
     }
     Path(__file__).with_name("b9_prompt_control.json").write_text(json.dumps(out, indent=2) + "\n")
 
@@ -217,7 +284,26 @@ def main() -> None:
                      ("`alg1_proj_r10_d050`", iv["alg1_proj_r10_d050"])]:
         if v:
             L.append(f"| {label} | {v['accuracy']:+.4f} | {v['fidelity']:+.4f} | {v['joint']:+.4f} |")
-    L += ["", "## Not measured here", ""] + [f"- {x}" for x in out["missing"]]
+    q = out["qwen3_8b_aggregates_only"]
+    L += ["", "## Qwen3-8B, aggregates only", "", q["note"], ""]
+    for mode in ("think", "nothink"):
+        m = q.get(mode)
+        if not m:
+            continue
+        L += [f"### `enable_thinking={mode != 'nothink'}` -- clean accuracy "
+              f"{m['clean']['accuracy']:.3f}, fidelity {m['clean']['fidelity']:.3f}", "",
+              "| arm | basis | d accuracy | d fidelity | d trace fidelity |",
+              "|---|---|---|---|---|"]
+        for a, v in m["arms"].items():
+            rf = f"{v['reasoning_fidelity']:+.4f}" if v.get("reasoning_fidelity") is not None else "--"
+            L.append(f"| `{a}` | {v['n']} langs | {v['accuracy']:+.4f} | {v['fidelity']:+.4f} | {rf} |")
+        L.append("")
+        for k, v in m["cue_flip_contrasts"].items():
+            L.append(f"- cue flip `{k}` over {v['n']} languages: accuracy **{v['accuracy']:+.4f}**, "
+                     f"fidelity {v['fidelity']:+.4f}")
+        L.append("")
+    if out["missing"]:
+        L += ["", "## Not measured here", ""] + [f"- {x}" for x in out["missing"]]
     Path(__file__).with_name("b9_prompt_control.md").write_text("\n".join(L) + "\n")
     print("\n".join(L))
 

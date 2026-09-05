@@ -7,36 +7,42 @@ manipulations that differ from the native baseline only in the demonstration lan
 language of the answer cue, holding the problem, the decode and the scoring fixed. Two pivots are
 used, English and Chinese, each in two forms: exemplars and cue both moved, and exemplars moved with
 the cue left native. Two translate-test arms, which translate the problem itself, bound what
-substitution can buy at all. The two models here are not on a common axis, since Qwen2.5-7B is
-decoded greedily at a 1024-token cap and R1-Distill samples at 16384; each is read against its own
-untouched baseline.
+substitution can buy at all. All three models are run, Qwen3-8B in both thinking modes, and each is
+read against its own untouched baseline: they are not on a common axis, since Qwen2.5-7B is decoded
+greedily at a 1024-token cap while the two reasoning models sample at 16384. $\joint$ is reported
+for the two models whose per-response records we hold; for Qwen3-8B only the marginals are
+available, and a per-response conjunction cannot be recovered from two marginals.
 
-\paragraph{The prompt buys what the edit buys, and pays more for it.} On Qwen2.5-7B, averaged over
-the ten languages for which the English-pivot arm is defined, moving to English exemplars and an
-English cue gives $+0.018$ accuracy for $-0.590$ fidelity, and $-0.370$ on $\joint$. The Chinese
-pivot gives $+0.027$ for $-0.954$. On the same ten languages the best intervention arm in
+\paragraph{The prompt buys what the edit buys, and pays more for it.} Averaged over the ten
+languages for which the English-pivot arm is defined, moving to English exemplars and an English cue
+gives $+0.018$ accuracy on Qwen2.5-7B for $-0.590$ fidelity and $-0.370$ on $\joint$; $+0.017$ and
+$+0.011$ accuracy on Qwen3-8B thinking and non-thinking, for $-0.758$ and $-0.736$ fidelity; and
+$+0.009$ on R1-Distill for $-0.204$. On the same ten languages the best intervention arm in
 Section~\ref{sec:intervention} gives $+0.028$ for $-0.212$, and the published recipe $+0.018$ for
-$-0.246$. The accuracy gains are the same size. The prompt pays roughly $2.8\times$ the fidelity for
-it, and neither is a gain once language is scored.
+$-0.246$. The accuracy gains are the same size across both routes. The prompt pays two to three
+times the fidelity for it, and neither is a gain once language is scored.
 
 \paragraph{The mechanism is visible at the prompt.} Holding the pivot exemplars fixed and moving
 only the answer cue isolates one factor. On Qwen2.5-7B that flip is worth $+0.0224$ with the English
 pivot and $+0.0220$ with the Chinese pivot; two independent pivots agree, and pivot exemplars with a
 native cue buy nothing. The whole of the English-pivot gain is the cue, and the cue is what displaces
-the output language. On R1-Distill the same contrasts are $-0.0044$ and $+0.0004$: its gains come
-from the exemplars rather than the cue, so the mechanism is not general across models even though
-the deflationary conclusion is.
+the output language. Qwen3-8B agrees in sign, more strongly without thinking ($+0.0252$) than with
+($+0.0096$). On R1-Distill the same contrasts are $-0.0044$ and $+0.0004$, so its gains come from the
+exemplars rather than the cue. The deflationary conclusion holds on all three; the mechanism behind
+it does not generalise, and we report it per model.
 
 \paragraph{The ceiling is an order of magnitude higher.} Translating the problem gives $+0.251$
-accuracy on Qwen2.5-7B and $+0.299$ on R1-Distill, at complete loss of the response language. That
-is what abandoning fidelity is actually worth on these benchmarks, and it requires no subspace, no
-layer band and no coefficient. Against it, the two to three points recovered by a residual-stream
-edit that also costs twenty points of fidelity are not a different kind of result, only a much
-smaller one.
+accuracy on Qwen2.5-7B, $+0.136$ and $+0.190$ on Qwen3-8B, and $+0.299$ on R1-Distill, at complete
+loss of the response language. That is what abandoning fidelity is actually worth on this benchmark,
+and it requires no subspace, no layer band and no coefficient. Against it, the two to three points
+recovered by a residual-stream edit that also costs twenty points of fidelity are not a different
+kind of result, only a much smaller one.
 
-\paragraph{Substitution reaches the reasoning, not only the answer.} R1-Distill emits an explicit
-reasoning trace, so the language of the trace can be scored separately from the language of the
-response. The two move together: averaged over each arm's languages, trace fidelity tracks response
-fidelity to within $0.08$ everywhere, $0.954$ against $0.982$ untouched and $0.543$ against $0.619$
-under the Chinese pivot. Where the response language is displaced, the intermediate reasoning is
-displaced with it.
+\paragraph{Substitution reaches the reasoning, not only the answer.} Both reasoning models emit an
+explicit trace, so the language of the reasoning can be scored separately from the language of the
+response, and on both the two move together. On R1-Distill, trace fidelity tracks response fidelity
+to within $0.08$ on every arm, $0.954$ against $0.982$ untouched and $0.543$ against $0.619$ under
+the Chinese pivot. On Qwen3-8B in thinking mode, every arm that costs response fidelity costs trace
+fidelity with it, from $-0.102$ to $-0.234$. Where the response language is displaced, the
+intermediate reasoning is displaced with it, which is the behaviour a language-invariant answer
+check cannot see.

@@ -21,25 +21,27 @@ ablation removes language identity. We hold the operator fixed at orthogonal pro
 \citep{belrose2023leace}, so including it would restate its construction rather than measure
 anything, and every drop reported here is empirical.
 
-\paragraph{Nothing is erased.} Table~\ref{tab:probe} gives the headline cells. Across the full
+\paragraph{Nothing is erased.} Table~\ref{tab:probe} gives the headline cells for all three models. Across the full
 sweep, which spans every layer, both recipes, ranks 1 through 100 and $\lambda$ from 0 to 1, the
-retrained probe's minimum is $0.9993$ on Qwen2.5-7B and $0.9985$ on R1-Distill, and no cell of the
-$127$ per model falls below $0.99$. Removing $100$ of $3584$ dimensions at full strength leaves
+retrained probe's minimum is $0.9993$ on Qwen2.5-7B, $0.9971$ on Qwen3-8B and $0.9985$ on
+R1-Distill, and not one of the $127$, $151$ and $127$ cells falls below $0.99$. Removing $100$
+dimensions of the residual stream at full strength leaves
 language perfectly decodable to a readout permitted to look for it again. The clean probe is at
 ceiling, so this result bounds in one direction only: it establishes that identity survives, not
 that its margin is unchanged.
 
-\paragraph{Displacement is real, model-dependent, and not specific to language.} On Qwen2.5-7B the
-frozen probe falls from $1.000$ to $0.357$ under \AlgOne{} and $0.441$ under \DiffPCA{}. On
-R1-Distill the same edits reach only $0.946$ and $0.925$. The control that decides the reading is
-\Pooled{}, a rank-matched subspace of top-variance directions carrying no language construction at
-all: it displaces the Qwen2.5-7B probe to $0.364$, which is not distinguishable from \AlgOne{}'s
-$0.357$. A \Rand{} subspace of the same rank leaves the probe at $1.000$ at every rank up to $100$,
-so displacement is not an artifact of removing ten dimensions. What the frozen drop shows is that
-projecting out a data-derived subspace of the residual stream disturbs a probe trained before the
-projection. It does not show that the subspace removed was the language one. On R1-Distill, where
-\Pooled{} captured more translation variance than \AlgOne{} through the same layer band, the
-frozen probe is nearly unmoved by any of them.
+\paragraph{Displacement is real, model-dependent, and not specific to language.} The frozen probe
+falls from $1.000$ to $0.357$ under \AlgOne{} and $0.441$ under \DiffPCA{} on Qwen2.5-7B, and to
+$0.243$ and $0.296$ on Qwen3-8B. On R1-Distill the same edits reach only $0.946$ and $0.925$. The
+control that decides the reading is \Pooled{}, a rank-matched subspace of top-variance directions
+built with no reference to language: it displaces the Qwen2.5-7B probe to $0.364$, indistinguishable
+from \AlgOne{}'s $0.357$, and on Qwen3-8B it displaces the probe \emph{further} than either
+language subspace does, to $0.186$. A \Rand{} subspace of the same rank leaves the probe at $1.000$
+at every rank up to $100$, so this is not an artifact of removing ten dimensions. What the frozen
+drop shows is that projecting out a data-derived subspace disturbs a probe trained before the
+projection; it does not show that the subspace removed was the language one. On R1-Distill, the one
+model where \Pooled{} captured more translation variance than \AlgOne{} through the same layer
+band, the frozen probe is nearly unmoved by any of them.
 
 \paragraph{The dose is a threshold rather than a ramp.} At the Qwen2.5-7B minimum, $\lambda{=}0.25$
 leaves the frozen probe at $0.998$; the descent occupies the range from $0.5$ to $1.0$

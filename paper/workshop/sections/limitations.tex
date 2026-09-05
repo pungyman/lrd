@@ -34,10 +34,11 @@ readout: holding recipe, rank and dose fixed, its accuracy ranges from $0.092$ t
 layers without being monotone in depth, so we use it only for within-layer comparisons against
 controls measured on identical activations.
 
-\paragraph{Two of three models, twice.} The probe sweep and the prompt control are complete on
-Qwen2.5-7B and R1-Distill; the corresponding Qwen3-8B runs were still executing at submission and
-are not reported. Where the two models we do have disagree, as they do on how far the frozen probe
-falls, we report both rather than a pooled figure.
+\paragraph{One metric is missing on one model.} The probe sweep and the prompt control run on all
+three models, but Qwen3-8B's per-response records were not available to us at submission, so it
+contributes accuracy and response fidelity and not $\joint$. Where models disagree, as they do on
+how far the frozen probe falls and on whether the answer cue carries the prompt-level effect, we
+report each rather than a pooled figure.
 
 \paragraph{Language identification is imperfect.} The central construct depends on deciding what
 language a response is in. We report two detectors; they agree on every headline contrast in sign,

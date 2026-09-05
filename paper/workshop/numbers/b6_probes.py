@@ -27,7 +27,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-MODELS = ["Qwen2.5-7B-Instruct", "DeepSeek-R1-Distill-Qwen-7B"]  # Qwen3-8B pending job 301105
+MODELS = ["Qwen2.5-7B-Instruct", "Qwen3-8B", "DeepSeek-R1-Distill-Qwen-7B"]
 HEADLINE = {"rank": 10, "lam": 1.0}
 
 
@@ -208,7 +208,8 @@ def main() -> None:
                  f"across the {m['n_layers']} layers, and is not monotone in depth. It is an "
                  f"out-of-distribution readout, so a single-layer value carries less than it looks.")
 
-    L += ["", "## Not measured here", ""] + [f"- {x}" for x in out["missing"]]
+    if out["missing"]:
+        L += ["", "## Not measured here", ""] + [f"- {x}" for x in out["missing"]]
     Path(__file__).with_name("b6_probes.md").write_text("\n".join(L) + "\n")
     print("\n".join(L))
 

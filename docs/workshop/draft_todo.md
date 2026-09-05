@@ -67,7 +67,7 @@ worth keeping and expensive to rediscover. Git holds the old prose. `main_long.t
 
 Do this before writing, so that no sentence is drafted against a run that will not land.
 
-### 1.1 `[ ]` Establish the state of the three in-flight Qwen3-8B jobs
+### 1.1 `[x]` Establish the state of the three in-flight Qwen3-8B jobs
 `campaign_status.md` § "PICK UP HERE" hands off jobs **301259** (smoke), **301260** (`c3` think),
 **301261** (`c3` nothink), plus **301105** (E10 probe re-run at the corrected L21 anchor). None of
 their outputs are on disk as of 2026-09-05. **Decided 2026-09-05: draft B9 on the two models in hand, widen if Qwen3-8B lands before the
@@ -76,7 +76,7 @@ next opens, but nothing in phase 3 waits on it. It is a login-node `sacct` call 
 not a laptop job. **Do not `sbatch`, `scancel` or `scontrol update` anything without the user's
 explicit go-ahead in the turn** (CLAUDE.md § "Job control — ask first").
 
-### 1.2 `[ ]` Write down the coverage matrix, and design the paper around its holes
+### 1.2 `[x]` Write down the coverage matrix, and design the paper around its holes
 Current state on disk, per beat and model:
 
 | beat | Qwen2.5-7B | Qwen3-8B | R1-Distill-7B |
@@ -89,6 +89,26 @@ Current state on disk, per beat and model:
 The story's B9 says "all three models". Two of three are in hand, and per 1.1 the section is being
 written **two-model**, saying so plainly. It is still the strongest deflationary move in the paper
 with two. The same holds for B6 unless 301105 has landed.
+
+**Closed 2026-09-05 by a `git pull`.** 28 commits from Prajna sessions landed, and they carry both
+missing artifacts. The coverage matrix above is superseded:
+
+- **B6 is three models.** `results/E10/Qwen3-8B/E10_probe_erasure_Qwen3-8B.csv` is job **301775**,
+  the re-run at the corrected **L21** anchor. It strengthens the beat rather than complicating it:
+  the retrained probe's minimum over 151 cells is **0.9971**, and \Pooled{} displaces the frozen
+  probe **further than either language subspace** ($0.186$ against \AlgOne{} $0.243$ and
+  \DiffPCA{} $0.296$). Note the superseded L20 run under `results/E10/Qwen3-8B/superseded/` reports
+  a frozen value of 0.112 and must not be quoted; `campaign_status.md` still carries that figure
+  from before the re-anchor.
+- **B9 is three models, with one metric short.** `promptctl_{agg,paired}_Qwen3-8B_{think,nothink}`
+  landed, but **not** the per-item rows, so accuracy and response fidelity are available and
+  $\joint$ is not. It cannot be imputed: joint is a per-response conjunction, not a function of two
+  marginals. The section says so. If the per-item CSVs are pulled from the HF results repo, add a
+  `RUNS` entry to `scripts/e8_promptctl_table.py` for each tag and the joint column follows.
+- **E9 on the other two models is still not runnable but is now understood.** The upstream commits
+  fix the vLLM 0.8.5 seam (`vllm_backend` forces the V1 engine in-process; prefix caching off;
+  `prompt_only` decided per token) and the R1-Distill grid went out as **302611**. Nothing of it is
+  on disk. §5 and the limitations already say the grid is one model and why.
 
 ### 1.3 `[ ]` Decide the R1-Distill B5 fallback
 R1-Distill has no `E3_headline_by_layer` CSV. Its trough JSON was seeded from the **rank-sweep**

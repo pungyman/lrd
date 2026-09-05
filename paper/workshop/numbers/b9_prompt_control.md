@@ -61,6 +61,35 @@ Basis: bn, de, es, fr, ja, ru, sw, te, th, zh. E9 ran at a 512-token cap and the
 | Zhao's recipe `alg1_proj_r10_d100` | +0.0184 | -0.2456 | -0.1412 |
 | `alg1_proj_r10_d050` | +0.0284 | -0.2116 | -0.1008 |
 
-## Not measured here
+## Qwen3-8B, aggregates only
 
-- Qwen3-8B (jobs 301260/301261 in flight as of 2026-09-02; the section is written two-model until they land)
+Landed 2026-09-04. Only the aggregates reached this machine, so accuracy and response fidelity are available and JOINT IS NOT. The two modes are a matched pair differing only in enable_thinking, which makes think - nothink a genuine one-factor contrast; against the other two models it is much weaker, since cap and decode both differ.
+
+### `enable_thinking=True` -- clean accuracy 0.841, fidelity 0.998
+
+| arm | basis | d accuracy | d fidelity | d trace fidelity |
+|---|---|---|---|---|
+| `en_cot` | 10 langs | +0.0172 | -0.7580 | -0.1124 |
+| `en_cot_nativecue` | 10 langs | +0.0076 | -0.4084 | -0.1020 |
+| `en_question` | 10 langs | +0.1356 | -0.9972 | -0.2336 |
+| `zh_cot` | 10 langs | -0.0172 | -0.7737 | -0.1776 |
+| `zh_cot_nativecue` | 10 langs | -0.0176 | -0.4622 | -0.1756 |
+| `zh_question` | 10 langs | +0.0512 | -0.9972 | -0.2336 |
+
+- cue flip `en_cot - en_cot_nativecue` over 10 languages: accuracy **+0.0096**, fidelity -0.3497
+- cue flip `zh_cot - zh_cot_nativecue` over 10 languages: accuracy **+0.0004**, fidelity -0.3114
+
+### `enable_thinking=False` -- clean accuracy 0.776, fidelity 1.000
+
+| arm | basis | d accuracy | d fidelity | d trace fidelity |
+|---|---|---|---|---|
+| `en_cot` | 10 langs | +0.0112 | -0.7360 | -- |
+| `en_cot_nativecue` | 10 langs | -0.0140 | -0.2756 | -- |
+| `en_question` | 10 langs | +0.1896 | -1.0000 | -- |
+| `zh_cot` | 10 langs | -0.0000 | -0.5507 | -- |
+| `zh_cot_nativecue` | 10 langs | -0.0124 | -0.2672 | -- |
+| `zh_question` | 10 langs | +0.0896 | -1.0000 | -- |
+
+- cue flip `en_cot - en_cot_nativecue` over 10 languages: accuracy **+0.0252**, fidelity -0.4604
+- cue flip `zh_cot - zh_cot_nativecue` over 10 languages: accuracy **+0.0124**, fidelity -0.2835
+

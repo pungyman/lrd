@@ -1528,7 +1528,284 @@
       "joint": -0.1008
     }
   },
-  "missing": [
-    "Qwen3-8B (jobs 301260/301261 in flight as of 2026-09-02; the section is written two-model until they land)"
-  ]
+  "qwen3_8b_aggregates_only": {
+    "think": {
+      "arms": {
+        "en_cot": {
+          "basis": [
+            "bn",
+            "de",
+            "es",
+            "fr",
+            "ja",
+            "ru",
+            "sw",
+            "te",
+            "th",
+            "zh"
+          ],
+          "n": 10,
+          "accuracy": 0.0172,
+          "fidelity": -0.758,
+          "truncation": 0.0012,
+          "joint": null,
+          "reasoning_fidelity": -0.1124
+        },
+        "en_cot_nativecue": {
+          "basis": [
+            "bn",
+            "de",
+            "es",
+            "fr",
+            "ja",
+            "ru",
+            "sw",
+            "te",
+            "th",
+            "zh"
+          ],
+          "n": 10,
+          "accuracy": 0.0076,
+          "fidelity": -0.4084,
+          "truncation": 0.0008,
+          "joint": null,
+          "reasoning_fidelity": -0.102
+        },
+        "en_question": {
+          "basis": [
+            "bn",
+            "de",
+            "es",
+            "fr",
+            "ja",
+            "ru",
+            "sw",
+            "te",
+            "th",
+            "zh"
+          ],
+          "n": 10,
+          "accuracy": 0.1356,
+          "fidelity": -0.9972,
+          "truncation": 0.0024,
+          "joint": null,
+          "reasoning_fidelity": -0.2336
+        },
+        "zh_cot": {
+          "basis": [
+            "bn",
+            "de",
+            "en",
+            "es",
+            "fr",
+            "ja",
+            "ru",
+            "sw",
+            "te",
+            "th"
+          ],
+          "n": 10,
+          "accuracy": -0.0172,
+          "fidelity": -0.7737,
+          "truncation": 0.0116,
+          "joint": null,
+          "reasoning_fidelity": -0.1776
+        },
+        "zh_cot_nativecue": {
+          "basis": [
+            "bn",
+            "de",
+            "en",
+            "es",
+            "fr",
+            "ja",
+            "ru",
+            "sw",
+            "te",
+            "th"
+          ],
+          "n": 10,
+          "accuracy": -0.0176,
+          "fidelity": -0.4622,
+          "truncation": 0.0148,
+          "joint": null,
+          "reasoning_fidelity": -0.1756
+        },
+        "zh_question": {
+          "basis": [
+            "bn",
+            "de",
+            "en",
+            "es",
+            "fr",
+            "ja",
+            "ru",
+            "sw",
+            "te",
+            "th"
+          ],
+          "n": 10,
+          "accuracy": 0.0512,
+          "fidelity": -0.9972,
+          "truncation": 0.0044,
+          "joint": null,
+          "reasoning_fidelity": -0.2336
+        }
+      },
+      "cue_flip_contrasts": {
+        "en_cot - en_cot_nativecue": {
+          "n": 10,
+          "accuracy": 0.0096,
+          "fidelity": -0.3497
+        },
+        "zh_cot - zh_cot_nativecue": {
+          "n": 10,
+          "accuracy": 0.0004,
+          "fidelity": -0.3114
+        }
+      },
+      "joint_available": false,
+      "clean": {
+        "accuracy": 0.8411,
+        "fidelity": 0.9975
+      }
+    },
+    "nothink": {
+      "arms": {
+        "en_cot": {
+          "basis": [
+            "bn",
+            "de",
+            "es",
+            "fr",
+            "ja",
+            "ru",
+            "sw",
+            "te",
+            "th",
+            "zh"
+          ],
+          "n": 10,
+          "accuracy": 0.0112,
+          "fidelity": -0.736,
+          "truncation": -0.0168,
+          "joint": null
+        },
+        "en_cot_nativecue": {
+          "basis": [
+            "bn",
+            "de",
+            "es",
+            "fr",
+            "ja",
+            "ru",
+            "sw",
+            "te",
+            "th",
+            "zh"
+          ],
+          "n": 10,
+          "accuracy": -0.014,
+          "fidelity": -0.2756,
+          "truncation": -0.0136,
+          "joint": null
+        },
+        "en_question": {
+          "basis": [
+            "bn",
+            "de",
+            "es",
+            "fr",
+            "ja",
+            "ru",
+            "sw",
+            "te",
+            "th",
+            "zh"
+          ],
+          "n": 10,
+          "accuracy": 0.1896,
+          "fidelity": -1.0,
+          "truncation": -0.018,
+          "joint": null
+        },
+        "zh_cot": {
+          "basis": [
+            "bn",
+            "de",
+            "en",
+            "es",
+            "fr",
+            "ja",
+            "ru",
+            "sw",
+            "te",
+            "th"
+          ],
+          "n": 10,
+          "accuracy": -0.0,
+          "fidelity": -0.5507,
+          "truncation": -0.0108,
+          "joint": null
+        },
+        "zh_cot_nativecue": {
+          "basis": [
+            "bn",
+            "de",
+            "en",
+            "es",
+            "fr",
+            "ja",
+            "ru",
+            "sw",
+            "te",
+            "th"
+          ],
+          "n": 10,
+          "accuracy": -0.0124,
+          "fidelity": -0.2672,
+          "truncation": -0.0024,
+          "joint": null
+        },
+        "zh_question": {
+          "basis": [
+            "bn",
+            "de",
+            "en",
+            "es",
+            "fr",
+            "ja",
+            "ru",
+            "sw",
+            "te",
+            "th"
+          ],
+          "n": 10,
+          "accuracy": 0.0896,
+          "fidelity": -1.0,
+          "truncation": -0.0176,
+          "joint": null
+        }
+      },
+      "cue_flip_contrasts": {
+        "en_cot - en_cot_nativecue": {
+          "n": 10,
+          "accuracy": 0.0252,
+          "fidelity": -0.4604
+        },
+        "zh_cot - zh_cot_nativecue": {
+          "n": 10,
+          "accuracy": 0.0124,
+          "fidelity": -0.2835
+        }
+      },
+      "joint_available": false,
+      "clean": {
+        "accuracy": 0.7764,
+        "fidelity": 1.0
+      }
+    },
+    "note": "Landed 2026-09-04. Only the aggregates reached this machine, so accuracy and response fidelity are available and JOINT IS NOT. The two modes are a matched pair differing only in enable_thinking, which makes think - nothink a genuine one-factor contrast; against the other two models it is much weaker, since cap and decode both differ."
+  },
+  "missing": []
 }
