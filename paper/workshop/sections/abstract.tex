@@ -1,14 +1,1 @@
-Ablating a low-rank ``language subspace'' from the residual stream at middle layers reportedly improves multilingual
-reasoning by freeing the computation from a language-specific bias \citep{zhao2025less}. We ask whether that subspace is language-specific in the sense the method
-requires, and whether the gains survive the design space around them. Carrying two constructions,
-the published mean-difference estimator and one built to maximise captured translation variance, both
-trace nearly the same curve over depth ($r \ge 0.988$), bottoming out at $0.59$ to $0.67$ of the
-stack while capturing a quarter to a half of a held-out translation vector. Ablating
-either erases nothing: a probe retrained on the ablated activations recovers language at $0.999$
-accuracy in every swept cell, up to rank 100 at full strength, and a rank-matched \emph{content}
-subspace displaces a frozen probe as much as the language subspaces do. Across 37 arms crossing both
-constructions with three operators, one improves accuracy after correction and none on low-resource
-languages; accuracy and response fidelity fall together rather than trading.
-A prompt-format change with no residual-stream edit delivers the same gain, and translating the
-problem delivers ten times more. We recommend a joint accuracy-and-language criterion for
-multilingual interventions.
+Language-subspace interventions edit language-related directions in model activations to improve multilingual reasoning. We ask whether estimated subspaces capture translation differences, whether projecting them out removes language information, and whether interventions produce more answers that are both correct and in the original problem language. Using \MATHD{} and \MGSM{} across three Qwen-based models, we compare the mean-based \AlgOne{} method with \DiffPCA{}, constructed from differences between translations of the same problem. Both subspaces capture substantial translation-associated variation and show similar patterns across layers. Yet after projecting either subspace out, retrained linear probes still identify language almost perfectly. Among 37 intervention configurations on Qwen2.5-7B-Instruct, the largest accuracy gain improves correctness by 2.95 percentage points but reduces joint accuracy---the rate of answers both correct and in the original problem language---by 8.80 points. A rank-one \AlgOne{} intervention instead improves joint accuracy by 1.60 points. To test whether this trade-off is specific to activation editing, we also vary the language of worked examples and answer cues. These prompt controls show the same pattern: modest accuracy gains can accompany large shifts from the original problem language. The best intervention therefore depends on how success is measured.

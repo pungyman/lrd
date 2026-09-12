@@ -1,91 +1,101 @@
-\section{Background and setup}
+\section{From language subspaces to interventions}
 \label{sec:setup}
 
-\paragraph{Two mathematical corpora, with different jobs.} The subspaces are estimated on
-\MATHD{} \citep{hendrycks2021math}, a competition-mathematics corpus, machine-translated into the
-eleven evaluation languages so that a problem index identifies the same problem in every language.
-This index alignment is what makes a translation vector definable. Behaviour is evaluated on
-\MGSM{} \citep{shi2022language}, human translations of a subset of \textsc{GSM8K}
-\citep{cobbe2021gsm8k} into the same eleven languages, with eight native-language exemplars. The two
-corpora are disjoint, so a subspace never sees the problems it is later evaluated on, and both are
-mathematical, so the fitting distribution is not obviously further from the evaluation distribution
-than the languages themselves are. We fit at $n{=}7500$ problems, splitting them so that the
-translation vectors used to measure a subspace come from problems that did not estimate it.
+\subsection{Parallel mathematical problems}
 
-\paragraph{Zhao's construction.} For an index-aligned parallel corpus, let $m^{(k)}_\ell$ be the
-mean final-token residual stream at layer $k$ for language $\ell$, and $W$ the matrix of those means.
-\AlgOne{} takes the orthonormalised span of the centred means, refined against an anchor, giving a
-subspace of rank at most $L-1 = 10$ \citep{zhao2025less}. The estimate rests on eleven vectors, one
-per language, and the individual problems enter only through those means.
+We use two parallel corpora for different roles. \MATHD{} contains competition-level
+mathematics problems \citep{hendrycks2021math}. Following \citet{zhao2025less}, we use its
+7,500-problem training split and machine translations aligned by problem index across eleven
+languages to estimate subspaces. \MGSM{} contains 250 grade-school problems from
+\textsc{GSM8K}, professionally translated into ten languages in addition to English
+\citep{shi2022language,cobbe2021gsm8k}. Each language also includes eight manually translated
+worked examples for few-shot prompting. We use those native-language demonstrations by default;
+our later prompt controls replace the demonstrations and answer cue with English or Chinese
+versions. \MGSM{} supplies both the behavioral evaluation and a cross-corpus representation test.
 
-\paragraph{Translation vectors, and a second recipe.} If a problem is held fixed and only its
-language changes, the difference between the two residual streams,
-$v_i^{s\to t} = h_i^t - h_i^s$, is attributable to language. Related work treats such differences as
-steering directions and adds or removes them to move an attribute
-\citep{turner2023steering,rimsky2024steering,marshall2024refusal}, and the same reasoning motivates
-expecting them to lie largely inside a language subspace: a subspace spanned by differences of
-per-language means should contain the per-problem differences those means average over.
-\DiffPCA{} makes that expectation the objective rather than a consequence. It takes the leading
-principal directions of the problem-residualised activations, which is the same as the leading
-directions of the pairwise translation differences, so it is by construction the rank-$r$ subspace
-that captures as much of the corpus's translation variation as any rank-$r$ subspace can. It carries
-no cap at $L-1$. Carrying both recipes means a result can be attributed to the idea of a
-mean-difference language subspace rather than to one estimator of it.
+The languages are Bengali, German, English, Spanish, French, Japanese, Russian, Swahili,
+Telugu, Thai, and Chinese. We report macro-averages over all eleven. Following
+\citet{zhao2025less}, we also group Bengali, Swahili, Telugu, and Thai when reporting results for
+lower-resource languages.
 
-\paragraph{Operators.} Given a basis $\langsub$, three edits are compared: orthogonal projection,
-$h \mapsto h - \lambda \langsub\langsub^\top h$; \LEACE{} erasure, which projects obliquely in the
-whitened geometry so that post-edit language means coincide \citep{belrose2023leace}; and \Wiener{}
-shrinkage, which removes the posterior mean of the language component and so attenuates rather than
-deletes. Crossing the two recipes with the three operators separates an effect of the subspace from
-an effect of the edit. Every intervention here acts on prompt positions only.
+\paragraph{Target language and protocol scope.}
+We treat the original problem language as the target output language, including when
+experimental prompt cues favor another language. The prompts provide demonstrations and
+localized answer cues, without an explicit instruction to preserve the problem language or a
+system override. Target-language output is therefore our evaluation objective.
 
-\paragraph{Models.} The operating point is Qwen2.5-7B-Instruct \citep{qwen2025qwen25}, which carries
-every experiment in the paper. Qwen3-8B \citep{qwen2025qwen3} and DeepSeek-R1-Distill-Qwen-7B
-\citep{deepseek2025r1} carry the geometry and, where the runs exist, the probe and the prompt
-control; both are in the model set of the work under examination, and R1-Distill emits an explicit
-reasoning trace, which lets response language and reasoning language be scored apart. Section
-\ref{sec:intervention} additionally re-scores an existing corpus of generations from six
-instruction-tuned models as a generality check. Decoding is greedy at the operating point unless a
-model card specifies otherwise.
+Our principal models are Qwen2.5-7B-Instruct \citep{qwen2025qwen25}, Qwen3-8B
+\citep{qwen2025qwen3}, and DeepSeek-R1-Distill-Qwen-7B \citep{deepseek2025r1}; all are
+Qwen-based. Representation and probe analyses use zero-shot final-prompt-token activations,
+with Qwen3 in non-thinking mode. Generation uses eight demonstrations. The complete 37-setting
+grid covers Qwen2.5 only: edits affect every prompt token during prefill, and hooks are
+removed before decoding. Its 512-token output budget truncates 78.8\% of baseline Telugu
+responses and 36.8\% of Bengali responses, limiting conclusions under this protocol.
+Prompt controls use 1,024 tokens for Qwen2.5 and 16,384 for Qwen3 and R1-Distill, and include
+both Qwen3 modes.
 
-\paragraph{Criterion.} Prior work reports accuracy and \emph{response fidelity}, the proportion of
-responses written in the language of the prompt, as separate quantities. Separate columns cannot
-establish whether an accuracy gain and a fidelity loss fall on the same responses. \MGSM{} extracts
-a final numeric answer and compares it to a gold value regardless of the language of the surrounding
-text, so an intervention that moves the response into a language the model handles better is scored
-as improved reasoning. We therefore also score
-$\joint = \Pr[\text{correct} \wedge \text{in the prompt's language}]$ per response, so that
-$\joint \le \min(\acc, \fid)$ and the gap between $\acc$ and $\joint$ is accuracy obtained in a
-language other than the one asked for.
+\subsection{Means and translation differences}
 
-\paragraph{Statistics.} \MGSM{} is parallel, so a problem index is a cluster across languages; we
-bootstrap over problem indices, pair contrasts on the same resampled problems, and apply Holm
-correction within each model's arm family. Contrasts between arms whose truncation rates differ by
-more than $0.05$ are reported as confounded rather than as effects. Language identification combines
-a general-purpose identifier with script rules restricted to the eleven evaluation languages;
-Appendix~\ref{app:langid} reports the same quantities under the identifier used by
-\citet{zhao2025less}, which agrees on every headline contrast in sign and returns lower fidelity
-throughout.
+At a fixed layer, let $h_i^\ell\in\mathbb{R}^d$ denote the activation for problem $i$ in
+language $\ell$. A subspace has orthonormal basis $U\in\mathbb{R}^{d\times r}$ and
+projector $P=UU^\top$.
 
-% Declared one section before the text that discusses it: a figure* can only be placed at the
-% top of a page, so it must be queued before that page begins filling.
-\begin{figure*}[!t]
+\paragraph{Mean-based subspace (\AlgOne{}).}
+Following common-specific low-rank decompositions
+\citep{piratla2020efficient,xie2022discovering}, the estimator used by
+\citet{zhao2025less} forms one mean $m_\ell=n^{-1}\sum_i h_i^\ell$ for each language and stacks
+the means into $W$. It separates a shared anchor from a rank-$r$ basis for variation among those
+means; Appendix Table~\ref{tab:subspace-algorithms} gives the complete procedure alongside
+\DiffPCA{}. We reproduce the released implementation. Because it operates on $L=11$ language
+means, its language-varying component has rank at most $L-1=10$. It preserves variation among
+the means while averaging away problem-specific differences.
+
+\paragraph{Translation differences.}
+For two renderings of the same problem, define
+\begin{equation}
+  v_i^{s\rightarrow t}=h_i^t-h_i^s.
+  \label{eq:translation}
+\end{equation}
+These vectors hold problem identity fixed while changing its linguistic realization, making
+them a direct diagnostic for a proposed language subspace. Translation also changes
+tokenization, wording, and possibly the model's representation of the mathematics. We therefore
+call the measured quantity \emph{language-associated variation}; we do not assume that every
+component is purely linguistic or irrelevant to reasoning.
+
+\paragraph{Within-problem subspace (\DiffPCA{}).}
+Our alternative uses that variation directly. Let
+\begin{equation}
+  R_i^\ell=h_i^\ell-\frac{1}{L}\sum_{t=1}^{L}h_i^t,
+  \qquad z_i^\ell=\frac{R_i^\ell}{\max(\|R_i^\ell\|,\epsilon)}.
+\end{equation}
+We fit PCA to the rows $z_i^\ell$, after subtracting their overall mean $\bar z$. Its leading
+$r$ directions maximize
+\begin{equation}
+  \sum_{i,\ell}\big\|U^\top(z_i^\ell-\bar z)\big\|^2,
+  \qquad U^\top U=I_r.
+  \label{eq:diffpca}
+\end{equation}
+Normalization prevents a small number of large-norm residuals from dominating the fit.
+Unlike \AlgOne{}, \DiffPCA{} can use ranks above ten. It is fitted on training residuals but
+evaluated on held-out pairwise translation differences, so it is not guaranteed to outperform
+\AlgOne{} on the capture test.
+
+\paragraph{Controls.}
+\Pooled{} extracts high-variance directions from all activations without language labels or
+problem matching; \Rand{} is a random orthonormal subspace. Both match the tested rank.
+\Pooled{} controls for deleting structured, high-variance directions, but it is not known to
+be content-only and may itself contain language information. Full construction details appear
+in Appendix~\ref{app:construction}.
+
+\begin{figure*}[t]
   \centering
-  \includegraphics[width=\textwidth]{fig_rho_rank_math_Qwen2.5-7B-Instruct}
-  \caption{Captured fraction $\captured{\cdot}$ of a held-out \MATHD{} translation vector, against
-  layer, for each rank. \AlgOne{} (left) is capped at rank $L-1=10$ by construction, so its panel
-  carries fewer lines; that asymmetry is the finding rather than a plotting choice. Both recipes
-  bottom out at layer 18 of 28 and are nearly indistinguishable at rank one. The dotted line is the
-  measured random-subspace floor at the highest rank shown.}
+  \includegraphics[width=\textwidth]{fig_capture_rewrite}
+  \caption{Two estimators show similar depth-dependent capture profiles. Rank-10 capture of
+  translation differences is plotted over model depth. Columns are models;
+  rows are held-out \MATHD{} and cross-corpus \MGSM{}. Circles mark the \AlgOne{} interior
+  minimum over $0.15\le k/(K-1)\le0.95$. Similar profiles do not imply matching subspace
+  directions. The unrestricted Qwen3/\MATHD{} minimum is at layer 1; we mark the interior
+  minimum because the intervention hypothesis concerns intermediate layers. Levels across
+  rows are not directly comparable because their fitting samples and evaluation corpora differ.}
   \label{fig:rho}
 \end{figure*}
-
-\begin{table*}[t]
-  \centering\small
-  \input{figures/tab_trough}
-  \caption{Where the capture curve bottoms out, by model and fitting corpus, at rank 10. The two
-  recipes reach their minimum on the same layer in every cell, at $0.59$ to $0.67$ of the stack,
-  and their curves over depth correlate at $r \ge 0.988$. \MATHD{} and \MGSM{} levels are not
-  comparable: \MGSM{} vectors lie outside the fitting domain.}
-  \label{tab:trough}
-\end{table*}

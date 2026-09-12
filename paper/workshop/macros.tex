@@ -1,6 +1,8 @@
 % Shared notation and method names. Keep formatting commands out of this file.
 \newcommand{\LRD}{LRD}
-\newcommand{\AlgOne}{\textsc{Alg1}}
+% Reader-facing name for Zhao et al.'s Algorithm 1 construction. The result
+% files retain `alg1` as their internal condition identifier.
+\newcommand{\AlgOne}{\textsc{Mean-SVD}}
 \newcommand{\DiffPCA}{\textsc{DiffPCA}}
 \newcommand{\LEACE}{\textsc{Leace}}
 \newcommand{\Wiener}{\textsc{Wiener}}
@@ -17,6 +19,6 @@
 
 % --- added 2026-09-05 for the restructured spine ------------------------------
 \newcommand{\MATHD}{\textsc{MATH}}           % Hendrycks et al. competition-mathematics corpus
-\newcommand{\Pooled}{\textsc{Pooled}}        % top-variance content subspace (control)
+\newcommand{\Pooled}{\textsc{Activation-PCA}} % PCA over all activation rows (control)
 \newcommand{\Rand}{\textsc{Random}}          % random orthonormal subspace (dimension floor)
 \newcommand{\rhocap}{\rho}                   % captured fraction of a translation vector

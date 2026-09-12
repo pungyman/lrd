@@ -1,0 +1,12 @@
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+& & \multicolumn{3}{c}{Prompt pivot} & Translate test \\
+\cmidrule(lr){3-5} \cmidrule(l){6-6}
+Model & Mode & $\Delta A$ & $\Delta F$ & $\Delta J$ & $\Delta A$ \\
+\midrule
+Qwen2.5 & standard & +1.80 & -59.04 & -37.04 & +25.08 \\
+Qwen3 & thinking & +1.72 & -75.80 & -- & +13.56 \\
+Qwen3 & no thinking & +1.12 & -73.60 & -- & +18.96 \\
+R1-Distill & standard & +0.88 & -20.41 & -6.24 & +29.88 \\
+\bottomrule
+\end{tabular}

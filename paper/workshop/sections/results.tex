@@ -1,79 +1,125 @@
-\section{Intervention}
+\section{Activation interventions and prompt controls}
 \label{sec:results}
 \label{sec:intervention}
 
-\paragraph{What is reported, and how the strength is set.} \citet{zhao2025less} evaluate the
-ablation on ten open-weight models over the eleven \MGSM{} languages, reporting accuracy before and
-after alongside response fidelity, and find consistent gains concentrated in the languages the
-models handle worst. The gains are of a size that makes the selection procedure material: on
-Qwen2.5-7B, for instance, the reported movement is a few points per language. The published account
-introduces the ablation coefficient as a strength control without stating how its value is chosen.
-In the released implementation the coefficient is selected per language on the evaluation data, and
-two further divergences from the described method are visible in that code: the hook's layer counter
-advances twice per call, so the projector applied at layer $a$ is the subspace estimated at layer
-$2a{+}1$, and the edit fires during decoding as well as over the prompt. We pin the commit examined
-and release a script that reproduces each observation. None of this makes the reported numbers
-wrong; they follow from that code and that selection rule. It does mean the numbers describe a
-per-language search over a strength parameter, evaluated where it was selected, and the size of the
-reported effect is comparable to what such a search can produce on its own. That is the question
-this section addresses directly.
+\subsection{Four choices define an intervention}
 
-\paragraph{The design space, swept.} Rather than re-tune a coefficient, we enumerate. At the
-operating point we run 37 arms crossing both subspace recipes with three operators, orthogonal
-projection, \LEACE{} erasure and \Wiener{} shrinkage, sweeping rank and dose one axis at a time
-around the published centre with the layer band held at its published schedule. With eleven
-languages at 250 problems each this is 407 cells and 104{,}500 generations. Two structural
-asymmetries appear in the artifact as specified: \AlgOne{} admits no rank above $L-1=10$, and
-\AlgOne{} crossed with \Wiener{} has no rank axis at all. There is no development split; every cell
-is selected and reported on the same data, which is the condition under which a per-cell maximum
-should be read.
+Low-dimensional activation edits can causally steer high-level model behavior
+\citep{turner2023steering,rimsky2024steering}. A language-subspace intervention nevertheless
+requires more than choosing a direction. It also chooses how
+many directions to retain, how to transform activation components along those directions, and
+how strongly to apply that transformation. Each choice asks a different scientific question.
+Changing the construction recipe tests whether an effect belongs to one estimator or to a
+broader notion of language variation. Rank varies the dimensionality of the edited span;
+its behavioral effect also depends on the resulting edit magnitude. The operator distinguishes
+orthogonal projection from covariance-aware
+oblique removal and signal-to-noise-weighted shrinkage. Strength, which we report as dose,
+reveals whether an effect is local or appears only under aggressive editing.
 
-\paragraph{Positive cells are common; surviving arms are not.} Of the 407 cells, 152 sit above the
-unmodified model on accuracy and 88 do so by more than $0.02$; on $\joint$, 110 and 65. Read
-per-cell, roughly a third of the grid looks like a gain, which is what a grid scattered about zero
-produces without any effect present. Pooling each arm over its languages and applying Holm
-correction within the arm family changes the picture. Of the 37 arms, 12 sit above the unmodified
-model on accuracy and \textbf{one} survives correction, \AlgOne{} projection at rank 10 and half
-dose, at $+0.0295$. On $\joint$, three sit above and \textbf{one} survives, at Holm $p = 0.045$.
-On the low-resource pool, where the published gains are said to concentrate, \textbf{no arm of the
-37 survives correction on either criterion}.
+We sample these axes on Qwen2.5.
+The two subspace recipes are \AlgOne{} and \DiffPCA{}; ranks span 1, 4, and 10, with rank 32
+available for \DiffPCA{}; and the three operators are orthogonal projection, \LEACE{}-style
+oblique projection, and Wiener shrinkage. This operator axis takes the intervention family a
+step beyond \citet{zhao2025less}. Figure~\ref{fig:grid}a displays every measured cell. The
+cross is deliberately unbalanced where an operator does not admit a separate rank knob, and its full
+definition appears in Appendix~\ref{app:operators}.
 
-\paragraph{The surviving joint arm is inside the noise.} It is \AlgOne{} projection at
-\emph{rank one}, $+0.0160$ with interval $[+0.0044, +0.0276]$. Its four sibling rank-one arms are
-near-no-ops by construction, and their pooled accuracy deltas spread with a standard deviation of
-$0.0076$, so the survivor sits about two of those standard deviations from zero. It flips 294 items,
-$10.7\%$ of the pool, to net 46; with $b+c \approx 294$ discordant pairs the null standard deviation
-of $b-c$ is $\sqrt{294} \approx 17$ items, or $0.006$ in accuracy units. Greedy decoding is chaotic
-enough that a near-null edit moves a tenth of the items with no effect present, and the
-problem-cluster bootstrap does not see this, since it resamples problems while treating each item's
-outcome as fixed given the arm. The corrected $p$ is also unstable across bootstrap configurations
-in the third decimal place. We report the arm rather than omit it, and we do not treat it as a gain.
+The reference schedule follows the two layer bands of \citet{zhao2025less}: coefficient $+0.3$ at
+layers 10--19 and $-0.3$ at layers 20--27. We additionally target 0.5, 1.5, and 2 times each
+construction--operator's reference edit energy, calibrated on \MATHD{} activations without
+observing \MGSM{} outcomes. Rank varies at the reference coefficients; dose varies at rank ten.
+These slices hold the layer bands and their coefficient ratio fixed, rather than crossing all
+choices exhaustively. Together they yield 37 configurations plus a no-intervention baseline,
+or 104,500 responses across 11 languages and 250 problems. Each configuration follows a
+prespecified procedure; energy calibration can give different coefficient magnitudes by language.
 
-\paragraph{Accuracy and fidelity do not trade.} Regressing the per-cell change in accuracy on the
-change in fidelity gives slope $+0.0796$ with $r = +0.168$ over all 407 cells, and $+0.0688$ with
-$r = +0.301$ over the 295 cells that pass the truncation gate: tightening the gate strengthens the
-positive association. The two move together. Classifying arms by what they do to both axes at a
-tolerance of $0.02$, 17 of 37 spend fidelity and gain no accuracy, 13 lose both, 5 do nothing, and
-\textbf{2 trade}. Those two are \AlgOne{} projection at rank 10, at full and half dose, which is the
-published recipe and its immediate neighbour. In a 37-arm sweep the advertised behaviour occurs at
-the published configuration and nowhere else, and there it costs roughly twenty points of fidelity
-for two to three of accuracy.
+\subsection{Relationship to the published intervention}
 
-\paragraph{What this sweep does not establish.} The dose ladder scales both bands by one
-coefficient, so it samples only the $-1{:}1$ diagonal of the two-band plane; a later sweep moving
-the bands independently does find accuracy rising as re-injection deepens at fixed ablation
-strength, along an axis this grid cannot reach. Nothing here bounds the operator family off that
-diagonal. Separately, 112 of the 407 cells fail the truncation gate at a 512-token cap, driven by
-Telugu at $0.788$ and Bengali at $0.368$ truncation before any edit is applied; the apparent
-capability collapse at rank 32 is one of these, running $0.894$ truncation, and measures the token
-cap rather than the model.
+The published result provides an important starting point. For Qwen2.5, Table~1 of
+\citet{zhao2025less} reports mean \MGSM{} accuracy increasing from 69.82\% to 70.76\%, with
+response-language fidelity increasing from 79.75\% to 84.44\%. They explicitly analyze
+accuracy--fidelity trade-offs and document coefficient search. The inspected analyzer produces
+language-wise tuned aggregates under a composite objective (Appendix~\ref{app:reference}).
+Our experiments evaluate a fixed set of configuration procedures across languages, asking how
+their outcomes depend on the evaluation criterion. The added behavioral question is whether
+correctness and target-language output improve on the same responses. Our protocol differs
+from the published one, so the fidelity losses below do not explain their published gains.
 
-\paragraph{Generality.} The same joint re-scoring applied to a larger corpus of already-generated
-responses, six instruction-tuned models with up to eleven variants each, gives 114 model-arm-pool
-comparisons: 11 significant increases against 56 significant decreases. Every increase is on
-gemma-2-2b-it, seven of the eleven fail the truncation gate, and the four that survive it are all on
-that model's high-resource pool. gemma-2-2b is the one model whose untouched baseline answers
-low-resource prompts in English, at fidelity $0.112$ and $\joint$ $0.024$ against accuracy $0.320$;
-there the projections restore the target language and lose accuracy, improving $\joint$. The same
-subspaces and operators therefore move $\joint$ in opposite directions on different models,
-determined by the baseline's response language rather than by its accuracy.
+\subsection{Correctness together with response language}
+
+Let $C_i$ indicate a correct final numerical answer and $F_i$ indicate that the detected
+response language matches the original problem's language. We report
+\begin{equation}
+  A=\mathbb{E}[C_i],\quad F=\mathbb{E}[F_i],\quad
+  J=\mathbb{E}[C_iF_i].
+  \label{eq:joint}
+\end{equation}
+We call $J$ \emph{joint accuracy}. Separate averages of correctness and fidelity do not
+identify how many individual responses satisfy both; $J$ measures that conjunction and is
+not the product $AF$. It is a task-specific success measure for correct, target-language
+output, rather than a complete measure of multilingual ability or explanation quality.
+
+We average equally across languages and compare each configuration with the no-intervention baseline using paired
+pointwise 95\% bootstrap intervals. Holm-adjusted $p$-values correct the 37 baseline
+comparisons separately within each metric and language pool (Appendix~\ref{app:stats}).
+
+\begin{table}[t]
+  \centering
+  {\small\input{figures/tab_grid_rewrite}}
+  \caption{\AlgOne{} projection on Qwen2.5 across eleven languages. The baseline is in percent;
+  other rows show percentage-point changes. Acc.: correct answers; Lang.: original-language
+  answers; Joint: both.}
+  \label{tab:grid}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig_grid_rewrite}
+  \caption{Outcomes of 37 interventions, averaged equally over eleven languages.
+  (a) Joint-accuracy changes in percentage points; gray cells are unavailable, and frames
+  mark Table~\ref{tab:grid} settings. (b) Accuracy versus response-language changes,
+  with no intervention at $(0,0)$;
+  crosses mark truncation shifts above five points. The axis break shows three large rank-32
+  losses. Gains are point estimates, not necessarily statistically significant.}
+  \label{fig:grid}
+\end{figure*}
+
+% Declare the prompt comparison early so it appears before the conclusion.
+\begin{table*}[t]
+  \centering
+  {\setlength{\tabcolsep}{3pt}\small\input{figures/tab_intervention_prompt_rewrite}}
+  \caption{Interventions and prompting on nine \MGSM{} languages, excluding English and Chinese.
+  Values are percentage-point changes from each method's baseline; metrics follow
+  Table~\ref{tab:grid}. Dashes mean unavailable results. Output limits
+  differ across methods (Appendix~\ref{app:prompt}).}
+  \label{tab:prompt}
+\end{table*}
+
+\subsection{Joint evaluation changes the preferred intervention}
+
+The settings that improve answer accuracy most are not those that produce more correct answers
+in the target language (Table~\ref{tab:grid}). Rank-ten \AlgOne{} projection at half dose
+gives the largest accuracy gain: 2.95 percentage points (pointwise 95\% interval: 1.53 to 4.36). Yet it
+loses 19.24 fidelity points and 8.80 joint points. The reference configuration shows the same
+pattern, gaining 2.00 accuracy points while losing 12.51 joint points. In both cases, higher
+answer accuracy comes with fewer correct, target-language responses.
+
+Reducing the rank to one changes that outcome. \AlgOne{} projection at the reference coefficients
+improves joint accuracy by 1.60 points (pointwise 95\% interval: 0.44 to 2.76; adjusted $p=0.045$).
+It improves accuracy while keeping fidelity within 0.51 points of baseline, and is the only
+joint-accuracy gain that survives multiplicity correction. This is positive evidence within
+the evaluated grid. No pooled lower-resource accuracy or joint gain survives the same correction
+under the 512-token protocol.
+
+Figure~\ref{fig:grid} places this contrast within the wider design. All three positive joint
+changes occur at rank one. Because rank also changes edit magnitude at fixed coefficients,
+this pattern does not establish an intrinsically one-dimensional mechanism. At rank 32,
+\DiffPCA{} sharply reduces both accuracy and joint accuracy under every operator. Oblique
+removal and Wiener shrinkage do not improve on the joint winner in these slices.
+The useful configurations depend on whether success includes response language; their
+frequency in this unbalanced grid is not a general success rate for arbitrary interventions.
+
+A supplementary six-model analysis also finds that joint gains depend strongly on the
+model's baseline response-language behavior (Appendix~\ref{app:generality}). It uses a different
+intervention collection and is not an independent replication of the complete grid.
+We next ask whether prompt language cues offer a simpler route to accuracy gains.

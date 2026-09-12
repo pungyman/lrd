@@ -1,0 +1,115 @@
+{
+  "generated_by": "paper/workshop/figures/make_rewrite_assets.py",
+  "units": "percentage-point change from each protocol's own baseline",
+  "languages": [
+    "bn",
+    "de",
+    "es",
+    "fr",
+    "ja",
+    "ru",
+    "sw",
+    "te",
+    "th"
+  ],
+  "published_source": "https://papers.nips.cc/paper_files/paper/2025/file/372bd0e47f2d5bceca7e300e1446849c-Paper-Conference.pdf",
+  "published_table": "Table 1; per-language accuracy rows re-averaged on this basis",
+  "grid_source": "results/E9/joint_perlang_Qwen2.5-7B-Instruct.csv",
+  "grid_condition": "e9_alg1_proj_r10_d050",
+  "grid_selection_basis": "all 11 MGSM languages; no reselection on the nine-language basis",
+  "fidelity_conventions": {
+    "grid": "strict: unidentified outputs count as failures",
+    "prompt_pivots": "conditional on an identifiable output language",
+    "joint": "strict for every available joint score"
+  },
+  "models": {
+    "Qwen2.5-7B-Instruct": {
+      "aggregate_source": "results/E8/promptctl_agg_Qwen2.5-7B-Instruct.csv",
+      "pivots": {
+        "en": {
+          "accuracy": 1.7777777777777792,
+          "fidelity": -64.71111111111111,
+          "joint": -40.488888888888894
+        },
+        "zh": {
+          "accuracy": 3.422222222222223,
+          "fidelity": -95.45120778594752,
+          "joint": -58.22222222222222
+        }
+      },
+      "translate_test_accuracy_delta": {
+        "en": 27.022222222222226,
+        "zh": 19.511111111111116
+      },
+      "zhao_accuracy_delta": 0.9333333333333336,
+      "grid_delta": {
+        "accuracy": 3.0222222222222244,
+        "fidelity": -23.511111111111113,
+        "joint": -11.333333333333334
+      }
+    },
+    "Qwen3-8B_think": {
+      "aggregate_source": "results/E8/promptctl_agg_Qwen3-8B_think.csv",
+      "pivots": {
+        "en": {
+          "accuracy": 1.8666666666666683,
+          "fidelity": -80.47663510542394,
+          "joint": null
+        },
+        "zh": {
+          "accuracy": -1.733333333333333,
+          "fidelity": -77.13751310004575,
+          "joint": null
+        }
+      },
+      "translate_test_accuracy_delta": {
+        "en": 14.088888888888887,
+        "zh": 6.355555555555556
+      },
+      "zhao_accuracy_delta": 1.3777777777777775,
+      "grid_delta": null
+    },
+    "Qwen3-8B_nothink": {
+      "aggregate_source": "results/E8/promptctl_agg_Qwen3-8B_nothink.csv",
+      "pivots": {
+        "en": {
+          "accuracy": 1.4222222222222198,
+          "fidelity": -72.39999999999999,
+          "joint": null
+        },
+        "zh": {
+          "accuracy": 0.3555555555555534,
+          "fidelity": -50.834454664536274,
+          "joint": null
+        }
+      },
+      "translate_test_accuracy_delta": {
+        "en": 20.044444444444437,
+        "zh": 10.844444444444441
+      },
+      "zhao_accuracy_delta": null,
+      "grid_delta": null
+    },
+    "DeepSeek-R1-Distill-Qwen-7B": {
+      "aggregate_source": "results/E8/promptctl_agg_DeepSeek-R1-Distill-Qwen-7B.csv",
+      "pivots": {
+        "en": {
+          "accuracy": 1.0666666666666678,
+          "fidelity": -22.494702722301795,
+          "joint": -6.711111111111112
+        },
+        "zh": {
+          "accuracy": 2.577777777777776,
+          "fidelity": -31.090968510689443,
+          "joint": -9.466666666666669
+        }
+      },
+      "translate_test_accuracy_delta": {
+        "en": 32.577777777777776,
+        "zh": 28.53333333333333
+      },
+      "zhao_accuracy_delta": 2.3999999999999995,
+      "grid_delta": null
+    }
+  }
+}

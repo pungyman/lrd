@@ -1,81 +1,266 @@
 \appendix
-\section{Per-language results}
+
+\section{Subspace and operator details}
+\label{app:construction}
+
+\subsection{Subspace construction}
+
+Representation analyses use residual-stream activations at the final prompt token. The
+cross-corpus \MGSM{} cache omits the eight demonstrations used during generation, making it a
+zero-shot test of subspaces fitted on \MATHD{}.
 
 \begin{table*}[t]
-  \centering\small
-  \input{figures/tab_perlang}
-  \caption{Per-language \joint{} accuracy with plain accuracy in parentheses; the gap is accuracy
-  earned in the wrong language. $\dagger$ marks the low-resource pool. Note Qwen2.5-7B \AlgOne{} on
-  Russian (0.02 against 0.76) and \Wiener{} on Japanese (0.04 against 0.66), both near-total
-  language collapse at undiminished accuracy. gemma-2-2b's \emph{untouched} rows already show the
-  gap, and the projections are the only arms that close it.}
-  \label{tab:perlang}
+  \centering
+  {\small
+  \begin{tabular}{@{}r@{\quad}p{\dimexpr\textwidth-2em\relax}@{}}
+    \toprule
+    \multicolumn{2}{@{}l@{}}{\textbf{(a) \AlgOne{}:} Common-specific decomposition} \\
+    \midrule
+    \multicolumn{2}{@{}l@{}}{\textbf{In:} Activations $h_i^\ell$ for $n$ problems and $L$ languages; rank $r\leq L-1$.} \\
+    \multicolumn{2}{@{}l@{}}{\textbf{Out:} Orthonormal language basis $\widetilde U_r\in\mathbb{R}^{d\times r}$.} \\
+    & \emph{Approximate the language means at rank $r$.} \\
+    1 & $m_\ell\leftarrow n^{-1}\sum_i h_i^\ell$; \quad $W\leftarrow[m_1,\ldots,m_L]$. \\
+    2 & $a_0\leftarrow W\mathbf{1}/L$; \quad $U\Sigma V^\top\leftarrow\operatorname{SVD}(W-a_0\mathbf{1}^\top)$. \\
+    3 & $\widehat W\leftarrow a_0\mathbf{1}^\top+U_r\Sigma_rV_r^\top$. \\
+    & \emph{Refine the shared anchor and recover the language basis.} \\
+    4 & $a\leftarrow(\widehat W^+)^\top\mathbf{1}$; \quad $a\leftarrow a/(a^\top a)$. \\
+    5 & $\widetilde U\widetilde\Sigma\widetilde V^\top\leftarrow\operatorname{SVD}(\widehat W-a\mathbf{1}^\top)$. \\
+    6 & \textbf{Return} the first $r$ columns of $\widetilde U$. \\
+    \bottomrule
+  \end{tabular}
+  \par\medskip
+  \begin{tabular}{@{}r@{\quad}p{\dimexpr\textwidth-2em\relax}@{}}
+    \toprule
+    \multicolumn{2}{@{}l@{}}{\textbf{(b) \DiffPCA{}:} Within-problem PCA} \\
+    \midrule
+    \multicolumn{2}{@{}l@{}}{\textbf{In:} Parallel activations $h_i^\ell$ for $n$ problems and $L$ languages; rank $r$.} \\
+    \multicolumn{2}{@{}l@{}}{\textbf{Out:} Orthonormal translation-residual basis $V_r\in\mathbb{R}^{d\times r}$.} \\
+    & \emph{Remove each problem's mean and normalize its translation residuals.} \\
+    1 & $\bar h_i\leftarrow L^{-1}\sum_\ell h_i^\ell$. \\
+    2 & $R_i^\ell\leftarrow h_i^\ell-\bar h_i$; \quad $z_i^\ell\leftarrow R_i^\ell/\max(\lVert R_i^\ell\rVert,\epsilon)$. \\
+    & \emph{Fit centered PCA to the normalized residuals.} \\
+    3 & Stack the $z_i^\ell$ as rows of $Z$; \quad $Z_c\leftarrow Z-\mathbf{1}\bar z^\top$. \\
+    4 & $A\Sigma V^\top\leftarrow\operatorname{SVD}(Z_c)$. \\
+    5 & \textbf{Return} the first $r$ columns of $V$. \\
+    \bottomrule
+  \end{tabular}}
+  \caption{Layerwise construction of \AlgOne{} and \DiffPCA{} subspaces. Subscript $r$ selects
+  the leading $r$ singular components; $W^+$ is the Moore--Penrose pseudoinverse.}
+  \label{tab:subspace-algorithms}
 \end{table*}
 
-Tables for all six models, all eleven arms and all eleven languages including Telugu, under both
-language identifiers and with truncation rates and per-language intervals, are released with the
-code alongside the per-response records from which they are computed.
+The \AlgOne{} output is the orthonormal language basis $\widetilde U_r$, not the shared anchor
+$a$. Our implementation matches the released code used by \citet{zhao2025less}. \DiffPCA{} is
+an angular construction because each problem--language residual has equal norm before centering;
+this prevents a few unusually large activations from dominating the fit. \Pooled{} applies the
+same normalized PCA to all activation rows without residualizing problem identity or observing
+language labels. \Rand{} is obtained by QR decomposition of a Gaussian matrix with a fixed seed.
+All bases are fitted independently at each layer.
 
-\section{The oracle bound in full}
-\label{app:oracle}
+\subsection{Edit operators}
+\label{app:operators}
 
-For each development problem we replace the mid-network band of the low-resource run's last prompt
-token with the activations of the \emph{same problem's English translation}. No estimator in this
-family can beat that, since it is the exact target they approximate. Against a Bengali baseline of
-$0.504$ (English $0.832$, so a $0.328$ gap) the best oracle configuration reaches $0.584$, or 24\% of
-the gap; on Swahili, $0.168 \rightarrow 0.184$ against a $0.664$ gap. An English self-patch control
-moves English $0.832 \rightarrow 0.816$, confirming the harness is a no-op when it should be. Every
-recovering configuration is out-of-language (in-language rate $0.000$ for all mid- and late-band
-patches; the one language-preserving early-band patch recovers $+0.024$). A rank titration over the
-top $r$ \DiffPCA{} directions is flat: $0.568$ at $r{=}1$, $0.584$ at $r{=}4$, $0.560$ at
-$r{=}256$. Rank one captures the whole effect.
+All generation edits have the affine form $h' = h-\lambda\delta(h)$. Orthogonal projection
+uses $\delta(h)=UU^\top h$. Our \LEACE{}-style operator estimates the pooled covariance
+$\Sigma$, shrinks it by 0.1 toward a scaled identity, orthonormalizes the target span after
+whitening, and applies
+\begin{equation}
+ \delta(h)=\Sigma^{1/2}QQ^\top\Sigma^{-1/2}(h-\mu).
+\end{equation}
+With the centered language-mean span and full rank, this is the minimal-MSE linear guardedness
+map of \citet{belrose2023leace}. With a supplied \DiffPCA{} basis, it is an oblique removal of
+that span and does not inherit the supervised guardedness guarantee.
 
-\section{Two further bound experiments}
-\label{app:bounds}
+The \Wiener{} operator uses a random-effects decomposition
+$h=\mu+c_i+g_\ell+q_{i\ell}+\epsilon$. For the mean-based target, its edit is
+\begin{equation}
+ \delta(h)=\Sigma_g(\Sigma_g+\Sigma_c+\Sigma_\epsilon)^{-1}(h-\mu),
+\end{equation}
+with the covariance terms estimated from the parallel \MATHD{} activations. This attenuates
+directions according to their estimated signal-to-noise ratio instead of assigning every
+direction the same coefficient. For the \DiffPCA{} cross, the basis directions are scaled by
+their residual-covariance energy before the same marginal-covariance shrinkage. Mean-based
+\Wiener{} is intrinsically rank at most $L-1$ and has no separate rank knob. Consequently the
+cross is deliberately unbalanced: the 37 cells comprise 6 mean-projection, 6 mean-oblique,
+4 mean-Wiener, and 7 cells for each \DiffPCA{} operator. It should not be read as a complete
+factorial comparison of estimator and operator.
 
-\paragraph{Clamp factorial.} At layers 14--21 we clamp $h \mapsto h - \lambda M(M^\top h - c)$,
-varying only the target $c$: the English mean (A1), the prompt's \emph{own} language mean (A2, a
-variance-removal placebo that changes no language identity), the per-item English twin (A3), and
-the own-mean clamp in a random subspace of equal rank (A4). A1$-$A2 is large and positive on
-Bengali ($0.520$ vs.\ $0.400$ at $\lambda{=}0.5$) but A1 sits at in-language $0.000$ against A2's
-$0.848$, so the gain is again translation. A3$-$A1 $\approx 0$ ($0.528$ vs.\ $0.520$): per-item
-English coordinates add nothing over the English mean, so the encoding is mean-level, not
-conditioned on problem content. A2$-$A4 is strongly negative and frame-specific ($-0.064$ at
-$\lambda{=}0.5$, $-0.376$ at $\lambda{=}1.0$ on Bengali; $-0.176$ on Swahili and Telugu at
-$\lambda{=}1.0$) while the random-subspace clamp is harmless. A2 preserves the response
-language (in-language $0.848$--$1.000$), so this is not a language flip. The per-prompt variation
-inside the ``language subspace'' does computational work.
+\section{Intervention selection and evaluation}
+\label{app:reference}
 
-\paragraph{Difference-in-differences.} Per language and layer we contrast the mean activation shift
-between English-solved/target-failed and English-solved/target-solved problems, against an exact
-permutation null. The signature is significant at $p<0.05$ in 27 of 28 layers on Bengali, 9 of 28
-on Thai, and \emph{none} on Swahili, whose failures carry no consistent activation signature at
-all. That is a caution against treating these languages as one phenomenon. Where it exists, its alignment
-with the rank-10 language frame at middle layers is $0.284$ (Bengali) and $0.204$ (Thai) against
-chance $0.053$: four to five times chance, but with three quarters to four fifths of its energy
-outside the subspace these methods remove.
+The reference schedule follows the middle/high layer bands and central coefficients of
+\citet{zhao2025less}: $+0.3$ at layers 10--19 and $-0.3$ at layers 20--27. Their Appendix~F
+specifies a $4\times4$ coefficient grid for Qwen2.5-7B. The inspected
+\texttt{grid\_search\_analyzer.py} in the released repository uses the
+no-intervention cell supplies the baseline; among intervention cells, a separate pair is selected for each
+language by maximizing
+\begin{equation}
+ 2(A-A_0)+(F-F_0),
+\end{equation}
+where $A_0$ and $F_0$ are the no-intervention scores.
+This describes the inspected analyzer's selection rule; the available inspection record
+does not preserve a commit identifier, so we cannot assign it to every published result.
+In our grid, ``reference'' always
+means the single fixed $+0.3/-0.3$ schedule applied to every language. Off-center schedules
+are calibrated using activation-edit energy on \MATHD{}, without observing \MGSM{} outcomes.
 
-\section{Statistics and language identification in full}
-\label{app:langid}
+For each construction--operator pair, dose 1 is the reference energy. The other dose rungs
+target $0.5$, $1.5$, and $2$ times that energy by changing the coefficient magnitude for each
+language. Both layer bands are scaled together. Rank rungs are evaluated at the central
+coefficients; dose rungs use rank ten. \DiffPCA{} additionally admits rank 32, whereas
+\AlgOne{} is capped at ten. All edits operate on every prompt token during prefill and are
+removed before autoregressive decoding begins.
 
-Pools are unweighted means over languages. Bootstrap intervals resample problem \emph{indices}
-rather than responses: \MGSM{} is parallel, so one index is a cluster spanning every language in a
-pool, and resampling responses independently understates the interval. Paired contrasts are formed
-on the same resampled problems so that variance from problem difficulty cancels. Holm correction is
-applied within each model's arm family. Any contrast between arms whose truncation rates differ by
-more than 0.05 in a cell is marked confounded rather than reported as an effect; Phi-3.5-mini
-exceeds this threshold on most arms (truncation 0.23--0.44) and therefore contributes only here.
+\subsection{Scoring and uncertainty}
+\label{app:stats}
 
-Our language identifier combines a general-purpose identifier with script rules, restricted to the
-eleven evaluation languages, and excludes unclassifiable responses from the fidelity denominator.
-\citet{zhao2025less} use fasttext GlotLID top-1 against a fixed per-language label on the
-newline-flattened response, admitting no unclassifiable outcome, so a mismatch scores zero. Scoring
-every response under both, the binary in-language decisions agree for 79.3--99.0\% of responses and
-all 24 headline contrasts agree in sign. Disagreements are 97\% attributable to GlotLID assigning a
-label outside the eleven evaluation languages, which under its own rule counts as a failure;
-consequently GlotLID returns lower fidelity on every model (0.482 against 0.678 on gemma-2-2b,
-0.651 against 0.665 on Qwen2.5-3B). Between 9.8\% and 27.1\% of responses receive such an
-out-of-set label, because short arithmetic responses containing digits and \LaTeX{} are difficult
-for sentence-level language identification. This affects both instruments and bounds the resolution
-of any fidelity-based claim; it does not affect the direction of the effects reported here, which
-are large relative to the disagreement rate.
+Answers are extracted after any completed visible reasoning block, native decimal digits are
+mapped to ASCII, and the last localized answer-field number is compared numerically with the
+gold answer. Response language is determined after stripping mathematics. Script-distinguishable
+languages are assigned by Unicode script; Latin-script cases use the Python package
+\texttt{langdetect}, with \texttt{DetectorFactory.seed=0}. After stripping mathematics,
+kana identifies Japanese; dominant Han, Cyrillic, Bengali, Telugu, or Thai script identifies
+the corresponding language. Latin prose requires at least eight alphabetic characters;
+we take the highest-ranked \texttt{langdetect} candidate among German, English, Spanish,
+French, and Swahili. A missing or unidentifiable label receives $F_i=0$ in the strict metric.
+
+Each pooled statistic is a mean over problem indices within language followed by an unweighted
+mean over languages. For intervals and tests, 4,000 paired bootstrap replicates resample the
+250 problem indices. A draw therefore includes all languages for the selected problem and all
+conditions being contrasted. Reported 95\% intervals are pointwise percentile intervals, not
+simultaneous intervals over the grid. Approximate two-sided bootstrap $p$-values compare each
+intervention with baseline using twice the smaller proportion of nonpositive or nonnegative
+bootstrap differences, capped at one.
+Holm adjustment is applied across all 37 intervention arms separately for $A$, $F$, and $J$ and
+separately for the all-language, higher-resource, and lower-resource pools. We flag a cell when
+its truncation rate differs from baseline by more than 0.05; this is a sensitivity gate, not a
+correction for high truncation shared with the baseline.
+
+\subsection{Grid coverage and generation limits}
+
+Across the 407 configuration--language cells, 152 have positive accuracy changes and 110 have
+positive joint changes. After averaging all eleven languages, 12 of 37 configurations exceed
+baseline accuracy and three exceed baseline joint accuracy. One comparison for each metric survives
+Holm correction. Selection and evaluation use the same benchmark; no independent confirmation
+set is used.
+
+Baseline Telugu and Bengali responses reach the 512-token limit in 78.8\% and 36.8\% of cases,
+respectively. Of the 407 cells, 112 change truncation by more than five percentage points.
+The truncation gate identifies changes between conditions; it does not remove the effect of
+truncation shared with the baseline. The two layer-band coefficients are scaled together,
+so the grid samples rank and dose slices rather than their full Cartesian product with
+independent middle- and upper-layer strengths.
+
+\section{Supplementary representation results}
+\label{app:geometry}
+
+All Qwen3 representation and probe results use non-thinking mode.
+
+\begin{table}[t]
+  \centering
+  {\setlength{\tabcolsep}{2pt}\small\input{figures/tab_trough_rewrite}}
+  \caption{Rank-10 translation capture where \AlgOne{} reaches its interior minimum.
+  Depth is $k/(K-1)$; the final column correlates the two methods' full layer curves (Pearson).}
+  \label{tab:trough}
+\end{table}
+
+The interior minimum in Table~\ref{tab:trough} is restricted to
+$0.15\leq k/(K-1)\leq0.95$. Only Qwen3/\MATHD{} differs from the unrestricted minimum,
+which occurs at layer 1.
+The rank-titration statement in Section~\ref{sec:geometry} uses the Qwen2.5 layer-18
+\MATHD{} curve. \DiffPCA{} captures 0.479, 0.565, and 0.740 at ranks 10, 20, and 100;
+rank-matched random subspaces capture 0.0028, 0.0056, and 0.0276. Probe slices comprise every
+layer at rank ten and $\lambda=1$, a rank sweep at the interior minimum and $\lambda=1$, and
+a strength sweep at that layer and rank ten. They are not the full layer--rank--strength
+Cartesian product.
+
+\subsection{Probe fitting details}
+\label{app:probe-details}
+
+Probes use scikit-learn logistic regression with regularization parameter $C=1.0$, at most
+3,000 iterations, and random seed zero; other estimator settings retain library defaults.
+Activations are passed directly to the classifier without feature scaling.
+Five-fold \texttt{GroupKFold} partitions the 250 problem indices, with all eleven translations
+kept together. Frozen and retrained probes use the same partitions, and reported accuracy is
+the mean across held-out folds. For the permutation floor, labels are shuffled five times
+using seed zero. The floor is measured at the first, designated interior-minimum, and final
+layers; unmeasured layers inherit the mean of the measured floors.
+
+\section{Earlier six-model re-scoring}
+\label{app:generality}
+
+We also apply the strict joint metric to an earlier intervention collection containing
+114 model--arm--pool comparisons across Llama-3.1-8B-Instruct, Mistral-7B-Instruct-v0.3,
+Phi-3.5-mini-instruct, Qwen2.5-3B-Instruct, Qwen2.5-7B-Instruct, and gemma-2-2b-it. These runs
+use independently tuned configurations and are not replications of the 37-cell grid.
+
+After Holm correction, 11 contrasts increase joint accuracy and 56 decrease it. Every increase
+occurs on gemma-2-2b-it; seven of the eleven also fail the truncation gate. The four remaining
+increases are in its higher-resource pool. That model's untouched fidelity and joint accuracy
+are 0.533 and 0.293 in the higher-resource pool, and 0.112 and 0.024 in the lower-resource pool.
+The interventions therefore have unusual room to improve response-language behavior relative to
+the other five models, whose baseline fidelity ranges from 0.989 to 1.000. This supplement supports
+the need to report baseline fidelity; it does not establish that the effect generalizes.
+
+\section{Prompt-control details}
+\label{app:prompt}
+
+\begin{table*}[t]
+  \centering
+  {\small\input{figures/tab_prompt_rewrite}}
+  \caption{English prompting and translated problems on ten non-English languages.
+  Values are percentage-point changes from native-language prompting. Qwen3 language scores
+  exclude unidentified responses; other language and joint scores count them as failures.
+  Dashes mean unavailable results.}
+  \label{tab:prompt-detail}
+\end{table*}
+
+The native baseline uses eight demonstrations and an answer cue in the problem language. In a
+pivot condition, demonstrations are replaced with their English or Chinese translations. The cue
+is independently either pivot-language or native; reported ``prompt pivot'' results use the pivot
+cue. The translate-test reference also replaces the test question with its benchmark translation.
+For pivot $p$, evaluation excludes source-language $p$, leaving ten languages.
+
+Table~\ref{tab:prompt} uses the nine languages common to both pivots: Bengali, German, Spanish,
+French, Japanese, Russian, Swahili, Telugu, and Thai. For context, re-averaging the published
+language-level accuracies in Table~1 of \citet{zhao2025less} on this set yields gains of
+0.93 points for Qwen2.5, 1.38 for Qwen3, and 2.40 for R1-Distill. Their Qwen3 row uses
+thinking mode; no corresponding non-thinking result is given.
+Our Qwen2.5 grid column retains the rank-ten, half-dose configuration selected on the full
+eleven-language grid and recomputes its delta on these nine languages without reselection.
+Each method is compared with its own baseline, not with another study's absolute score.
+Published joint scores and language-level fidelity values cannot be recovered from that table.
+
+In Table~\ref{tab:prompt}, prompt language scores exclude responses whose language could not
+be identified. The grid's language scores and all joint scores count these responses as
+failures. Thus, prompt fidelity is conditional on an identifiable output language,
+$F_{\rm det}=\Pr(F_i=1\mid\text{language identified})$, whereas the grid's strict $F$
+includes all responses in its denominator.
+The English-pivot fidelity in Table~\ref{tab:prompt-detail} is strict for Qwen2.5 and
+R1-Distill, whose saved item-based summaries support it, and conditional for the aggregate-only
+Qwen3 records. All available joint scores use the strict convention.
+
+Qwen2.5 prompt controls use greedy decoding and a 1,024-token limit. Qwen3 and R1-Distill use
+sampling and a 16,384-token limit. Their within-model deltas are measured against matched
+native-prompt runs, but the prompt and intervention experiments do not share a generation budget.
+Available Qwen3 records are aggregate-only, precluding joint accuracy and paired intervals.
+
+\paragraph{Answer-cue contrasts.}
+To test how little of the prompt needs to change, we also hold the pivot-language examples
+fixed and vary only the answer cue.
+Holding demonstrations in English and changing only the cue from native to English adds
+2.24 accuracy points on Qwen2.5, 0.96 on thinking-mode Qwen3, and 2.52 without thinking.
+It changes R1-Distill by $-0.44$ points. With Chinese demonstrations, the corresponding cue
+changes add 2.20, 0.04, 1.24, and 0.04 points, respectively. These contrasts use each pivot's
+ten non-pivot languages. The cue includes localized question and answer markers, so changing
+it alters both the immediate answer prefix and the prompt scaffold.
+
+\paragraph{Translate-test and trace language.}
+The translate-test condition uses existing benchmark translations rather than an evaluated
+translation system. On the nine-language basis of Table~\ref{tab:prompt}, English translation
+adds 27.02 accuracy points on Qwen2.5, 14.09 and 20.04 on Qwen3 with and without thinking, and
+32.58 on R1-Distill. Chinese translation adds 19.51, 6.36, 10.84, and 28.53 points,
+respectively. Fidelity remains defined against the original problem language. For
+R1-Distill, Chinese demonstrations and cue reduce both trace and response fidelity; Qwen3
+thinking-mode aggregates show the same direction under every pivot. The language of emitted
+text does not establish the language of latent computation.

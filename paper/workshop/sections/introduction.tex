@@ -1,45 +1,53 @@
 \section{Introduction}
 
-Multilingual language models solve arithmetic word problems far more often in English than in
-low-resource languages, though the arithmetic is identical
-\citep{shi2022language,zhao2024multilingualism}. A representational account of that gap holds that
-the middle of the network computes in a largely language-agnostic space, with language identity
-carried by a separable low-dimensional component: models appear to pivot through English-aligned
-representations at mid depth \citep{schut2025english,wendler2024llamas,dumas2025tongue}, language
-identity is linearly decodable and manipulable \citep{xie2022discovering,tang2024neurons}, and
-steering methods edit comparable attributes by adding or removing a direction
-\citep{turner2023steering,rimsky2024steering}.
+An activation edit can change both whether a mathematical solution is correct and the language
+in which it is delivered. For a user seeking assistance in a particular language, improving
+only the first property may leave fewer usable responses. This creates a concrete evaluation
+question: does the intervention that maximizes answer accuracy also maximize the number of
+answers that are correct in the target language?
 
-\citet{zhao2025less} turn that account into a method. They estimate a language subspace from
-per-language mean activations over an index-aligned parallel corpus, ablate it from the residual
-stream at middle layers, and report consistent \MGSM{} gains across ten open-weight models,
-concentrated in the languages the models handle worst. If the account is right, the intervention
-frees the reasoning computation from a language-specific bias and the gain is improved reasoning.
+Language-subspace interventions offer a motivated setting for this question.
+\citet{zhao2025less} estimate a low-rank span from multilingual activation means, suppress its
+components at middle layers, and amplify them at higher layers. Their results connect a
+hypothesis about language and reasoning representations to an actionable inference-time method.
+They also report response-language fidelity and discuss accuracy--fidelity trade-offs.
+Building on this framework and its released code, we examine what the estimated spans capture,
+what language information survives their removal, and how joint response-level evaluation
+changes the preferred intervention.
 
-We test that reading, and we ask two questions rather than one. The first is whether the estimated
-subspace is language-specific in the sense the method requires: not merely correlated with language,
-but the place language identity is carried, so that removing it removes the identity. The second is
-whether the reported gains survive contact with the design space around them, given that they are
-obtained at a strength the published account does not specify and that the released implementation
-selects per language on the evaluation data.
+Our main behavioral finding is a change of winner. Across eleven \MGSM{} languages, the
+accuracy-maximizing setting in our 37-setting Qwen2.5 sweep gains 2.95 percentage points in
+numerical correctness but loses 8.80 points in \emph{joint accuracy}: the fraction of responses
+that are both correct and in the original problem language. A rank-one setting instead gains
+1.60 joint points. The positive result makes the choice of objective consequential: this
+intervention family includes a modest gain in correct, target-language responses that an
+accuracy-only comparison would overlook.
 
-Both questions are asked of a family rather than a recipe. We carry a second subspace construction,
-\DiffPCA{}, which takes the leading directions of the per-problem translation differences and is
-therefore the subspace that maximises the very quantity a mean-difference subspace is supposed to
-capture, and we cross both constructions with three operators, orthogonal projection, closed-form
-concept erasure \citep{belrose2023leace}, and shrinkage. A result that holds across that grid is a
-result about the idea, not about one estimator or one edit. Qwen2.5-7B-Instruct is the operating
-point, with Qwen3-8B and DeepSeek-R1-Distill-Qwen-7B carrying the geometry and, where the runs
-exist, the probes and the prompt control.
+The representational motivation draws on evidence for localized language structure.
+Low-rank analyses identify language-sensitive directions in multilingual representations
+\citep{xie2022discovering,chang2022geometry}, and neuron-level studies find units that predict
+or steer output language \citep{tang2024neurons,zhao2024multilingualism}. In decoder-only models,
+intermediate states can favor English concept realizations \citep{wendler2024llamas}, while
+steering and patching reveal English-centered and cross-lingually shared representations
+\citep{schut2025english,dumas2025tongue}. Related findings in mixture-of-experts models motivate
+language-aware routing interventions \citep{bandarkar2026routing,chen2026moe}.
+These observations motivate low-dimensional edits without requiring all language information
+to reside in the edited span.
 
-Our findings are these. The two constructions trace nearly the same capture curve over depth, and
-both bottom out at $0.59$ to $0.67$ of the stack, where they contain between a quarter and a half of
-a held-out translation vector. Ablating either one displaces a language probe trained beforehand but
-never erases language: a probe retrained on the ablated activations recovers language identity at
-$0.999$ accuracy in every one of the swept cells, and a rank-matched \emph{content} subspace
-displaces the frozen probe as much as the language subspaces do. Across 37 intervention arms at the
-operating point, one arm improves accuracy after multiplicity correction and none improves on the
-low-resource pool, accuracy and fidelity fall together rather than trading, and the only two arms
-that trade at all are the published recipe and its half-dose neighbour. Finally, a prompt-format
-change with no residual-stream edit buys the same accuracy the best intervention buys, and simply
-translating the problem buys ten times more.
+We evaluate three distinct properties. \emph{Geometry:} what translation-associated variation
+does a span capture? \emph{Containment under projection:} what linearly decodable language
+information survives full orthogonal removal of that span? \emph{Behavior:} how do generation
+edits affect correctness and target-language output? Following the distinction between
+containment and disentanglement in \citet{naowarat2026framework}, we use frozen and retrained
+probes to diagnose surviving decodability. These local activation tests are separate from the
+generation experiments; complete erasure is not a prerequisite for behavioral benefit.
+
+We compare the published mean-based construction, \AlgOne{}, with \DiffPCA{}, a within-problem
+PCA construction fitted to translation residuals. Across three Qwen-based models, their capture
+curves have similar depth profiles, yet language remains readily decodable after full local
+projection. The Qwen2.5 generation grid then varies construction, operator, rank, and edit
+strength. Prompt controls ask whether encouraging a pivot language through worked examples
+and answer cues can offer similar gains without changing activations. Together, the results
+provide an empirical evaluation of a motivated intervention family: its geometric plausibility,
+its containment limits, and the configuration choice that follows when success includes the
+language of the response.

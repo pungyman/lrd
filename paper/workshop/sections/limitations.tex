@@ -1,70 +1,54 @@
 \section*{Limitations}
-\label{sec:limitations}
 
-\paragraph{One benchmark, one task family.} Every behavioural number here is \MGSM{}. The failure
-mode requires a scoring function that ignores the response language, which \MGSM{} has and which
-most final-answer multilingual reasoning benchmarks share, but we have not demonstrated it
-elsewhere. A benchmark scored on generated text would not exhibit it in this form.
+Our behavioral evidence is limited to \MGSM{}, a small benchmark of mathematical word
+problems. Exact-answer scoring does not assess explanation quality, pedagogical usefulness,
+or the validity of intermediate reasoning. We do not evaluate students, learning outcomes,
+or deployed educational systems. Joint accuracy encodes the application objective of preserving
+the original problem language. The benchmark cues do not explicitly require that output;
+users who prefer English or code-switching require a different target.
 
-\paragraph{The grid is one model, and it has no development split.} The 37-arm sweep is
-Qwen2.5-7B-Instruct only. Extending it to the other two models is blocked on engine work rather than
-on compute: the intervention hook is installed in-process, and the newer serving runtime the two
-models require executes its engine core in a separate process where that hook cannot reach the model.
-Within the grid there is no development and test split, so every cell is selected and reported on the
-same data. That is what makes the multiplicity accounting in Section~\ref{sec:intervention} the
-argument rather than a footnote to it, and it means no single cell in that grid should be read as an
-estimate of an effect.
+All three principal models are Qwen-based, so the representation findings do not establish
+generality across architectures. Only Qwen2.5 has a complete intervention grid. The six-model
+supplement uses different configurations and is not a replication of that experiment.
 
-\paragraph{The dose ladder samples one diagonal.} Both layer bands are scaled by a single
-coefficient, so the sweep never leaves the $-1{:}1$ ratio between ablation and re-injection. A
-separate sweep moving the bands independently does find accuracy rising as re-injection deepens at
-fixed ablation strength. Our claim is therefore that the published family does not trade along the
-axis it was published on, not that no member of it can trade anywhere.
+The intervention sweep has no independent confirmation set and fixes the ratio between the two
+layer-band coefficients. Multiplicity correction covers the 37 comparisons within each metric
+and pool, not choices made across the research process. The rank-one joint gain was selected on
+the evaluated benchmark, and its approximate bootstrap $p$-value is close to the adjusted
+significance threshold. This limits confidence in its size and generalization without negating
+the observed gain. High baseline truncation, especially for Bengali and
+Telugu, limits interpretation even when an intervention changes truncation little. The prompt
+controls use longer output limits and are not matched to the grid.
 
-\paragraph{The token cap confounds two languages.} At a 512-token cap the untouched model truncates
-$0.788$ of Telugu items and $0.368$ of Bengali ones, before any edit is applied. We gate contrasts
-at a truncation-rate difference of $0.05$ and mark failures confounded, but a gate is a filter, not
-a correction, and 112 of 407 cells fail it. The apparent capability collapse at rank 32 is one of
-these.
+Translation differences include tokenization, wording, and changes in problem representation.
+Machine-translated \MATHD{} may contain artifacts absent from human-translated \MGSM{}. The
+probes use zero-shot final-token activations after a local edit, while generation interventions
+act at multiple layers and prompt positions in an eight-shot context. Near-ceiling probe accuracy
+shows surviving decodability, not how much language information remains or whether the model uses
+it. The eleven-way task is also easy because several languages have distinct scripts. We do not
+probe oblique erasure or repeated concept removal across depth.
 
-\paragraph{The probe is at ceiling, and the frozen probe is brittle.} A probe on unmodified
-activations classifies language perfectly, so the retrained result establishes that identity
-survives ablation and not that its margin is unchanged. The frozen probe is an out-of-distribution
-readout: holding recipe, rank and dose fixed, its accuracy ranges from $0.092$ to $0.890$ across
-layers without being monotone in depth, so we use it only for within-layer comparisons against
-controls measured on identical activations.
-
-\paragraph{One metric is missing on one model.} The probe sweep and the prompt control run on all
-three models, but Qwen3-8B's per-response records were not available to us at submission, so it
-contributes accuracy and response fidelity and not $\joint$. Where models disagree, as they do on
-how far the frozen probe falls and on whether the answer cue carries the prompt-level effect, we
-report each rather than a pooled figure.
-
-\paragraph{Language identification is imperfect.} The central construct depends on deciding what
-language a response is in. We report two detectors; they agree on every headline contrast in sign,
-and the stricter one is less favourable to our own claim. Between $9.8\%$ and $27.1\%$ of responses
-nonetheless draw an out-of-set label, because short arithmetic answers mixed with digits and
-\LaTeX{} are hard for sentence-level identification. Effects smaller than that disagreement rate
-should not be read from these tables.
-
-\paragraph{We characterise a family, not every method.} Our claims cover interventions that remove a
-low-rank subspace estimated from per-language activation means, applied to mid-network
-residual-stream activations at prompt positions. Interventions at the tokeniser interface, on
-attention routing, during decoding, or through fine-tuning are outside our evidence. Appendices
-\ref{app:oracle} and \ref{app:bounds} report three further experiments on the operating point,
-bounding what a better estimator in this family could recover; they are single-model and are not a
-general impossibility result.
+Automatic language identification is imperfect for short, mixed-language, and mathematics-heavy
+responses. Treating unidentifiable output as failure can penalize a correct bare number. Detector
+comparisons are available only for the older re-scoring corpus. Qwen3 prompt controls lack
+per-response records, preventing joint scoring and paired uncertainty estimates. The language of
+an emitted reasoning trace need not reveal the language of internal computation.
 
 \section*{Ethical considerations}
 
-The substitution runs \emph{from} lower-resource languages \emph{toward} English and Chinese, and
-the benchmark credit accrues to the intervention. A pipeline tuned against such a benchmark is
-therefore selected, silently, for answering speakers of low-resource languages in a language they
-did not use. Where the deployment is learning-facing, that is not a neutral metric artifact but a
-direct harm to the users the method is meant to help. We report the joint criterion partly for this
-reason.
+For language-learning applications, an answer in an unexpected language can be less useful
+or less accessible even when its final number is correct. Reporting correctness together
+with response language makes this failure visible. It should not be used to impose a
+single language on users who want multilingual explanations: the appropriate target is
+the user's requested form of assistance.
 
-We audited a publicly released implementation as part of this work and report divergences between
-that code and the method its paper describes, because they are material to interpreting published
-numbers. We pin the commit examined and release a script reproducing each observation. This audit
-was possible only because the implementation was released, which most comparable work does not do.
+We distinguish observations about the released reference code from claims about the provenance
+of published results. Public code makes the selection analysis possible, but the inspection
+record does not establish which revision produced the published numbers.
+
+\section*{Declaration on Generative AI}
+
+Generative AI systems, including Claude and OpenAI Codex, assisted with drafting,
+restructuring, and editing the manuscript, and with checking it against existing code and
+experimental artifacts. They did not conduct the reported experiments. The authors take
+responsibility for all claims, references, and interpretations in the submitted paper.

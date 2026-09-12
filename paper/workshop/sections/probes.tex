@@ -1,73 +1,77 @@
-\section{Whether the subspaces carry language identity}
+\section{What language information survives projection?}
 \label{sec:probes}
 
-An ablation is only a language intervention if the subspace it removes is where language identity
-lives. Section~\ref{sec:geometry} shows that most of a translation vector does not lie in these
-subspaces, which is suggestive but not decisive: a subspace could carry the linearly decodable
-identity of a language while capturing only part of the geometry that separates one rendering of a
-problem from another. We test decodability directly, with an eleven-way multinomial probe over the
-same activations the intervention edits, trained under \texttt{GroupKFold} by problem index so that
-no problem's parallel translations span the train and test folds. Chance is measured by label
-permutation rather than assumed, and lands at $0.086$ to $0.094$.
+We next remove the subspace from cached activations using
+\begin{equation}
+  h'=h-\lambda UU^\top h
+  \label{eq:ablation}
+\end{equation}
+and measure eleven-way language classification. At $\lambda=1$, the component in $U$ is
+exactly zero; smaller values attenuate it. For $0\leq\lambda<1$, the map
+$I-\lambda UU^\top$ is invertible, so linear separability is preserved in principle.
+Full projection at $\lambda=1$ supplies the substantive containment test.
+These are single-layer diagnostic edits to cached
+activations. They do not propagate the edit through later blocks and are distinct from the
+multi-layer generation intervention in Section~\ref{sec:intervention}.
 
-\paragraph{Two probes answer two questions.} A probe trained on unmodified activations and applied
-to ablated ones asks whether the signal still lies where it did. A probe trained afresh on ablated
-activations asks whether the signal is there at all. We call these the \emph{frozen} and
-\emph{retrained} probes. A drop in the first is displacement: the readout has been moved off the
-signal. A drop in the second is erasure: no linear readout can recover the signal. The distinction
-matters because the two are routinely conflated, and only the second licenses the claim that an
-ablation removes language identity. We hold the operator fixed at orthogonal projection throughout.
-\LEACE{} at $\lambda{=}1$ guarantees analytically that no linear probe exceeds chance
-\citep{belrose2023leace}, so including it would restate its construction rather than measure
-anything, and every drop reported here is empirical.
+\subsection{Two probes, two interpretations}
 
-\paragraph{Nothing is erased.} Table~\ref{tab:probe} gives the headline cells for all three models. Across the full
-sweep, which spans every layer, both recipes, ranks 1 through 100 and $\lambda$ from 0 to 1, the
-retrained probe's minimum is $0.9993$ on Qwen2.5-7B, $0.9971$ on Qwen3-8B and $0.9985$ on
-R1-Distill, and not one of the $127$, $151$ and $127$ cells falls below $0.99$. Removing $100$
-dimensions of the residual stream at full strength leaves
-language perfectly decodable to a readout permitted to look for it again. The clean probe is at
-ceiling, so this result bounds in one direction only: it establishes that identity survives, not
-that its margin is unchanged.
+A \emph{frozen probe} is trained on unablated activations and evaluated after ablation. It asks
+whether the original linear readout still works. A \emph{retrained probe} is trained and
+evaluated after ablation. It asks whether a new linear readout can recover the language signal.
+Both use multinomial logistic regression with five-fold cross-validation grouped by problem,
+so translations of the same problem never cross folds. Hyperparameters are documented in
+Appendix~\ref{app:probe-details}.
 
-\paragraph{Displacement is real, model-dependent, and not specific to language.} The frozen probe
-falls from $1.000$ to $0.357$ under \AlgOne{} and $0.441$ under \DiffPCA{} on Qwen2.5-7B, and to
-$0.243$ and $0.296$ on Qwen3-8B. On R1-Distill the same edits reach only $0.946$ and $0.925$. The
-control that decides the reading is \Pooled{}, a rank-matched subspace of top-variance directions
-built with no reference to language: it displaces the Qwen2.5-7B probe to $0.364$, indistinguishable
-from \AlgOne{}'s $0.357$, and on Qwen3-8B it displaces the probe \emph{further} than either
-language subspace does, to $0.186$. A \Rand{} subspace of the same rank leaves the probe at $1.000$
-at every rank up to $100$, so this is not an artifact of removing ten dimensions. What the frozen
-drop shows is that projecting out a data-derived subspace disturbs a probe trained before the
-projection; it does not show that the subspace removed was the language one. On R1-Distill, the one
-model where \Pooled{} captured more translation variance than \AlgOne{} through the same layer
-band, the frozen probe is nearly unmoved by any of them.
+Probe scores depend on both the representation and the readout, so their interpretation requires
+care \citep{hewitt2019probes}. Recent concept-subspace work accordingly separates
+\emph{containment}---whether a concept is fully captured within, and absent outside, the proposed
+span---from \emph{disentanglement}---whether that span excludes other information---and finds that
+both depend on the estimator \citep{naowarat2026framework}. Our frozen/retrained pair addresses
+what survives outside the span after a particular projection.
 
-\paragraph{The dose is a threshold rather than a ramp.} At the Qwen2.5-7B minimum, $\lambda{=}0.25$
-leaves the frozen probe at $0.998$; the descent occupies the range from $0.5$ to $1.0$
-($0.724$, $0.550$, $0.357$). The two intervention arms that will turn out to move accuracy at all
-in Section~\ref{sec:intervention} are rank-10 projections at exactly these upper doses.
+A frozen-probe drop shows displacement relative to a fixed decision boundary; it cannot by
+itself show erasure. High retrained accuracy positively demonstrates that language remains
+linearly decodable. This diagnostic is narrower than formal linear concept erasure such as
+\LEACE{} \citep{belrose2023leace}: here we evaluate what orthogonal removal of the proposed
+subspace accomplishes, not whether a supervised eraser can eliminate a label by construction.
 
-\paragraph{What the frozen probe can bear.} It is an out-of-distribution readout, and it behaves
-like one. Holding recipe, rank and dose fixed and varying only the layer, \AlgOne{} frozen accuracy
-on Qwen2.5-7B ranges from $0.092$ to $0.890$ across the 28 layers without being monotone in depth.
-Single-layer frozen values should not be read as a depth profile, and we use the frozen probe only
-for the within-layer comparisons above, where recipe and control are measured against each other on
-identical activations.
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig_probe_depth_rewrite}
+  \caption{A fixed readout can fail while a retrained readout recovers language.
+  Language-probe accuracy after full local rank-10 projection at every layer. Color and markers
+  distinguish a fixed readout from one retrained after ablation; line style distinguishes
+  the two language-derived subspaces. Retrained curves overlap at the ceiling even where the
+  frozen readout approaches its permutation floor (gray). Each layer is tested independently;
+  these curves do not track an edited generation through the network.}
+  \label{fig:probe-depth}
+\end{figure*}
 
-Taken with Section~\ref{sec:geometry}, this locates the problem. The subspaces capture between a
-quarter and a half of a held-out translation vector, and removing them displaces a probe no more
-than removing a content subspace of the same size does, while leaving language fully decodable.
-Language identity is not concentrated in these subspaces; it is spread widely enough that a
-low-rank projection cannot take it out.
+\subsection{Language remains readily decodable}
 
-\begin{table}[t]
-  \centering\small
-  \input{figures/tab_probe}
-  \caption{Language-probe accuracy after rank-10 ablation at full strength, at each model's
-  minimum-capture layer. \emph{Frozen} probes are trained on unmodified activations and applied to
-  ablated ones; \emph{retrained} probes are fitted on the ablated activations. Chance is measured
-  by label permutation. No ablation reduces retrained accuracy, and \Pooled{}, a content subspace
-  of the same rank, displaces the frozen probe as much as either language subspace does.}
-  \label{tab:probe}
-\end{table}
+Figure~\ref{fig:probe-depth} makes the distinction visible across depth. The frozen readout
+can fail abruptly and non-monotonically: with \AlgOne{} at the interior minimum it falls to
+0.357 on Qwen2.5 and 0.243 on Qwen3, but remains at 0.946 on R1-Distill. \DiffPCA{} shows the
+same model dependence. Yet both retrained curves in every panel sit at the ceiling. Ablation
+has displaced activations relative to the fixed readout, while leaving enough information to
+learn a new one.
+
+The controls also limit the frozen result. \Pooled{} reduces frozen accuracy to 0.364 on
+Qwen2.5 and 0.186 on Qwen3, matching or exceeding the language-derived subspaces; \Rand{}
+leaves it at 1.000. The proposed spans are more consequential than arbitrary directions, but
+this experiment cannot separate language selectivity from the effect of deleting structured,
+high-variance directions.
+
+Nor is this recovery peculiar to the rank-10 depth sweep shown in the figure. At the interior
+minimum, it persists as rank increases to 100 and as ablation strength ranges from zero to one.
+Across all three slices, the worst retrained accuracies are 0.9993, 0.9971, and 0.9985 for
+Qwen2.5, Qwen3, and R1-Distill. The experiment is close to a ceiling even at layer zero, so it
+cannot resolve small losses in language information. It can establish the point needed here:
+after full projection, enough information survives for near-perfect linear decoding.
+
+The geometric and probe evaluations establish different properties: the spans capture
+language-associated variation, while their orthogonal removal leaves language identity
+linearly decodable. This local diagnostic neither characterizes every later state in an
+intervened generation nor identifies the information the model uses. We next evaluate the
+behavioral outcome directly.
