@@ -1,0 +1,49 @@
+{
+  "repo": "MO-AI-Research/LRD-E7-prajna",
+  "private": true,
+  "revision": "14648908736cf8251824c70a2e28db47e5e7b83e",
+  "files": [
+    {
+      "path": "results/E8/recovered/Qwen3-8B_recovered_macro.csv",
+      "bytes": 1984,
+      "sha256": "b40c756b962689c46ce949dda6fb1aa1d75fa4e69d937eee4b71eba7148957b2",
+      "verified": "size"
+    },
+    {
+      "path": "results/E8/recovered/Qwen3-8B_recovery_provenance.json",
+      "bytes": 15312,
+      "sha256": "c972b281392e3fbff47d2992c006e6d13129843d787ac8e65b621a6026787d9d",
+      "verified": "size"
+    },
+    {
+      "path": "results/E8/recovered/Qwen3-8B_hf_verification.json",
+      "bytes": 2199,
+      "sha256": "35d3caaad7753ef2a29546d8141803b35fdafda497a1f5410337ef3de545e78f",
+      "verified": "size"
+    },
+    {
+      "path": "slurm_logs/lrd-glm-checks-308971.out",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "verified": "size"
+    },
+    {
+      "path": "slurm_logs/lrd-glm-checks-308971.err",
+      "bytes": 361,
+      "sha256": "ab3aa2010a493d730434bcae966bae63366f1511b4caddb735886ff8a1bb7f42",
+      "verified": "size"
+    },
+    {
+      "path": "slurm_logs/lrd-glm-checks-308974.out",
+      "bytes": 1206,
+      "sha256": "1261aa86508e6d9ffc4ea940383a1e6ceaf3e3ae09928ad7b3b5d8f4a3649bb7",
+      "verified": "size"
+    },
+    {
+      "path": "slurm_logs/lrd-glm-checks-308974.err",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "verified": "size"
+    }
+  ]
+}

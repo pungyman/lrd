@@ -342,7 +342,10 @@ def main() -> None:
     frames = []
     checkpoint = None
     if CHUNK:
-        manifest = dict(versions=versions, model=cfg.model_name, revision=getattr(tok, "init_kwargs", {}).get("_commit_hash"),
+        manifest = dict(versions=versions, model=cfg.model_name,
+                        revision=os.environ.get("LRD_MODEL_REVISION") or getattr(tok, "init_kwargs", {}).get("_commit_hash"),
+                        engine_generation_config=(model.generation_config.to_dict()
+                            if model is not None and hasattr(model, "generation_config") else None),
                         tokenizer=fingerprint(tok.get_vocab()), template=str(tok.chat_template),
                         engine=ENGINE, seed=SEED, chunk_size=CHUNK, max_new=MAX_NEW,
                         thinking=_THINK_ENV, decode=asdict(_SPEC.gen), dtype=str(cfg.dtype),
@@ -352,7 +355,7 @@ def main() -> None:
                         prompts=fingerprint({k: [(it.meta["id"], it.prompt, it.gold) for it in v]
                                              for k, v in conds.items()}),
                         code=fingerprint({name: (_root / name).read_text() for name in
-                            ("scripts/e8_prompt_control.py", "src/evaluate.py", "src/vllm_backend.py",
+                            ("scripts/e8_prompt_control.py", "src/extract.py", "src/evaluate.py", "src/vllm_backend.py",
                              "src/scoring.py", "src/corpus.py", "src/models.py", "src/prompt_checkpoint.py")}))
         checkpoint = ensure_manifest(OUT / "promptctl_shards" / OUT_TAG, manifest)
     with exclusive_run(checkpoint):

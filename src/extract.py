@@ -114,6 +114,16 @@ def load_model_and_tokenizer(cfg, device, spec=None):
     spec = spec if spec is not None else model_spec(cfg.model_name)
     _configure_hf_http()
     tok_kwargs, model_kwargs = _model_load_kwargs(cfg, spec)
+    # Transformers before 4.56 accepts torch_dtype, not dtype. Keep the same
+    # requested precision when using the separately pinned Prajna GLM environment.
+    from packaging.version import Version
+    import transformers
+    if Version(transformers.__version__) < Version("4.56"):
+        model_kwargs["torch_dtype"] = model_kwargs.pop("dtype")
+    revision = os.environ.get("LRD_MODEL_REVISION")
+    if revision:
+        tok_kwargs["revision"] = revision
+        model_kwargs["revision"] = revision
     tok = AutoTokenizer.from_pretrained(cfg.model_name, **tok_kwargs)
     tok.padding_side = "left"                                  # last token must be real, not pad
     if tok.pad_token is None:

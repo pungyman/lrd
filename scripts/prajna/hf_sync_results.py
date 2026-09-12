@@ -76,7 +76,7 @@ def main() -> int:
         repo_type="dataset",
         allow_patterns=patterns,
         # never let the scanner wander into the big trees
-        ignore_patterns=[".hf_cache/**", ".venv/**", "data/**", "*.pt", "**/__pycache__/**"],
+        ignore_patterns=[".hf_cache/**", ".venv/**", ".venv-*/**", "data/**", "*.pt", "**/__pycache__/**"],
         commit_message=f"sync {tag} artifacts",
     )
 

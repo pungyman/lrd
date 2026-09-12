@@ -2,6 +2,8 @@
 __pycache__/
 *.py[cod]
 .venv/
+.venv-glm/
+.hf_cache/
 venv/
 
 # --- Jupyter ---

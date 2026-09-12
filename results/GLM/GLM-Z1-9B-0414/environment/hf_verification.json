@@ -1,0 +1,25 @@
+{
+  "repo": "MO-AI-Research/LRD-E7-prajna",
+  "private": true,
+  "revision": "959deb9b1e9678d162e8ed351767e20be94a1e79",
+  "files": [
+    {
+      "path": "results/GLM/GLM-Z1-9B-0414/environment/model_revision.txt",
+      "bytes": 41,
+      "sha256": "351658f5cd42c797afa2148e0a1e0e183ce8d98e05e74c8995eaf24e8136df68",
+      "verified": "size"
+    },
+    {
+      "path": "results/GLM/GLM-Z1-9B-0414/environment/pip-freeze.txt",
+      "bytes": 3701,
+      "sha256": "f32f15787e1f7a9211d466445a32ea9351b022acaeb6818722cb606689b892ff",
+      "verified": "size"
+    },
+    {
+      "path": "results/GLM/GLM-Z1-9B-0414/environment/validated_environment.json",
+      "bytes": 7004,
+      "sha256": "026c6f23627ca94b37aa9ad20f9d6831e3a9b49162ce354076992de3e2b20d0f",
+      "verified": "size"
+    }
+  ]
+}

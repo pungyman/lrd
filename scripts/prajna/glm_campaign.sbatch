@@ -36,9 +36,23 @@ export PC_SPLIT=all PC_PIVOTS=en,zh PC_NATIVE_CUE=1 PC_REQUIRE_NATIVE=1
 export PC_LANGS=bn,de,en,es,fr,ja,ru,sw,te,th,zh
 # Explicitly use the existing reasoning protocol, not the model card's 30k suggestion.
 export PC_MAX_NEW=16384
+REVISION_FILE="results/GLM/${LRD_TAG}/environment/model_revision.txt"
+[[ -s "$REVISION_FILE" ]] || { echo "Missing pinned revision: $REVISION_FILE"; exit 3; }
+export LRD_MODEL_REVISION="$(< "$REVISION_FILE")"
+[[ "$LRD_MODEL_REVISION" =~ ^[0-9a-f]{40}$ ]] || exit 3
+export PYTHONUNBUFFERED=1
 mkdir -p slurm_logs
 printf 'phase=%s model=%s python=%s seed=%s engine=%s label=%s\n' "$PHASE" "$LRD_MODEL" "$PY" "$SEED" "$ENGINE" "$LABEL"
-"$PY" -c 'import torch, transformers; from packaging.version import Version; print(torch.__version__, transformers.__version__); assert Version(transformers.__version__) >= Version("4.51.3")'
+timeout 900 "$PY" -c 'import torch, transformers; from packaging.version import Version; print(torch.__version__, transformers.__version__); assert Version(transformers.__version__) >= Version("4.51.3")'
+git rev-parse HEAD
+printf 'revision=%s node=%s job=%s\n' "$LRD_MODEL_REVISION" "${HOSTNAME:-unknown}" "$SLURM_JOB_ID"
+if [[ "$PHASE" =~ ^(smoke|extract|mgsmacts|prompt|prompt-replicate|boundary)$ ]]; then
+  nvidia-smi --query-gpu=name,memory.total --format=csv
+  nvidia-smi --query-gpu=timestamp,index,memory.used,utilization.gpu --format=csv -l 30 \
+    > "slurm_logs/glm-${PHASE}-${SLURM_JOB_ID}-gpu.csv" &
+  GPU_MONITOR=$!
+  trap 'kill "$GPU_MONITOR" 2>/dev/null || true' EXIT
+fi
 CACHE="data/activations/acts_${LRD_TAG}_n${LRD_N_SAMPLES}_stratified-s0.pt"
 MGSM="data/activations/mgsm_acts_${LRD_TAG}_nshot0.pt"
 case "$PHASE" in

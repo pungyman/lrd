@@ -10,6 +10,94 @@ conversation is lost. Keep entries dated, keep the newest at the top of each sec
 anything that hardens into a design decision over to
 [`decisions.md`](decisions.md) (or, if still undecided, [`open.md`](../../open.md)).
 
+## Prajna GLM execution and Qwen3 recovery (2026-09-12)
+
+Fast-forwarded `shaanil` from `b48f16e` to `fb1bd43`, preserving all untracked
+local artifacts; no tracked edits were present. The user explicitly authorized the
+campaign, recovery, necessary resumptions, artifact banking, Overleaf sync and push.
+The queue initially contained unrelated jobs 308640/308648/308650 and old E9 job
+302725 (`DependencyNeverSatisfied`); none was changed. No GLM outputs or jobs were
+found. `cn11-dgx` remains MIXED with its September 1 boot and no affirmative repair
+evidence; retain the campaign's exclusion. Current QOS limits: dgx 4 running/5
+submitted, a40 3/6, l40 4/5.
+
+Both historical Qwen3 item CSVs exist under `results/E8/`: think from job 301968
+(17,750 generations, vLLM 0.8.5.post1, 16,384 cap) and nothink from 302596.
+All four known worktrees and the live exports were searched; these are the only
+matching raw files found. Strict recovery validation and private HF inventory are
+next; no fresh Qwen3 generations are justified at this point.
+
+Submitted **308965**, `lrd-qwen3-recover`, a40/a40, 2 CPUs, 8 GB, 30-minute
+ceiling, no GPU. Interpreter: repository `.venv/bin/python`. It validates each
+historical mode separately against both original marginals with the default
+250 items/cell, writing only `results/E8/recovered/*_joint.csv` on success.
+
+Recovery **308965 passed both modes**: 71 cells and 17,750 responses per mode,
+matching both saved marginals without relaxed tolerances. Submitted **308971**,
+`lrd-glm-checks`, a40/a40, 4 CPUs, 16 GB, 30 minutes, `afterok:308965`, for
+the response/provenance report and targeted campaign/model/Overleaf tests.
+The private HF inventory at `d821b230e698bcc4a88337b91ad7012faf3414e4`
+contains thinking items (11,858,088 bytes; SHA256
+`db6ec7a10f7af65a0929427b2c6d43033a7a1e33ce0fdd087765af8ad14e94fe`),
+but no no-thinking files and no GLM files. Bank the recovered no-thinking originals.
+Overleaf `sync` stopped before modifying sources: no cluster shared baseline.
+Read-only access to the documented project also failed for lack of credentials;
+the Mac's Keychain connection is not available on Prajna.
+
+Check job 308971 failed in 20 seconds on an audit assertion that assumed all
+historical saved outputs were nonempty. This is a retention diagnostic, not a
+failed marginal match: the report now counts empty outputs and zero-token rows
+without discarding them. Resubmission with `afterok:308965` was rejected because
+Slurm had purged the dependency record. `sacct` independently confirms recovery
+308965 `COMPLETED 0:0`, 51 seconds. Submitted **308974** with the same 4-CPU,
+16-GB, 30-minute check allocation after that successful gate was verified.
+
+Job **308974 passed 32 targeted tests**, covering campaign checkpoints, recovery,
+model registry/loading kwargs and Overleaf merging. It also
+generated `results/E8/recovered/Qwen3-8B_recovered_macro.csv` and a hashed
+provenance report. On the shared non-en/zh nine-language pool, thinking joint
+accuracy is clean 0.820444, en_cot 0.168000, zh_cot 0.188889; no-thinking is
+0.748889, 0.216000, 0.370222 respectively. These are descriptive recovered
+historical scores, not a new seed replication or new manuscript claims.
+Thinking has 76 empty saved answers, no zero-token generations, and no retained
+full traces; the historical saver stripped traces before storing `output`.
+No-thinking has no empty outputs. Neither historical CSV has per-shard seeds.
+Both raw files and eight recovery/original job artifacts were banked and verified
+at private HF revision `afdd4f33a3ef09926ddd545a4afcdea41d9c660d`; raw files
+match remote LFS SHA256 and sizes. See `Qwen3-8B_hf_verification.json` for hashes.
+
+The isolated `.venv-glm` clone of `vllm-lrd-qwen3` completed; production environments
+are untouched. Added scikit-learn, matplotlib and pytest only to the clone.
+Submitted **308978**, `lrd-glm-checks`, a40/a40, 4 CPUs, 16 GB, 30 minutes,
+to run the targeted tests under this interpreter (tests-only; no repeated recovery).
+Model prefetch is complete at revision `b221b06fefb23ca320922cf6e68ab5f2fb82de81`.
+The cloned-interpreter offline check, import/template/revision validation and
+`pip check` passed. Frozen runtime: torch 2.6.0+cu124, transformers 4.51.3,
+HF engine, bf16, T=0.6/top_p=0.95, inherited HF top_k=50 (not an explicit
+registry override), 16,384 generated tokens. Environment lock and full config
+are under `results/GLM/GLM-Z1-9B-0414/environment/`.
+
+Submitted **308980**, `lrd-glm-smoke`, dgx/dgx, one A100, 16 CPUs, 256 GB,
+4-hour ceiling, excluding cn11-dgx, `afterok:308978`; phase `smoke`, absolute
+`.venv-glm/bin/python`, seed 0, HF engine, label `glm-v1`. This runs 22 paired
+boundary forwards and 102 prompt generations. No full GLM phases have been
+submitted: actual saved outputs, parsing, language labels, trace completion,
+context/memory and throughput still require review after this gate.
+
+Environment test gate **308978 failed**: 32 tests passed and the quant4bit-config
+test failed because the cloned environment lacked bitsandbytes package metadata.
+This is not a GLM inference failure; smoke **308980 never started** and remains
+blocked by its failed dependency. Repairing only the isolated environment with
+bitsandbytes 0.45.5. Submitted replacement gate **308984** (same a40/a40,
+4 CPUs, 16 GB, 30 minutes). The waiting smoke's dependency will be updated
+to `afterok:308984` (update succeeded). **308984 passed all 33 tests** in
+95.18 seconds of test execution. The repaired environment gate is satisfied;
+smoke is the next required gate, with no full-run jobs submitted.
+
+Initial GLM planning ceilings total 68 GPU-hours (including 4 for
+smoke); full prompt estimates depend on smoke throughput. CPU sweep/probe ceilings
+are 12+12+36 hours on 16 cores. Full runs remain gated on reviewed smoke outputs.
+
 ## Laptop preparation: GLM campaign (2026-09-12)
 
 The user authorized preparing and pushing a GLM-Z1-9B-0414 campaign and a Prajna handoff.

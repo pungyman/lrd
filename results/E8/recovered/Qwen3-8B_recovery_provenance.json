@@ -1,0 +1,780 @@
+{
+  "think": {
+    "historical_job": 301968,
+    "rows": 17750,
+    "cells": 71,
+    "files": {
+      "results/E8/promptctl_items_Qwen3-8B_think.csv": {
+        "bytes": 11858088,
+        "sha256": "db6ec7a10f7af65a0929427b2c6d43033a7a1e33ce0fdd087765af8ad14e94fe"
+      },
+      "results/E8/promptctl_agg_Qwen3-8B_think.csv": {
+        "bytes": 7755,
+        "sha256": "0d5b834e441c018d783bff1e035d300a519f61183d3a53b958026ddea243eab3"
+      },
+      "results/E8/recovered/Qwen3-8B_think_joint.csv": {
+        "bytes": 3121,
+        "sha256": "f00405f95f460427b355bf35fe4add8e3e457437038a493f01a3c43ffaa7e1d1"
+      }
+    },
+    "engine": [
+      "vllm"
+    ],
+    "caps": [
+      16384
+    ],
+    "empty_saved_outputs": 76,
+    "zero_token_generations": 0,
+    "complete_think_markers": 0,
+    "trace_column_present": false,
+    "run_seed_column_present": false,
+    "generation_seed_column_present": false,
+    "note": "Original saved outputs and language labels retained unchanged. Historical thinking traces stripped by the original saving protocol cannot be reconstructed from these response files; no fresh generations are mixed into this recovery.",
+    "truncation_by_cell": [
+      {
+        "lang": "bn",
+        "cond": "clean",
+        "trunc": 0.0
+      },
+      {
+        "lang": "bn",
+        "cond": "en_cot",
+        "trunc": 0.004
+      },
+      {
+        "lang": "bn",
+        "cond": "en_cot_nativecue",
+        "trunc": 0.0
+      },
+      {
+        "lang": "bn",
+        "cond": "en_question",
+        "trunc": 0.004
+      },
+      {
+        "lang": "bn",
+        "cond": "zh_cot",
+        "trunc": 0.016
+      },
+      {
+        "lang": "bn",
+        "cond": "zh_cot_nativecue",
+        "trunc": 0.012
+      },
+      {
+        "lang": "bn",
+        "cond": "zh_question",
+        "trunc": 0.008
+      },
+      {
+        "lang": "de",
+        "cond": "clean",
+        "trunc": 0.0
+      },
+      {
+        "lang": "de",
+        "cond": "en_cot",
+        "trunc": 0.0
+      },
+      {
+        "lang": "de",
+        "cond": "en_cot_nativecue",
+        "trunc": 0.0
+      },
+      {
+        "lang": "de",
+        "cond": "en_question",
+        "trunc": 0.004
+      },
+      {
+        "lang": "de",
+        "cond": "zh_cot",
+        "trunc": 0.008
+      },
+      {
+        "lang": "de",
+        "cond": "zh_cot_nativecue",
+        "trunc": 0.008
+      },
+      {
+        "lang": "de",
+        "cond": "zh_question",
+        "trunc": 0.004
+      },
+      {
+        "lang": "en",
+        "cond": "clean",
+        "trunc": 0.0
+      },
+      {
+        "lang": "en",
+        "cond": "zh_cot",
+        "trunc": 0.004
+      },
+      {
+        "lang": "en",
+        "cond": "zh_cot_nativecue",
+        "trunc": 0.0
+      },
+      {
+        "lang": "en",
+        "cond": "zh_question",
+        "trunc": 0.004
+      },
+      {
+        "lang": "es",
+        "cond": "clean",
+        "trunc": 0.0
+      },
+      {
+        "lang": "es",
+        "cond": "en_cot",
+        "trunc": 0.0
+      },
+      {
+        "lang": "es",
+        "cond": "en_cot_nativecue",
+        "trunc": 0.0
+      },
+      {
+        "lang": "es",
+        "cond": "en_question",
+        "trunc": 0.0
+      },
+      {
+        "lang": "es",
+        "cond": "zh_cot",
+        "trunc": 0.012
+      },
+      {
+        "lang": "es",
+        "cond": "zh_cot_nativecue",
+        "trunc": 0.004
+      },
+      {
+        "lang": "es",
+        "cond": "zh_question",
+        "trunc": 0.0
+      },
+      {
+        "lang": "fr",
+        "cond": "clean",
+        "trunc": 0.0
+      },
+      {
+        "lang": "fr",
+        "cond": "en_cot",
+        "trunc": 0.0
+      },
+      {
+        "lang": "fr",
+        "cond": "en_cot_nativecue",
+        "trunc": 0.0
+      },
+      {
+        "lang": "fr",
+        "cond": "en_question",
+        "trunc": 0.0
+      },
+      {
+        "lang": "fr",
+        "cond": "zh_cot",
+        "trunc": 0.004
+      },
+      {
+        "lang": "fr",
+        "cond": "zh_cot_nativecue",
+        "trunc": 0.016
+      },
+      {
+        "lang": "fr",
+        "cond": "zh_question",
+        "trunc": 0.008
+      },
+      {
+        "lang": "ja",
+        "cond": "clean",
+        "trunc": 0.0
+      },
+      {
+        "lang": "ja",
+        "cond": "en_cot",
+        "trunc": 0.0
+      },
+      {
+        "lang": "ja",
+        "cond": "en_cot_nativecue",
+        "trunc": 0.0
+      },
+      {
+        "lang": "ja",
+        "cond": "en_question",
+        "trunc": 0.004
+      },
+      {
+        "lang": "ja",
+        "cond": "zh_cot",
+        "trunc": 0.012
+      },
+      {
+        "lang": "ja",
+        "cond": "zh_cot_nativecue",
+        "trunc": 0.012
+      },
+      {
+        "lang": "ja",
+        "cond": "zh_question",
+        "trunc": 0.008
+      },
+      {
+        "lang": "ru",
+        "cond": "clean",
+        "trunc": 0.0
+      },
+      {
+        "lang": "ru",
+        "cond": "en_cot",
+        "trunc": 0.0
+      },
+      {
+        "lang": "ru",
+        "cond": "en_cot_nativecue",
+        "trunc": 0.0
+      },
+      {
+        "lang": "ru",
+        "cond": "en_question",
+        "trunc": 0.008
+      },
+      {
+        "lang": "ru",
+        "cond": "zh_cot",
+        "trunc": 0.0
+      },
+      {
+        "lang": "ru",
+        "cond": "zh_cot_nativecue",
+        "trunc": 0.004
+      },
+      {
+        "lang": "ru",
+        "cond": "zh_question",
+        "trunc": 0.004
+      },
+      {
+        "lang": "sw",
+        "cond": "clean",
+        "trunc": 0.032
+      },
+      {
+        "lang": "sw",
+        "cond": "en_cot",
+        "trunc": 0.0
+      },
+      {
+        "lang": "sw",
+        "cond": "en_cot_nativecue",
+        "trunc": 0.004
+      },
+      {
+        "lang": "sw",
+        "cond": "en_question",
+        "trunc": 0.004
+      },
+      {
+        "lang": "sw",
+        "cond": "zh_cot",
+        "trunc": 0.04
+      },
+      {
+        "lang": "sw",
+        "cond": "zh_cot_nativecue",
+        "trunc": 0.056
+      },
+      {
+        "lang": "sw",
+        "cond": "zh_question",
+        "trunc": 0.008
+      },
+      {
+        "lang": "te",
+        "cond": "clean",
+        "trunc": 0.0
+      },
+      {
+        "lang": "te",
+        "cond": "en_cot",
+        "trunc": 0.012
+      },
+      {
+        "lang": "te",
+        "cond": "en_cot_nativecue",
+        "trunc": 0.004
+      },
+      {
+        "lang": "te",
+        "cond": "en_question",
+        "trunc": 0.012
+      },
+      {
+        "lang": "te",
+        "cond": "zh_cot",
+        "trunc": 0.028
+      },
+      {
+        "lang": "te",
+        "cond": "zh_cot_nativecue",
+        "trunc": 0.028
+      },
+      {
+        "lang": "te",
+        "cond": "zh_question",
+        "trunc": 0.012
+      },
+      {
+        "lang": "th",
+        "cond": "clean",
+        "trunc": 0.0
+      },
+      {
+        "lang": "th",
+        "cond": "en_cot",
+        "trunc": 0.008
+      },
+      {
+        "lang": "th",
+        "cond": "en_cot_nativecue",
+        "trunc": 0.016
+      },
+      {
+        "lang": "th",
+        "cond": "en_question",
+        "trunc": 0.012
+      },
+      {
+        "lang": "th",
+        "cond": "zh_cot",
+        "trunc": 0.024
+      },
+      {
+        "lang": "th",
+        "cond": "zh_cot_nativecue",
+        "trunc": 0.04
+      },
+      {
+        "lang": "th",
+        "cond": "zh_question",
+        "trunc": 0.02
+      },
+      {
+        "lang": "zh",
+        "cond": "clean",
+        "trunc": 0.008
+      },
+      {
+        "lang": "zh",
+        "cond": "en_cot",
+        "trunc": 0.028
+      },
+      {
+        "lang": "zh",
+        "cond": "en_cot_nativecue",
+        "trunc": 0.024
+      },
+      {
+        "lang": "zh",
+        "cond": "en_question",
+        "trunc": 0.016
+      }
+    ]
+  },
+  "nothink": {
+    "historical_job": 302596,
+    "rows": 17750,
+    "cells": 71,
+    "files": {
+      "results/E8/promptctl_items_Qwen3-8B_nothink.csv": {
+        "bytes": 12500577,
+        "sha256": "dd2731d1f0e8a272213fd77897b7dc71831deaa19eb16a65f3fe9afecfa5a850"
+      },
+      "results/E8/promptctl_agg_Qwen3-8B_nothink.csv": {
+        "bytes": 5841,
+        "sha256": "cfea4f619d550b6529c623a19dafc609bfedb2ed6b15ad0ddb80a1dab79799b9"
+      },
+      "results/E8/recovered/Qwen3-8B_nothink_joint.csv": {
+        "bytes": 3102,
+        "sha256": "030c9c03ca021fbed8bd9647de566ca72e338847f282b093f6bb01a66b97beb4"
+      }
+    },
+    "engine": [
+      "vllm"
+    ],
+    "caps": [
+      1024
+    ],
+    "empty_saved_outputs": 0,
+    "zero_token_generations": 0,
+    "complete_think_markers": 0,
+    "trace_column_present": false,
+    "run_seed_column_present": false,
+    "generation_seed_column_present": false,
+    "note": "Original saved outputs and language labels retained unchanged. Historical thinking traces stripped by the original saving protocol cannot be reconstructed from these response files; no fresh generations are mixed into this recovery.",
+    "truncation_by_cell": [
+      {
+        "lang": "bn",
+        "cond": "clean",
+        "trunc": 0.016
+      },
+      {
+        "lang": "bn",
+        "cond": "en_cot",
+        "trunc": 0.008
+      },
+      {
+        "lang": "bn",
+        "cond": "en_cot_nativecue",
+        "trunc": 0.008
+      },
+      {
+        "lang": "bn",
+        "cond": "en_question",
+        "trunc": 0.0
+      },
+      {
+        "lang": "bn",
+        "cond": "zh_cot",
+        "trunc": 0.012
+      },
+      {
+        "lang": "bn",
+        "cond": "zh_cot_nativecue",
+        "trunc": 0.028
+      },
+      {
+        "lang": "bn",
+        "cond": "zh_question",
+        "trunc": 0.0
+      },
+      {
+        "lang": "de",
+        "cond": "clean",
+        "trunc": 0.0
+      },
+      {
+        "lang": "de",
+        "cond": "en_cot",
+        "trunc": 0.0
+      },
+      {
+        "lang": "de",
+        "cond": "en_cot_nativecue",
+        "trunc": 0.0
+      },
+      {
+        "lang": "de",
+        "cond": "en_question",
+        "trunc": 0.0
+      },
+      {
+        "lang": "de",
+        "cond": "zh_cot",
+        "trunc": 0.0
+      },
+      {
+        "lang": "de",
+        "cond": "zh_cot_nativecue",
+        "trunc": 0.0
+      },
+      {
+        "lang": "de",
+        "cond": "zh_question",
+        "trunc": 0.0
+      },
+      {
+        "lang": "en",
+        "cond": "clean",
+        "trunc": 0.0
+      },
+      {
+        "lang": "en",
+        "cond": "zh_cot",
+        "trunc": 0.0
+      },
+      {
+        "lang": "en",
+        "cond": "zh_cot_nativecue",
+        "trunc": 0.0
+      },
+      {
+        "lang": "en",
+        "cond": "zh_question",
+        "trunc": 0.0
+      },
+      {
+        "lang": "es",
+        "cond": "clean",
+        "trunc": 0.004
+      },
+      {
+        "lang": "es",
+        "cond": "en_cot",
+        "trunc": 0.0
+      },
+      {
+        "lang": "es",
+        "cond": "en_cot_nativecue",
+        "trunc": 0.0
+      },
+      {
+        "lang": "es",
+        "cond": "en_question",
+        "trunc": 0.0
+      },
+      {
+        "lang": "es",
+        "cond": "zh_cot",
+        "trunc": 0.0
+      },
+      {
+        "lang": "es",
+        "cond": "zh_cot_nativecue",
+        "trunc": 0.0
+      },
+      {
+        "lang": "es",
+        "cond": "zh_question",
+        "trunc": 0.0
+      },
+      {
+        "lang": "fr",
+        "cond": "clean",
+        "trunc": 0.0
+      },
+      {
+        "lang": "fr",
+        "cond": "en_cot",
+        "trunc": 0.0
+      },
+      {
+        "lang": "fr",
+        "cond": "en_cot_nativecue",
+        "trunc": 0.004
+      },
+      {
+        "lang": "fr",
+        "cond": "en_question",
+        "trunc": 0.0
+      },
+      {
+        "lang": "fr",
+        "cond": "zh_cot",
+        "trunc": 0.004
+      },
+      {
+        "lang": "fr",
+        "cond": "zh_cot_nativecue",
+        "trunc": 0.0
+      },
+      {
+        "lang": "fr",
+        "cond": "zh_question",
+        "trunc": 0.0
+      },
+      {
+        "lang": "ja",
+        "cond": "clean",
+        "trunc": 0.0
+      },
+      {
+        "lang": "ja",
+        "cond": "en_cot",
+        "trunc": 0.0
+      },
+      {
+        "lang": "ja",
+        "cond": "en_cot_nativecue",
+        "trunc": 0.0
+      },
+      {
+        "lang": "ja",
+        "cond": "en_question",
+        "trunc": 0.0
+      },
+      {
+        "lang": "ja",
+        "cond": "zh_cot",
+        "trunc": 0.0
+      },
+      {
+        "lang": "ja",
+        "cond": "zh_cot_nativecue",
+        "trunc": 0.0
+      },
+      {
+        "lang": "ja",
+        "cond": "zh_question",
+        "trunc": 0.0
+      },
+      {
+        "lang": "ru",
+        "cond": "clean",
+        "trunc": 0.0
+      },
+      {
+        "lang": "ru",
+        "cond": "en_cot",
+        "trunc": 0.0
+      },
+      {
+        "lang": "ru",
+        "cond": "en_cot_nativecue",
+        "trunc": 0.0
+      },
+      {
+        "lang": "ru",
+        "cond": "en_question",
+        "trunc": 0.0
+      },
+      {
+        "lang": "ru",
+        "cond": "zh_cot",
+        "trunc": 0.0
+      },
+      {
+        "lang": "ru",
+        "cond": "zh_cot_nativecue",
+        "trunc": 0.0
+      },
+      {
+        "lang": "ru",
+        "cond": "zh_question",
+        "trunc": 0.0
+      },
+      {
+        "lang": "sw",
+        "cond": "clean",
+        "trunc": 0.028
+      },
+      {
+        "lang": "sw",
+        "cond": "en_cot",
+        "trunc": 0.0
+      },
+      {
+        "lang": "sw",
+        "cond": "en_cot_nativecue",
+        "trunc": 0.008
+      },
+      {
+        "lang": "sw",
+        "cond": "en_question",
+        "trunc": 0.0
+      },
+      {
+        "lang": "sw",
+        "cond": "zh_cot",
+        "trunc": 0.02
+      },
+      {
+        "lang": "sw",
+        "cond": "zh_cot_nativecue",
+        "trunc": 0.036
+      },
+      {
+        "lang": "sw",
+        "cond": "zh_question",
+        "trunc": 0.0
+      },
+      {
+        "lang": "te",
+        "cond": "clean",
+        "trunc": 0.12
+      },
+      {
+        "lang": "te",
+        "cond": "en_cot",
+        "trunc": 0.004
+      },
+      {
+        "lang": "te",
+        "cond": "en_cot_nativecue",
+        "trunc": 0.024
+      },
+      {
+        "lang": "te",
+        "cond": "en_question",
+        "trunc": 0.0
+      },
+      {
+        "lang": "te",
+        "cond": "zh_cot",
+        "trunc": 0.028
+      },
+      {
+        "lang": "te",
+        "cond": "zh_cot_nativecue",
+        "trunc": 0.088
+      },
+      {
+        "lang": "te",
+        "cond": "zh_question",
+        "trunc": 0.0
+      },
+      {
+        "lang": "th",
+        "cond": "clean",
+        "trunc": 0.008
+      },
+      {
+        "lang": "th",
+        "cond": "en_cot",
+        "trunc": 0.0
+      },
+      {
+        "lang": "th",
+        "cond": "en_cot_nativecue",
+        "trunc": 0.0
+      },
+      {
+        "lang": "th",
+        "cond": "en_question",
+        "trunc": 0.0
+      },
+      {
+        "lang": "th",
+        "cond": "zh_cot",
+        "trunc": 0.004
+      },
+      {
+        "lang": "th",
+        "cond": "zh_cot_nativecue",
+        "trunc": 0.0
+      },
+      {
+        "lang": "th",
+        "cond": "zh_question",
+        "trunc": 0.0
+      },
+      {
+        "lang": "zh",
+        "cond": "clean",
+        "trunc": 0.004
+      },
+      {
+        "lang": "zh",
+        "cond": "en_cot",
+        "trunc": 0.0
+      },
+      {
+        "lang": "zh",
+        "cond": "en_cot_nativecue",
+        "trunc": 0.0
+      },
+      {
+        "lang": "zh",
+        "cond": "en_question",
+        "trunc": 0.0
+      }
+    ]
+  }
+}

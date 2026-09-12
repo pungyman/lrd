@@ -6,6 +6,26 @@ from extract import _model_load_kwargs
 from models import ModelSpec
 
 
+def test_pinned_load_preserves_dtype_on_old_and_new_transformers(monkeypatch):
+    from unittest.mock import MagicMock, patch
+    import extract
+    import transformers
+
+    monkeypatch.setenv('LRD_MODEL_REVISION', 'a' * 40)
+    monkeypatch.setattr(extract, '_configure_hf_http', lambda: None)
+    for version, dtype_key in [('4.51.3', 'torch_dtype'), ('5.14.1', 'dtype')]:
+        monkeypatch.setattr(transformers, '__version__', version)
+        tokenizer = MagicMock()
+        tokenizer.pad_token = 'pad'
+        with patch.object(extract.AutoTokenizer, 'from_pretrained', return_value=tokenizer) as tok_load, \
+             patch.object(extract.AutoModelForCausalLM, 'from_pretrained') as model_load:
+            extract.load_model_and_tokenizer(Config(), 'cpu', spec=ModelSpec())
+        assert tok_load.call_args.kwargs['revision'] == 'a' * 40
+        assert model_load.call_args.kwargs['revision'] == 'a' * 40
+        assert model_load.call_args.kwargs[dtype_key] == Config().dtype
+        assert ('dtype' if dtype_key == 'torch_dtype' else 'torch_dtype') not in model_load.call_args.kwargs
+
+
 def test_default_spec_is_backward_compatible():
     cfg = Config()
     tok_kwargs, model_kwargs = _model_load_kwargs(cfg, ModelSpec())
