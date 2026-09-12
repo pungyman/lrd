@@ -8,13 +8,12 @@ Low-dimensional activation edits can causally steer high-level model behavior
 \citep{turner2023steering,rimsky2024steering}. A language-subspace intervention nevertheless
 requires more than choosing a direction. It also chooses how
 many directions to retain, how to transform activation components along those directions, and
-how strongly to apply that transformation. Each choice asks a different scientific question.
-Changing the construction recipe tests whether an effect belongs to one estimator or to a
-broader notion of language variation. Rank varies the dimensionality of the edited span;
-its behavioral effect also depends on the resulting edit magnitude. The operator distinguishes
+how strongly to apply that transformation. Each choice entails a separate scientific question.
+Changing the construction method tests whether an effect belongs to one estimator or to a
+broader notion of language variation. Rank varies the size of the subspace;
+while its behavioral effect also depends on the magnitude of the edit. The operator distinguishes
 orthogonal projection from covariance-aware
-oblique removal and signal-to-noise-weighted shrinkage. Strength, which we report as dose,
-reveals whether an effect is local or appears only under aggressive editing.
+oblique removal and signal-to-noise-weighted shrinkage.
 
 We sample these axes on Qwen2.5.
 The two subspace recipes are \AlgOne{} and \DiffPCA{}; ranks span 1, 4, and 10, with rank 32
@@ -29,9 +28,7 @@ layers 10--19 and $-0.3$ at layers 20--27. We additionally target 0.5, 1.5, and 
 construction--operator's reference edit energy, calibrated on \MATHD{} activations without
 observing \MGSM{} outcomes. Rank varies at the reference coefficients; dose varies at rank ten.
 These slices hold the layer bands and their coefficient ratio fixed, rather than crossing all
-choices exhaustively. Together they yield 37 configurations plus a no-intervention baseline,
-or 104,500 responses across 11 languages and 250 problems. Each configuration follows a
-prespecified procedure; energy calibration can give different coefficient magnitudes by language.
+choices exhaustively. Together they yield 37 configurations plus a no-intervention baseline.
 
 \subsection{Relationship to the published intervention}
 
@@ -45,30 +42,20 @@ their outcomes depend on the evaluation criterion. The added behavioral question
 correctness and target-language output improve on the same responses. Our protocol differs
 from the published one, so the fidelity losses below do not explain their published gains.
 
-\subsection{Correctness together with response language}
+\subsection{Joint evaluation changes the preferred intervention}
 
-Let $C_i$ indicate a correct final numerical answer and $F_i$ indicate that the detected
-response language matches the original problem's language. We report
-\begin{equation}
-  A=\mathbb{E}[C_i],\quad F=\mathbb{E}[F_i],\quad
-  J=\mathbb{E}[C_iF_i].
-  \label{eq:joint}
-\end{equation}
-We call $J$ \emph{joint accuracy}. Separate averages of correctness and fidelity do not
-identify how many individual responses satisfy both; $J$ measures that conjunction and is
-not the product $AF$. It is a task-specific success measure for correct, target-language
-output, rather than a complete measure of multilingual ability or explanation quality.
-
-We average equally across languages and compare each configuration with the no-intervention baseline using paired
-pointwise 95\% bootstrap intervals. Holm-adjusted $p$-values correct the 37 baseline
-comparisons separately within each metric and language pool (Appendix~\ref{app:stats}).
+We report answer accuracy, response-language fidelity, and \emph{joint accuracy}---the fraction
+of responses that are both correct and in the original problem language. Joint accuracy is
+computed response by response, not as the product of aggregate accuracy and fidelity;
+it measures correct, target-language output, not overall multilingual ability or explanation quality.
+We use equally weighted language means with paired 95\% bootstrap intervals and
+multiplicity-adjusted tests (Appendix~\ref{app:stats}).
 
 \begin{table}[t]
   \centering
   {\small\input{figures/tab_grid_rewrite}}
-  \caption{\AlgOne{} projection on Qwen2.5 across eleven languages. The baseline is in percent;
-  other rows show percentage-point changes. Acc.: correct answers; Lang.: original-language
-  answers; Joint: both.}
+  \caption{No intervention and the \AlgOne{} configurations with the highest accuracy and joint
+  accuracy on Qwen2.5 across eleven languages.}
   \label{tab:grid}
 \end{table}
 
@@ -88,38 +75,33 @@ comparisons separately within each metric and language pool (Appendix~\ref{app:s
 \begin{table*}[t]
   \centering
   {\setlength{\tabcolsep}{3pt}\small\input{figures/tab_intervention_prompt_rewrite}}
-  \caption{Interventions and prompting on nine \MGSM{} languages, excluding English and Chinese.
-  Values are percentage-point changes from each method's baseline; metrics follow
-  Table~\ref{tab:grid}. Dashes mean unavailable results. Output limits
-  differ across methods (Appendix~\ref{app:prompt}).}
+  \caption{Published intervention gains and prompt controls on nine \MGSM{} languages,
+  excluding English and Chinese. Values are percentage-point changes from each method's own
+  baseline. Zhao et al.'s accuracy gains are re-averaged from their Table~1; joint scores
+  are unavailable. Lang. and Joint denote response-language fidelity and joint accuracy.
+  Dashes indicate unavailable results. Protocol differences and fidelity conventions are
+  detailed in Appendix~\ref{app:prompt}.}
   \label{tab:prompt}
 \end{table*}
 
-\subsection{Joint evaluation changes the preferred intervention}
+Selecting by accuracy alone favors an intervention that produces fewer correct answers in the
+requested language. The accuracy-leading rank-ten \AlgOne{} projection loses joint accuracy;
+rank-one projection instead improves correctness while largely preserving response language
+(Table~\ref{tab:grid}). Joint evaluation therefore changes which intervention is preferred,
+not just how its gains are reported.
 
-The settings that improve answer accuracy most are not those that produce more correct answers
-in the target language (Table~\ref{tab:grid}). Rank-ten \AlgOne{} projection at half dose
-gives the largest accuracy gain: 2.95 percentage points (pointwise 95\% interval: 1.53 to 4.36). Yet it
-loses 19.24 fidelity points and 8.80 joint points. The reference configuration shows the same
-pattern, gaining 2.00 accuracy points while losing 12.51 joint points. In both cases, higher
-answer accuracy comes with fewer correct, target-language responses.
+The rank-one setting at the reference coefficients yields the only joint-accuracy gain that
+survives multiplicity correction (adjusted $p=0.045$). This supports a narrow conclusion:
+an intervention can improve correct, target-language output within the evaluated grid.
+The evidence does not extend to the pooled lower-resource subset, where no accuracy or joint
+gain survives the same correction.
 
-Reducing the rank to one changes that outcome. \AlgOne{} projection at the reference coefficients
-improves joint accuracy by 1.60 points (pointwise 95\% interval: 0.44 to 2.76; adjusted $p=0.045$).
-It improves accuracy while keeping fidelity within 0.51 points of baseline, and is the only
-joint-accuracy gain that survives multiplicity correction. This is positive evidence within
-the evaluated grid. No pooled lower-resource accuracy or joint gain survives the same correction
-under the 512-token protocol.
-
-Figure~\ref{fig:grid} places this contrast within the wider design. All three positive joint
+Figure~\ref{fig:grid} places this contrast within the wider design space. All three positive joint
 changes occur at rank one. Because rank also changes edit magnitude at fixed coefficients,
 this pattern does not establish an intrinsically one-dimensional mechanism. At rank 32,
 \DiffPCA{} sharply reduces both accuracy and joint accuracy under every operator. Oblique
 removal and Wiener shrinkage do not improve on the joint winner in these slices.
-The useful configurations depend on whether success includes response language; their
-frequency in this unbalanced grid is not a general success rate for arbitrary interventions.
 
 A supplementary six-model analysis also finds that joint gains depend strongly on the
-model's baseline response-language behavior (Appendix~\ref{app:generality}). It uses a different
-intervention collection and is not an independent replication of the complete grid.
+model's baseline response-language behavior (Appendix~\ref{app:generality}).
 We next ask whether prompt language cues offer a simpler route to accuracy gains.

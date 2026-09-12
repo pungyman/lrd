@@ -226,14 +226,12 @@ French, Japanese, Russian, Swahili, Telugu, and Thai. For context, re-averaging 
 language-level accuracies in Table~1 of \citet{zhao2025less} on this set yields gains of
 0.93 points for Qwen2.5, 1.38 for Qwen3, and 2.40 for R1-Distill. Their Qwen3 row uses
 thinking mode; no corresponding non-thinking result is given.
-Our Qwen2.5 grid column retains the rank-ten, half-dose configuration selected on the full
-eleven-language grid and recomputes its delta on these nine languages without reselection.
 Each method is compared with its own baseline, not with another study's absolute score.
 Published joint scores and language-level fidelity values cannot be recovered from that table.
 
 In Table~\ref{tab:prompt}, prompt language scores exclude responses whose language could not
-be identified. The grid's language scores and all joint scores count these responses as
-failures. Thus, prompt fidelity is conditional on an identifiable output language,
+be identified; all joint scores count these responses as failures. Thus, prompt fidelity
+is conditional on an identifiable output language,
 $F_{\rm det}=\Pr(F_i=1\mid\text{language identified})$, whereas the grid's strict $F$
 includes all responses in its denominator.
 The English-pivot fidelity in Table~\ref{tab:prompt-detail} is strict for Qwen2.5 and

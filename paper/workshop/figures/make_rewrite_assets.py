@@ -464,19 +464,6 @@ def intervention_prompt_table() -> None:
         ("Qwen3-8B_nothink", "Qwen3 (no thinking)", None),
         ("DeepSeek-R1-Distill-Qwen-7B", "R1-Distill", "DeepSeek-R1-Distill-Qwen-7B"),
     ]
-    grid_path = ROOT / "results/E9/joint_perlang_Qwen2.5-7B-Instruct.csv"
-    grid = {}
-    with grid_path.open() as fh:
-        for row in csv.DictReader(fh):
-            grid.setdefault(row["cond"], {})[row["lang"]] = row
-    # Keep the configuration selected on the full 11-language grid fixed.
-    grid_condition = "e9_alg1_proj_r10_d050"
-    grid_delta = {
-        metric: 100 * statistics.fmean(
-            float(grid[grid_condition][lang][col]) - float(grid["clean"][lang][col])
-            for lang in languages
-        ) for metric, col in (("accuracy", "acc"), ("fidelity", "fid_strict"), ("joint", "joint"))
-    }
     records, tex_rows = {}, []
     for tag, label, joint_tag in specs:
         path = ROOT / "results/E8" / f"promptctl_agg_{tag}.csv"
@@ -516,23 +503,21 @@ def intervention_prompt_table() -> None:
                 pub["intervention"][order.index(lang)] - pub["clean"][order.index(lang)]
                 for lang in languages
             )
-        record["grid_delta"] = grid_delta if tag == "Qwen2.5-7B-Instruct" else None
         records[tag] = record
 
         def pp(value):
             return "--" if value is None else f"${value:+.2f}$"
 
-        cells = [grid_delta[m] if record["grid_delta"] else None
-                 for m in ("accuracy", "fidelity", "joint")]
+        cells = [record["zhao_accuracy_delta"]]
         cells += [record["pivots"][p][m] for p in ("en", "zh")
                   for m in ("accuracy", "fidelity", "joint")]
         tex_rows.append(label + " & " + " & ".join(pp(v) for v in cells) + r" \\")
 
-    write(HERE / "tab_intervention_prompt_rewrite.tex", r"""\begin{tabular}{@{}lrrrrrrrrr@{}}
+    write(HERE / "tab_intervention_prompt_rewrite.tex", r"""\begin{tabular}{@{}lrrrrrrr@{}}
 \toprule
-& \multicolumn{3}{c}{Grid accuracy winner} & \multicolumn{3}{c}{English prompt pivot} & \multicolumn{3}{c}{Chinese prompt pivot} \\
-\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(l){8-10}
-Model & Acc. & Lang. & Joint & Acc. & Lang. & Joint & Acc. & Lang. & Joint \\
+& \citet{zhao2025less} & \multicolumn{3}{c}{English prompt pivot} & \multicolumn{3}{c}{Chinese prompt pivot} \\
+\cmidrule(lr){2-2}\cmidrule(lr){3-5}\cmidrule(l){6-8}
+Model & Acc. & Acc. & Lang. & Joint & Acc. & Lang. & Joint \\
 \midrule
 """ + "\n".join(tex_rows) + "\n\\bottomrule\n\\end{tabular}")
     write(PAPER / "numbers/intervention_prompt_comparison.json", json.dumps({
@@ -541,11 +526,7 @@ Model & Acc. & Lang. & Joint & Acc. & Lang. & Joint & Acc. & Lang. & Joint \\
         "languages": languages,
         "published_source": published["source_url"],
         "published_table": "Table 1; per-language accuracy rows re-averaged on this basis",
-        "grid_source": str(grid_path.relative_to(ROOT)),
-        "grid_condition": grid_condition,
-        "grid_selection_basis": "all 11 MGSM languages; no reselection on the nine-language basis",
         "fidelity_conventions": {
-            "grid": "strict: unidentified outputs count as failures",
             "prompt_pivots": "conditional on an identifiable output language",
             "joint": "strict for every available joint score",
         },

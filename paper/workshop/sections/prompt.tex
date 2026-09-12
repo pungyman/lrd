@@ -1,33 +1,30 @@
 % Continues Section 5; this file is kept separate only for source organization.
-\subsection{Can prompting offer similar gains?}
+\subsection{Accuracy gains do not identify disentanglement}
 \label{sec:prompt}
 
-If a causal intervention helps by steering reasoning toward a stronger pivot language, could
-a small change to the prompt offer similar gains? We test a simple alternative: keep the math
-problem in its original language, but present the eight worked examples and answer cue in
-English or Chinese. These cues encourage the model to continue in the pivot language without
-modifying its activations. We evaluate Qwen2.5, Qwen3 with and without thinking, and R1-Distill,
-asking whether correctness improves and whether answers still use the original problem language.
+Can the accuracy gains attributed to language--reasoning disentanglement also arise from
+ordinary prompt cues? We keep the problem in its original language and switch only the eight
+worked examples and answer cue to English or Chinese. For each model shared with
+\citet{zhao2025less}, at least one pivot yields an accuracy gain comparable to or larger than
+their published intervention gain (Table~\ref{tab:prompt}). If target-language fidelity is
+set aside, a simple prompt change can therefore reproduce gains of this scale. This is a
+comparison of behavioral effects across protocols, not a controlled ranking of methods
+(Appendix~\ref{app:prompt}).
 
-Table~\ref{tab:prompt} reports within-protocol changes on a common set of nine languages,
-excluding both pivots. Prompt changes produce modest accuracy gains: the Chinese pivot adds
-3.42 points on Qwen2.5 and 2.58 on R1-Distill.
-Qwen3 instead benefits more from English: in thinking mode, switching to Chinese reverses the
-sign of the effect. The table compares changes within each protocol; the differing generation
-settings preclude a controlled ranking of the methods.
+One possible explanation is that pivot cues favor familiar solution patterns already available
+to the model, changing which computations it recruits without requiring an explicit separation
+of language and reasoning. The model-dependent pivot preference fits this account: English
+and Chinese are not interchangeable, and Chinese hurts accuracy in thinking-mode Qwen3 despite
+strongly shifting response language. Language switching alone is therefore insufficient to
+explain the gains. Translating the problem as well produces much larger improvements
+(Appendix~\ref{app:prompt}), suggesting that access to the problem's meaning may be another
+bottleneck that output cues leave unresolved.
 
-The response-language changes are substantial. On Qwen2.5, the Chinese pivot loses 58.22 joint
-points under its own protocol. The fixed grid winner loses 11.33 joint points on these nine
-languages. Both pivots reduce joint accuracy on Qwen2.5 and
-R1-Distill; Qwen3 also loses substantial fidelity, although its joint scores are unavailable.
-Prompting can therefore also yield modest accuracy gains, with substantial costs to
-target-language output. This supports prompting as a relevant comparison for activation
-interventions, but does not establish that either method improves accuracy by changing the
-language of internal reasoning.
-
-We also ask what happens when the problem itself is given in English or Chinese, using
-translations already provided by the benchmark. With English, accuracy rises by
-14.09--32.58 percentage points across the four model settings, but responses no longer
-preserve the original language. Solving a translated problem can therefore help with
-correctness, while leaving the challenge of answering in the user's language unresolved.
-Appendix~\ref{app:prompt} gives the translation results and details of the prompt comparisons.
+The fidelity losses expose the distinction between eliciting a correct solution and delivering
+it in the requested language: both pivots reduce joint accuracy wherever it is available.
+This does not show that prompting and activation edits share a mechanism, or that emitted
+language reveals the language of latent computation. It shows that accuracy gains alone do
+not distinguish disentanglement from a change in how existing capabilities are elicited.
+A mechanistic test would need to isolate the proposed mediating representation---for example,
+by testing whether perturbing it selectively blocks the gain under both prompting and activation
+editing while controlling response language.
