@@ -43,6 +43,13 @@ Scored on the frozen test half by default; `PC_SPLIT=all` scores all 250, which 
 The split protects a TUNED hyperparameter and C3 tunes nothing, so `all` is correct whenever these
 numbers meet E9's on one axis -- the frozen half runs ~3 points easier (0.634 vs 0.604).
 
+New campaign options: PC_CHUNK_SIZE=25 enables atomic resumable generation shards;
+PC_RUN_LABEL keeps runs separate; PC_SEED selects the sampling replicate;
+PC_REQUIRE_NATIVE=1 adds an explicit target-language instruction with pivot prompts;
+PC_CONDITIONS selects a comma-separated subset including clean; PC_N caps items per language.
+Sharded runs use deterministic per-shard seeds and are a new protocol, not bitwise reproductions
+of historical unsharded runs. Every new run also writes strict per-language joint scores.
+
 Output: results/E8/promptctl_items_<tag>.csv   per-item rows, all three conditions
         results/E8/promptctl_agg_<tag>.csv     per (task, lang, cond) acc + fidelity + CI
         results/E8/promptctl_paired_<tag>.csv  en_cot - clean and en_question - clean, paired
@@ -67,6 +74,8 @@ passes no dtype, so `VllmRunner` uses its own bfloat16 default (identical to thi
 from __future__ import annotations
 
 import os
+import re
+from dataclasses import asdict, replace
 import pathlib
 import sys
 
@@ -83,8 +92,10 @@ from evaluate import aggregate, paired_delta, run_eval
 from extract import load_model_and_tokenizer
 from models import model_spec
 from prompts import build_mgsm_prompt
+from prompt_checkpoint import ensure_manifest, exclusive_run, fingerprint, shard_seed
 
-set_seeds(0)
+SEED = int(os.environ.get("PC_SEED", "0"))
+set_seeds(SEED)
 
 _DT = {"bf16": torch.bfloat16, "fp16": torch.float16, "fp32": torch.float32}[
     os.environ.get("HTH_DTYPE", "bf16")]
@@ -113,6 +124,19 @@ MAX_NEW = int(_PC_MAX_NEW_ENV) if _PC_MAX_NEW_ENV else (_SPEC.max_new_tokens or 
 _THINK_ENV = os.environ.get("E5_ENABLE_THINKING")
 OUT_TAG = TAG if _THINK_ENV is None else (
     f"{TAG}_{'think' if _THINK_ENV not in ('', '0', 'false', 'False') else 'nothink'}")
+RUN_LABEL = os.environ.get("PC_RUN_LABEL", "").strip()
+if RUN_LABEL and not re.fullmatch(r"[A-Za-z0-9_-]+", RUN_LABEL):
+    raise ValueError("PC_RUN_LABEL must contain only letters, digits, underscore or hyphen")
+if RUN_LABEL:
+    OUT_TAG += "_" + RUN_LABEL
+elif SEED:
+    OUT_TAG += f"_seed{SEED}"
+CHUNK = int(os.environ.get("PC_CHUNK_SIZE", "0"))
+if CHUNK < 0:
+    raise ValueError("PC_CHUNK_SIZE must be nonnegative")
+REQUIRE_NATIVE = os.environ.get("PC_REQUIRE_NATIVE", "0") == "1"
+LANGUAGE_NAMES = dict(bn="Bengali", de="German", en="English", es="Spanish", fr="French",
+                      ja="Japanese", ru="Russian", sw="Swahili", te="Telugu", th="Thai", zh="Chinese")
 # Which problems to score. `test` = the frozen seeded half (125/lang), the split every A1 number
 # uses; `all` = all 250, which is what E9 scores. The split exists to protect a TUNED
 # hyperparameter (lambda was selected on dev in E6) and C3 tunes nothing -- three fixed prompts, no
@@ -232,6 +256,23 @@ def build_items() -> dict[str, list[BenchItem]]:
             # `split_dev_test` keys on meta["id"], whose prefix is constant within a language, so
             # the seeded permutation picks the SAME indices in every language and every condition.
             conds[k].extend(v if SPLIT == "all" else split_dev_test(v, dev_frac=0.5, seed=0)[1])
+    if REQUIRE_NATIVE:
+        for p in PIVOTS:
+            conds[f"{p}_cot_target"] = [replace(it, prompt=(
+                f"Give your final answer and its explanation in {LANGUAGE_NAMES[it.lang]}.\n\n"
+                + it.prompt)) for it in conds[f"{p}_cot"]]
+    selected = os.environ.get("PC_CONDITIONS", "").strip()
+    if selected:
+        names = [x.strip() for x in selected.split(",")]
+        if "clean" not in names or set(names) - set(conds):
+            raise ValueError("PC_CONDITIONS must include clean and name existing conditions")
+        conds = {k: conds[k] for k in names}
+    limit = int(os.environ.get("PC_N", "0"))
+    if limit < 0:
+        raise ValueError("PC_N must be nonnegative")
+    if limit:
+        conds = {k: [it for lang in LANGS for it in [x for x in v if x.lang == lang][:limit]]
+                 for k, v in conds.items()}
     return conds
 
 def main() -> None:
@@ -291,19 +332,66 @@ def main() -> None:
               flush=True)
     else:
         model, tok = load_model_and_tokenizer(cfg, device)
+    from importlib.metadata import version, PackageNotFoundError
+    versions = {}
+    for package in ("torch", "transformers", "vllm", "langdetect", "pandas"):
+        try:
+            versions[package] = version(package)
+        except PackageNotFoundError:
+            versions[package] = None
     frames = []
-    for cond, items in conds.items():
-        print(f"--- {cond}: {len(items)} items", flush=True)
-        df = run_eval(model, tok, items, hooks=None, cond=cond, device=device,
-                      max_new_tokens=MAX_NEW, model_name=cfg.model_name,
-                      batch_size=int(os.environ["E5_EVAL_BATCH"]) if os.environ.get("E5_EVAL_BATCH") else None,
-                      max_batch_tokens=int(os.environ["E5_EVAL_MAX_BATCH_TOKENS"])
-                      if os.environ.get("E5_EVAL_MAX_BATCH_TOKENS") else None)
-        frames.append(df)
-
-    items_df = pd.concat(frames, ignore_index=True)
-    items_df.to_csv(OUT / f"promptctl_items_{OUT_TAG}.csv", index=False)
-    finalize(items_df)
+    checkpoint = None
+    if CHUNK:
+        manifest = dict(versions=versions, model=cfg.model_name, revision=getattr(tok, "init_kwargs", {}).get("_commit_hash"),
+                        tokenizer=fingerprint(tok.get_vocab()), template=str(tok.chat_template),
+                        engine=ENGINE, seed=SEED, chunk_size=CHUNK, max_new=MAX_NEW,
+                        thinking=_THINK_ENV, decode=asdict(_SPEC.gen), dtype=str(cfg.dtype),
+                        keep_trace=os.environ.get("E5_KEEP_TRACE", ""),
+                        batch=os.environ.get("E5_EVAL_BATCH"),
+                        batch_tokens=os.environ.get("E5_EVAL_MAX_BATCH_TOKENS"),
+                        prompts=fingerprint({k: [(it.meta["id"], it.prompt, it.gold) for it in v]
+                                             for k, v in conds.items()}),
+                        code=fingerprint({name: (_root / name).read_text() for name in
+                            ("scripts/e8_prompt_control.py", "src/evaluate.py", "src/vllm_backend.py",
+                             "src/scoring.py", "src/corpus.py", "src/models.py", "src/prompt_checkpoint.py")}))
+        checkpoint = ensure_manifest(OUT / "promptctl_shards" / OUT_TAG, manifest)
+    with exclusive_run(checkpoint):
+        for cond, items in conds.items():
+            groups = [("all", items)] if not CHUNK else [
+                (lang, [it for it in items if it.lang == lang]) for lang in LANGS]
+            for lang, group in groups:
+                size = CHUNK or max(1, len(group))
+                for start in range(0, len(group), size):
+                    batch = group[start:start + size]
+                    path = checkpoint / f"{cond}_{lang}_{start:05d}.csv.gz" if checkpoint else None
+                    if path and path.exists():
+                        df = pd.read_csv(path, keep_default_na=False)
+                        if df.id.tolist() != [it.meta["id"] for it in batch] or set(df.cond) != {cond}:
+                            raise ValueError(f"Invalid checkpoint rows: {path}")
+                    else:
+                        chunk_seed = shard_seed(SEED, cond, lang, start) if CHUNK else SEED
+                        if CHUNK or SEED:
+                            set_seeds(chunk_seed)
+                        print(f"--- {cond}/{lang}/{start}: {len(batch)} items seed={chunk_seed}", flush=True)
+                        df = run_eval(model, tok, batch, hooks=None, cond=cond, device=device,
+                                      max_new_tokens=MAX_NEW, model_name=cfg.model_name,
+                                      gen=replace(_SPEC.gen, seed=chunk_seed),
+                                      batch_size=int(os.environ["E5_EVAL_BATCH"]) if os.environ.get("E5_EVAL_BATCH") else None,
+                                      max_batch_tokens=int(os.environ["E5_EVAL_MAX_BATCH_TOKENS"])
+                                      if os.environ.get("E5_EVAL_MAX_BATCH_TOKENS") else None)
+                        df["run_seed"] = SEED
+                        df["generation_seed"] = chunk_seed
+                        if path:
+                            tmp = path.with_suffix(".tmp")
+                            df.to_csv(tmp, index=False, compression="gzip")
+                            tmp.replace(path)
+                    frames.append(df)
+        items_df = pd.concat(frames, ignore_index=True)
+        dest = OUT / f"promptctl_items_{OUT_TAG}.csv"
+        tmp = dest.with_suffix(".tmp")
+        items_df.to_csv(tmp, index=False)
+        tmp.replace(dest)
+        finalize(items_df)
 
 
 def finalize(items_df: pd.DataFrame) -> None:
@@ -312,6 +400,18 @@ def finalize(items_df: pd.DataFrame) -> None:
     Split out so `PC_FROM_ITEMS` can re-enter here against a per-item CSV that already exists. The
     per-item file is written by `main` BEFORE this runs, so a raise in here never costs generations.
     """
+    # Strict fidelity and joint accuracy: unidentified output languages count as failures.
+    strict = items_df.copy()
+    strict["fidelity_strict"] = strict.output_lang.eq(strict.lang)
+    if strict.correct.dtype == object:
+        strict["correct"] = strict.correct.astype(str).str.lower().map({"true": True, "false": False, "1": True, "0": False})
+        if strict.correct.isna().any():
+            raise ValueError("Unrecognized correctness labels")
+    strict["joint"] = strict.correct.astype(bool) & strict.fidelity_strict
+    strict.groupby(["model", "lang", "cond"]).agg(
+        n=("correct", "size"), accuracy=("correct", "mean"),
+        fidelity_strict=("fidelity_strict", "mean"), joint=("joint", "mean")
+    ).reset_index().to_csv(OUT / f"promptctl_joint_{OUT_TAG}.csv", index=False)
     # aggregate() groups by (model, task, lang) ONLY and copies `cond` from the first row, so it
     # must be called per condition -- passing a multi-condition frame silently mislabels rows.
     # Same pattern as e7_fixed_headtohead.py / e6_phase2_behavioral.py.

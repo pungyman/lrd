@@ -80,3 +80,8 @@ exports/*
 !exports/e8c3_promptctl_Qwen2.5-7B-Instruct_2026-08-26/
 !exports/e8c3_promptctl_Qwen2.5-7B-Instruct_2026-08-29/
 !exports/e8c3_promptctl_DeepSeek-R1-Distill-Qwen-7B_2026-09-02/
+
+# Resumable prompt generations and boundary activations: bank in HF, not Git.
+results/E8/promptctl_shards/
+results/GLM/**/activations.pt
+results/E8/promptctl_items_*.tmp

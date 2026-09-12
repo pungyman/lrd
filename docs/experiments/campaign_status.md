@@ -10,6 +10,20 @@ conversation is lost. Keep entries dated, keep the newest at the top of each sec
 anything that hardens into a design decision over to
 [`decisions.md`](decisions.md) (or, if still undecided, [`open.md`](../../open.md)).
 
+## Laptop preparation: GLM campaign (2026-09-12)
+
+The user authorized preparing and pushing a GLM-Z1-9B-0414 campaign and a Prajna handoff.
+No cluster jobs have been launched or cancelled from the laptop. See
+[the run plan](glm_prajna_campaign.md) and [the user handoff prompt](glm_prajna_prompt.md).
+The new positional-interpreter wrapper covers smoke, extraction, both E3 sweeps, E10,
+prompt controls, a seed replicate and a descriptive thinking-prefix boundary check.
+Prompt controls now optionally checkpoint per 25-item shard with configuration fingerprints,
+retain full traces in this campaign, and export strict joint scores. Historical defaults stay
+unsharded; new runs are labeled separately. The Qwen3 recovery helper checks ID pairing,
+coverage and both original marginals before deriving joint scores. All GPU compatibility and
+runtime estimates still need validation on Prajna. The historical cluster state below has not
+been refreshed from this Mac.
+
 Last updated: **2026-09-04** (morning), by a Prajna session that confirmed the E10 L21 re-run
 (301775) landed `rc=0` overnight and banked it: 36/36 layers, 266 rows, 11 h 24 m on `cn42-l40`.
 The read-out is in PICK UP HERE Step 4 — the layer slice reproduces the L20 run **bit-exactly**
