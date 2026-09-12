@@ -47,6 +47,13 @@ runs/
 .DS_Store
 __MACOSX/
 
+# Local Overleaf bridge checkout; keep its independent Git history out of this repository.
+/.overleaf-sync/
+
+# Local paper builds, rendered review pages, and standalone export bundles.
+/tmp/
+/output/overleaf/
+
 food_for_thought.md
 
 # E8 joint-metric working copies of per-item CSVs (canonical copies live on
