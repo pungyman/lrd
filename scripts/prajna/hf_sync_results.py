@@ -110,7 +110,19 @@ def main() -> int:
         sys.path.insert(0, str(REPO / "src"))
         from config import Config
         from extract import acts_cache_path, upload_acts
-        cfg = Config(model_name=(os.environ.get("LRD_MODEL") or f"Qwen/{tag}"),
+        # LRD_MODEL must not silently override an explicit --tag. `prajna_env.sh` exports a
+        # DEFAULT model, so a login-node shell that sourced it will happily point --acts at a
+        # different model's cache than the one --tag names, and bank tens of GB of the wrong
+        # artifact without a word. Observed: `--tag GLM-Z1-9B-0414` began uploading
+        # acts_Qwen2.5-3B-Instruct_n7500 (24.3 GB). Fail loud on a mismatch instead.
+        env_model = os.environ.get("LRD_MODEL")
+        if env_model and env_model.split("/")[-1] != tag:
+            print(f"  acts: REFUSING to bank — LRD_MODEL={env_model} resolves to tag "
+                  f"'{env_model.split('/')[-1]}' but --tag is '{tag}'. Set LRD_MODEL to the "
+                  f"matching model (or unset it) so the cache path matches the tag.",
+                  file=sys.stderr)
+            return 1
+        cfg = Config(model_name=(env_model or f"Qwen/{tag}"),
                      n_samples=int(args.n_samples))
         pt = acts_cache_path(cfg)
         if pt.exists():
