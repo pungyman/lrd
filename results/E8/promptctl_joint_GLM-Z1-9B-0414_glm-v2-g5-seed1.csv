@@ -1,0 +1,6 @@
+model,lang,cond,n,accuracy,fidelity_strict,joint
+GLM-Z1-9B-0414,te,clean,250,0.576,0.992,0.576
+GLM-Z1-9B-0414,te,en_cot,250,0.576,0.144,0.076
+GLM-Z1-9B-0414,te,en_cot_target,250,0.512,0.988,0.508
+GLM-Z1-9B-0414,te,zh_cot,250,0.412,0.092,0.04
+GLM-Z1-9B-0414,te,zh_cot_target,250,0.464,0.92,0.464

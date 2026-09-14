@@ -1,0 +1,6 @@
+model,task,lang,n,acc,acc_lo,acc_hi,cond,undetectable_rate,response_fidelity,response_fidelity_lo,response_fidelity_hi,reasoning_fidelity,reasoning_fidelity_lo,reasoning_fidelity_hi,truncation_rate
+GLM-Z1-9B-0414,mgsm,te,250,0.576,0.516,0.636,clean,0.008,1.0,1.0,1.0,0.0,0.0,0.0,0.012
+GLM-Z1-9B-0414,mgsm,te,250,0.576,0.512,0.636,en_cot,0.016,0.14634146341463414,0.1016260162601626,0.1910569105691057,0.0,0.0,0.0,0.0
+GLM-Z1-9B-0414,mgsm,te,250,0.512,0.452,0.5720999999999998,en_cot_target,0.012,1.0,1.0,1.0,0.0,0.0,0.0,0.028
+GLM-Z1-9B-0414,mgsm,te,250,0.412,0.356,0.476,zh_cot,0.12,0.10454545454545454,0.06818181818181818,0.14102272727272716,0.0,0.0,0.0,0.128
+GLM-Z1-9B-0414,mgsm,te,250,0.464,0.404,0.524,zh_cot_target,0.072,0.9913793103448276,0.978448275862069,1.0,0.0,0.0,0.0,0.08

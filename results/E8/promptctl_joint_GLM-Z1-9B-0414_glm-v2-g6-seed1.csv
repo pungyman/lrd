@@ -1,0 +1,12 @@
+model,lang,cond,n,accuracy,fidelity_strict,joint
+GLM-Z1-9B-0414,en,clean,250,0.96,0.996,0.956
+GLM-Z1-9B-0414,en,zh_cot,250,0.948,0.108,0.108
+GLM-Z1-9B-0414,en,zh_cot_target,250,0.956,0.144,0.132
+GLM-Z1-9B-0414,sw,clean,250,0.556,0.988,0.556
+GLM-Z1-9B-0414,sw,en_cot,250,0.452,0.168,0.088
+GLM-Z1-9B-0414,sw,en_cot_target,250,0.416,0.984,0.416
+GLM-Z1-9B-0414,sw,zh_cot,250,0.316,0.14,0.072
+GLM-Z1-9B-0414,sw,zh_cot_target,250,0.292,0.568,0.18
+GLM-Z1-9B-0414,zh,clean,250,0.904,0.992,0.904
+GLM-Z1-9B-0414,zh,en_cot,250,0.9,0.244,0.208
+GLM-Z1-9B-0414,zh,en_cot_target,250,0.888,0.928,0.832

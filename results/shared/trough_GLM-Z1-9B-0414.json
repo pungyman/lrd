@@ -1,0 +1,14 @@
+{
+  "model": "zai-org/GLM-Z1-9B-0414",
+  "model_tag": "GLM-Z1-9B-0414",
+  "n": 7500,
+  "trough_layer": 20,
+  "rho_min": 0.414776,
+  "relative_depth": 0.5128,
+  "global_argmin_layer": 20,
+  "subspace": "alg1",
+  "rank": 10,
+  "column": "rho_perprompt",
+  "source_csv": "E3_rank_sweep_math_GLM-Z1-9B-0414_n7500.csv",
+  "created": "2026-09-13T14:02:13+00:00"
+}

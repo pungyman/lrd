@@ -1,0 +1,9 @@
+model,task,lang,n,acc_a,acc_b,delta,delta_lo,delta_hi,low_resource,contrast
+GLM-Z1-9B-0414,mgsm,te,250,0.36,0.54,0.18,0.12,0.24,True,en_cot-clean
+GLM-Z1-9B-0414,mgsm,te,250,0.36,0.968,0.608,0.5479000000000002,0.668,True,en_question-clean
+GLM-Z1-9B-0414,mgsm,te,250,0.36,0.54,0.18,0.12,0.244,True,en_cot_nativecue-clean
+GLM-Z1-9B-0414,mgsm,te,250,0.36,0.468,0.108,0.04,0.172,True,zh_cot-clean
+GLM-Z1-9B-0414,mgsm,te,250,0.36,0.876,0.516,0.4519000000000001,0.584,True,zh_question-clean
+GLM-Z1-9B-0414,mgsm,te,250,0.36,0.54,0.18,0.124,0.24,True,zh_cot_nativecue-clean
+GLM-Z1-9B-0414,mgsm,te,250,0.36,0.536,0.176,0.108,0.24,True,en_cot_target-clean
+GLM-Z1-9B-0414,mgsm,te,250,0.36,0.448,0.088,0.02,0.152,True,zh_cot_target-clean

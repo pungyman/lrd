@@ -1,7 +1,7 @@
 {
   "repo": "MO-AI-Research/LRD-E7-prajna",
   "private": true,
-  "revision": "959deb9b1e9678d162e8ed351767e20be94a1e79",
+  "revision": "dc55517adb8ce0f7887e95e7d3049aa301d731cd",
   "files": [
     {
       "path": "results/GLM/GLM-Z1-9B-0414/environment/model_revision.txt",
@@ -11,14 +11,38 @@
     },
     {
       "path": "results/GLM/GLM-Z1-9B-0414/environment/pip-freeze.txt",
-      "bytes": 3701,
-      "sha256": "f32f15787e1f7a9211d466445a32ea9351b022acaeb6818722cb606689b892ff",
+      "bytes": 3722,
+      "sha256": "0d2e21567d1d37298b67e842cfba63ba05d7d74403f99bf74d850840f3e7b079",
       "verified": "size"
     },
     {
       "path": "results/GLM/GLM-Z1-9B-0414/environment/validated_environment.json",
       "bytes": 7004,
       "sha256": "026c6f23627ca94b37aa9ad20f9d6831e3a9b49162ce354076992de3e2b20d0f",
+      "verified": "size"
+    },
+    {
+      "path": "slurm_logs/lrd-glm-checks-308978.out",
+      "bytes": 3660,
+      "sha256": "6f50a3b9c51134d061820298658bde2c3b818b3d10a667ff46b7acac0096921b",
+      "verified": "size"
+    },
+    {
+      "path": "slurm_logs/lrd-glm-checks-308978.err",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "verified": "size"
+    },
+    {
+      "path": "slurm_logs/lrd-glm-checks-308984.out",
+      "bytes": 110,
+      "sha256": "b853295731190775dd1929b61565b05899f1959dc344045d938f28981ab2479b",
+      "verified": "size"
+    },
+    {
+      "path": "slurm_logs/lrd-glm-checks-308984.err",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "verified": "size"
     }
   ]

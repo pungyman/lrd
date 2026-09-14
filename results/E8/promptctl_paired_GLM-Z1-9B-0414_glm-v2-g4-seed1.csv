@@ -1,0 +1,5 @@
+model,task,lang,n,acc_a,acc_b,delta,delta_lo,delta_hi,low_resource,contrast
+GLM-Z1-9B-0414,mgsm,bn,250,0.532,0.712,0.18,0.11990000000000009,0.248,True,en_cot-clean
+GLM-Z1-9B-0414,mgsm,bn,250,0.532,0.648,0.116,0.048,0.184,True,zh_cot-clean
+GLM-Z1-9B-0414,mgsm,bn,250,0.532,0.728,0.196,0.132,0.264,True,en_cot_target-clean
+GLM-Z1-9B-0414,mgsm,bn,250,0.532,0.548,0.016,-0.06,0.088,True,zh_cot_target-clean

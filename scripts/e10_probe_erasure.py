@@ -54,6 +54,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import pathlib
 import sys
 import time
@@ -245,7 +246,19 @@ def main() -> int:
     # CSV after every layer, and a resubmit skips the layers already there. A layer is either fully
     # present or absent, because the flush happens only at the layer boundary. E10_RESUME=0 ignores
     # the file; a different trough invalidates it (the rank/dose ladders live at the trough).
-    out = results_path(f"E10_probe_erasure_{tag}.csv", model_tag=tag)
+    # E10_OUT_SUFFIX lets the run be split across concurrent jobs BY SLICE, which is the only
+    # safe axis: the layer slice touches every layer so it measures floors at
+    # {first, trough, last} exactly as an undivided run would, and the rank/dose slices live
+    # wholly at the trough, where the floor is measured directly and nothing is inherited.
+    # Splitting by LAYER instead would change which layers the floor is measured at, and so
+    # change the mean the remaining layers inherit -- do not do that. Shards are recombined
+    # by scripts/glm_merge_probe.py, which de-duplicates the (layer, subspace, rank, lam)
+    # cells the two slices legitimately share at the trough.
+    suffix = os.environ.get("E10_OUT_SUFFIX", "").strip()
+    if suffix and not re.fullmatch(r"[A-Za-z0-9_-]+", suffix):
+        raise ValueError("E10_OUT_SUFFIX must be letters, digits, underscore or hyphen")
+    out = results_path(f"E10_probe_erasure_{tag}{'_' + suffix if suffix else ''}.csv",
+                       model_tag=tag)
     inflight = out.with_name(out.stem + "_INFLIGHT.csv")
     rows, measured, done = _load_inflight(inflight, trough)
     if done:

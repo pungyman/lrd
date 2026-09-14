@@ -1,0 +1,37 @@
+{
+  "repo": "MO-AI-Research/LRD-E7-prajna",
+  "private": true,
+  "revision": "3cd87a113f11c89e080a531d40d84c9508805d56",
+  "files": [
+    {
+      "path": "results/GLM/GLM-Z1-9B-0414/glm-v1-smoke-boundary/activations.pt",
+      "bytes": 28842684,
+      "sha256": "cfafa460d54e2c3aeebfef82db68137d714d18799ef7e4460df6bbd5c3ceacc7",
+      "verified": "size+LFS-SHA256"
+    },
+    {
+      "path": "results/GLM/GLM-Z1-9B-0414/glm-v1-smoke-boundary/boundary.csv",
+      "bytes": 20082,
+      "sha256": "3dafc95ee39d9f34188de1f341521605e16b742b8fe5d96cfa1209d31bb8d98d",
+      "verified": "size"
+    },
+    {
+      "path": "results/GLM/GLM-Z1-9B-0414/glm-v1-smoke-boundary/provenance.json",
+      "bytes": 64541,
+      "sha256": "71e1ecf510d76cfd1d1287abaf008204e781ac12e08274cd6c769ce11c72d010",
+      "verified": "size"
+    },
+    {
+      "path": "slurm_logs/glm-smoke-308980-submitted.sbatch",
+      "bytes": 5416,
+      "sha256": "a0470bb26ce7c464e73e2bf2031afefd1371e4e69cc6487f4fcd838b089c5558",
+      "verified": "size"
+    },
+    {
+      "path": "slurm_logs/glm-review-308987-submitted.sbatch",
+      "bytes": 636,
+      "sha256": "8665a44817de81c4a83fbe33f21bf54affc968232e297b2326a839cf5f319112",
+      "verified": "size"
+    }
+  ]
+}

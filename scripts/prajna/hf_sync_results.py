@@ -29,6 +29,12 @@ def main() -> int:
                     help="also upload the n=7500 activation cache (.pt + .meta.json — large; do "
                          "this once so the extraction is banked like the S3 caches were).")
     ap.add_argument("--n-samples", default=os.environ.get("LRD_N_SAMPLES", "7500"))
+    # The folder sync ignores "*.pt" and --acts only knows the one canonical MATH cache, so
+    # every other tensor the campaign produces (the MGSM activation cache, the thinking-boundary
+    # captures) would silently never be banked. Name them here; they upload at their
+    # REPO-RELATIVE path so the layout is reconstructable, unlike the repo-root acts convention.
+    ap.add_argument("--extra-pt", nargs="*", default=[],
+                    help="additional files to upload verbatim at their repo-relative paths")
     args = ap.parse_args()
 
     if not (os.environ.get("HF_TOKEN") or os.environ.get("HUGGING_FACE_HUB_TOKEN")):
@@ -76,7 +82,8 @@ def main() -> int:
         repo_type="dataset",
         allow_patterns=patterns,
         # never let the scanner wander into the big trees
-        ignore_patterns=[".hf_cache/**", ".venv/**", ".venv-*/**", "data/**", "*.pt", "**/__pycache__/**"],
+        ignore_patterns=[".hf_cache/**", ".venv/**", ".venv-*/**", "data/**", "*.pt",
+                         "*.tmp", "**/run.lock", "**/__pycache__/**"],
         commit_message=f"sync {tag} artifacts",
     )
 
@@ -112,7 +119,28 @@ def main() -> int:
         else:
             print(f"  acts: {pt.name} not found — skipping", file=sys.stderr)
 
+    failed = []
+    for name in args.extra_pt:
+        path = (REPO / name).resolve()
+        try:
+            rel = path.relative_to(REPO.resolve())
+        except ValueError:
+            print(f"  extra: {name} is outside the repository — refusing", file=sys.stderr)
+            failed.append(name)
+            continue
+        if not path.exists():
+            print(f"  extra: {rel} not found — skipping", file=sys.stderr)
+            failed.append(name)
+            continue
+        print(f"  extra: {rel} ({path.stat().st_size / 1e9:.2f} GB) -> {rel}")
+        api.upload_file(path_or_fileobj=str(path), path_in_repo=str(rel),
+                        repo_id=repo_id, repo_type="dataset")
+
     print(f"done: https://huggingface.co/datasets/{repo_id}")
+    if failed:
+        print(f"WARN: {len(failed)} requested extra file(s) were not uploaded: "
+              f"{', '.join(failed)}", file=sys.stderr)
+        return 1
     return 0
 
 

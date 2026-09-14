@@ -11,16 +11,39 @@
 #SBATCH --error=slurm_logs/%x-%j.err
 #SBATCH --export=NONE
 # Submit from repo root. GPU phases require --gres=gpu:1; CPU phases request none.
-# Arguments: phase ABSOLUTE_PYTHON_PATH [seed=0] [engine=hf] [label=glm-v1]
+# Arguments: phase ABSOLUTE_PYTHON_PATH [seed=0] [engine=hf] [label=glm-v1] [langs=all] [chunk=25]
+#            [slices=layer,rank,dose] [out_suffix=]
+# `slices`/`out_suffix` split the E10 probe across concurrent jobs BY SLICE. That axis is
+# safe: the layer slice touches every layer, so it measures the floor at {first, trough,
+# last} exactly as an undivided run would, and the rank/dose ladders live wholly at the
+# trough where the floor is measured directly and nothing is inherited. Splitting by LAYER
+# would move the floor-measurement layers and change the mean every other layer inherits.
+# `langs` is a comma-separated SUBSET used to fan one prompt phase across several GPUs.
+# Per-shard seeds are shard_seed(seed, cond, lang, start) -- independent of which other
+# languages share the job -- so a language-split run is seed-identical to a single run.
+# Each concurrent split needs its OWN label: exclusive_run holds a non-blocking flock on
+# the shard directory, and the resume manifest fingerprints that split's prompt set.
 set -euo pipefail
 PHASE="${1:?phase required}"
 PY="${2:?absolute Python path required}"
 SEED="${3:-0}"
 ENGINE="${4:-hf}"
 LABEL="${5:-glm-v1}"
+LANGS_ARG="${6:-}"
+CHUNK_ARG="${7:-25}"
+SLICES_ARG="${8:-layer,rank,dose}"
+SUFFIX_ARG="${9:-}"
+LAYERS_ARG="${10:-all}"
+FLOOR_ARG="${11:-}"
 [[ "$PY" = /* && -x "$PY" ]] || { echo 'Python must be an executable absolute path'; exit 2; }
 [[ "$SEED" =~ ^[0-9]+$ && "$LABEL" =~ ^[a-zA-Z0-9_-]+$ ]] || exit 2
 [[ "$ENGINE" == hf || "$ENGINE" == vllm ]] || exit 2
+[[ -z "$LANGS_ARG" || "$LANGS_ARG" =~ ^[a-z]{2}(,[a-z]{2})*$ ]] || { echo 'langs must be comma-separated two-letter codes'; exit 2; }
+[[ "$CHUNK_ARG" =~ ^[0-9]+$ ]] || { echo 'chunk must be a nonnegative integer'; exit 2; }
+[[ "$SLICES_ARG" =~ ^(layer|rank|dose)(,(layer|rank|dose))*$ ]] || { echo 'slices must be from layer,rank,dose'; exit 2; }
+[[ -z "$SUFFIX_ARG" || "$SUFFIX_ARG" =~ ^[A-Za-z0-9_-]+$ ]] || { echo 'out_suffix must be alphanumeric'; exit 2; }
+[[ "$LAYERS_ARG" == all || "$LAYERS_ARG" =~ ^[0-9]+(,[0-9]+)*$ ]] || { echo 'layers must be "all" or comma-separated integers'; exit 2; }
+[[ -z "$FLOOR_ARG" || "$FLOOR_ARG" == all || "$FLOOR_ARG" =~ ^[0-9]+(,[0-9]+)*$ ]] || { echo 'floor_layers must be empty, "all" or comma-separated integers'; exit 2; }
 export LRD_REPO="${SLURM_SUBMIT_DIR:?submit from repository root}"
 cd "$LRD_REPO"
 export LRD_MODEL=zai-org/GLM-Z1-9B-0414
@@ -31,9 +54,16 @@ export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-16}" MKL_NUM_THREADS="${SLURM_CPU
 export OPENBLAS_NUM_THREADS="${SLURM_CPUS_PER_TASK:-16}" TOKENIZERS_PARALLELISM=false
 export VLLM_WORKER_MULTIPROC_METHOD=spawn VLLM_LOGGING_LEVEL=WARNING
 export E5_EVAL_BATCH=4 E5_EVAL_MAX_BATCH_TOKENS=8192 E5_KEEP_TRACE=1
-export PC_CHUNK_SIZE=25 PC_RUN_LABEL="${LABEL}-seed${SEED}" PC_SEED="$SEED"
+# PC_CHUNK_SIZE is BOTH the checkpoint granularity and the only concurrency throttle on the
+# vLLM path: run_eval_vllm takes no batch_size, so a chunk is exactly what the engine gets
+# to batch continuously, and the chunk does not finish until its LONGEST sequence does.
+# At 25, a single generation running to the 16k cap leaves the GPU decoding one or two
+# sequences at ~28 tok/s for most of the chunk instead of ~1500 tok/s aggregate. It is
+# fingerprinted into the resume manifest, so it must be chosen before the first shard.
+export PC_CHUNK_SIZE="$CHUNK_ARG" PC_RUN_LABEL="${LABEL}-seed${SEED}" PC_SEED="$SEED"
 export PC_SPLIT=all PC_PIVOTS=en,zh PC_NATIVE_CUE=1 PC_REQUIRE_NATIVE=1
 export PC_LANGS=bn,de,en,es,fr,ja,ru,sw,te,th,zh
+[[ -n "$LANGS_ARG" ]] && export PC_LANGS="$LANGS_ARG"
 # Explicitly use the existing reasoning protocol, not the model card's 30k suggestion.
 export PC_MAX_NEW=16384
 REVISION_FILE="results/GLM/${LRD_TAG}/environment/model_revision.txt"
@@ -42,7 +72,7 @@ export LRD_MODEL_REVISION="$(< "$REVISION_FILE")"
 [[ "$LRD_MODEL_REVISION" =~ ^[0-9a-f]{40}$ ]] || exit 3
 export PYTHONUNBUFFERED=1
 mkdir -p slurm_logs
-printf 'phase=%s model=%s python=%s seed=%s engine=%s label=%s\n' "$PHASE" "$LRD_MODEL" "$PY" "$SEED" "$ENGINE" "$LABEL"
+printf 'phase=%s model=%s python=%s seed=%s engine=%s label=%s langs=%s\n' "$PHASE" "$LRD_MODEL" "$PY" "$SEED" "$ENGINE" "$LABEL" "$PC_LANGS"
 timeout 900 "$PY" -c 'import torch, transformers; from packaging.version import Version; print(torch.__version__, transformers.__version__); assert Version(transformers.__version__) >= Version("4.51.3")'
 git rev-parse HEAD
 printf 'revision=%s node=%s job=%s\n' "$LRD_MODEL_REVISION" "${HOSTNAME:-unknown}" "$SLURM_JOB_ID"
@@ -91,7 +121,18 @@ PYCODE
    ;;
  probe)
    [[ -s "$CACHE" && -s "$MGSM" && -s "results/shared/trough_${LRD_TAG}.json" ]] || exit 3
-   E10_SLICES=layer,rank,dose E10_FOLDS=5 E10_PERMS=5 "$PY" scripts/e10_probe_erasure.py
+   # E10_LAYERS shards the layer slice; E10_FLOOR_LAYERS pins which shard MEASURES each
+   # permutation floor, so that {first, trough, last} are each measured exactly once across
+   # the shards. A shard given a floor layer outside its own range measures none, keeps the
+   # 1/L placeholder, and is reconciled by scripts/glm_merge_probe.py, which rewrites every
+   # inherited acc_floor to the mean of the union and recomputes acc_over_floor -- exactly
+   # what an undivided run does at its own end. `acc` is per-layer and unaffected.
+   # NB a ${VAR:+NAME=value} expansion is NOT an assignment prefix -- bash parses assignment
+   # prefixes before expanding, so that form runs "E10_FLOOR_LAYERS=0" as a command (exit 127,
+   # seen on job 309729). Export it conditionally instead.
+   if [[ -n "$FLOOR_ARG" ]]; then export E10_FLOOR_LAYERS="$FLOOR_ARG"; fi
+   E10_SLICES="$SLICES_ARG" E10_OUT_SUFFIX="$SUFFIX_ARG" E10_LAYERS="$LAYERS_ARG" \
+     E10_FOLDS=5 E10_PERMS=5 "$PY" scripts/e10_probe_erasure.py
    ;;
  prompt) "$PY" scripts/e8_prompt_control.py ;;
  prompt-replicate)

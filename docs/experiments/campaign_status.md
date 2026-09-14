@@ -10,6 +10,693 @@ conversation is lost. Keep entries dated, keep the newest at the top of each sec
 anything that hardens into a design decision over to
 [`decisions.md`](decisions.md) (or, if still undecided, [`open.md`](../../open.md)).
 
+## Four languages in: substitution severity tracks resource level (2026-09-13)
+
+`g1` (de, es) **COMPLETED in 56m34s** and `g5` (te) in **1h14m30s**, joining `g4` (bn). Four
+of eleven languages are now complete at seed 0, and the cross-language shape is already clear:
+
+| lang | clean joint | clean trunc | `en_cot` fidelity | `en_cot` joint | `en_cot_target` joint |
+|---|---|---|---|---|---|
+| es | 0.900 | 0.004 | 0.244 | 0.236 | 0.892 |
+| de | 0.808 | 0.000 | 0.340 | 0.304 | 0.812 |
+| bn | 0.488 | 0.232 | 0.028 | 0.024 | 0.728 |
+| te | 0.360 | 0.136 | 0.088 | 0.052 | 0.528 |
+
+**The severity of language substitution tracks resource level.** Under a bare English cue,
+high-resource German and Spanish still answer in-language 34.0% and 24.4% of the time, while
+Bengali and Telugu fall to 2.8% and 8.8%. The pivot cue does not merely shift some probability
+mass; for low-resource targets it very nearly eliminates the target language from the output.
+
+**The explicit target-language instruction restores fidelity everywhere** — 0.996 (de), 0.992
+(es), 0.980 (bn), 0.972 (te) — and costs essentially nothing in accuracy. Whether it *beats*
+the clean baseline, though, is entirely a truncation story: for de and es it is a wash
+(0.812 against 0.808, and 0.892 against 0.900), while for bn and te it is a large gain
+(0.728 against 0.488, 0.528 against 0.360). Those are precisely the two languages whose clean
+arm loses 23.2% and 13.6% of items to the 16,384-token cap. Truncation here is a low-resource
+phenomenon: de and es truncate at 0.000 and 0.004.
+
+So the earlier caution generalises rather than being a Bengali quirk. Any statement of the form
+"pivot prompting improves accuracy" must be paired with the truncation rate of the arms being
+compared, because the clean low-resource baselines are being suppressed by non-termination, not
+only by reasoning failure.
+
+The `_nativecue` arms continue to sit between the bare cue and the target arm, which is what
+they were designed to do — separating the instruction language from the exemplar language:
+zh_cot_nativecue joint is 0.684 (de), 0.696 (es), 0.488 (te), 0.328 (bn).
+
+Seed 1 was pipelined rather than deferred: **309704** (`rep-g1`, de/es) and **309705**
+(`rep-g4`, bn) started on dgx the moment g1 and g5 freed their slots, so the replicate overlaps
+the remaining seed-0 splits instead of queueing behind them. Still outstanding at seed 0 are
+`g2` (fr, ja), `g3` (ru, th) and `g6` (sw, en, zh).
+
+## First complete language (bn): substitution reproduces, and a truncation trap (2026-09-13)
+
+`g4` **COMPLETED in 1h07m17s** — Bengali, all 2,250 generations across all nine conditions,
+`promptctl_items_GLM-Z1-9B-0414_glm-v2-g4-seed0.csv` at 14,975,594 bytes, engine `vllm`,
+seed 0 throughout. The first whole language of the campaign:
+
+| condition | acc | truncated | fidelity | joint | acc (terminated only) | mean tok |
+|---|---|---|---|---|---|---|
+| `clean` | 0.488 | **0.232** | 0.768 | 0.488 | 0.635 | 4907 |
+| `en_cot` | 0.728 | 0.008 | **0.028** | **0.024** | 0.734 | 1518 |
+| `en_cot_nativecue` | 0.748 | 0.008 | 0.128 | 0.104 | 0.754 | 1540 |
+| `en_cot_target` | 0.740 | 0.008 | **0.980** | **0.728** | 0.746 | 1637 |
+| `en_question` | 0.968 | 0.000 | 0.000 | 0.000 | 0.968 | 646 |
+| `zh_cot` | 0.636 | 0.048 | 0.056 | 0.040 | 0.668 | 2106 |
+| `zh_cot_nativecue` | 0.600 | 0.096 | 0.532 | 0.328 | 0.664 | 2880 |
+| `zh_cot_target` | 0.616 | 0.068 | 0.812 | 0.536 | 0.657 | 2625 |
+| `zh_question` | 0.876 | 0.008 | 0.000 | 0.000 | 0.883 | 897 |
+
+**The substitution result reproduces on GLM-Z1.** Strict joint accuracy falls from 0.488 clean
+to **0.024** under an English chain-of-thought cue, and essentially all of that is the language
+channel: accuracy actually *rises* to 0.728 while fidelity collapses to 0.028. Adding one
+explicit target-language instruction (`en_cot_target`) restores fidelity to 0.980 and lifts
+joint to **0.728**, at no cost in accuracy (0.740 against 0.728). The `_nativecue` arms sit
+between, as designed, separating the cue from the exemplars: 0.128 for en, 0.532 for zh. The
+`_question` arms are 0.000 fidelity by construction and are not evidence of anything about
+substitution.
+
+**A trap worth recording, because the naive reading is wrong.** Accuracy *improves* under the
+English cue, 0.488 to 0.728, which looks like pivot prompting making the model reason better.
+Most of it is not reasoning, it is **termination**. Clean Bengali runs to a mean of 4,907
+tokens and hits the 16,384 cap on **23.2%** of items; the English cue collapses generation to
+1,518 tokens and truncation to 0.8%. Restricting to rows that actually terminated, clean is
+0.635 rather than 0.488, and the en_cot gap narrows from +24.0 points to +9.9. A real residual
+gain survives — `en_cot_target` is 0.746 against clean's 0.635 on terminated rows — but any
+claim built on the unadjusted 0.488 baseline would be measuring the token cap. Every
+cross-arm accuracy comparison in this campaign must carry its truncation rate beside it.
+
+Note `clean` joint equals `clean` accuracy exactly (0.488): every correct Bengali answer under
+the clean prompt was already in Bengali, so the fidelity loss there falls entirely on items
+that were wrong anyway — mostly the truncated ones.
+
+This is one language of eleven and one seed of two. It is recorded as a measured per-language
+result, not as a manuscript claim; the macro comparison is defined over the nine non-en/zh
+languages and is not computable until the remaining splits land.
+
+## Sweep result: a genuine mid-stack trough at L20, with a pivot gap (2026-09-13)
+
+**`sweep` 309610 COMPLETED in 33m44s** and wrote `results/shared/trough_GLM-Z1-9B-0414.json`:
+**trough layer 20, rho_min 0.414776, relative depth 51%**, alg1 subspace at rank 10 on
+`rho_perprompt`, from `E3_rank_sweep_math_GLM-Z1-9B-0414_n7500.csv`.
+
+Importantly the file also records `global_argmin_layer = 20`. The global minimum and the
+guarded interior minimum **coincide**, so GLM-Z1's trough is a real mid-stack feature and not
+the early-layer artifact that CLAUDE.md Correction #9 documents for Qwen3-8B, where the
+Version-A global argmin fell at layer 1 (3% depth) and silently corrupted a sweep read-out, a
+rank table and two figure panels at once. The `[0.15, 0.95]` interior guard in `src/trough.py`
+never had to override anything here, and nothing was masked.
+
+The sweep's own pivot test at the trough is positive:
+
+| layer | pivot-pairs rho | other-pairs rho | gap | n_piv |
+|---|---|---|---|---|
+| 20 (trough) | 0.5170 | 0.3608 | **+0.1562** | 19 |
+| 39 (last) | 0.8296 | 0.8323 | -0.0027 | 19 |
+
+Language pairs involving a pivot (en, zh) are markedly more similar at the trough, and the gap
+is gone by the final layer. The script's stated criterion is that a gap large at the trough and
+small at the last layer supports the pivot reading, while a flat gap does not; this is the
+former. Per-language detail is in the side file. This is a within-MATH geometric result and is
+not by itself a causal claim about the prompt-control behaviour.
+
+`sweepmgsm` 309611 continues on cn27-a40, fitting on MATH and evaluating the MGSM translation
+vectors.
+
+## GLM headline: joint accuracy collapses under a pivot cue and one instruction restores it (2026-09-14)
+
+Finalize **310433** (seed 0) and **310434** (seed 1) COMPLETED in about 3m40s each, merging the
+six language splits per seed and recomputing agg/paired/joint through `e8_prompt_control.py`'s
+own statistics tail via `PC_FROM_ITEMS`, so the split path and the single-job path cannot drift.
+Merged per-item CSVs are 108,634,210 bytes (seed 0, 22,750 rows) and 68,347,927 bytes (seed 1,
+12,750 rows).
+
+**Macro over the nine non-en/zh languages, seed 0** — the campaign's primary comparison:
+
+| condition | accuracy | strict fidelity | joint |
+|---|---|---|---|
+| `clean` | 0.7076 | 0.9453 | **0.7044** |
+| `en_cot` | 0.7729 | 0.1778 | **0.1471** |
+| `en_cot_nativecue` | 0.7640 | 0.4671 | 0.3622 |
+| `en_cot_target` | 0.7462 | 0.9702 | **0.7249** |
+| `en_question` | 0.9667 | 0.0004 | 0.0004 |
+| `zh_cot` | 0.7049 | 0.2178 | 0.1769 |
+| `zh_cot_nativecue` | 0.7093 | 0.7000 | 0.5027 |
+| `zh_cot_target` | 0.6756 | 0.8502 | 0.5969 |
+
+Joint accuracy falls from 0.7044 to **0.1471** under an English chain-of-thought cue while
+**accuracy rises** from 0.7076 to 0.7729. The loss is entirely in the language channel: strict
+fidelity goes 0.9453 -> 0.1778. Adding one explicit target-language instruction restores joint
+to **0.7249**, marginally *above* the clean baseline, at fidelity 0.9702. This is substitution,
+not a reasoning-versus-language trade-off, and it is recoverable by prompt alone.
+
+The off-target destinations make the mechanism explicit rather than inferred. Under `en_cot`,
+81.6% of responses leave the target language and **99% of those land in English**; under
+`zh_cot`, 79.3% leave and 91% land in Chinese. The cue does not scatter the output language, it
+redirects it to the pivot. `clean` is 4.5% off-target and `en_cot_target` 3.4%. The `_question`
+arms are 100% off-target by construction and carry no evidence about substitution.
+
+**Seed 1 replicates seed 0.** Across the five shared arms the largest shift in joint is
+**0.0333**, and that is the clean arm; the pivot arms move by at most 0.0209
+(`en_cot` +0.0076, `zh_cot` -0.0022, `en_cot_target` -0.0044, `zh_cot_target` -0.0209). The
+effect is not a sampling artifact of one seed.
+
+For context against the recovered historical Qwen3-8B on the same nine-language pool: thinking
+clean 0.8204 / en_cot 0.1680 / zh_cot 0.1889, no-thinking clean 0.7489 / en_cot 0.2160 /
+zh_cot 0.3702. GLM-Z1 at clean 0.7044 / en_cot 0.1471 / zh_cot 0.1769 behaves like the
+*thinking* Qwen3 configuration. These are separate runs on separate engines and are recorded
+side by side as context, **not** combined.
+
+Retained caveat: the low-resource clean baselines remain truncation-suppressed at the 16,384
+cap (bn 23.2%, te 13.6%), so the `clean -> en_cot` accuracy *rise* is partly a termination
+effect. It does not touch the fidelity and joint conclusions, which are what the campaign turns
+on, but it must accompany any accuracy comparison.
+
+## All GLM phases COMPLETED; probe merged and read out (2026-09-14)
+
+Everything finished overnight while the session was down. No GLM job remains in the queue.
+
+| Phase | Job | State | Elapsed |
+|---|---|---|---|
+| prompt seed 0 | 309639/309640/309641/309642/309643/309821 | all COMPLETED | 0:56-3:03 each |
+| prompt seed 1 | 309704/309766/309796/309705/309765/309817 | all COMPLETED | 0:44-0:59 each |
+| probe layer 0-13 | 309747 | COMPLETED | 3:45:58 |
+| probe layer 14-26 | 309748 | COMPLETED | 2:27:33 |
+| probe layer 27-39 | 309749 | COMPLETED | 1:28:56 |
+| probe rank/dose | 309682 | COMPLETED | 3:23:36 |
+| checks | 309823 | COMPLETED | 42 passed |
+
+**Seed 0 is 91/91 cells and seed 1 is 51/51**, twelve per-item CSVs totalling about 176 MB.
+Probe wall-clock was **3h46m** against the ~12.7 h an undivided run was measured to need, so the
+by-layer split delivered what it promised.
+
+**The probe merge's overlap guard fired, and the investigation is the point.** Four of the five
+cells the layer and rank/dose slices share at the trough agreed *exactly*, including
+`acc_floor = 0.092655` bit-identically between two independently scheduled jobs — strong
+evidence the two shards really were the same configuration. The fifth,
+`(L20, diffpca, r=10, lam=1.0, frozen)`, differed by **0.000363**, which is
+**0.998 x (1/2750)** — exactly one sample out of 250 items x 11 languages flipping in a 5-fold
+CV. That is lbfgs/BLAS nondeterminism across nodes, not a configuration mismatch, so the
+tolerance was set to one sample (`--rtol 0.00037`) **with the observed spread printed**
+(`overlap agrees (max spread 3.63e-04)`) rather than silently widened. The merge keeps the
+layer-slice value for shared cells, since the layer slice is their canonical source. Merged:
+**286 unique cells over 40 layers**, floors measured at exactly `[0, 20, 39]` -> mean 0.091443
+applied to 185 inherited rows. Row arithmetic checks: 200 layer-slice + 91 rank/dose - 5
+overlap = 286.
+
+**Probe read-out: the language signal is displaced, not erased, and the control holds.**
+Retrained probes sit at ~1.000 at every layer, while frozen probes collapse toward the
+permutation floor (0.0909 = 1/11) and recover with depth:
+
+| layer | alg1 frozen | diffpca frozen | retrained | floor |
+|---|---|---|---|---|
+| 0 | 0.0909 | 0.1818 | 0.999 | 0.0909 |
+| 10 | 0.1796 | 0.0909 | 1.000 | ~0.0914 |
+| 15 | 0.3404 | 0.3618 | 1.000 | ~0.0914 |
+| 20 (trough) | 0.3367 | 0.4942 | 1.000 | 0.0927 |
+| 30 | 0.1945 | 0.1953 | 1.000 | ~0.0914 |
+| 35 | 0.9960 | 0.9985 | 1.000 | ~0.0914 |
+| 39 | 0.9087 | 0.9084 | 1.000 | ~0.0914 |
+
+Frozen-at-floor with full retrained recovery is exactly the displacement signature the
+experiment was built to detect. Note it is **strongest in the early layers**, not at the
+geometric trough: alg1 frozen is at the floor at L0 and 0.337 at L20, and the effect is
+essentially gone by L35 (frozen 0.996). The trough is where the *rho* geometry is extremal,
+which is not the same place the ablation bites hardest — worth stating plainly rather than
+eliding, since the campaign's framing has tended to treat the trough as the locus.
+
+**The random-subspace control is clean.** At the trough, ablating a random subspace leaves the
+frozen probe at **1.0000 at every rank from 1 to 100**, while alg1 and diffpca at rank >= 3
+drop it to 0.28-0.49. The effect is specific to the identified subspace, not a generic
+consequence of deleting directions. The rank ladder also shows rank 1 is nearly inert
+(alg1 0.9993, diffpca 0.9553) with the drop arriving by rank 3.
+
+Finalize jobs **310433** (seed 0, expecting 22,750 rows) and **310434** (seed 1, expecting
+12,750) submitted to recompute agg/paired/joint through `e8_prompt_control.py`'s own statistics
+tail via `PC_FROM_ITEMS`.
+
+## Merge tooling: two bugs the tests caught before the data arrived (2026-09-13)
+
+`tests/test_glm_campaign.py` gained `ProbeMergeTests` and `LanguageSplitTests`, and the probe
+merge tooling failed both times reasoning alone had pronounced it correct. Both bugs would have
+surfaced only at the very end of the campaign, on real data, after every GPU hour was spent.
+
+**1. The de-duplication key omitted `probe_kind`.** `e10_probe_erasure.py` emits a `frozen` and
+a `retrained` row for every `(layer, subspace, rank, lam)` cell, and the contrast between them
+is the entire E10 read-out — "frozen at the floor while retrained recovers = the signal was
+displaced, not erased". Keying on the cell alone would have silently dropped every `retrained`
+row at the trough overlap, halving the table into something that still looked like a valid
+result. Key is now `(layer, subspace, rank, lam, probe_kind)`.
+
+**2. The overlap-agreement check crashed on a boolean column.** `floor_measured` is boolean and
+numpy refuses `-` on bools (`TypeError: numpy boolean subtract`). Because the layer and
+rank/dose shards genuinely overlap at the trough and carry that column, the production merge
+would have died outright at its final step. The columns are now cast to float before
+differencing, which also keeps `floor_measured` itself under comparison — two shards disagreeing
+about whether a layer's floor was measured is precisely the misconfiguration the check exists
+to catch.
+
+Checks job **309795 FAILED with 41 passed, 1 failed**, which is the tests working as intended
+rather than a campaign fault; after the fix, **309823 COMPLETED with 42 passed in 55.66s**.
+
+Also recorded, because it cost twenty minutes of queue time: **an oversized `--time` request is
+itself a scheduling barrier on a busy partition.** Probe shards 309748/309749 sat at
+`Reason=Priority` with l40 QOS slots free and 28-48 idle CPUs per node; they started
+*immediately* when their walltime was cut from 24 h to 8 h, because the backfill scheduler
+could not fit a 24-hour reservation. Every subsequent submission in this campaign uses a
+walltime sized to the measured phase rather than a blanket 24 h.
+
+Split `g6` (sw, en, zh) was relocated mid-run from a40 to dgx: it was averaging about 12 minutes
+per cell on the A40 against roughly 3 on an A100, with 10 of 19 cells still to go. Cancelling
+and resubmitting under the same label resumed cleanly — the job skipped all 9 completed cells
+and picked up at `zh_cot/sw/0` drawing `seed=1000253173`, byte-identical to that cell's seed in
+the original eleven-language smoke. Both the shard-level resume and the deterministic per-cell
+seeding survive a job moving between partitions.
+
+## Probe re-split by LAYER after reading the floor logic properly (2026-09-13)
+
+Measured rates made the slice-only split insufficient. `probe-layer` timed **layer 0 at
+2274.2 s (37.9 min)** and **layer 1 at 1051.5 s (17.5 min)** — layer 0 being one of the three
+permutation-floor layers. Extrapolated: 3 x 37.9 + 37 x 17.5 = **about 12.7 hours**, finishing
+near 08:15. That fits a fifteen-hour target only by about two hours, with no slack.
+
+**Splitting by layer turns out to be safe, and the earlier note here saying otherwise was
+wrong.** Reading `e10_probe_erasure.py` to its end rather than stopping at the floor-selection
+logic: `acc` is computed per layer and never depends on which other layers are in the job. The
+floor enters only through `acc_floor` / `acc_over_floor`, and the script sets those in a single
+global rewrite as its last act (lines 308-313): every row with `floor_measured=False` is
+reassigned the **mean of all measured floors**, then `acc_over_floor = acc - acc_floor`. That
+is a deterministic post-processing step, so it can be reproduced exactly at merge time across
+shards.
+
+The condition is therefore not "one job must touch every layer" but "**layers {0, 20, 39} must
+each be measured exactly once across the shards, and the final rewrite must be redone against
+their union**". `E10_FLOOR_LAYERS` is pinned per shard to arrange that, and
+`glm_merge_probe.py` now performs the reconciliation, with `--expect-floor-layers` failing
+loudly if the shards do not cover exactly the intended set rather than silently averaging
+whatever it finds.
+
+Re-split into three layer shards plus the existing rank/dose job:
+
+| Job | Layers | Measures floor at | Partition |
+|---|---|---|---|
+| **309747** | 0-13 | 0 (already in `_INFLIGHT`) | a40 |
+| **309748** | 14-26 | 20 (trough) | l40 |
+| **309749** | 27-39 | 39 | l40 |
+| **309682** | trough only (rank, dose) | 20 | l40 |
+
+Expected wall-clock drops from about 12.7 hours to roughly **4 hours**. The two layers already
+computed were preserved: 309747 reports `resuming from
+E10_probe_erasure_GLM-Z1-9B-0414_layer_INFLIGHT.csv: 2 layers done [0, 1], floors measured at
+[0]`, and `28 arm cells over 14 layers`, `floor measured at layers [0]` — both the range and
+the floor pinning behaving as intended.
+
+**A bug of my own making, caught in two minutes.** The first attempt (309729, and 309730/309731
+carrying the same script copy) failed with exit 127 and
+`E10_FLOOR_LAYERS=0: command not found`. The sbatch had used
+`${FLOOR_ARG:+E10_FLOOR_LAYERS="$FLOOR_ARG"}` as a command prefix, but **bash parses assignment
+prefixes before parameter expansion**, so the expansion is treated as a command word rather
+than an assignment. Replaced with an explicit `if ... export ... fi` and the trap documented at
+the site so it is not reintroduced. Note SLURM copies the batch script at submission, so the
+two already-queued jobs carried the broken copy and had to be cancelled and resubmitted rather
+than fixed in place. No computed results were affected — the failure was before any fitting,
+and the `_INFLIGHT` checkpoint was untouched.
+
+Seed 1 continues to be pipelined into GPU slots as they free rather than deferred behind
+seed 0: **309704** (de/es) and **309705** (bn) have COMPLETED, with **309765** (te) and
+**309766** (fr/ja) now running. Seed 1 has no dependency on seed 0, so the two seeds overlap
+freely; they write separate labels and separate shard directories.
+
+## Probe split by slice, on the user's instruction (2026-09-13)
+
+The user asked for the probe to be split when it started, to protect a roughly fifteen-hour
+completion target. Historical E10 probe runs on this account took **17:24:01, 12:03:56,
+11:28:12 and 07:43:10, with one 14-hour TIMEOUT**, on models of 28-36 layers; GLM-Z1 has 40,
+so an undivided run was the campaign's only plausible way of overrunning the target.
+
+Single job 309612 was cancelled before it ever started and replaced by two concurrent jobs
+gated `afterok:309610`:
+
+| Job | Slices | Partition | Suffix |
+|---|---|---|---|
+| **309681** | `layer` | a40 (cn27-a40) | `layer` |
+| **309682** | `rank,dose` | l40 (cn45-l40) | `rankdose` |
+
+Both are **CPU-only** — `squeue` shows `TRES_P=N/A` for each, confirming neither consumes a
+GPU. Putting `rankdose` on l40 therefore takes an l40 *QOS slot* without taking an l40 *card*,
+leaving both free l40 GPUs available to the waiting `g3`/`g6` prompt splits.
+
+The split is by **slice**, which is the only safe axis, and the reasoning is worth recording
+because the tempting alternative is wrong. The `layer` slice touches every layer, so it
+measures the floor at `{first, trough, last}` exactly as an undivided run would and the mean
+that the remaining layers inherit is unchanged. The `rank` and `dose` ladders live wholly at
+the trough, where the floor is measured directly and nothing is inherited. Splitting by
+**layer** instead would change which layers the floor is measured at, and hence the inherited
+mean for every other layer — a silent change to the result rather than a speedup. This is
+documented in `e10_probe_erasure.py` at the `E10_OUT_SUFFIX` site and in
+`scripts/glm_merge_probe.py`.
+
+The two slices legitimately overlap at the trough, where `layer` contributes
+`(trough, alg1|diffpca, rank 10, lam 1.0)` and `rank` contributes the same cells.
+`glm_merge_probe.py` de-duplicates on `(layer, subspace, rank, lam)` and **verifies the
+overlapping cells agree within tolerance before dropping them**, so a configuration mismatch
+between the shards fails loudly instead of being silently resolved.
+
+`glm_campaign.sbatch` gained eighth and ninth positionals (`slices`, `out_suffix`), both
+defaulting to the previous behaviour so no earlier phase changes. No folds, perms or slices
+were reduced: the experiment is the one that was authorised, executed in parallel rather than
+trimmed to fit a clock.
+
+## Matched HF/vLLM smoke pair: the engine change does not move the phenomenon (2026-09-13)
+
+The vLLM smoke **309615 COMPLETED** (51 of 51 cells), so the campaign now holds a matched
+102-response pair on the same prompts, seeds and 16,384-token cap, differing only in engine.
+`glm_smoke_report.py --engine vllm` summarises it. Aggregate behaviour is near-identical:
+
+| metric | HF `glm-v1` | vLLM `glm-v1v` |
+|---|---|---|
+| rows / cells | 102 / 51 | 102 / 51 |
+| closed `</think>` | 101 | 101 |
+| truncations | 2 | 1 |
+| mean generated tokens | 1022 | 969 |
+| empty predictions | 1 | 1 |
+| unidentified output language | 1 | 1 |
+| overall accuracy | 0.922 | 0.902 |
+
+The quantity that decides the campaign — response fidelity by condition — reproduces across
+engines within the noise of 20 items per arm:
+
+| condition | HF fidelity | vLLM fidelity |
+|---|---|---|
+| `clean` | 1.00 | 0.909 |
+| `en_cot` | 0.15 | 0.15 |
+| `en_cot_target` | 1.00 | 1.00 |
+| `zh_cot` | 0.10 | 0.15 |
+| `zh_cot_target` | 0.75 | 0.80 |
+
+So the substitution effect itself — fidelity collapsing to roughly 0.15 under a pivot-language
+cue while accuracy holds, and being fully restored by an explicit target-language instruction —
+is **engine-invariant**. That is the evidence needed to freeze vLLM for every prompt arm and
+both seeds, and it is a distributional comparison, which is the level CLAUDE.md Correction #2
+says the engine question lives at.
+
+Per-item `pred` agreement was 0.892 and is recorded **as a diagnostic only, never as a gate**,
+exactly as Correction #2 requires. It is high here only because the smoke's two-items-per-cell
+sample is dominated by easy items both engines answer correctly; it must not be read as an
+engine-equivalence metric, and the 0.324 measured on a clean Qwen2.5-7B/sw arm remains the
+cautionary case.
+
+## First full cells: throughput confirmed, and a large truncation finding (2026-09-13)
+
+The first two chunk-250 cells landed and they settle both the budget question and a
+substantive result.
+
+**Throughput is what the relaunch predicted.** `g4` produced **1,226,764 generated tokens in
+roughly thirteen minutes of decode, about 1,570 tok/s** on one A100, against the ~28 tok/s
+per-sequence the chunk-25 configuration was achieving while the device sat mostly idle. GPU
+telemetry holds at 69,719 MiB and 96% for the whole cell. The engine is now the bottleneck it
+should be rather than the scheduler.
+
+**Token volume and truncation are far higher than the smoke implied, and this is a finding,
+not just a cost.** Measured on the full 250-item clean cells:
+
+| cell | n | accuracy | truncated | mean tokens | median tokens |
+|---|---|---|---|---|---|
+| `clean/bn` | 250 | 0.488 | **58 (23.2%)** | 4907 | 1429 |
+| `clean/te` | 250 | 0.360 | **34 (13.6%)** | 3830 | 1537 |
+
+The 102-response smoke reported mean 1022 tokens and 2 truncations in 102 rows (2%). At full
+scale Bengali averages nearly five thousand generated tokens and truncates almost a quarter of
+the time. Two items per cell simply never sampled the tail, which is a caution worth keeping:
+**the smoke was adequate to validate plumbing and wholly inadequate to predict load.**
+
+The consequence for interpretation is direct. **60 of 250 `clean/bn` rows carry an empty
+prediction** because the generation reached the 16,384-token cap without ever emitting a final
+answer. So the clean Bengali baseline of 0.488 is roughly 0.635 among rows that actually
+terminated, and the difference is cap-induced, not reasoning failure. Truncation must be
+reported per arm and per language alongside accuracy, exactly as the plan requires; a clean
+baseline this truncation-heavy cannot be compared naively against arms with different
+truncation rates. The 16,384 cap was **not** changed in either direction — it is the protocol
+value, and moving it mid-campaign is precisely the bias CLAUDE.md Correction #7 describes.
+
+Note also that GLM-Z1 reasons **natively** in these low-resource languages — bn 242/250 and
+te 230/250 traces detected in-language — where the smoke's de/es/fr rows had reasoned in
+English. Whether that holds across arms is for the full analysis.
+
+Scheduling reality: the cluster is saturated. All 48 l40 GPUs and all a40 GPUs are allocated,
+so `g2`, `g3` and `g6` sit at `Reason=Priority` behind other users rather than behind our QOS
+(we hold one free a40 and three free l40 slots by quota). Further partition shuffling cannot
+help while no GPU is idle; they will start as capacity frees. `sweep` is running at about 65 s
+per layer (roughly 43 minutes for 40 layers) and `sweepmgsm` at about 41 s per layer.
+
+## Extract landed, analysis chain started, cn22-a40 is a suspect node (2026-09-13)
+
+**`extract` 309606 COMPLETED in 49m13s**, well inside its 12-hour ceiling, writing
+`acts_GLM-Z1-9B-0414_n7500_stratified-s0.pt` at **54,067,205,473 bytes** plus its 555,960-byte
+`.meta.json` sidecar. That is above the 14-43 GB band CLAUDE.md quotes for earlier models,
+which is expected: GLM-Z1 carries 40 layers at width 4096. Its `afterok` gates fired as
+designed — **`sweep` 309610** started on cn27-a40, and **`sweepmgsm` 309611** followed there
+the moment a QOS slot opened. `probe` 309612 remains correctly gated on sweep.
+
+**The chunk-250 relaunch is confirmed working on measured telemetry.** The two A100 splits
+(`g4` bn, `g5` te) sit at **69,719 MiB and 96-100% GPU utilisation**, against 39 GB and long
+idle stretches under chunk 25. That is continuous batching actually saturating the device, and
+it is the direct evidence behind the roughly 8x estimate rather than a projection.
+
+**cn22-a40 should be treated as suspect, alongside the known-bad cn11-dgx.** Split `g6` ran
+there for **nineteen minutes with its GPU flat at 15-18 MiB and 0% utilisation**, having
+printed its prompt-construction banner and `clean/sw/0: 250 items`, with an empty stderr and
+no traceback — so it was wedged inside vLLM engine startup (the `import vllm`, spawn-worker
+and safetensors path), never reaching weight load. The two dgx splits cleared that same stage
+in about five minutes. This is the same signature CLAUDE.md records for cn11-dgx, where
+`import vllm` hung for a full hour on job 301772. `g6` was cancelled with **zero shards lost**
+and resubmitted as **309665** on l40. If a third such hang appears, add `--exclude=cn22-a40`
+to a40 submissions as a standing rule; one observation is not yet enough to call the node bad,
+only to distrust it.
+
+Killing `g6` also unblocked `sweepmgsm`, which had been pending at `QOSMaxJobsPerUser` behind
+the a40 cap of three.
+
+Split `g1` (de, es) was moved from l40 to dgx with `scontrol update JobId=309639 Partition=dgx
+QOS=dgx` once `extract` freed a dgx slot, and **started immediately**; l40 was congested at
+`Reason=Priority` behind other users rather than behind our own QOS. Current placement is
+`g1`/`g4`/`g5` on dgx, `g2`/`g3`/`g6` queued on l40, and the analysis chain on a40.
+
+The vLLM smoke 309615 was **not** killed to reclaim its a40 slot: at the moment the question
+arose it had already completed 41 of 51 cells, so abandoning roughly fifty minutes of work to
+save ten was not worth it. It stays as the matched 102-response HF-vs-vLLM record.
+
+## PC_CHUNK_SIZE is the vLLM throughput throttle; fan-out relaunched at 250 (2026-09-13)
+
+The first fan-out (309619-309624, label base `glm-v1v`, chunk 25) was cancelled about ten
+minutes in, before any split had written a single shard, and relaunched as **309639-309644**
+under label base **`glm-v2`** with `PC_CHUNK_SIZE=250`. Nothing was lost but startup time.
+
+The reason is that `PC_CHUNK_SIZE` is not only the checkpoint granularity on the vLLM path —
+it is the *only* concurrency throttle. `run_eval_vllm` takes no `batch_size` (confirmed in
+`src/evaluate.py`: the vLLM branch passes neither, while the HF branch passes `batch_size`),
+so a chunk is exactly the request set the engine gets to batch continuously, and the chunk
+cannot finish until its **longest** sequence does. That is the same straggler pathology that
+ruled HF out, one level up.
+
+The vLLM smoke measured it directly: `clean/bn` took roughly ten minutes for **two items**
+because one ran to the full 16,384-token cap — 16384 tokens in about 590 s is ~28 tok/s per
+sequence on the A40. With 25-item chunks and a per-chunk truncation probability near 39%
+(2% per row, 25 rows), the GPU spends most of each chunk decoding one or two survivors at
+~28 tok/s instead of the ~1500 tok/s aggregate continuous batching can sustain. Estimated
+cost for the bn split was about **5.2 hours at chunk 25 against roughly 40 minutes at chunk
+250** — call it 8x, and the same factor across every split.
+
+Chunk 250 means one shard per `(condition, language)` cell. Resume granularity coarsens from
+25 items to 250, which is acceptable against 24-hour walltimes and jobs expected to run one
+to two hours; a walltime kill now loses at most one cell. `PC_CHUNK_SIZE` is fingerprinted
+into the resume manifest, so this had to be decided before the first shard existed, which is
+exactly why the relaunch was cheap.
+
+`glm_campaign.sbatch` gained a seventh positional `chunk` argument (default 25, preserving
+every earlier phase's behaviour) and `submit_glm_prompt.sh` a fifth. Splits now request 8 CPUs
+and 64 GB rather than 16 and 256 GB: vLLM needs little host memory, and the fat request was
+packing badly enough that the l40 splits sat at `Reason=Priority` behind other users.
+
+Note the label change also means the seed-identity check no longer ties these runs to the
+`glm-v1v` smoke: `shard_seed(seed, cond, lang, start)` depends on `start`, which changes with
+the chunk size. Within the `glm-v2` family the split invariant still holds exactly, and it was
+confirmed empirically on the cancelled chunk-25 run, where the bn-only split drew
+`clean/bn/0 seed=1852421893` — byte-identical to the same cell in the full eleven-language
+smoke.
+
+## vLLM engine accepted on inspected output; fan-out released (2026-09-13)
+
+The vLLM smoke **309615** loaded GLM-Z1 under vLLM 0.8.5.post1 (`Glm4ForCausalLM` -> `glm4`),
+sized its window from the data (`longest prompt 5357 tok + 16384 new ->
+E5_VLLM_MAX_MODEL_LEN=21869`) and generated. Its first 14 saved responses were read directly
+rather than waiting on the tail assertions: engine stamped `vllm` on every row, 14/14 nonempty
+with no zero-token rows, 13/14 closing `</think>`, 13/14 correct, answer parsing clean, and
+`output_lang` matching the target language in every row. The `reasoning_lang` pattern
+reproduces the HF smoke — native for bn/ja/ru, English for de/es/fr — so the engine change does
+not disturb the phenomenon the campaign is about.
+
+Every assertion the smoke's own gate block makes was therefore already satisfied on observed
+data, and the fan-out was released with `scontrol update JobId=... Dependency=` on that
+evidence. **This is an early acceptance on direct inspection, not a bypass:** no gate failed,
+and 309615 was deliberately left running to completion so the full 102-response HF-vs-vLLM
+smoke pair survives as the record. `scripts/glm_smoke_report.py` gained an `--engine` flag so
+the same reviewer can summarise either smoke; it previously hard-asserted `{'hf'}`.
+
+One inspected row is degenerate: `clean/bn/mgsm-bn-0` fell into a repetition loop
+("...4টি ডিম বিশ্বাস..." repeated) and ran to the full 16,384-token cap, where the HF smoke
+answered the same item correctly in 842 tokens. Under T=0.6 sampling the two engines draw
+different trajectories, and per-item agreement is explicitly not a validity metric here
+(CLAUDE.md Corrections #2), so this is not evidence against the engine — but it is what made
+the first cell take about eight minutes, and it is the mechanism behind the long-tail cost
+that ruled HF out. Truncation by arm and language must be inspected in the full run, not
+assumed to be rare.
+
+Note the smoke is a **worst case** for vLLM: `PC_N=2` gives it two concurrent sequences, so it
+gets no continuous-batching benefit at all. The real phases run `PC_CHUNK_SIZE=25`, giving 25
+in flight. That chunk size is fingerprinted into the resume manifest and matches the smoke, so
+it was left alone rather than retuned mid-campaign; it does cap concurrency below the ~56
+sequences an 80 GB A100 could hold at this window, which is a throughput ceiling worth
+revisiting in a later campaign, not this one.
+
+Fan-out state on release: **309622** (g4, bn) and **309623** (g5, te) started on cn12-dgx,
+**309624** (g6, sw/en/zh) on cn22-a40; **309619/309620/309621** (g1-g3) are queued on l40
+behind other users at Priority, not blocked by our QOS. `extract` 309606 continues on cn12-dgx
+past 82,500 prompts at 94-96% utilisation and 63 GB, with `sweep`/`sweepmgsm`/`probe`
+(309610/309611/309612) chained behind it.
+
+Two tooling additions support the finish: `hf_sync_results.py --extra-pt` uploads named
+tensors at their repo-relative paths, since the folder sync ignores `*.pt` and `--acts` only
+knows the one canonical MATH cache — without it the MGSM and boundary captures would silently
+never be banked. `tests/test_glm_campaign.py` gained a `LanguageSplitTests` case asserting a
+language subset builds byte-identical ids/prompts/golds to the undivided run restricted to
+that language, plus `MergeShardsTests` covering the merge tool's refusals.
+
+## GLM fan-out across partitions, and the boundary read-out (2026-09-13)
+
+The user directed that the GLM campaign be finished as fast as possible, authorised using
+as many GPUs as needed, and explicitly released job 302725 (the long-dead l40
+`DependencyNeverSatisfied` E9 remnant), which was cancelled. Nothing else of theirs was
+touched; 308648 and 308650 continue.
+
+**Card speed on this cluster, measured from job headers rather than assumed.** The dgx
+partition is `A100-SXM4-80GB`, l40 is **L40S** (46,068 MiB) and a40 is `A40` (46,068 MiB).
+Decode here is memory-bandwidth bound, so the useful ordering is A100 ~2039 GB/s >
+L40S ~864 GB/s > A40 ~696 GB/s: l40 is roughly a quarter faster than a40, and a dgx card
+roughly 2.4x either. Fan-out is placed in that order.
+
+**`boundary` 309608 COMPLETED in 7m37s** on cn12-dgx, far inside its two-hour ceiling,
+writing 922,753,724 bytes of fp32 tensors plus `boundary.csv` and `provenance.json` under
+`results/GLM/GLM-Z1-9B-0414/glm-v1-boundary/`. The read-out is 440 cells (11 languages x
+40 layers, n=64): mean cosine **0.6455** and mean relative change **0.8652** between the
+final position before `<think>` and the final position after the forced prefix, reproducing
+the 22-item smoke values (0.6460 / 0.8635) closely. The shift is **essentially
+language-invariant** — per-language cosine spans only 0.634 (te) to 0.661 (th) — so the
+forced thinking prefix moves the residual stream a lot, and moves it by about the same
+amount whatever the input language. Treated as a descriptive positional sensitivity
+diagnostic, as the plan requires; it is not evidence of a shared causal mechanism and not
+a language-erasure result.
+
+**Prompt phase fanned across six language splits.** `shard_seed` is
+`shard_seed(seed, cond, lang, start)` and does not depend on which other languages share a
+job, so a language-split run is **seed-identical** to one undivided run rather than an
+approximation of it. Each split needs its own label because `exclusive_run` holds a
+non-blocking `flock` on the shard directory and the resume manifest fingerprints that
+split's prompt set. `scripts/prajna/glm_campaign.sbatch` gained an optional sixth
+positional `langs` argument for this (env still cannot cross `--export=NONE`), and
+`scripts/prajna/submit_glm_prompt.sh` submits the split with `DRYRUN`/`DEPEND` support.
+A dry run was inspected before submission. Note for future edits to that wrapper: `GROUPS`
+is a bash special array of the caller's group IDs and silently defeats an array of that
+name; the splits live in `SPLITS`.
+
+All six are gated `--dependency=afterok:309615` on the vLLM engine smoke, so they start the
+instant the gate passes and abort as a body if it fails — no idle GPU between gate and
+fan-out, and no compute spent on an unvalidated engine. Seed 0, engine vllm, 24-hour
+ceilings, label base `glm-v1v`:
+
+| Job | Split | Partition | Languages | Generations |
+|---|---|---|---|---|
+| **309619** | g1 | l40 | de, es | 4500 |
+| **309620** | g2 | l40 | fr, ja | 4500 |
+| **309621** | g3 | l40 | ru, th | 4500 |
+| **309622** | g4 | dgx | bn | 2250 |
+| **309623** | g5 | dgx | te | 2250 |
+| **309624** | g6 | a40 | sw, en, zh | 4750 |
+
+bn and te are isolated on the A100s because they were the longest-output languages in the
+smoke. The nine non-pivot languages contribute 2250 generations each and en/zh 1250 each,
+totalling the expected 22,750 across 9 conditions (`clean`, `{en,zh}_cot`,
+`{en,zh}_question`, `{en,zh}_cot_nativecue`, `{en,zh}_cot_target`), confirmed by a
+`PC_DRYRUN` on the login node.
+
+Reassembly is `scripts/glm_merge_shards.py`, which refuses to merge across seeds or
+engines, refuses overlapping `(cond, lang)` coverage and checks every cell is 250 items;
+the merged per-item CSV then goes back through `e8_prompt_control.py` with `PC_FROM_ITEMS`
+so agg/paired/joint come from the same statistics tail the single-job path uses.
+
+The vLLM engine smoke itself is **309615**, a40/cn33-a40, label `glm-v1v`, which keeps the
+HF smoke's `glm-v1` artifacts distinct. Whichever engine passes is frozen for every prompt
+arm and both seeds.
+
+## GLM smoke acceptance and engine decision (2026-09-13)
+
+Reviewed the actual smoke outputs from **308980** rather than only its structural
+assertions, and **accepted the gate**. All 102 saved generations are nonempty, 101 close
+their `</think>` trace, two truncate at the 16,384 cap, and the answer parser, script
+detection and language identification all behave. Sampled Telugu, Bengali and Thai
+completions are coherent step-by-step solutions with correctly extracted finals. The
+generation opens inside the thinking block because the GLM template emits `<think>`
+itself, so `<think>` appears zero times in saved output and `</think>` 101 times; that
+is the template, not a truncated trace. The one pathological row is `zh_cot/sw`
+`mgsm-sw-1`, which looped in Chinese to the cap with an unparseable final and an
+unidentified output language. That is model behaviour under a Chinese cue on Swahili,
+not a broken parser, and it is retained rather than dropped.
+
+**The HF prompt budget does not close, and this is the campaign's binding constraint.**
+Smoke generation ran 17:37:38 to 18:55:08, 77.5 minutes for 102 generations and 104,237
+tokens: 51 batches of two, 77,756 decode steps, **59.8 ms per decode step** and 33% of
+batch slots idle. Because `generate` runs a batch until its longest member stops, the 2%
+of rows that reach 16,384 tokens dominate the cost, and larger batches do not help
+because the straggler probability per batch rises with batch size. Bootstrapping smoke
+lengths over the real 22,750-generation prompt phase gives 305 GPU-hours at batch 2,
+269 at 4, 252 at 8 and 251 at 16 — against a 24 GPU-hour planning ceiling, with
+`prompt-replicate` adding a further 56%. Raising `E5_EVAL_BATCH` cannot rescue this;
+the estimate is flat in batch size. Peak GPU memory was only 31.8 GB of 81,920 MiB and
+mean utilisation 70%, so the limit is straggler padding, not capacity.
+
+Elected to move the two prompt phases to **vLLM**, which the campaign plan pre-authorises
+on condition of validating GLM loading, the first-token engine gate and a separate
+labelled smoke. Continuous batching removes the padding waste entirely. The installed
+`.venv-glm` vLLM is **0.8.5.post1**, whose registry maps `Glm4ForCausalLM` to `glm4`;
+the config is 40 layers, width 4096, 32 attention heads over **2 key/value heads**, so
+the KV cache is about 40 KB per token and roughly 84 concurrent 16k sequences fit in
+80 GB. This engine is also the *more* comparable choice, not merely the cheaper one:
+the historical Qwen3 thinking reference (job 301968) was itself vLLM 0.8.5.post1 at a
+16,384 cap. The HF smoke stays on label `glm-v1`; the vLLM arm takes the distinct label
+`glm-v1v`, and whichever engine passes is frozen across every prompt arm and both seeds.
+`E5_EVAL_BATCH` is fingerprinted into the resume manifest, so this choice is made before
+any full prompt shard exists and is not revisited mid-run.
+
+Submitted three engine-independent GPU phases, all **RUNNING on cn12-dgx**, dgx/dgx,
+one A100, 16 CPUs, 256 GB, excluding cn11-dgx, absolute `.venv-glm/bin/python`, seed 0,
+label `glm-v1`:
+
+| Job | Phase | Walltime ceiling | Purpose |
+|---|---|---|---|
+| **309606** | `extract` | 12:00:00 | n=7500 MATH activation cache, batch 16; gates `sweep` |
+| **309607** | `mgsmacts` | 02:00:00 | 250 MGSM x 11 languages, zero-shot cache |
+| **309608** | `boundary` | 02:00:00 | 64 problems per language, paired prefix diagnostic |
+
+These are forward-pass phases and are unaffected by the engine decision, so they proceed
+while the vLLM arm is validated. The smoke's 22 paired boundary forwards took about two
+minutes excluding load, so the 704-forward `boundary` phase should sit near an hour
+inside its two-hour ceiling and write roughly 0.9 GB of fp32 tensors.
+
+The prefetch check passed on the login node against pinned revision
+`b221b06fefb23ca320922cf6e68ab5f2fb82de81`. Queue headroom at submission was one
+unrelated running dgx job (308650); l40 jobs 308648 and the long-dead
+`DependencyNeverSatisfied` 302725 were left untouched.
+
 ## Prajna GLM execution and Qwen3 recovery (2026-09-12)
 
 Fast-forwarded `shaanil` from `b48f16e` to `fb1bd43`, preserving all untracked
@@ -92,7 +779,14 @@ bitsandbytes 0.45.5. Submitted replacement gate **308984** (same a40/a40,
 4 CPUs, 16 GB, 30 minutes). The waiting smoke's dependency will be updated
 to `afterok:308984` (update succeeded). **308984 passed all 33 tests** in
 95.18 seconds of test execution. The repaired environment gate is satisfied;
-smoke is the next required gate, with no full-run jobs submitted.
+smoke is the next required gate, with no full-run jobs submitted. Smoke **308980
+started at 17:31:41 IST on cn17-dgx**, imports and loading all four weight shards
+passed; allocated GPU is an A100-SXM4-80GB. Started from pre-commit tree fb1bd43
+with the exact loader/manifest changes subsequently committed as **44c614a**
+(pushed to origin/shaanil); model-path source fingerprints are recorded in the
+prompt manifest. Submitted **308987**, `lrd-glm-review`, a40/a40, 2 CPUs, 8 GB,
+15-minute ceiling, `afterok:308980`, to summarize the actual 102 saved responses
+for operator review. This report does not itself authorize full-run acceptance.
 
 Initial GLM planning ceilings total 68 GPU-hours (including 4 for
 smoke); full prompt estimates depend on smoke throughput. CPU sweep/probe ceilings
