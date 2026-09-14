@@ -123,6 +123,41 @@ not by itself a causal claim about the prompt-control behaviour.
 `sweepmgsm` 309611 continues on cn27-a40, fitting on MATH and evaluating the MGSM translation
 vectors.
 
+## Publication: committed, pushed, banked; Overleaf remains blocked (2026-09-14)
+
+Committed **16e0574** and pushed fast-forward `44c614a..16e0574` to origin/shaanil, no force.
+81 files: the campaign tooling, `LanguageSplitTests` / `MergeShardsTests` / `ProbeMergeTests`,
+provenance, the small numerical summaries (E3 sweeps, E10 probe, E8 agg/joint/paired, the
+trough JSON, boundary CSVs) and this ledger. The raw side stays out of Git by existing
+`.gitignore` rules and was verified staged-clean before committing: `promptctl_items_*.csv`
+(176 MB across both seeds), `promptctl_shards/` (35 MB) and every `*.pt` are excluded, and a
+size audit of the staged set found nothing above 7.3 MB.
+
+**A latent `hf_sync_results.py` bug, hit live, fixed in 46a46ac.** `--acts` resolved the
+activation-cache path from `LRD_MODEL` while everything else keyed on `--tag`. Because
+`prajna_env.sh` exports a *default* model, a login shell that sourced it pointed `--acts` at
+that default no matter which tag was being synced. Running `--tag GLM-Z1-9B-0414 --acts` began
+uploading **`acts_Qwen2.5-3B-Instruct_n7500_stratified-s0.pt` (24.3 GB)** — the wrong model's
+cache, silently. Killed, re-run with `LRD_MODEL=zai-org/GLM-Z1-9B-0414`, which then correctly
+selected `acts_GLM-Z1-9B-0414_n7500_stratified-s0.pt` (54.1 GB). An explicit `--tag` now wins:
+a mismatch aborts with a message naming both tags. This is the same shape as the
+positional-model rule in CLAUDE.md — an exported default quietly standing in for what was asked
+for — and is worth treating as a general hazard of this script, not a one-off.
+
+Banked to the private dataset `LRD-E7-prajna`: the GLM folder artifacts including all 186
+prompt shard files (48 MB), then the MATH activation cache (54.1 GB), the MGSM cache (1.8 GB)
+with its sidecar, and the full boundary tensor capture (922 MB) via `--extra-pt`, which exists
+because the folder sync ignores `*.pt` and `--acts` only knows the one canonical MATH cache —
+without it the MGSM and boundary captures would never be banked at all.
+
+**Overleaf sync did NOT run and nothing is published there.** `python3 scripts/overleaf_sync.py
+sync` stopped at *"Run init to establish the first shared baseline"* and modified neither side.
+`~/.lrd_secrets` on Prajna contains only `HF_TOKEN`; the sync needs a git remote for the
+paper-only Overleaf project and there are no credentials for it here, exactly as the
+2026-09-12 session found. `init` was deliberately **not** run: it would establish a baseline
+against a remote this machine cannot reach. This has to be done from the Mac, where the
+Keychain connection exists. No manuscript claim was altered anywhere in this campaign.
+
 ## GLM headline: joint accuracy collapses under a pivot cue and one instruction restores it (2026-09-14)
 
 Finalize **310433** (seed 0) and **310434** (seed 1) COMPLETED in about 3m40s each, merging the
