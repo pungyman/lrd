@@ -144,11 +144,34 @@ a mismatch aborts with a message naming both tags. This is the same shape as the
 positional-model rule in CLAUDE.md — an exported default quietly standing in for what was asked
 for — and is worth treating as a general hazard of this script, not a one-off.
 
-Banked to the private dataset `LRD-E7-prajna`: the GLM folder artifacts including all 186
-prompt shard files (48 MB), then the MATH activation cache (54.1 GB), the MGSM cache (1.8 GB)
-with its sidecar, and the full boundary tensor capture (922 MB) via `--extra-pt`, which exists
+Banked to the private dataset `LRD-E7-prajna` and **verified byte-exact against local**:
+**356 GLM files**, including all **260 prompt shard files**, both merged per-item CSVs
+(108,634,210 and 68,347,927 bytes), the merged probe, the sweeps, agg/joint/paired, the trough
+JSON and the environment lock. The MGSM activation cache (1.8022 GB) with its sidecar, the full
+boundary tensor capture (0.9228 GB) and `boundary.csv` went up via `--extra-pt`, which exists
 because the folder sync ignores `*.pt` and `--acts` only knows the one canonical MATH cache —
-without it the MGSM and boundary captures would never be banked at all.
+without it neither capture would be banked at all. The acts sidecar is banked at the **repo
+root** (555,960 bytes, matching local) per `extract._download_acts_from_hf`'s convention, not
+under `data/activations/`; a verification that compares like-for-like paths must account for
+that or it reports a false mismatch.
+
+**The 54.07 GB MATH activation cache CANNOT be banked: HF caps individual files at 50 GB.**
+The upload failed with `422 Unprocessable Entity ... Max individual file size for files:
+50.0GB`. It was deliberately **not** split into parts: `extract._download_acts_from_hf` reads a
+single file at the repo root, so a chunked upload would be invisible to the canonical loader
+and would look banked while being unusable — worse than an honest gap. The provenance survives
+regardless: the 555,960-byte `meta.json` carrying the exact stratified problem indices and
+labels **is** banked, the model revision is pinned at `b221b06fefb23ca320922cf6e68ab5f2fb82de81`,
+and regeneration is the `extract` phase at a measured **49m13s**. The cache itself remains only
+on the shared filesystem at
+`data/activations/acts_GLM-Z1-9B-0414_n7500_stratified-s0.pt`; treat it as reproducible rather
+than archived, and note that anything depending on it (E3 sweeps, E10 probes) must re-extract
+first if that file is lost.
+
+Note also that `--acts` runs *before* `--extra-pt` in `hf_sync_results.py`, so the acts failure
+aborted the whole invocation and the MGSM and boundary tensors did not upload on that pass;
+they needed a separate run with `--acts` omitted. Worth remembering: a failure in the large-cache
+step silently costs every later upload in the same command.
 
 **Overleaf sync did NOT run and nothing is published there.** `python3 scripts/overleaf_sync.py
 sync` stopped at *"Run init to establish the first shared baseline"* and modified neither side.
