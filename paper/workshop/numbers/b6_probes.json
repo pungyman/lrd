@@ -913,9 +913,319 @@
         0.2887,
         1.0
       ]
+    },
+    "GLM-Z1-9B-0414": {
+      "model_tag": "GLM-Z1-9B-0414",
+      "present": true,
+      "trough_layer": 20,
+      "n_layers": 40,
+      "clean_probe_acc": 1.0,
+      "floor_at_trough": 0.0927,
+      "floor_range_over_layers": [
+        0.0901,
+        0.0927
+      ],
+      "floor_measured_by_label_permutation": true,
+      "headline_rank10_lam1_at_trough": {
+        "alg1": {
+          "frozen": 0.3367,
+          "retrained": 1.0,
+          "floor": 0.0927,
+          "frozen_over_floor": 0.2441
+        },
+        "diffpca": {
+          "frozen": 0.4942,
+          "retrained": 1.0,
+          "floor": 0.0927,
+          "frozen_over_floor": 0.4015
+        },
+        "pooled": {
+          "frozen": 0.2905,
+          "retrained": 1.0,
+          "floor": 0.0927,
+          "frozen_over_floor": 0.1979
+        },
+        "random": {
+          "frozen": 1.0,
+          "retrained": 1.0,
+          "floor": 0.0927,
+          "frozen_over_floor": 0.9073
+        }
+      },
+      "dose_response_rank10_at_trough": {
+        "alg1": {
+          "0": {
+            "frozen": 1.0,
+            "retrained": 1.0
+          },
+          "0.25": {
+            "frozen": 0.9069,
+            "retrained": 1.0
+          },
+          "0.5": {
+            "frozen": 0.7353,
+            "retrained": 1.0
+          },
+          "0.75": {
+            "frozen": 0.3895,
+            "retrained": 1.0
+          },
+          "1": {
+            "frozen": 0.3367,
+            "retrained": 1.0
+          }
+        },
+        "diffpca": {
+          "0": {
+            "frozen": 1.0,
+            "retrained": 1.0
+          },
+          "0.25": {
+            "frozen": 0.9942,
+            "retrained": 1.0
+          },
+          "0.5": {
+            "frozen": 0.6371,
+            "retrained": 1.0
+          },
+          "0.75": {
+            "frozen": 0.6269,
+            "retrained": 1.0
+          },
+          "1": {
+            "frozen": 0.4942,
+            "retrained": 1.0
+          }
+        },
+        "pooled": {
+          "0": {
+            "frozen": 1.0,
+            "retrained": 1.0
+          },
+          "0.25": {
+            "frozen": 0.9993,
+            "retrained": 1.0
+          },
+          "0.5": {
+            "frozen": 0.7731,
+            "retrained": 1.0
+          },
+          "0.75": {
+            "frozen": 0.6764,
+            "retrained": 1.0
+          },
+          "1": {
+            "frozen": 0.2905,
+            "retrained": 1.0
+          }
+        },
+        "random": {
+          "0": {
+            "frozen": 1.0,
+            "retrained": 1.0
+          },
+          "0.25": {
+            "frozen": 1.0,
+            "retrained": 1.0
+          },
+          "0.5": {
+            "frozen": 1.0,
+            "retrained": 1.0
+          },
+          "0.75": {
+            "frozen": 1.0,
+            "retrained": 1.0
+          },
+          "1": {
+            "frozen": 1.0,
+            "retrained": 1.0
+          }
+        }
+      },
+      "rank_curve_lam1_at_trough": {
+        "alg1": {
+          "1": {
+            "frozen": 0.9993,
+            "retrained": 1.0
+          },
+          "2": {
+            "frozen": 0.7236,
+            "retrained": 1.0
+          },
+          "3": {
+            "frozen": 0.3029,
+            "retrained": 1.0
+          },
+          "5": {
+            "frozen": 0.4593,
+            "retrained": 1.0
+          },
+          "10": {
+            "frozen": 0.3367,
+            "retrained": 1.0
+          }
+        },
+        "diffpca": {
+          "1": {
+            "frozen": 0.9553,
+            "retrained": 1.0
+          },
+          "2": {
+            "frozen": 0.716,
+            "retrained": 1.0
+          },
+          "3": {
+            "frozen": 0.6913,
+            "retrained": 1.0
+          },
+          "5": {
+            "frozen": 0.4691,
+            "retrained": 1.0
+          },
+          "10": {
+            "frozen": 0.4942,
+            "retrained": 1.0
+          },
+          "20": {
+            "frozen": 0.2778,
+            "retrained": 1.0
+          },
+          "50": {
+            "frozen": 0.2964,
+            "retrained": 1.0
+          },
+          "100": {
+            "frozen": 0.4051,
+            "retrained": 1.0
+          }
+        },
+        "pooled": {
+          "1": {
+            "frozen": 0.9971,
+            "retrained": 1.0
+          },
+          "2": {
+            "frozen": 0.9927,
+            "retrained": 1.0
+          },
+          "3": {
+            "frozen": 0.9953,
+            "retrained": 1.0
+          },
+          "5": {
+            "frozen": 0.5465,
+            "retrained": 1.0
+          },
+          "10": {
+            "frozen": 0.2905,
+            "retrained": 1.0
+          },
+          "20": {
+            "frozen": 0.4731,
+            "retrained": 1.0
+          },
+          "50": {
+            "frozen": 0.4847,
+            "retrained": 1.0
+          },
+          "100": {
+            "frozen": 0.3309,
+            "retrained": 1.0
+          }
+        },
+        "random": {
+          "1": {
+            "frozen": 1.0,
+            "retrained": 1.0
+          },
+          "2": {
+            "frozen": 1.0,
+            "retrained": 1.0
+          },
+          "3": {
+            "frozen": 1.0,
+            "retrained": 1.0
+          },
+          "5": {
+            "frozen": 1.0,
+            "retrained": 1.0
+          },
+          "10": {
+            "frozen": 1.0,
+            "retrained": 1.0
+          },
+          "20": {
+            "frozen": 1.0,
+            "retrained": 1.0
+          },
+          "50": {
+            "frozen": 1.0,
+            "retrained": 1.0
+          },
+          "100": {
+            "frozen": 1.0,
+            "retrained": 1.0
+          }
+        }
+      },
+      "retrained": {
+        "n_cells": 163,
+        "min_acc": 0.999273,
+        "min_cell": {
+          "layer": 0,
+          "subspace": "alg1",
+          "rank": 10,
+          "lam": 1.0
+        },
+        "n_below_0.99": 0
+      },
+      "frozen_alg1_r10_lam1_by_layer": {
+        "0": 0.0909,
+        "1": 0.1385,
+        "2": 0.0909,
+        "3": 0.1935,
+        "4": 0.5298,
+        "5": 0.092,
+        "6": 0.176,
+        "7": 0.2749,
+        "8": 0.0931,
+        "9": 0.1818,
+        "10": 0.1796,
+        "11": 0.1567,
+        "12": 0.1796,
+        "13": 0.1818,
+        "14": 0.1818,
+        "15": 0.3404,
+        "16": 0.2593,
+        "17": 0.4938,
+        "18": 0.4444,
+        "19": 0.2745,
+        "20": 0.3367,
+        "21": 0.2775,
+        "22": 0.3673,
+        "23": 0.3455,
+        "24": 0.1313,
+        "25": 0.2455,
+        "26": 0.3593,
+        "27": 0.2593,
+        "28": 0.3913,
+        "29": 0.5244,
+        "30": 0.1945,
+        "31": 0.4462,
+        "32": 0.2727,
+        "33": 0.184,
+        "34": 0.9636,
+        "35": 0.996,
+        "36": 0.9996,
+        "37": 0.9964,
+        "38": 0.5131,
+        "39": 0.9087
+      },
+      "frozen_alg1_r10_lam1_layer_range": [
+        0.0909,
+        0.9996
+      ]
     }
   },
-  "missing": [
-    "Qwen3-8B (job 301105 in flight as of 2026-09-02; L20 run archived under results/E10/Qwen3-8B/superseded/ and must not be used)"
-  ]
+  "missing": []
 }

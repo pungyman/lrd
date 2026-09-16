@@ -1,18 +1,18 @@
 \section{What language information survives projection?}
 \label{sec:probes}
 
-We next remove the subspace from cached activations using
+We evaluate whether language information remains linearly decodable after removing the estimated subspace. For each layer, we fit the subspace using all 7,500 \MATHD{} problems and test it on zero-shot \MGSM{} activations from the same layer. We remove each subspace from the cached activation using
 \begin{equation}
   h'=h-\lambda UU^\top h
   \label{eq:ablation}
 \end{equation}
 and measure eleven-way language classification. At $\lambda=1$, the component in $U$ is
 exactly zero; smaller values attenuate it. For $0\leq\lambda<1$, the map
-$I-\lambda UU^\top$ is invertible, so linear separability is preserved in principle.
-Full projection at $\lambda=1$ supplies the substantive containment test.
-These are single-layer diagnostic edits to cached
-activations. They do not propagate the edit through later blocks and are distinct from the
-multi-layer generation intervention in Section~\ref{sec:intervention}.
+$I-\lambda UU^\top$ is invertible, so linear separability is preserved in principle. Full
+projection at $\lambda=1$ supplies the substantive containment test. These are single-layer
+diagnostic edits to cached activations: they do not propagate through later blocks and are
+distinct from the multi-layer generation intervention in Section~\ref{sec:intervention}.
+
 
 \subsection{Two probes, two interpretations}
 
@@ -25,10 +25,7 @@ Appendix~\ref{app:probe-details}.
 
 Probe scores depend on both the representation and the readout, so their interpretation requires
 care \citep{hewitt2019probes}. Recent concept-subspace work accordingly separates
-\emph{containment}---whether a concept is fully captured within, and absent outside, the proposed
-span---from \emph{disentanglement}---whether that span excludes other information---and finds that
-both depend on the estimator \citep{naowarat2026framework}. Our frozen/retrained pair addresses
-what survives outside the span after a particular projection.
+\emph{containment}---whether a concept is fully captured within, and absent outside, the proposed span---from \emph{disentanglement}---whether that span excludes other information---and finds that both depend on the estimator \citep{naowarat2026framework}. Our frozen/retrained pair addresses what survives outside the span after a particular projection.
 
 A frozen-probe drop shows displacement relative to a fixed decision boundary; it cannot by
 itself show erasure. High retrained accuracy positively demonstrates that language remains
@@ -49,29 +46,34 @@ subspace accomplishes, not whether a supervised eraser can eliminate a label by 
 \end{figure*}
 
 \subsection{Language remains readily decodable}
+Figure~\ref{fig:probe-depth} shows the central result: removing the estimated language span can
+disrupt a frozen probe, while a retrained probe still identifies the language almost perfectly.
+The figure uses full projection ($\lambda=1$) at rank ten and tests each layer separately. At the interior minimum, the frozen \AlgOne{} probe falls to 0.357 on Qwen2.5, 0.243 on Qwen3, and 0.337 on GLM, but remains at 0.946 on R1-Distill. For GLM, the corresponding \DiffPCA{} score is 0.494; the other models follow the same qualitative pattern. The original decision
+boundary no longer fits the projected activations, but this does not show that language
+information is gone.
 
-Figure~\ref{fig:probe-depth} makes the distinction visible across depth. The frozen readout
-can fail abruptly and non-monotonically: with \AlgOne{} at the interior minimum it falls to
-0.357 on Qwen2.5 and 0.243 on Qwen3, but remains at 0.946 on R1-Distill. \DiffPCA{} shows the
-same model dependence. Yet both retrained curves in every panel sit at the ceiling. Ablation
-has displaced activations relative to the fixed readout, while leaving enough information to
-learn a new one.
+Retrained accuracy never falls below 0.9971 across the depth, rank, and strength sweeps, and
+never below 0.9993 in the added GLM sweep. Because
+projection sets the component inside $U$ to zero, the new probe must use information already
+present outside the span. The drop is not unique to a language-derived span. At the interior
+minimum, \Pooled{} reduces frozen accuracy to 0.364 on Qwen2.5, 0.186 on Qwen3, and 0.290 on
+GLM, while \Rand{} leaves it at 1.000. Structured, high-variance directions can therefore
+matter as much to the original readout.
 
-The controls also limit the frozen result. \Pooled{} reduces frozen accuracy to 0.364 on
-Qwen2.5 and 0.186 on Qwen3, matching or exceeding the language-derived subspaces; \Rand{}
-leaves it at 1.000. The proposed spans are more consequential than arbitrary directions, but
-this experiment cannot separate language selectivity from the effect of deleting structured,
-high-variance directions.
+The layer comparison further separates geometry from fixed-readout disruption. For every model,
+the lowest frozen \AlgOne{} score occurs at layer 0 or 1---0.092 on Qwen2.5, 0.091 on Qwen3,
+0.289 on R1-Distill, and 0.091 on GLM---rather than at the interior capture minimum. The trough
+is therefore a descriptive property of how translation differences align with the estimated
+span, not evidence that it is a causal or uniquely readout-sensitive intervention locus.
 
-Nor is this recovery peculiar to the rank-10 depth sweep shown in the figure. At the interior
-minimum, it persists as rank increases to 100 and as ablation strength ranges from zero to one.
-Across all three slices, the worst retrained accuracies are 0.9993, 0.9971, and 0.9985 for
-Qwen2.5, Qwen3, and R1-Distill. The experiment is close to a ceiling even at layer zero, so it
-cannot resolve small losses in language information. It can establish the point needed here:
-after full projection, enough information survives for near-perfect linear decoding.
+The task is near ceiling, partly because several languages have distinct scripts. The result
+does not quantify the surviving information or show whether the model uses it during generation.
+It establishes only that language identity is not contained entirely within either span. We next
+test the behavioral effect of editing those spans during generation.
 
-The geometric and probe evaluations establish different properties: the spans capture
-language-associated variation, while their orthogonal removal leaves language identity
-linearly decodable. This local diagnostic neither characterizes every later state in an
-intervened generation nor identifies the information the model uses. We next evaluate the
-behavioral outcome directly.
+
+% The geometric and probe evaluations establish different properties: the spans capture
+% language-associated variation, while their orthogonal removal leaves language identity
+% linearly decodable. This local diagnostic neither characterizes every later state in an
+% intervened generation nor identifies the information the model uses. We next evaluate the
+% behavioral outcome directly.

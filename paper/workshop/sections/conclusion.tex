@@ -1,17 +1,13 @@
 \section{Conclusion}
+Language subspaces are easy to find and easy to overinterpret. Subspaces built from multilingual
+means or paired translation differences recover translation-associated structure, yet projection leaves language decodable and geometric salience
+does not predict behavioral leverage. A subspace can therefore be a useful coordinate system
+without being a container for the feature---or the mechanism controlling it.
 
-Language-subspace interventions connect a representational hypothesis to a behavioral goal,
-and each requires its own evidence. Across three Qwen-based models, \AlgOne{} and \DiffPCA{}
-show similar translation-capture profiles, while full local projection leaves language identity
-readily linearly decodable. In the Qwen2.5 sweep, the largest accuracy gain reduces correctness
-in the target language, while a rank-one edit improves joint accuracy. The evaluation objective
-therefore changes the preferred intervention.
-
-For multilingual assistance, correctness and target-language output should be measured on the
-same response. This perspective supports a constructive direction for intervention research:
-selecting edits under an explicit target-language objective, and investigating which surviving
-language features influence generation rather than merely remain decodable. These questions
-connect the useful rank-one result to the limits of the local probe diagnostic. Progress can
-then be judged by both the representational claim an intervention supports and the response it
-delivers.
+The behavioral results expose the consequence. The edit that appears to improve reasoning most
+also abandons the requested language; prompt switches reproduce this pattern, and an explicit
+instruction can reverse it. Apparent gains may thus reflect entry into an easier linguistic regime
+rather than improved language-independent computation. Multilingual interventions must be judged
+against the whole task contract. The goal is not to make models reason in one privileged language,
+but to separate access to useful computation from the language in which users receive it.
 \label{end:body}

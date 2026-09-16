@@ -66,9 +66,10 @@ def capture_figure() -> None:
         ("Qwen2.5-7B-Instruct", "Qwen2.5-7B"),
         ("Qwen3-8B", "Qwen3-8B"),
         ("DeepSeek-R1-Distill-Qwen-7B", "R1-Distill-7B"),
+        ("GLM-Z1-9B-0414", "GLM-Z1-9B"),
     ]
     corpora = [("math", "MATH held-out"), ("mgsm", "MGSM cross-corpus")]
-    fig, axes = plt.subplots(2, 3, figsize=(7.05, 3.15), sharex="col")
+    fig, axes = plt.subplots(2, 4, figsize=(7.05, 3.15), sharex="col")
 
     for row, (corpus, row_name) in enumerate(corpora):
         for col, (model, model_name) in enumerate(models):
@@ -112,11 +113,12 @@ def probe_depth_figure() -> None:
         ("Qwen2.5-7B-Instruct", "Qwen2.5"),
         ("Qwen3-8B", "Qwen3"),
         ("DeepSeek-R1-Distill-Qwen-7B", "R1-Distill"),
+        ("GLM-Z1-9B-0414", "GLM-Z1"),
     ]
     styles = {"alg1": "-", "diffpca": "--"}
     colors = {"frozen": FROZEN, "retrained": RETRAINED}
 
-    fig, axes = plt.subplots(1, 3, figsize=(7.05, 2.1), sharex=True, sharey=True)
+    fig, axes = plt.subplots(1, 4, figsize=(7.05, 2.1), sharex=True, sharey=True)
     for ax, (model, title) in zip(axes, models):
         path = (
             ROOT / "results" / "E10" / model
@@ -208,12 +210,7 @@ def grid_figure() -> None:
             selected_cells.append((row, col))
     assert np.count_nonzero(~np.isnan(matrix)) == 37
 
-    fig = plt.figure(figsize=(7.05, 3.55))
-    outer = fig.add_gridspec(1, 2, width_ratios=(1.1, 1), wspace=0.78)
-    ax_grid = fig.add_subplot(outer[0])
-    right = outer[1].subgridspec(2, 1, height_ratios=(3.5, 0.8), hspace=0.07)
-    ax_main = fig.add_subplot(right[0])
-    ax_tail = fig.add_subplot(right[1], sharex=ax_main)
+    heat_fig, ax_grid = plt.subplots(figsize=(6.4, 3.0))
 
     cmap = plt.get_cmap("RdBu").copy()
     cmap.set_bad("#f2f2f2")
@@ -239,7 +236,7 @@ def grid_figure() -> None:
                                       r"$1.5\times$", r"$2\times$"])
     ax_grid.set_yticks(range(6), [label for _, _, label in row_specs])
     ax_grid.tick_params(axis="both", length=0, labelsize=7.5)
-    ax_grid.set_title("(a) Joint accuracy across all 37 settings", pad=19)
+    ax_grid.set_title("Joint accuracy across all 37 settings", pad=19)
     ax_grid.text(1.5, 1.035, "Rank (fixed coefficients)", ha="center", va="bottom",
                  transform=ax_grid.get_xaxis_transform(), fontsize=7)
     ax_grid.text(5.0, 1.035, "Dose at rank 10", ha="center", va="bottom",
@@ -247,8 +244,17 @@ def grid_figure() -> None:
     for spine in ax_grid.spines.values():
         spine.set_visible(False)
 
-    # Panel (b): the same cells in the outcome plane. The broken y-axis prevents
+    heat_fig.subplots_adjust(left=0.255, right=0.995, top=0.83, bottom=0.13)
+    heat_fig.savefig(HERE / "fig_grid_heatmap_rewrite.pdf")
+    heat_fig.savefig(HERE / "fig_grid_heatmap_rewrite.png", dpi=220)
+    plt.close(heat_fig)
+
+    # Main-text figure: the same cells in the outcome plane. The broken y-axis prevents
     # the three rank-32 failures from compressing the scientifically relevant region.
+    fig = plt.figure(figsize=(3.35, 3.15))
+    right = fig.add_gridspec(2, 1, height_ratios=(3.5, 0.8), hspace=0.07)
+    ax_main = fig.add_subplot(right[0])
+    ax_tail = fig.add_subplot(right[1], sharex=ax_main)
     outcome_colors = {"joint": "#009E73", "accuracy": "#E69F00", "other": "#777777"}
     outcome_markers = {"joint": "^", "accuracy": "D", "other": "o"}
     for r in rows:
@@ -259,9 +265,6 @@ def grid_figure() -> None:
         for ax in (ax_main, ax_tail):
             ax.scatter(x, y, s=25, marker=outcome_markers[category], color=outcome_colors[category],
                        edgecolor="white", linewidth=0.35, zorder=3)
-            if r["d_correct_vs_clean_confounded"] == "True":
-                ax.scatter(x, y, s=24, marker="x", color="#222222",
-                           linewidth=0.65, zorder=4)
 
     for ax in (ax_main, ax_tail):
         ax.axvline(0, color="#777777", linewidth=0.65, zorder=1)
@@ -275,7 +278,7 @@ def grid_figure() -> None:
     ax_tail.set_xticks([-50, -25, 0])
     ax_main.tick_params(axis="x", which="both", bottom=False, labelbottom=False)
     ax_tail.set_xlabel("Response-language fidelity change (points)")
-    ax_main.set_title("(b) Accuracy and fidelity outcomes", pad=12)
+    ax_main.set_title("Accuracy and fidelity outcomes", pad=10)
 
     ax_main.spines["bottom"].set_visible(False)
     ax_tail.spines["top"].set_visible(False)
@@ -307,18 +310,14 @@ def grid_figure() -> None:
                label="accuracy gain\nonly", markersize=4.4),
         Line2D([], [], marker="o", linestyle="none", color=outcome_colors["other"],
                label="no accuracy\ngain", markersize=4.4),
-        Line2D([], [], marker="x", linestyle="none", color="#222222",
-               label="truncation\nshift", markersize=4.4),
     ]
-    fig.subplots_adjust(left=0.145, right=0.995, top=0.88, bottom=0.20)
-    panel_a = ax_grid.get_position()
+    fig.subplots_adjust(left=0.20, right=0.985, top=0.91, bottom=0.29)
     panel_b = ax_tail.get_position()
-    fig.text(panel_b.x0 - 0.065, 0.54, "Accuracy change (points)", rotation=90,
+    fig.text(0.035, 0.61, "Accuracy change (points)", rotation=90,
              ha="center", va="center")
-    fig.legend(handles=handles, frameon=False, loc="center", ncol=1,
-               bbox_to_anchor=((panel_a.x1 + panel_b.x0) / 2 - 0.03, 0.54),
-               handletextpad=0.35, labelspacing=0.8,
-               title="Point-estimate\nchanges", title_fontsize=7)
+    fig.legend(handles=handles, frameon=False, loc="lower center", ncol=3,
+               bbox_to_anchor=(0.57, 0.015), handletextpad=0.35,
+               columnspacing=1.1, labelspacing=0.55)
     fig.savefig(HERE / "fig_grid_rewrite.pdf")
     fig.savefig(HERE / "fig_grid_rewrite.png", dpi=220)
     plt.close(fig)
@@ -330,6 +329,7 @@ def probe_table() -> None:
         ("Qwen2.5-7B-Instruct", "Qwen2.5"),
         ("Qwen3-8B", "Qwen3"),
         ("DeepSeek-R1-Distill-Qwen-7B", "R1-Distill"),
+        ("GLM-Z1-9B-0414", "GLM-Z1"),
     ]
     rows = []
     for key, name in models:
@@ -353,35 +353,32 @@ def grid_table() -> None:
     def pct(cond: str, key: str) -> str:
         return f"{100 * float(data[cond][key]):.2f}"
 
-    def delta(cond: str, key: str) -> str:
-        value = 100 * float(data[cond][key])
-        return f"${value:+.2f}$"
-
     selected = [
-        ("Half dose, rank 10", "e9_alg1_proj_r10_d050"),
-        ("Reference, rank 10", "e9_alg1_proj_r10_d100"),
-        ("Reference, rank 1", "e9_alg1_proj_r1_d100"),
+        (r"\shortstack[l]{\AlgOne{}, rank 10\\projection, dose 0.5}",
+         "e9_alg1_proj_r10_d050"),
+        (r"\shortstack[l]{\AlgOne{}, rank 1\\projection, dose 1}",
+         "e9_alg1_proj_r1_d100"),
     ]
     rows = [
-        "No intervention (absolute) & "
+        "No intervention & "
         + " & ".join(pct("clean", k) for k in ("correct", "fid_strict", "joint"))
         + r" \\"
     ]
     for label, cond in selected:
-        rows.append(
-            label
-            + " & "
-            + " & ".join(
-                delta(cond, k)
-                for k in ("d_correct_vs_clean", "d_fid_strict_vs_clean", "d_joint_vs_clean")
-            )
-            + r" \\"
-        )
+        rows.extend([
+            r"\addlinespace[3pt]",
+            label + " & "
+            + " & ".join(pct(cond, k) for k in ("correct", "fid_strict", "joint"))
+            + r" \\",
+        ])
     write(
         HERE / "tab_grid_rewrite.tex",
         """\\begin{tabular}{@{}lrrr@{}}
 \\toprule
-Setting & Acc. & Lang. & Joint \\\\
+\\multicolumn{1}{l}{Setting} & \\multicolumn{1}{c}{Accuracy} &
+  \\multicolumn{1}{c}{Fidelity} & \\multicolumn{1}{c}{Joint} \\\\
+& \\multicolumn{1}{c}{(\\%) $\\uparrow$} & \\multicolumn{1}{c}{(\\%) $\\uparrow$} &
+  \\multicolumn{1}{c}{(\\%) $\\uparrow$} \\\\
 \\midrule
 """ + "\n".join(rows) + "\n\\bottomrule\n\\end{tabular}",
     )
@@ -393,6 +390,7 @@ def trough_table() -> None:
         ("Qwen2.5-7B-Instruct", "Qwen2.5"),
         ("Qwen3-8B", "Qwen3"),
         ("DeepSeek-R1-Distill-Qwen-7B", "R1"),
+        ("GLM-Z1-9B-0414", "GLM-Z1"),
     ]
     rows = []
     for key, label in specs:
@@ -415,18 +413,44 @@ Model/data & \\AlgOne{} & \\DiffPCA{} & $k$/depth & $r$ \\\\
     )
 
 
+def prompt_joint_delta(path: Path, arm: str, languages: list[str] | None = None) -> dict:
+    """Strict per-response prompt deltas on the arm's own or a supplied language basis."""
+    with path.open() as fh:
+        rows = list(csv.DictReader(fh))
+    by = {}
+    for row in rows:
+        by.setdefault(row["cond"], {})[row["lang"]] = row
+    basis = sorted(set(by[arm]) & set(by["clean"])) if languages is None else languages
+    assert set(basis) <= set(by[arm]) & set(by["clean"])
+    return {
+        metric: statistics.fmean(
+            float(by[arm][lang][column]) - float(by["clean"][lang][column])
+            for lang in basis
+        )
+        for metric, column in (
+            ("accuracy", "accuracy"),
+            ("fidelity", "fidelity_strict"),
+            ("joint", "joint"),
+        )
+    }
+
+
 def prompt_table() -> None:
     data = load_json("b9_prompt_control.json")
     q25 = data["models"]["Qwen2.5-7B-Instruct"]["arms"]
     r1 = data["models"]["DeepSeek-R1-Distill-Qwen-7B"]["arms"]
-    q3 = data["qwen3_8b_aggregates_only"]
+    q3_think = ROOT / "results/E8/recovered/Qwen3-8B_think_joint.csv"
+    q3_nothink = ROOT / "results/E8/recovered/Qwen3-8B_nothink_joint.csv"
+    glm = ROOT / "results/E8/promptctl_joint_GLM-Z1-9B-0414_glm-v2-seed0.csv"
     specs = [
         ("Qwen2.5", "standard", q25["en_cot"]["own"], q25["en_question"]["own"]),
-        ("Qwen3", "thinking", q3["think"]["arms"]["en_cot"],
-         q3["think"]["arms"]["en_question"]),
-        ("Qwen3", "no thinking", q3["nothink"]["arms"]["en_cot"],
-         q3["nothink"]["arms"]["en_question"]),
+        ("Qwen3", "thinking", prompt_joint_delta(q3_think, "en_cot"),
+         prompt_joint_delta(q3_think, "en_question")),
+        ("Qwen3", "no thinking", prompt_joint_delta(q3_nothink, "en_cot"),
+         prompt_joint_delta(q3_nothink, "en_question")),
         ("R1-Distill", "standard", r1["en_cot"]["own"], r1["en_question"]["own"]),
+        ("GLM-Z1", "reasoning", prompt_joint_delta(glm, "en_cot"),
+         prompt_joint_delta(glm, "en_question")),
     ]
     rows = []
     for model, mode, pivot, trans in specs:
@@ -440,7 +464,7 @@ def prompt_table() -> None:
         HERE / "tab_prompt_rewrite.tex",
         """\\begin{tabular}{@{}llrrrr@{}}
 \\toprule
-& & \\multicolumn{3}{c}{Prompt pivot} & Translate test \\\\
+& & \\multicolumn{3}{c}{Prompt-language switch} & Translate test \\\\
 \\cmidrule(lr){3-5} \\cmidrule(l){6-6}
 Model & Mode & $\\Delta A$ & $\\Delta F$ & $\\Delta J$ & $\\Delta A$ \\\\
 \\midrule
@@ -459,13 +483,20 @@ def intervention_prompt_table() -> None:
     joint_data = load_json("b9_prompt_control.json")["models"]
     languages = sorted(set(published["language_order"]) - {"en", "zh"})
     specs = [
-        ("Qwen2.5-7B-Instruct", "Qwen2.5", "Qwen2.5-7B-Instruct"),
-        ("Qwen3-8B_think", "Qwen3 (thinking)", None),
-        ("Qwen3-8B_nothink", "Qwen3 (no thinking)", None),
-        ("DeepSeek-R1-Distill-Qwen-7B", "R1-Distill", "DeepSeek-R1-Distill-Qwen-7B"),
+        ("Qwen2.5-7B-Instruct", "Qwen2.5", "Qwen2.5-7B-Instruct", None,
+         "Qwen2.5-7B-Instruct"),
+        ("Qwen3-8B_think", "Qwen3 (thinking)", None,
+         ROOT / "results/E8/recovered/Qwen3-8B_think_joint.csv", "Qwen3-8B_think"),
+        ("Qwen3-8B_nothink", "Qwen3 (no thinking)", None,
+         ROOT / "results/E8/recovered/Qwen3-8B_nothink_joint.csv", None),
+        ("DeepSeek-R1-Distill-Qwen-7B", "R1-Distill",
+         "DeepSeek-R1-Distill-Qwen-7B", None, "DeepSeek-R1-Distill-Qwen-7B"),
+        ("GLM-Z1-9B-0414_glm-v2-seed0", "GLM-Z1", None,
+         ROOT / "results/E8/promptctl_joint_GLM-Z1-9B-0414_glm-v2-seed0.csv",
+         "GLM-Z1-9B-0414"),
     ]
     records, tex_rows = {}, []
-    for tag, label, joint_tag in specs:
+    for tag, label, joint_tag, joint_path, published_tag in specs:
         path = ROOT / "results/E8" / f"promptctl_agg_{tag}.csv"
         by = {}
         with path.open() as fh:
@@ -473,62 +504,68 @@ def intervention_prompt_table() -> None:
                 if row["lang"] != "lang":
                     by.setdefault(row["cond"], {})[row["lang"]] = row
         assert set(languages) == set(by["en_cot"]) & set(by["zh_cot"])
-        record = {"aggregate_source": str(path.relative_to(ROOT)), "pivots": {},
+        record = {"aggregate_source": str(path.relative_to(ROOT)),
+                  "joint_source": (str(joint_path.relative_to(ROOT)) if joint_path else
+                                   "paper/workshop/numbers/b9_prompt_control.json"),
+                  "pivots": {},
                   "translate_test_accuracy_delta": {}}
         for pivot in ("en", "zh"):
             arm = f"{pivot}_cot"
-            metrics = {
-                metric: 100 * statistics.fmean(
-                    float(by[arm][lang][col]) - float(by["clean"][lang][col])
-                    for lang in languages
-                ) for metric, col in (("accuracy", "acc"), ("fidelity", "response_fidelity"))
-            }
-            metrics["joint"] = None
-            if joint_tag:
+            if joint_path:
+                metrics = {k: 100 * v for k, v in
+                           prompt_joint_delta(joint_path, arm, languages).items()}
+            else:
                 per_language = joint_data[joint_tag]["per_language"]
-                metrics["joint"] = 100 * statistics.fmean(
-                    per_language[arm][lang]["joint"] - per_language["clean"][lang]["joint"]
-                    for lang in languages
-                )
+                metrics = {
+                    metric: 100 * statistics.fmean(
+                        per_language[arm][lang][metric]
+                        - per_language["clean"][lang][metric]
+                        for lang in languages
+                    )
+                    for metric in ("accuracy", "fidelity", "joint")
+                }
             record["pivots"][pivot] = metrics
             record["translate_test_accuracy_delta"][pivot] = 100 * statistics.fmean(
                 float(by[f"{pivot}_question"][lang]["acc"]) - float(by["clean"][lang]["acc"])
                 for lang in languages
             )
         record["zhao_accuracy_delta"] = None
-        if tag in published["models"]:
-            pub = published["models"][tag]
-            order = published["language_order"]
-            record["zhao_accuracy_delta"] = statistics.fmean(
-                pub["intervention"][order.index(lang)] - pub["clean"][order.index(lang)]
-                for lang in languages
+        record["zhao_fidelity_delta"] = None
+        if published_tag is not None:
+            summary = published["models"][published_tag]["reported_average"]
+            record["zhao_accuracy_delta"] = (
+                summary["intervention_accuracy"] - summary["clean_accuracy"]
+            )
+            record["zhao_fidelity_delta"] = (
+                summary["intervention_fidelity"] - summary["clean_fidelity"]
             )
         records[tag] = record
 
         def pp(value):
             return "--" if value is None else f"${value:+.2f}$"
 
-        cells = [record["zhao_accuracy_delta"]]
+        cells = [record["zhao_accuracy_delta"], record["zhao_fidelity_delta"]]
         cells += [record["pivots"][p][m] for p in ("en", "zh")
-                  for m in ("accuracy", "fidelity", "joint")]
+                  for m in ("accuracy", "fidelity")]
         tex_rows.append(label + " & " + " & ".join(pp(v) for v in cells) + r" \\")
 
-    write(HERE / "tab_intervention_prompt_rewrite.tex", r"""\begin{tabular}{@{}lrrrrrrr@{}}
+    write(HERE / "tab_intervention_prompt_rewrite.tex", r"""\begin{tabular}{@{}lrrrrrr@{}}
 \toprule
-& \citet{zhao2025less} & \multicolumn{3}{c}{English prompt pivot} & \multicolumn{3}{c}{Chinese prompt pivot} \\
-\cmidrule(lr){2-2}\cmidrule(lr){3-5}\cmidrule(l){6-8}
-Model & Acc. & Acc. & Lang. & Joint & Acc. & Lang. & Joint \\
+& \multicolumn{2}{c}{Causal intervention\textsuperscript{*}} &
+  \multicolumn{2}{c}{English switch} & \multicolumn{2}{c}{Chinese switch} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Model & Accuracy & Fidelity & Accuracy & Fidelity & Accuracy & Fidelity \\
 \midrule
 """ + "\n".join(tex_rows) + "\n\\bottomrule\n\\end{tabular}")
     write(PAPER / "numbers/intervention_prompt_comparison.json", json.dumps({
         "generated_by": "paper/workshop/figures/make_rewrite_assets.py",
         "units": "percentage-point change from each protocol's own baseline",
-        "languages": languages,
+        "prompt_switch_languages": languages,
         "published_source": published["source_url"],
-        "published_table": "Table 1; per-language accuracy rows re-averaged on this basis",
+        "published_table": "Table 1; reported 11-language accuracy and fidelity averages",
         "fidelity_conventions": {
-            "prompt_pivots": "conditional on an identifiable output language",
-            "joint": "strict for every available joint score",
+            "prompt_pivots": "strict; unidentified responses count as failures",
+            "joint": "strict for every score",
         },
         "models": records,
     }, indent=2))

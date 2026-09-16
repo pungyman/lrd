@@ -27,7 +27,12 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-MODELS = ["Qwen2.5-7B-Instruct", "Qwen3-8B", "DeepSeek-R1-Distill-Qwen-7B"]
+MODELS = [
+    "Qwen2.5-7B-Instruct",
+    "Qwen3-8B",
+    "DeepSeek-R1-Distill-Qwen-7B",
+    "GLM-Z1-9B-0414",
+]
 HEADLINE = {"rank": 10, "lam": 1.0}
 
 
@@ -141,8 +146,7 @@ def main() -> None:
         "source": "results/E10/<tag>/E10_probe_erasure_<tag>.csv",
         "headline_cell": HEADLINE,
         "models": {tag: analyse(tag) for tag in MODELS},
-        "missing": ["Qwen3-8B (job 301105 in flight as of 2026-09-02; L20 run archived under "
-                    "results/E10/Qwen3-8B/superseded/ and must not be used)"],
+        "missing": [],
     }
     Path(__file__).with_name("b6_probes.json").write_text(json.dumps(out, indent=2) + "\n")
 

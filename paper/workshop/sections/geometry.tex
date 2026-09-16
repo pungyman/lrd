@@ -1,39 +1,72 @@
 \section{How much translation variation is captured?}
 \label{sec:geometry}
 
-For a translation vector $v$, we measure its squared-norm fraction inside the subspace:
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.9\textwidth]{fig_capture_rewrite}
+  \caption{Two estimators show similar depth-dependent capture profiles. Rank-10 capture of translation differences is plotted over model depth. Columns are models;
+  rows are held-out \MATHD{} and cross-corpus \MGSM{}. Circles mark the \AlgOne{} interior minimum. The unrestricted Qwen3/\MATHD{} minimum is at layer 1. Similar profiles do not imply matching subspace directions, and levels across rows are not directly comparable because their fitting samples and evaluation corpora differ.}
+  \label{fig:rho}
+\end{figure*}
+
+
+Consider the same mathematical problem expressed in two languages. The difference between its activation vectors measures how the model's representation changes with the linguistic realization while problem identity is held fixed. We call this change
+\emph{translation-associated variation}. For a translation vector $v$ defined in
+Equation~\ref{eq:translation}, we measure its squared-norm fraction inside the subspace:
 \begin{equation}
   \rho_U(v)=\frac{\|U^\top v\|^2}{\|v\|^2}.
   \label{eq:capture}
 \end{equation}
-We average this quantity over problems and all 55 unordered language pairs. For the
-in-corpus test, 3,750 \MATHD{} problems fit each subspace and the remaining 3,750 supply
-translation vectors. For the cross-corpus test, all 7,500 \MATHD{} problems fit the subspace
-and 250 \MGSM{} problems supply the vectors. All translations of a problem remain in the same
-partition.
 
-Figure~\ref{fig:rho} shows similar depth-dependent capture profiles for the two estimators. At rank
-ten, their curves correlate at $r=0.988$--$0.9995$ across the six model--corpus combinations.
-Their interior minima coincide within each combination: layer 18 for Qwen2.5, layer 21 for
-Qwen3, and layers 16 (\MATHD{}) and 17 (\MGSM{}) for R1-Distill. These locations fall at
-59--67\% of model depth. Appendix~\ref{app:geometry} reports every value and the minimum rule.
+A value of 0.43 means that 43\% of the squared activation difference lies inside the span, not that it contains 43\% of all language information. We average over problems and all 55 unordered language pairs. The in-corpus test fits on 3,750 \MATHD{} problems and evaluates on the other 3,750; the cross-corpus test fits on all 7,500 and evaluates on 250 \MGSM{} problems. All translations of a problem remain in the same partition. Because fitting size and evaluation corpus both change, levels across the two tests are not directly comparable.
 
-The subspaces are compact but not exhaustive. At Qwen2.5's minimum, \AlgOne{} captures
-43.1\% of held-out \MATHD{} differences and 29.7\% of \MGSM{} differences; \DiffPCA{}
-captures 47.9\% and 35.2\%. A random rank-10 subspace captures about 0.3\%. The level also
-depends on the model: on \MGSM{}, \AlgOne{} captures 44.8\% at Qwen3's minimum and 24.0\%
-at R1-Distill's. Similar curves therefore do not mean that either estimator contains the
-entire change between translations.
+Figure~\ref{fig:rho} shows depth-dependent capture profiles for the two estimators. The curves generally contain a trough in the middle layers. We locate its lowest point between 15\% and 95\% of model depth, excluding boundary layers that the intervention hypothesis does not target. We call this point the interior minimum. It is chosen using capture alone, without observing generation outcomes. At rank ten, their Pearson correlations range from 0.988 to 0.9995 across the eight model--corpus combinations. Their interior minima coincide: layer 18 for Qwen2.5, layer 21 for Qwen3, layers 16 (\MATHD{}) and 17 (\MGSM{}) for R1-Distill, and layer 20 on both corpora for GLM, or 51--67\% of model depth. This profile agreement does not imply aligned subspace directions. Appendix~\ref{app:geometry} reports all values and the minimum rule.
 
-Rank reveals a difference that the depth curves hide. On Qwen2.5/\MATHD{} at layer 18,
-\DiffPCA{} capture rises from 47.9\% at rank ten to 56.5\% at rank twenty and 74.0\% at
-rank one hundred, against a 2.8\% random baseline at rank one hundred. \AlgOne{} cannot pass
-rank ten. Thus \DiffPCA{} can represent more of the within-problem variation, even though
-the rank-ten estimators show similar capture profiles. Similar profiles do not establish
-that their subspace directions match.
+The spans are compact but not exhaustive. At Qwen2.5's minimum, \AlgOne{} captures 43.1\% of held-out \MATHD{} differences and 29.7\% of \MGSM{} differences; \DiffPCA{} captures 47.9\% and 35.2\%. A random rank-10 span captures about 0.3\%. On \MGSM{}, \AlgOne{} capture also varies by model, from 44.8\% on Qwen3 to 24.0\% on R1-Distill. GLM extends the pattern beyond Qwen-derived models: at layer 20, \AlgOne{} captures 41.5\% of held-out \MATHD{} differences and 32.8\% of \MGSM{} differences, while \DiffPCA{} captures 47.9\% and 39.5\%. The random comparison rules out arbitrary directions, but not other structured, high-variance spans.
 
-This evidence establishes that the estimated spans are strongly related to translation.
-It does not establish that language identity is confined to them. A representation may retain
-decodable language in directions that account for little squared norm, and a translation vector
-can mix linguistic and task-relevant changes. The next evaluation tests what language
-information survives outside each span.
+Rank reveals a difference hidden by the depth profiles. On Qwen2.5/\MATHD{} at layer 18,
+\DiffPCA{} capture rises from 47.9\% at rank ten to 56.5\% at rank twenty and 74.0\% at rank one hundred, versus a 2.8\% rank-100 random baseline. \AlgOne{} cannot exceed rank ten. Thus \DiffPCA{} represents more within-problem variation as its rank grows; this does not establish that it is a better intervention.
+
+Both spans capture held-out and cross-corpus translation differences far above random. This variation need not be exclusively linguistic, nor must language identity be confined to the spans. The next evaluation tests what language information survives outside them.
+
+
+
+% \section{How much translation variation is captured?}
+% \label{sec:geometry}
+
+% For a translation vector $v$, we measure its squared-norm fraction inside the subspace:
+% \begin{equation}
+%   \rho_U(v)=\frac{\|U^\top v\|^2}{\|v\|^2}.
+%   \label{eq:capture}
+% \end{equation}
+% We average this quantity over problems and all 55 unordered language pairs. For the
+% in-corpus test, 3,750 \MATHD{} problems fit each subspace and the remaining 3,750 supply
+% translation vectors. For the cross-corpus test, all 7,500 \MATHD{} problems fit the subspace
+% and 250 \MGSM{} problems supply the vectors. All translations of a problem remain in the same
+% partition.
+
+% Figure~\ref{fig:rho} shows similar depth-dependent capture profiles for the two estimators. At rank
+% ten, their curves correlate at $r=0.988$--$0.9995$ across the six model--corpus combinations.
+% Their interior minima coincide within each combination: layer 18 for Qwen2.5, layer 21 for
+% Qwen3, and layers 16 (\MATHD{}) and 17 (\MGSM{}) for R1-Distill. These locations fall at
+% 59--67\% of model depth. Appendix~\ref{app:geometry} reports every value and the minimum rule.
+
+% The subspaces are compact but not exhaustive. At Qwen2.5's minimum, \AlgOne{} captures
+% 43.1\% of held-out \MATHD{} differences and 29.7\% of \MGSM{} differences; \DiffPCA{}
+% captures 47.9\% and 35.2\%. A random rank-10 subspace captures about 0.3\%. The level also
+% depends on the model: on \MGSM{}, \AlgOne{} captures 44.8\% at Qwen3's minimum and 24.0\%
+% at R1-Distill's. Similar curves therefore do not mean that either estimator contains the
+% entire change between translations.
+
+% Rank reveals a difference that the depth curves hide. On Qwen2.5/\MATHD{} at layer 18,
+% \DiffPCA{} capture rises from 47.9\% at rank ten to 56.5\% at rank twenty and 74.0\% at
+% rank one hundred, against a 2.8\% random baseline at rank one hundred. \AlgOne{} cannot pass
+% rank ten. Thus \DiffPCA{} can represent more of the within-problem variation, even though
+% the rank-ten estimators show similar capture profiles. Similar profiles do not establish
+% that their subspace directions match.
+
+% This evidence establishes that the estimated spans are strongly related to translation.
+% It does not establish that language identity is confined to them. A representation may retain
+% decodable language in directions that account for little squared norm, and a translation vector
+% can mix linguistic and task-relevant changes. The next evaluation tests what language
+% information survives outside each span.

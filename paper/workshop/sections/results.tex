@@ -1,55 +1,53 @@
-\section{Activation interventions and prompt controls}
+\section{From language subspaces to generated behavior}
 \label{sec:results}
 \label{sec:intervention}
 
-\subsection{Four choices define an intervention}
+We now ask how editing estimated language-specific subspaces changes generated behavior. We
+first explore the intervention design space and relate it to the published method, then compare
+configurations using accuracy, response-language rate, and joint accuracy.
 
-Low-dimensional activation edits can causally steer high-level model behavior
-\citep{turner2023steering,rimsky2024steering}. A language-subspace intervention nevertheless
-requires more than choosing a direction. It also chooses how
-many directions to retain, how to transform activation components along those directions, and
-how strongly to apply that transformation. Each choice entails a separate scientific question.
-Changing the construction method tests whether an effect belongs to one estimator or to a
-broader notion of language variation. Rank varies the size of the subspace;
-while its behavioral effect also depends on the magnitude of the edit. The operator distinguishes
-orthogonal projection from covariance-aware
-oblique removal and signal-to-noise-weighted shrinkage.
+\subsection{Defining the intervention design space}
+We construct the intervention in stages. First, we estimate a language-specific subspace using
+either \AlgOne{} or \DiffPCA{}. For each construction, we vary the rank to test how large the
+subspace must be: a low-rank edit targets a compact language-related direction, whereas a
+higher-rank edit removes a broader span of activation variation.
 
-We sample these axes on Qwen2.5.
-The two subspace recipes are \AlgOne{} and \DiffPCA{}; ranks span 1, 4, and 10, with rank 32
-available for \DiffPCA{}; and the three operators are orthogonal projection, \LEACE{}-style
-oblique projection, and Wiener shrinkage. This operator axis takes the intervention family a
-step beyond \citet{zhao2025less}. Figure~\ref{fig:grid}a displays every measured cell. The
-cross is deliberately unbalanced where an operator does not admit a separate rank knob, and its full
-definition appears in Appendix~\ref{app:operators}.
+Given a subspace, we then vary how it is edited during generation. Qwen2.5 has 28 transformer
+layers, numbered 0--27. Following \citet{zhao2025less}, layers 10--19 form the middle band and
+layers 20--27 the upper band. This split treats mid-network language variation as interference to
+reasoning, while reserving the upper layers for expressing the result in a particular language. At
+each edited layer, we apply
+\begin{equation}
+    h' = h - \lambda\,\delta(h),
+    \label{eq:generation-edit}
+\end{equation}
+where $\delta$ is the intervention operator and $\lambda$ its signed dose. The reference schedule
+uses $\lambda=0.3$ in the middle band and $\lambda=-0.3$ in the upper band, so the selected language
+component is diminished in the middle layers and amplified in the upper layers. Orthogonal projection sets $\delta(h)=UU^\top h$; \LEACE{}
+motivates covariance-aware oblique removal with minimal distortion under its guardedness objective
+\citep{belrose2023leace}, while our \Wiener{}-style operator shrinks directions according to their
+estimated language signal-to-noise ratio. We vary the operator and dose, calibrating dose on
+\MATHD{} activations without observing \MGSM{} outcomes. This design lets us ask whether an effect
+is robust to how the subspace is defined,
+how much of it is retained, and how aggressively it is edited, rather than being tied to one
+particular intervention recipe. Appendix~\ref{app:operators} defines the operators and complete
+grid, and Appendix Figure~\ref{fig:grid-heatmap} shows every measured combination.
 
-The reference schedule follows the two layer bands of \citet{zhao2025less}: coefficient $+0.3$ at
-layers 10--19 and $-0.3$ at layers 20--27. We additionally target 0.5, 1.5, and 2 times each
-construction--operator's reference edit energy, calibrated on \MATHD{} activations without
-observing \MGSM{} outcomes. Rank varies at the reference coefficients; dose varies at rank ten.
-These slices hold the layer bands and their coefficient ratio fixed, rather than crossing all
-choices exhaustively. Together they yield 37 configurations plus a no-intervention baseline.
+\subsection{Interpreting prior intervention results}
+On Qwen2.5, \citet{zhao2025less} report gains in both mean \MGSM{} accuracy and response-language
+fidelity using language-wise coefficient tuning under a composite objective
+(Appendix~\ref{app:reference}). We instead evaluate fixed configuration procedures by whether
+correctness and target-language output improve on the same responses; because the protocols
+differ, our fidelity losses do not reinterpret their published gains.
 
-\subsection{Relationship to the published intervention}
+\subsection{Accuracy gains can mask language substitution}
+Across the intervention grid, the configuration that maximizes answer accuracy also causes a
+large loss in response-language fidelity (Table~\ref{tab:grid}). Accuracy alone therefore
+cannot tell whether an intervention makes the model more capable or merely changes the language
+in which that capability is expressed. To diagnose the difference, we define \emph{joint
+accuracy}: a response succeeds only when its answer is correct and it remains in the original
+problem language.
 
-The published result provides an important starting point. For Qwen2.5, Table~1 of
-\citet{zhao2025less} reports mean \MGSM{} accuracy increasing from 69.82\% to 70.76\%, with
-response-language fidelity increasing from 79.75\% to 84.44\%. They explicitly analyze
-accuracy--fidelity trade-offs and document coefficient search. The inspected analyzer produces
-language-wise tuned aggregates under a composite objective (Appendix~\ref{app:reference}).
-Our experiments evaluate a fixed set of configuration procedures across languages, asking how
-their outcomes depend on the evaluation criterion. The added behavioral question is whether
-correctness and target-language output improve on the same responses. Our protocol differs
-from the published one, so the fidelity losses below do not explain their published gains.
-
-\subsection{Joint evaluation changes the preferred intervention}
-
-We report answer accuracy, response-language fidelity, and \emph{joint accuracy}---the fraction
-of responses that are both correct and in the original problem language. Joint accuracy is
-computed response by response, not as the product of aggregate accuracy and fidelity;
-it measures correct, target-language output, not overall multilingual ability or explanation quality.
-We use equally weighted language means with paired 95\% bootstrap intervals and
-multiplicity-adjusted tests (Appendix~\ref{app:stats}).
 
 \begin{table}[t]
   \centering
@@ -59,49 +57,37 @@ multiplicity-adjusted tests (Appendix~\ref{app:stats}).
   \label{tab:grid}
 \end{table}
 
-\begin{figure*}[t]
+\begin{figure}[t]
   \centering
-  \includegraphics[width=\textwidth]{fig_grid_rewrite}
-  \caption{Outcomes of 37 interventions, averaged equally over eleven languages.
-  (a) Joint-accuracy changes in percentage points; gray cells are unavailable, and frames
-  mark Table~\ref{tab:grid} settings. (b) Accuracy versus response-language changes,
-  with no intervention at $(0,0)$;
-  crosses mark truncation shifts above five points. The axis break shows three large rank-32
-  losses. Gains are point estimates, not necessarily statistically significant.}
+  \includegraphics[width=\columnwidth]{fig_grid_rewrite}
+  \caption{Accuracy gains usually lie far to the left: the intervention appears to reason better
+  precisely when it abandons the requested language. Only a narrow corner improves the joint
+  objective; Appendix Figure~\ref{fig:grid-heatmap} resolves the full grid.}
   \label{fig:grid}
-\end{figure*}
+\end{figure}
 
 % Declare the prompt comparison early so it appears before the conclusion.
 \begin{table*}[t]
   \centering
   {\setlength{\tabcolsep}{3pt}\small\input{figures/tab_intervention_prompt_rewrite}}
-  \caption{Published intervention gains and prompt controls on nine \MGSM{} languages,
-  excluding English and Chinese. Values are percentage-point changes from each method's own
-  baseline. Zhao et al.'s accuracy gains are re-averaged from their Table~1; joint scores
-  are unavailable. Lang. and Joint denote response-language fidelity and joint accuracy.
-  Dashes indicate unavailable results. Protocol differences and fidelity conventions are
-  detailed in Appendix~\ref{app:prompt}.}
+  \caption{Accuracy and fidelity changes under causal intervention and prompt-language switches.
+  \textsuperscript{*}Causal-intervention values are imported from \citet{zhao2025less}; switch
+  values average the nine non-English/Chinese \MGSM{} languages. Comparable accuracy gains thus
+  conceal radically different language behavior.}
   \label{tab:prompt}
 \end{table*}
 
-Selecting by accuracy alone favors an intervention that produces fewer correct answers in the
-requested language. The accuracy-leading rank-ten \AlgOne{} projection loses joint accuracy;
-rank-one projection instead improves correctness while largely preserving response language
-(Table~\ref{tab:grid}). Joint evaluation therefore changes which intervention is preferred,
-not just how its gains are reported.
+Viewed through this joint criterion, the accuracy-maximizing intervention loses its apparent
+practical advantage: its gain in numerical correctness is accompanied by enough language drift
+that it produces fewer answers satisfying the task as posed. The intervention has not simply
+improved behavior; it has traded one part of the task contract against another.
 
-The rank-one setting at the reference coefficients yields the only joint-accuracy gain that
-survives multiplicity correction (adjusted $p=0.045$). This supports a narrow conclusion:
-an intervention can improve correct, target-language output within the evaluated grid.
-The evidence does not extend to the pooled lower-resource subset, where no accuracy or joint
-gain survives the same correction.
-
-Figure~\ref{fig:grid} places this contrast within the wider design space. All three positive joint
-changes occur at rank one. Because rank also changes edit magnitude at fixed coefficients,
-this pattern does not establish an intrinsically one-dimensional mechanism. At rank 32,
-\DiffPCA{} sharply reduces both accuracy and joint accuracy under every operator. Oblique
-removal and Wiener shrinkage do not improve on the joint winner in these slices.
-
-A supplementary six-model analysis also finds that joint gains depend strongly on the
-model's baseline response-language behavior (Appendix~\ref{app:generality}).
-We next ask whether prompt language cues offer a simpler route to accuracy gains.
+The reversal is most striking for the simplest configuration. A rank-one \AlgOne{} subspace
+with ordinary orthogonal projection yields a modest joint gain, whereas broader or more
+elaborate edits do not. This cautions against equating stronger erasure with a cleaner causal
+intervention. A narrow edit may perturb a behaviorally relevant direction while preserving the
+distributed features that route generation into the requested language; a broader removal may
+cut across features jointly involved in reasoning and language control. The grid does not by
+itself identify that mechanism, but it points to \emph{selectivity}, rather than intervention
+strength, as the quantity that matters. Appendix Figure~\ref{fig:grid-heatmap} shows the joint
+criterion across all 37 configurations.

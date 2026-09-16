@@ -151,10 +151,28 @@ truncation shared with the baseline. The two layer-band coefficients are scaled 
 so the grid samples rank and dose slices rather than their full Cartesian product with
 independent middle- and upper-layer strengths.
 
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.9\textwidth]{fig_grid_heatmap_rewrite}
+  \caption{Joint-accuracy changes, in percentage points, for the complete 37-setting
+  intervention grid averaged equally over eleven languages. Gray cells are unavailable;
+  frames mark the accuracy-leading half-dose rank-10 setting, the reference rank-10 setting,
+  and the joint-leading rank-one setting reported in Table~\ref{tab:grid}. Rank varies at fixed
+  coefficients, while dose varies at rank ten.}
+  \label{fig:grid-heatmap}
+\end{figure*}
+
 \section{Supplementary representation results}
 \label{app:geometry}
 
-All Qwen3 representation and probe results use non-thinking mode.
+All Qwen3 representation and probe results use non-thinking mode. GLM uses its forced-thinking
+chat template, which places an opening thinking prefix after the user prompt. A 64-problem
+boundary diagnostic per language compares activations immediately before and after this prefix:
+the mean cosine similarity is 0.646 and the mean relative change is 0.865, with mean cosine
+similarity ranging only from 0.634 to 0.661 across languages. This establishes substantial but
+approximately language-invariant positional sensitivity at the extraction boundary. It does not
+show language erasure or causality, so the GLM geometry and probe results remain descriptive
+local diagnostics.
 
 \begin{table}[t]
   \centering
@@ -173,6 +191,13 @@ rank-matched random subspaces capture 0.0028, 0.0056, and 0.0276. Probe slices c
 layer at rank ten and $\lambda=1$, a rank sweep at the interior minimum and $\lambda=1$, and
 a strength sweep at that layer and rank ten. They are not the full layer--rank--strength
 Cartesian product.
+
+GLM's pivot-pair diagnostic also changes strongly with depth. The excess mean pairwise capture
+for English/Chinese pairs over all other language pairs is 0.156 on \MATHD{} and 0.140 on
+\MGSM{} at the layer-20 trough, but $-0.003$ and $-0.048$ at the final layer. Thus the trough
+contains disproportionate pivot-language geometry that is absent at the output boundary; this
+depth contrast is descriptive and is not evidence that those directions cause pivot-language
+generation.
 
 \subsection{Probe fitting details}
 \label{app:probe-details}
@@ -209,56 +234,77 @@ the need to report baseline fidelity; it does not establish that the effect gene
   \centering
   {\small\input{figures/tab_prompt_rewrite}}
   \caption{English prompting and translated problems on ten non-English languages.
-  Values are percentage-point changes from native-language prompting. Qwen3 language scores
-  exclude unidentified responses; other language and joint scores count them as failures.
-  Dashes mean unavailable results.}
+  Values are percentage-point changes from native-language prompting. Language and joint scores
+  use the strict convention, counting unidentified responses as failures. Qwen3 joint scores are
+  recovered from the original per-response outputs; GLM reports seed zero.}
   \label{tab:prompt-detail}
 \end{table*}
 
 The native baseline uses eight demonstrations and an answer cue in the problem language. In a
-pivot condition, demonstrations are replaced with their English or Chinese translations. The cue
-is independently either pivot-language or native; reported ``prompt pivot'' results use the pivot
-cue. The translate-test reference also replaces the test question with its benchmark translation.
-For pivot $p$, evaluation excludes source-language $p$, leaving ten languages.
+prompt-language switch, demonstrations are replaced with their English or Chinese translations.
+The cue is independently either switched or native; the reported switch results use the switched
+cue. The test problem itself is unchanged. Schematically:
+\begin{quote}
+\small
+Native: target-language examples $\rightarrow$ target-language problem $\rightarrow$
+target-language cue\\
+English switch: English examples $\rightarrow$ the same target-language problem $\rightarrow$
+English cue
+\end{quote}
+The translate-test reference additionally replaces the test question with its benchmark
+translation. For switch language $p$, evaluation excludes source-language $p$, leaving ten
+languages.
 
-Table~\ref{tab:prompt} uses the nine languages common to both pivots: Bengali, German, Spanish,
+Table~\ref{tab:prompt} uses the nine languages common to both switches: Bengali, German, Spanish,
 French, Japanese, Russian, Swahili, Telugu, and Thai. For context, re-averaging the published
 language-level accuracies in Table~1 of \citet{zhao2025less} on this set yields gains of
-0.93 points for Qwen2.5, 1.38 for Qwen3, and 2.40 for R1-Distill. Their Qwen3 row uses
-thinking mode; no corresponding non-thinking result is given.
+0.93 points for Qwen2.5, 1.38 for Qwen3, 2.40 for R1-Distill, and 1.51 for GLM-Z1. Their
+Qwen3 row uses thinking mode; no corresponding non-thinking result is given.
 Each method is compared with its own baseline, not with another study's absolute score.
 Published joint scores and language-level fidelity values cannot be recovered from that table.
 
-In Table~\ref{tab:prompt}, prompt language scores exclude responses whose language could not
-be identified; all joint scores count these responses as failures. Thus, prompt fidelity
-is conditional on an identifiable output language,
-$F_{\rm det}=\Pr(F_i=1\mid\text{language identified})$, whereas the grid's strict $F$
-includes all responses in its denominator.
-The English-pivot fidelity in Table~\ref{tab:prompt-detail} is strict for Qwen2.5 and
-R1-Distill, whose saved item-based summaries support it, and conditional for the aggregate-only
-Qwen3 records. All available joint scores use the strict convention.
+All language and joint scores in Tables~\ref{tab:prompt} and~\ref{tab:prompt-detail} use the
+strict per-response convention: an unidentified response is a failure. We recovered Qwen3 joint
+scores from the original saved item-level outputs, rather than generating new responses. The
+recovery retains 76 empty thinking-mode outputs as failures and strips emitted reasoning traces
+before response-language classification. Because the historical shards do not retain a complete
+paired seed record, we do not report paired uncertainty intervals for Qwen3.
 
-Qwen2.5 prompt controls use greedy decoding and a 1,024-token limit. Qwen3 and R1-Distill use
-sampling and a 16,384-token limit. Their within-model deltas are measured against matched
-native-prompt runs, but the prompt and intervention experiments do not share a generation budget.
-Available Qwen3 records are aggregate-only, precluding joint accuracy and paired intervals.
+Qwen2.5 prompt controls use greedy decoding and a 1,024-token limit. Qwen3, R1-Distill, and GLM
+use sampling and a 16,384-token limit; GLM uses vLLM 0.8.5.post1 with temperature 0.6 and
+top-$p$ 0.95. Their within-model deltas are measured against matched native-prompt runs, but the
+prompt and intervention experiments do not share a generation budget. The GLM main contrasts
+were repeated at seeds zero and one; two seeds describe sampling stability but do not provide a
+well-powered uncertainty estimate.
+
+\paragraph{GLM target-language instruction.}
+The target-control condition prepends an explicit instruction to give the final answer and
+explanation in the test problem's language while retaining switched-language demonstrations and
+answer cue. On the nine-language comparison at seed zero, English-switch joint accuracy changes
+from 0.147 without the instruction to 0.725 with it, versus 0.704 for the native prompt. The
+corresponding Chinese-switch values are 0.177 and 0.597. At seed one, the native, English-switch,
+English-target, Chinese-switch, and Chinese-target joint accuracies are 0.738, 0.155, 0.720,
+0.175, and 0.576. The English control approximately returns to baseline in both seeds; the
+Chinese control recovers a majority of the loss but remains below baseline. We therefore treat
+the result as evidence for reversible output-language substitution, not as an accuracy gain over
+native prompting.
 
 \paragraph{Answer-cue contrasts.}
-To test how little of the prompt needs to change, we also hold the pivot-language examples
+To test how little of the prompt needs to change, we also hold the switched-language examples
 fixed and vary only the answer cue.
 Holding demonstrations in English and changing only the cue from native to English adds
 2.24 accuracy points on Qwen2.5, 0.96 on thinking-mode Qwen3, and 2.52 without thinking.
 It changes R1-Distill by $-0.44$ points. With Chinese demonstrations, the corresponding cue
-changes add 2.20, 0.04, 1.24, and 0.04 points, respectively. These contrasts use each pivot's
-ten non-pivot languages. The cue includes localized question and answer markers, so changing
+changes add 2.20, 0.04, 1.24, and 0.04 points, respectively. These contrasts use each switch's
+ten remaining languages. The cue includes localized question and answer markers, so changing
 it alters both the immediate answer prefix and the prompt scaffold.
 
 \paragraph{Translate-test and trace language.}
 The translate-test condition uses existing benchmark translations rather than an evaluated
 translation system. On the nine-language basis of Table~\ref{tab:prompt}, English translation
-adds 27.02 accuracy points on Qwen2.5, 14.09 and 20.04 on Qwen3 with and without thinking, and
-32.58 on R1-Distill. Chinese translation adds 19.51, 6.36, 10.84, and 28.53 points,
-respectively. Fidelity remains defined against the original problem language. For
+adds 27.02 accuracy points on Qwen2.5, 14.09 and 20.04 on Qwen3 with and without thinking,
+32.58 on R1-Distill, and 25.91 on GLM. Chinese translation adds 19.51, 6.36, 10.84, 28.53,
+and 17.51 points, respectively. Fidelity remains defined against the original problem language. For
 R1-Distill, Chinese demonstrations and cue reduce both trace and response fidelity; Qwen3
-thinking-mode aggregates show the same direction under every pivot. The language of emitted
+thinking-mode aggregates show the same direction under every prompt-language switch. The language of emitted
 text does not establish the language of latent computation.

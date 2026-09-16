@@ -20,7 +20,12 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "src"))
 from trough import depth, interior_trough  # noqa: E402
 
-MODELS = ["Qwen2.5-7B-Instruct", "Qwen3-8B", "DeepSeek-R1-Distill-Qwen-7B"]
+MODELS = [
+    "Qwen2.5-7B-Instruct",
+    "Qwen3-8B",
+    "DeepSeek-R1-Distill-Qwen-7B",
+    "GLM-Z1-9B-0414",
+]
 MODES = ["math", "mgsm"]
 RANK = 10
 COL = "rho_perprompt"
