@@ -320,6 +320,19 @@ def check_figures(root: Path, secdirs: list[Path]) -> None:
 
 
 # --- G. bibliography ---------------------------------------------------------------------
+# ACL's rule is "do not abbreviate given names to initials, *unless they are normally written as
+# initials*" (aclref/formatting.md line 137). The initials test below cannot see that exemption, so
+# it flags authors whose canonical published form genuinely contains an initial. These keys were
+# checked against the authoritative record on 2026-09-15 and are exempt; anything not listed here
+# is still reported. Verify before adding to this set -- an unverified entry silences a real fault.
+CANONICAL_INITIALS = {
+    # arXiv 2308.10248 lists "Juan J. Vazquez" exactly.
+    "turner2023steering",
+    # "J. Zico Kolter" is the form used throughout his work and on CMU's own faculty pages.
+    "sun2024massive",
+}
+
+
 def check_bib(bib: Path) -> None:
     if not bib.exists():
         warn(f"{bib} not found")
@@ -336,6 +349,8 @@ def check_bib(bib: Path) -> None:
         ok(f"all {len(entries)} bib entries carry a doi or url")
 
     for k, b in entries:
+        if k.strip() in CANONICAL_INITIALS:
+            continue
         for a in re.findall(r"author\s*=\s*[{\"](.*?)[}\"],?\s*\n", b, re.S):
             if re.search(r"\b[A-Z]\.\s", a):
                 warn(f"bib entry {k.strip()}: author names look abbreviated to initials — ACL asks "

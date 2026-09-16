@@ -17,7 +17,7 @@ AACL-IJCNLP 2026, Hengqin/Zhuhai, 2026-11-09. Archival: proceedings go to the AC
 
 | | |
 |---|---|
-| Deadline | **2026-09-15** |
+| Deadline | **2026-09-15 anywhere-on-earth** — i.e. 2026-09-16 17:30 IST |
 | Body limit | **8 pages** — abstract through conclusion |
 | Outside the limit | references, appendices, Limitations, Ethical Considerations, Acknowledgments |
 | Review | **double-blind**, ≥3 reviewers — build with `\usepackage[review]{acl}` |

@@ -19,6 +19,15 @@ def git(directory, *args):
 
 
 class MergeTests(unittest.TestCase):
+    def test_overlength_override_is_narrow(self):
+        self.assertTrue(sync.only_page_limit_failure(
+            "13 ok, 4 warn, 1 fail\nFAIL main body ends on page 9; the limit is 8\n"
+        ))
+        self.assertFalse(sync.only_page_limit_failure(
+            "FAIL main body ends on page 9; the limit is 8\nFAIL undefined references\n"
+        ))
+        self.assertFalse(sync.only_page_limit_failure("FAIL undefined references\n"))
+
     def test_disjoint_text_edits_merge(self):
         base = "".join(f"line {i}\n" for i in range(20)).encode()
         local = base.replace(b"line 1\n", b"local line\n")

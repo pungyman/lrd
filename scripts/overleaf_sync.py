@@ -22,6 +22,14 @@ class SyncError(RuntimeError):
     pass
 
 
+def only_page_limit_failure(output):
+    """Return true when the ACL checker failed solely on the eight-page body limit."""
+    failures = [line.strip() for line in output.splitlines() if line.strip().startswith("FAIL ")]
+    return len(failures) == 1 and re.fullmatch(
+        r"FAIL main body ends on page \d+; the limit is 8", failures[0]
+    ) is not None
+
+
 def run(args, *, cwd=None, data=None, env=None):
     settings = {**os.environ, "GIT_TERMINAL_PROMPT": "0", **(env or {})}
     result = subprocess.run(args, cwd=cwd, input=data, capture_output=True, env=settings)
@@ -232,7 +240,7 @@ class Bridge:
             raise SyncError(f"No sources changed or published. Conflict copies: {review}")
         return branch, commit, remote, local, merged
 
-    def validate(self, stage):
+    def validate(self, stage, *, allow_overlength=False, allow_acl_violations=False):
         result = subprocess.run(
             ["latexmk", "-norc", "-pdf", "-interaction=nonstopmode", "-halt-on-error",
              "-pdflatex=pdflatex -no-shell-escape %O %S", "main.tex"],
@@ -247,11 +255,20 @@ class Bridge:
         result = subprocess.run([sys.executable, str(checker), "--root", str(stage)],
                                 cwd=self.root, capture_output=True)
         (stage.parent / "checks.log").write_bytes(result.stdout + result.stderr)
-        if result.returncode:
+        checker_output = (result.stdout + result.stderr).decode(errors="replace")
+        allowed_failure = (allow_acl_violations
+                           or (allow_overlength and only_page_limit_failure(checker_output)))
+        if result.returncode and not allowed_failure:
             raise SyncError(f"ACL checks failed; no sources changed or published. See {stage.parent / 'checks.log'}")
+        if result.returncode:
+            if allow_acl_violations:
+                print("Working-draft override: publishing despite ACL-policy check failures.")
+            else:
+                print("Working-draft override: publishing despite the main-body page-limit failure.")
         print(result.stdout.decode().strip())
 
-    def synchronize(self, *, dry_run=False, fetch=True):
+    def synchronize(self, *, dry_run=False, fetch=True, allow_overlength=False,
+                    allow_acl_violations=False):
         branch, remote_commit, remote, local, merged = self.plan(fetch)
         run_dir = Path(tempfile.mkdtemp(prefix="sync-", dir=self.home))
         stage = run_dir / "paper"
@@ -262,7 +279,12 @@ class Bridge:
                 path = stage / safe_name(name)
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(content)
-        self.validate(stage)
+        if allow_acl_violations:
+            self.validate(stage, allow_acl_violations=True)
+        elif allow_overlength:
+            self.validate(stage, allow_overlength=True)
+        else:
+            self.validate(stage)
         if dry_run:
             print(f"Dry run validated. Neither source copy changed; nothing pushed. Preview: {stage / 'main.pdf'}")
             return
@@ -324,7 +346,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["init", "status", "sync"])
     parser.add_argument("--dry-run", action="store_true", help="build a sync preview without applying or pushing")
+    parser.add_argument(
+        "--allow-overlength",
+        action="store_true",
+        help="for sync only, allow the ACL checker to fail solely on the eight-page body limit",
+    )
+    parser.add_argument(
+        "--allow-acl-violations",
+        action="store_true",
+        help="for sync only, publish a compiling working draft despite ACL-policy check failures",
+    )
     args = parser.parse_args()
+    if (args.allow_overlength or args.allow_acl_violations) and args.command != "sync":
+        parser.error("ACL validation overrides are valid only with sync")
     bridge = Bridge(Path(__file__).resolve().parents[1])
     bridge.home.mkdir(parents=True, exist_ok=True)
     with (bridge.home / "lock").open("w") as lock:
@@ -338,7 +372,11 @@ def main():
                 outgoing = sum(merged[n] != remote.get(n) for n in merged)
                 print(f"Remote {commit[:10]}: {incoming} incoming, {outgoing} outgoing file change(s).")
             else:
-                bridge.synchronize(dry_run=args.dry_run)
+                bridge.synchronize(
+                    dry_run=args.dry_run,
+                    allow_overlength=args.allow_overlength,
+                    allow_acl_violations=args.allow_acl_violations,
+                )
         except BlockingIOError:
             print("Another sync process is running.", file=sys.stderr)
             return 1

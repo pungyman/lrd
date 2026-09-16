@@ -54,6 +54,7 @@ __MACOSX/
 
 # Local paper builds, rendered review pages, and standalone export bundles.
 /tmp/
+/paper/workshop/tmp/
 /output/overleaf/
 
 food_for_thought.md
