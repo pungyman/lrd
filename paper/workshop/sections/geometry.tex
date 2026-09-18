@@ -1,33 +1,46 @@
 \section{How much translation variation is captured?}
 \label{sec:geometry}
 
+% Declare the full-width probe figure early enough to keep it with Section 5 rather than after
+% Section 6 has begun.
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.9\textwidth]{fig_capture_rewrite}
-  \caption{Two estimators show similar depth-dependent capture profiles. Rank-10 capture of translation differences is plotted over model depth. Columns are models;
-  rows are held-out \MATHD{} and cross-corpus \MGSM{}. Circles mark the \AlgOne{} interior minimum. The unrestricted Qwen3/\MATHD{} minimum is at layer 1. Similar profiles do not imply matching subspace directions, and levels across rows are not directly comparable because their fitting samples and evaluation corpora differ.}
-  \label{fig:rho}
+  \includegraphics[width=\textwidth]{fig_probe_depth_rewrite}
+  \caption{Full local rank-10 projection can break a fixed language readout without removing
+  language information. Frozen probes retain their original boundary, whereas retrained probes
+  refit after projection. The retrained curves remain near ceiling even where the frozen curves
+  approach the permutation floor (gray).}
+  \label{fig:probe-depth}
 \end{figure*}
 
-
-Consider the same mathematical problem expressed in two languages. The difference between its activation vectors measures how the model's representation changes with the linguistic realization while problem identity is held fixed. We call this change
-\emph{translation-associated variation}. For a translation vector $v$ defined in
-Equation~\ref{eq:translation}, we measure its squared-norm fraction inside the subspace:
+For a translation vector $v$ defined in Equation~\ref{eq:translation}, we measure the fraction of
+its squared norm that lies inside the proposed subspace:
 \begin{equation}
   \rho_U(v)=\frac{\|U^\top v\|^2}{\|v\|^2}.
   \label{eq:capture}
 \end{equation}
+This is an alignment measure, not an estimate of how much language the model contains. Exact
+splits, minima, and capture values appear in Appendix~\ref{app:geometry}.
 
-A value of 0.43 means that 43\% of the squared activation difference lies inside the span, not that it contains 43\% of all language information. We average over problems and all 55 unordered language pairs. The in-corpus test fits on 3,750 \MATHD{} problems and evaluates on the other 3,750; the cross-corpus test fits on all 7,500 and evaluates on 250 \MGSM{} problems. All translations of a problem remain in the same partition. Because fitting size and evaluation corpus both change, levels across the two tests are not directly comparable.
+Figure~\ref{fig:rho} reveals a stable depth pattern: capture falls through the middle of the
+network and rises again toward the output. The trough suggests reorganization rather than
+disappearance. Translation-associated variation becomes less concentrated in either estimated
+span during intermediate computation, then becomes concentrated again as generation approaches.
+The same profile appears for both estimators, on a second corpus, and on GLM as well as
+Qwen-derived models. This makes an estimator- or model-family artifact less plausible, although it
+does not imply that the underlying directions are identical.
 
-Figure~\ref{fig:rho} shows depth-dependent capture profiles for the two estimators. The curves generally contain a trough in the middle layers. We locate its lowest point between 15\% and 95\% of model depth, excluding boundary layers that the intervention hypothesis does not target. We call this point the interior minimum. It is chosen using capture alone, without observing generation outcomes. At rank ten, their Pearson correlations range from 0.988 to 0.9995 across the eight model--corpus combinations. Their interior minima coincide: layer 18 for Qwen2.5, layer 21 for Qwen3, layers 16 (\MATHD{}) and 17 (\MGSM{}) for R1-Distill, and layer 20 on both corpora for GLM, or 51--67\% of model depth. This profile agreement does not imply aligned subspace directions. Appendix~\ref{app:geometry} reports all values and the minimum rule.
+The spans are therefore structured but incomplete. They capture held-out and cross-corpus
+translation differences far above random, yet leave most of the movement between translations
+outside the span near the trough. They are useful coordinate systems for language-associated
+geometry, not containers that exhaust language.
 
-The spans are compact but not exhaustive. At Qwen2.5's minimum, \AlgOne{} captures 43.1\% of held-out \MATHD{} differences and 29.7\% of \MGSM{} differences; \DiffPCA{} captures 47.9\% and 35.2\%. A random rank-10 span captures about 0.3\%. On \MGSM{}, \AlgOne{} capture also varies by model, from 44.8\% on Qwen3 to 24.0\% on R1-Distill. GLM extends the pattern beyond Qwen-derived models: at layer 20, \AlgOne{} captures 41.5\% of held-out \MATHD{} differences and 32.8\% of \MGSM{} differences, while \DiffPCA{} captures 47.9\% and 39.5\%. The random comparison rules out arbitrary directions, but not other structured, high-variance spans.
-
-Rank reveals a difference hidden by the depth profiles. On Qwen2.5/\MATHD{} at layer 18,
-\DiffPCA{} capture rises from 47.9\% at rank ten to 56.5\% at rank twenty and 74.0\% at rank one hundred, versus a 2.8\% rank-100 random baseline. \AlgOne{} cannot exceed rank ten. Thus \DiffPCA{} represents more within-problem variation as its rank grows; this does not establish that it is a better intervention.
-
-Both spans capture held-out and cross-corpus translation differences far above random. This variation need not be exclusively linguistic, nor must language identity be confined to the spans. The next evaluation tests what language information survives outside them.
+Rank sharpens the distinction between coverage and explanation. A larger \DiffPCA{} span captures
+more translation variation, as any broader span should. At Qwen2.5's layer-18 trough, its capture
+rises from 47.9\% at rank 10 to 74.0\% at rank 100, whereas \AlgOne{} cannot exceed rank 10.
+More coverage, however, weakens selectivity by construction and need not yield a better causal
+intervention. The next section therefore asks the harder question: after removing the proposed
+span, what language information survives?
 
 
 

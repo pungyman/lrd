@@ -2,21 +2,22 @@
 
 Mechanistic interventions can succeed for the wrong reason. In multilingual reasoning, an edit can
 raise accuracy simply by moving generation into English or Chinese. The answer may be mathematically
-correct, yet the model has silently changed the task. Multilingual reasoning therefore exposes a
-central problem for causal interpretability: does suppressing a language-related direction improve
-computation, or merely change the linguistic regime in which it is expressed?
+correct, yet the model has silently changed the task. Multilingual reasoning therefore offers a
+useful stress test for causal interpretability: a behavioral gain need not validate the mechanism
+an intervention was designed to target.
 
-Language-subspace ablation sharpens this ambiguity. \citet{zhao2025less} estimate a low-rank span
-from multilingual activation means, suppress it in middle layers, and restore it near the output.
-The method invites three claims that are easy to conflate: the span aligns with language variation;
-it contains language information; and intervening on it improves reasoning. Geometry, containment,
-and causal control, however, are different properties. Language information may remain distributed
-after projection, while generation is rerouted toward a dominant-language attractor.
+Language-subspace ablation makes the distinction concrete. \citet{zhao2025less} estimate a low-rank
+span from multilingual activation means, suppress it in middle layers, and amplify it near the
+output. This raises three separate questions: Does the span track language variation? Does it
+contain language identity? Does editing it improve the requested behavior? These are questions of
+geometry, containment, and causal effect, and each requires its own evidence.
 
 We test those properties separately. We compare mean-based and translation-difference subspaces,
 probe what projection disrupts and what language information survives, and evaluate generation with
-\emph{joint accuracy}: an answer must be correct and remain in the problem language. Prompt-language
-switches ask whether the same apparent gain can arise without editing activations.
+\emph{joint accuracy}: an answer must be correct and remain in the problem language. Additionally,
+we construct prompt-language controls that leave the problem untouched but switch its worked
+examples and answer cue to English or Chinese, testing whether contextual language alone can
+reproduce the apparent gain.
 
 The evidence reveals a consistent split. The subspaces summarize translation structure without
 containing language exhaustively, and the accuracy-maximizing edit performs worse once output language is part of

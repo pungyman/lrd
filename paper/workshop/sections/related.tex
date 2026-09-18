@@ -1,41 +1,37 @@
 \section{Related work}
 \label{sec:related}
 
-\paragraph{Language structure in representations.}
-Low-rank analyses identify language-sensitive directions in multilingual models
-\citep{xie2022discovering,chang2022geometry}, and neuron-level studies find units that predict
-or steer output language \citep{tang2024neurons,zhao2024multilingualism}. These findings
-motivate compact language subspaces without establishing complete containment.
+Language-subspace interventions grow from evidence that multilingual representations contain both
+shared and language-sensitive geometry. Low-rank analyses recover language-associated structure
+\citep{xie2022discovering,chang2022geometry}, while neuron-level studies identify units that predict
+or steer output language \citep{tang2024neurons,zhao2024multilingualism}. Intermediate states can
+also favor English concept realizations even when the input is not English
+\citep{wendler2024llamas,dumas2025tongue}. Together, these results motivate compact language
+directions, but do not show that such directions contain language exhaustively or control how it is
+used.
 
-\paragraph{Latent language and English-centered computation.}
-In decoder-only models, intermediate states can favor English concept realizations
-\citep{wendler2024llamas}. Steering and patching further separate language from more
-language-agnostic concept representations
-\citep{schut2025english,dumas2025tongue}. Related work on mixture-of-experts models studies
-language-aware routing as another intervention surface
-\citep{bandarkar2026routing,chen2026moe,li2025group,zhang2025less}. We study residual-stream
-edits rather than routing, and we treat a change in output language as an outcome to measure,
-not as proof of the language of internal computation.
+Activation steering turned this descriptive geometry into an intervention surface: low-dimensional
+edits can redirect high-level behavior \citep{turner2023steering,rimsky2024steering}.
+\citet{zhao2025less} turn this idea into an intervention: they estimate a language subspace from
+translated mathematics problems, suppress it in middle layers, amplify it near the output, and
+evaluate its effects across multilingual tasks. Their work is the direct premise of ours, while
+leaving open how effects depend on the subspace construction and removal operator.
 
-\paragraph{Language-subspace interventions.}
-\citet{zhao2025less} report multilingual mathematical reasoning gains and accuracy--fidelity
-trade-offs from language-subspace edits. Activation steering more generally shows that
-low-dimensional edits can change high-level behavior
-\citep{turner2023steering,rimsky2024steering}. We ask whether correctness and target-language
-output improve on the same responses, and whether this joint objective changes the preferred
-configuration.
+Removal, however, is not automatically explanation. Probing establishes that information is
+accessible to a readout, not that the model uses it \citep{hewitt2019probes}. Iterative Nullspace
+Projection (INLP) introduced repeated removal of probe directions to guard representations from linear prediction
+\citep{ravfogel2020null}, and amnesic probing connected removal to behavioral counterfactuals
+\citep{elazar2021amnesic}. \LEACE{} later provided closed-form linear erasure
+\citep{belrose2023leace}; subsequent comparisons stress that a useful causal intervention must
+remove the target selectively rather than broadly distort the representation
+\citep{dobrzeniecka2025improving}. This lineage motivates our retrained probes and operator
+comparison: defeating a fixed probe, exhausting linearly decodable information, and changing
+generation are distinct claims.
 
-\paragraph{Erasure, probes, and containment.}
-Linear probes can overstate what a representation contains unless the readout is interpreted
-carefully \citep{hewitt2019probes}. Concept-subspace analyses distinguish containment of a
-concept from disentanglement of other information, and show that both depend on the estimator
-\citep{naowarat2026framework}. Closed-form erasers such as \LEACE{} can eliminate a label from
-a linear readout by construction \citep{belrose2023leace}. We do not claim that result for
-\AlgOne{} or \DiffPCA{}. We ask a narrower question: after orthogonal removal of a proposed
-language span, does language identity remain linearly decodable?
-
-\paragraph{Prompting and multilingual mathematical evaluation.}
-\citet{shi2022language} show that the language of demonstrations and cues affects accuracy and
-response language in multilingual grade-school mathematics. Our prompt controls test whether
-accuracy gains accompanied by target-language losses also occur without activation editing.
-The target remains the original problem language, including when prompts encourage another.
+Behavioral evaluation adds a final complication. In multilingual mathematics, the language of
+demonstrations and cues affects both accuracy and response language \citep{shi2022language}.
+Accordingly, an intervention cannot be judged by correctness alone when remaining in the problem
+language is part of the task. Prior work motivates each link in this chain, but usually examines
+them separately. We compare mean-based and translation-difference subspaces, expand the operator
+axis beyond orthogonal projection, probe what survives removal, evaluate complete task success, and
+ask whether prompt language reproduces the same pattern without activation editing.

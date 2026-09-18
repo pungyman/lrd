@@ -2,9 +2,10 @@
 \label{sec:results}
 \label{sec:intervention}
 
-We now ask how editing estimated language-specific subspaces changes generated behavior. We
-first explore the intervention design space and relate it to the published method, then compare
-configurations using accuracy, response-language rate, and joint accuracy.
+We now turn from representation to behavior: what changes when these subspaces are edited during
+generation? We map the intervention design space, reassess earlier results under a stricter task
+criterion, and compare configurations by answer accuracy, response-language fidelity, and joint
+success.
 
 \subsection{Defining the intervention design space}
 We construct the intervention in stages. First, we estimate a language-specific subspace using
@@ -31,7 +32,7 @@ estimated language signal-to-noise ratio. We vary the operator and dose, calibra
 is robust to how the subspace is defined,
 how much of it is retained, and how aggressively it is edited, rather than being tied to one
 particular intervention recipe. Appendix~\ref{app:operators} defines the operators and complete
-grid, and Appendix Figure~\ref{fig:grid-heatmap} shows every measured combination.
+grid.
 
 \subsection{Interpreting prior intervention results}
 On Qwen2.5, \citet{zhao2025less} report gains in both mean \MGSM{} accuracy and response-language
@@ -40,13 +41,22 @@ fidelity using language-wise coefficient tuning under a composite objective
 correctness and target-language output improve on the same responses; because the protocols
 differ, our fidelity losses do not reinterpret their published gains.
 
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{fig_grid_rewrite}
+  \caption{Accuracy gains usually lie far to the left: the intervention appears to reason better
+  precisely when it abandons the requested language. Only a narrow corner improves the joint
+  objective.}
+  \label{fig:grid}
+\end{figure}
+
 \subsection{Accuracy gains can mask language substitution}
-Across the intervention grid, the configuration that maximizes answer accuracy also causes a
-large loss in response-language fidelity (Table~\ref{tab:grid}). Accuracy alone therefore
-cannot tell whether an intervention makes the model more capable or merely changes the language
-in which that capability is expressed. To diagnose the difference, we define \emph{joint
-accuracy}: a response succeeds only when its answer is correct and it remains in the original
-problem language.
+Figure~\ref{fig:grid} reveals that accuracy gains concentrate where response-language fidelity
+falls. The accuracy-maximizing configuration exemplifies this trade-off (Table~\ref{tab:grid}).
+Accuracy alone therefore cannot tell whether an intervention makes the model more capable or
+merely changes the language in which that capability is expressed. To diagnose the difference,
+we define \emph{joint accuracy}: a response succeeds only when its answer is correct and it
+remains in the original problem language.
 
 
 \begin{table}[t]
@@ -56,15 +66,6 @@ problem language.
   accuracy on Qwen2.5 across eleven languages.}
   \label{tab:grid}
 \end{table}
-
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=\columnwidth]{fig_grid_rewrite}
-  \caption{Accuracy gains usually lie far to the left: the intervention appears to reason better
-  precisely when it abandons the requested language. Only a narrow corner improves the joint
-  objective; Appendix Figure~\ref{fig:grid-heatmap} resolves the full grid.}
-  \label{fig:grid}
-\end{figure}
 
 % Declare the prompt comparison early so it appears before the conclusion.
 \begin{table*}[t]

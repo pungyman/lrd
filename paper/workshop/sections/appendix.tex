@@ -1,5 +1,27 @@
 \appendix
 
+\section{Data and model details}
+\label{app:setup-details}
+
+The eleven languages are Bengali, German, English, Spanish, French, Japanese, Russian, Swahili,
+Telugu, Thai, and Chinese. We report unweighted macro-averages over languages. Following
+\citet{zhao2025less}, the lower-resource pool contains Bengali, Swahili, Telugu, and Thai.
+Each \MGSM{} language provides eight manually translated demonstrations, which form the default
+generation prompt.
+
+The principal models are Qwen2.5-7B-Instruct \citep{qwen2025qwen25}, Qwen3-8B
+\citep{qwen2025qwen3}, DeepSeek-R1-Distill-Qwen-7B \citep{deepseek2025r1}, and
+GLM-Z1-9B-0414 \citep{zai2025glmz1}. Representation and probe analyses use zero-shot activations
+at the final prompt token. Qwen3 runs in non-thinking mode; GLM's prompt-side thinking prefix is
+examined in Appendix~\ref{app:geometry}.
+
+The intervention grid covers Qwen2.5 only. Edits affect every prompt token during prefill and are
+removed before decoding; Appendix~\ref{app:reference} gives the grid and its 512-token generation
+limit. Prompt controls use a 1,024-token limit with greedy decoding on Qwen2.5 and a 16,384-token
+limit with sampling on Qwen3, R1-Distill, and GLM. GLM controls use vLLM and two sampling seeds.
+Because the prompting and intervention protocols differ, we make only within-protocol comparisons;
+Appendix~\ref{app:prompt} gives the complete prompting setup.
+
 \section{Subspace and operator details}
 \label{app:construction}
 
@@ -174,6 +196,12 @@ approximately language-invariant positional sensitivity at the extraction bounda
 show language erasure or causality, so the GLM geometry and probe results remain descriptive
 local diagnostics.
 
+Capture scores average Equation~\ref{eq:capture} over problems and all 55 unordered language
+pairs. The in-corpus test fits each subspace on 3,750 \MATHD{} problems and evaluates on the other
+3,750; the cross-corpus test fits on all 7,500 and evaluates on 250 \MGSM{} problems. All
+translations of a problem remain in the same partition. Because fitting size and evaluation corpus
+both change, absolute levels across the two tests are not directly comparable.
+
 \begin{table}[t]
   \centering
   {\setlength{\tabcolsep}{2pt}\small\input{figures/tab_trough_rewrite}}
@@ -199,6 +227,16 @@ contains disproportionate pivot-language geometry that is absent at the output b
 depth contrast is descriptive and is not evidence that those directions cause pivot-language
 generation.
 
+For Figure~\ref{fig:probe-depth}, each subspace is fit on all 7,500 \MATHD{} problems and tested
+on zero-shot \MGSM{} activations at the same layer. At the interior capture minimum, frozen
+\AlgOne{} accuracy is 0.357 on Qwen2.5, 0.243 on Qwen3, 0.946 on R1-Distill, and 0.337 on GLM.
+The corresponding GLM \DiffPCA{} score is 0.494. Across the full depth, rank, and strength sweeps,
+retrained accuracy never falls below 0.9971, and it never falls below 0.9993 in the added GLM
+sweep. At the same interior layers, \Pooled{} reduces frozen accuracy to 0.364 on Qwen2.5, 0.186
+on Qwen3, and 0.290 on GLM, whereas \Rand{} leaves it at 1.000. The lowest frozen \AlgOne{}
+scores occur at layer 0 or 1 rather than at the capture minimum: 0.092 on Qwen2.5, 0.091 on
+Qwen3, 0.289 on R1-Distill, and 0.091 on GLM.
+
 \subsection{Probe fitting details}
 \label{app:probe-details}
 
@@ -210,22 +248,6 @@ kept together. Frozen and retrained probes use the same partitions, and reported
 the mean across held-out folds. For the permutation floor, labels are shuffled five times
 using seed zero. The floor is measured at the first, designated interior-minimum, and final
 layers; unmeasured layers inherit the mean of the measured floors.
-
-\section{Earlier six-model re-scoring}
-\label{app:generality}
-
-We also apply the strict joint metric to an earlier intervention collection containing
-114 model--arm--pool comparisons across Llama-3.1-8B-Instruct, Mistral-7B-Instruct-v0.3,
-Phi-3.5-mini-instruct, Qwen2.5-3B-Instruct, Qwen2.5-7B-Instruct, and gemma-2-2b-it. These runs
-use independently tuned configurations and are not replications of the 37-cell grid.
-
-After Holm correction, 11 contrasts increase joint accuracy and 56 decrease it. Every increase
-occurs on gemma-2-2b-it; seven of the eleven also fail the truncation gate. The four remaining
-increases are in its higher-resource pool. That model's untouched fidelity and joint accuracy
-are 0.533 and 0.293 in the higher-resource pool, and 0.112 and 0.024 in the lower-resource pool.
-The interventions therefore have unusual room to improve response-language behavior relative to
-the other five models, whose baseline fidelity ranges from 0.989 to 1.000. This supplement supports
-the need to report baseline fidelity; it does not establish that the effect generalizes.
 
 \section{Prompt-control details}
 \label{app:prompt}

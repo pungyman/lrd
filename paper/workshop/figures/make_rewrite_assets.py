@@ -42,8 +42,12 @@ DIFF = "#D55E00"
 GRID_COLORS = {"alg1": ALG, "diffpca": DIFF}
 GRID_MARKERS = {"proj": "o", "leace": "s", "wiener": "^"}
 
-FROZEN = "#D55E00"
-RETRAINED = "#0072B2"
+PROBE_COLORS = {
+    ("frozen", "alg1"): "#D55E00",
+    ("frozen", "diffpca"): "#E69F00",
+    ("retrained", "alg1"): "#0072B2",
+    ("retrained", "diffpca"): "#56B4E9",
+}
 
 
 def load_json(name: str):
@@ -69,7 +73,7 @@ def capture_figure() -> None:
         ("GLM-Z1-9B-0414", "GLM-Z1-9B"),
     ]
     corpora = [("math", "MATH held-out"), ("mgsm", "MGSM cross-corpus")]
-    fig, axes = plt.subplots(2, 4, figsize=(7.05, 3.15), sharex="col")
+    fig, axes = plt.subplots(2, 4, figsize=(7.05, 3.15), sharex="col", sharey=True)
 
     for row, (corpus, row_name) in enumerate(corpora):
         for col, (model, model_name) in enumerate(models):
@@ -89,6 +93,7 @@ def capture_figure() -> None:
             ax.set_xlim(0, 1)
             ax.set_ylim(0.18, 0.91)
             ax.set_xticks([0, 0.5, 1])
+            ax.tick_params(axis="y", length=0)
             if row == 0:
                 ax.set_title(model_name)
             if col == 0:
@@ -98,9 +103,14 @@ def capture_figure() -> None:
             else:
                 ax.tick_params(labelbottom=False)
 
-    axes[0, 0].legend(frameon=False, loc="upper left", ncol=2,
-                      handlelength=1.8, columnspacing=0.8)
-    fig.subplots_adjust(left=0.095, right=0.995, top=0.92, bottom=0.15,
+    handles = [
+        Line2D([], [], color=ALG, label="Mean-SVD"),
+        Line2D([], [], color=DIFF, linestyle="--", label="DiffPCA"),
+    ]
+    fig.legend(handles=handles, frameon=False, loc="upper center", ncol=2,
+               bbox_to_anchor=(0.5, 0.995), handlelength=1.8,
+               columnspacing=1.2, handletextpad=0.45)
+    fig.subplots_adjust(left=0.095, right=0.995, top=0.84, bottom=0.15,
                         wspace=0.16, hspace=0.11)
     fig.savefig(HERE / "fig_capture_rewrite.pdf")
     fig.savefig(HERE / "fig_capture_rewrite.png", dpi=220)
@@ -116,7 +126,7 @@ def probe_depth_figure() -> None:
         ("GLM-Z1-9B-0414", "GLM-Z1"),
     ]
     styles = {"alg1": "-", "diffpca": "--"}
-    colors = {"frozen": FROZEN, "retrained": RETRAINED}
+    probe_kinds = {"frozen", "retrained"}
 
     fig, axes = plt.subplots(1, 4, figsize=(7.05, 2.1), sharex=True, sharey=True)
     for ax, (model, title) in zip(axes, models):
@@ -131,7 +141,7 @@ def probe_depth_figure() -> None:
             if r["rank"] == "10"
             and float(r["lam"]) == 1.0
             and r["subspace"] in styles
-            and r["probe_kind"] in colors
+            and r["probe_kind"] in probe_kinds
         ]
         max_layer = max(int(r["layer"]) for r in rows)
         floor = sum(float(r["acc_floor"]) for r in rows) / len(rows)
@@ -145,7 +155,7 @@ def probe_depth_figure() -> None:
                 )
                 xs = [int(r["layer"]) / max_layer for r in series]
                 ys = [float(r["acc"]) for r in series]
-                ax.plot(xs, ys, color=colors[probe_kind],
+                ax.plot(xs, ys, color=PROBE_COLORS[(probe_kind, subspace)],
                         linestyle=styles[subspace], linewidth=1.3,
                         marker="o" if probe_kind == "frozen" else "s",
                         markersize=2.5, markevery=max(1, len(series) // 6),
@@ -161,15 +171,19 @@ def probe_depth_figure() -> None:
     axes[0].set_ylabel("Probe accuracy")
 
     handles = [
-        Line2D([], [], color=FROZEN, marker="o", markersize=3, label="Frozen probe"),
-        Line2D([], [], color=RETRAINED, marker="s", markersize=3, label="Retrained probe"),
-        Line2D([], [], color="#333333", linestyle="-", label="Mean-SVD"),
-        Line2D([], [], color="#333333", linestyle="--", label="DiffPCA"),
+        Line2D([], [], color=PROBE_COLORS[("frozen", "alg1")], linestyle="-",
+               marker="o", markersize=3, label="Mean-SVD, frozen"),
+        Line2D([], [], color=PROBE_COLORS[("frozen", "diffpca")], linestyle="--",
+               marker="o", markersize=3, label="DiffPCA, frozen"),
+        Line2D([], [], color=PROBE_COLORS[("retrained", "alg1")], linestyle="-",
+               marker="s", markersize=3, label="Mean-SVD, retrained"),
+        Line2D([], [], color=PROBE_COLORS[("retrained", "diffpca")], linestyle="--",
+               marker="s", markersize=3, label="DiffPCA, retrained"),
         Line2D([], [], color="#999999", linestyle=":", label="Permutation floor"),
     ]
     fig.legend(handles=handles, frameon=False, loc="upper center", ncol=5,
                bbox_to_anchor=(0.5, 1.01), handlelength=2.0,
-               columnspacing=1.1, handletextpad=0.4)
+               columnspacing=0.7, handletextpad=0.35)
     fig.subplots_adjust(left=0.08, right=0.995, top=0.79, bottom=0.25, wspace=0.16)
     fig.savefig(HERE / "fig_probe_depth_rewrite.pdf")
     fig.savefig(HERE / "fig_probe_depth_rewrite.png", dpi=220)

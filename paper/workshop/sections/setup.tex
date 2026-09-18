@@ -1,49 +1,28 @@
 \section{Setup}
 \label{sec:setup}
 
-The rest of the paper uses the objects defined here to answer the three questions in turn:
-how much translation-associated variation a subspace captures (Section~\ref{sec:geometry}),
-what language information survives its removal (Section~\ref{sec:probes}), and whether
-editing it improves answers that are both correct and in the original problem language
-(Section~\ref{sec:intervention}).
+\subsection{Datasets}
 
-\subsection{Data and models}
+We use the same mathematical problems expressed in multiple languages, so that problem content
+stays fixed while language changes. \MATHD{}
+provides 7,500 competition-level problems and aligned machine translations across eleven
+languages \citep{hendrycks2021math,zhao2025less}. We use it to estimate language subspaces.
+\MGSM{} provides 250 grade-school problems professionally translated into the same languages,
+with native-language worked examples for generation \citep{shi2022language,cobbe2021gsm8k}.
+We use it to test the subspaces on a different corpus and to measure their behavioral effects.
+Thus \MATHD{} supplies scale for finding directions, while \MGSM{} asks whether those directions
+transfer and matter during generation.
 
-We use two parallel corpora for different roles. \MATHD{} contains competition-level
-mathematics problems \citep{hendrycks2021math}. Following \citet{zhao2025less}, we use its
-7,500-problem training split and machine translations aligned by problem index across eleven languages as the fitting corpus for subspaces. \MGSM{} contains 250 grade-school problems from \textsc{GSM8K}, professionally translated into ten languages in addition to English \citep{shi2022language,cobbe2021gsm8k}. Each language also includes eight manually translated worked examples for few-shot prompting. We use those native-language demonstrations by default. \MGSM{} supplies the behavioral evaluation and a cross-corpus representation test; the in-corpus versus cross-corpus fitting splits are stated with the capture test.
-
-The languages are Bengali, German, English, Spanish, French, Japanese, Russian, Swahili,
-Telugu, Thai, and Chinese. We report macro-averages over all. Following
-\citet{zhao2025less}, we also group Bengali, Swahili, Telugu, and Thai when reporting results for lower-resource languages.
-
-Our principal models are Qwen2.5-7B-Instruct \citep{qwen2025qwen25}, Qwen3-8B
-\citep{qwen2025qwen3}, DeepSeek-R1-Distill-Qwen-7B \citep{deepseek2025r1}, and
-GLM-Z1-9B-0414 \citep{zai2025glmz1}. Representation and probe analyses use zero-shot
-final-prompt-token activations, with Qwen3 in non-thinking mode; GLM's chat template inserts a
-prompt-side thinking prefix, whose boundary sensitivity we document in
-Appendix~\ref{app:geometry}. Generation uses eight demonstrations. The intervention grid covers
-Qwen2.5 only: edits affect every prompt token during prefill, and hooks are removed before
-decoding. It uses a 512-token output limit, under which 78.8\% of baseline Telugu responses and
-36.8\% of Bengali responses reach the limit. Prompt controls replace the demonstrations and
-answer cue with English or Chinese versions; Qwen2.5 uses greedy decoding with a 1,024-token
-limit, while Qwen3, R1-Distill, and GLM use sampling with a 16,384-token limit. GLM prompt
-controls use vLLM and repeat the principal native, switched-language, and target-instruction contrasts with
-two sampling seeds. We therefore make only within-protocol comparisons and do not rank prompting
-against activation editing directly.
-
-\subsection{Evaluation target}
-
-We treat the original problem language as the target output language, including when
-experimental prompt cues favor another language. The baseline and switched-language prompts provide demonstrations and
-localized answer cues, without an explicit instruction to preserve the problem language or a system override; the GLM target control adds such an instruction explicitly. Same-language output is therefore an explicit evaluation objective, not an assumption that every user prefers monolingual output. We later report accuracy,
-response-language rate, and \emph{joint accuracy}: the fraction of responses that are both
-correct and in the original problem language.
-
+We study four open-weight models of similar scale: Qwen2.5-7B, Qwen3-8B, R1-Distill-7B, and
+GLM-Z1-9B. Language pools, model variants, activation extraction, and generation protocols appear
+in Appendix~\ref{app:setup-details}.
 
 \subsection{Language subspaces}
 
-Let $h_{i,k}^\ell\in\mathbb{R}^d$ denote the residual-stream activation at layer $k$ and the final prompt token for problem $i$ in language $\ell$. We fit a separate subspace at each layer. For readability, we fix $k$ below and write $h_i^\ell$. A rank-$r$ subspace has orthonormal basis $U\in\mathbb{R}^{d\times r}$.
+The same problem expressed in two languages lets us ask a clean geometric question: how does its
+representation move when the linguistic realization changes? Let $h_{i,k}^\ell\in\mathbb{R}^d$
+be the residual-stream activation at the final prompt token for problem $i$, language $\ell$, and
+layer $k$. We fit a rank-$r$ basis $U$ independently at each layer and suppress $k$ below.
 
 \paragraph{Translation differences.}
 For two renderings of the same problem, define
@@ -51,38 +30,49 @@ For two renderings of the same problem, define
   v_i^{s\rightarrow t}=h_i^t-h_i^s.
   \label{eq:translation}
 \end{equation}
-These vectors hold problem identity fixed while changing its linguistic realization, making
-them a direct diagnostic for a proposed language subspace. Translation also changes
-tokenization, wording, and possibly the model's representation of the mathematics. We therefore call the measured quantity \emph{language-associated variation}; we do not assume that every component is purely linguistic or irrelevant to reasoning.
+These vectors hold problem identity fixed. They are therefore a direct test of whether a proposed
+subspace follows translation. Because translation also changes tokenization, wording, and possibly
+the representation of the mathematics, we call this \emph{language-associated variation}, not
+pure language.
+
+% Declare the full-width capture figure early enough to place it with Section 4 rather than
+% after Section 5 has begun. Its discussion and label remain in Section 4.
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.9\textwidth]{fig_capture_rewrite}
+  \caption{Rank-10 capture of translation differences over model depth. Columns are models and
+  rows are held-out \MATHD{} and cross-corpus \MGSM{}. Circles mark the \AlgOne{} interior
+  minimum. Both estimators reveal the same depth-dependent profile, although similar curves do
+  not imply aligned subspace directions.}
+  \label{fig:rho}
+\end{figure*}
 
 \paragraph{Mean-based subspace (\AlgOne{}).}
-Following common-specific low-rank decompositions
-\citep{piratla2020efficient,xie2022discovering}, the method used by \citet{zhao2025less} forms one mean $m_\ell=n^{-1}\sum_i h_i^\ell$ for each language and stacks the means into $W$. It separates a shared anchor from a rank-$r$ basis for variation among those means;
-Appendix Table~\ref{tab:subspace-algorithms} gives the complete procedure. We reproduce the
-released implementation. Because it operates on $L=11$ language means, its language-varying
-component has rank at most $L-1=10$. It preserves variation among the means while averaging
-away problem-specific differences.
+\AlgOne{} compresses each language to one mean activation, then factorizes the resulting matrix
+into a shared anchor and leading directions that distinguish the language means
+\citep{piratla2020efficient,xie2022discovering,zhao2025less}. Averaging suppresses individual
+problems and emphasizes stable offsets between languages. With eleven language means, its
+language-varying component has rank at most ten.
 
 \paragraph{Within-problem subspace (\DiffPCA{}).}
-To test whether later results depend on how the subspace is constructed, we also build an
-alternative from the translation residuals themselves. Let
+\DiffPCA{} instead keeps problem identity explicit. For each problem, it subtracts the mean of its
+translations and normalizes the remaining language-specific residuals:
 \begin{equation}
   R_i^\ell=h_i^\ell-\frac{1}{L}\sum_{t=1}^{L}h_i^t,
   \qquad z_i^\ell=\frac{R_i^\ell}{\max(\|R_i^\ell\|,\epsilon)}.
 \end{equation}
-We fit PCA to the rows $z_i^\ell$, after subtracting their overall mean $\bar z$. Its leading $r$ directions maximize
-\begin{equation}
-  \sum_{i,\ell}\big\|U^\top(z_i^\ell-\bar z)\big\|^2,
-  \qquad U^\top U=I_r.
-  \label{eq:diffpca}
-\end{equation}
-Normalization prevents a small number of large-norm residuals from dominating the fit.
-Unlike \AlgOne{}, \DiffPCA{} can use ranks above ten. It is fitted on training residuals but evaluated on held-out pairwise translation differences, so it is not guaranteed to outperform \AlgOne{} on the capture test.
+Its basis is the top $r$ principal components of the centered $z_i^\ell$. This favors directions
+repeatedly traversed by translations rather than differences between languages only in the
+aggregate, and it permits ranks above ten. The two estimators therefore encode different ideas:
+\AlgOne{} treats language as a stable population offset, whereas \DiffPCA{} treats it as a
+recurring within-problem movement. Agreement across them suggests that the observed
+translation-associated geometry is not an artifact of either construction.
 
 \paragraph{Controls.}
-\Pooled{} extracts high-variance directions from all activations without language labels or
-problem matching; \Rand{} is a random orthonormal subspace. Both match the tested rank.
-\Pooled{} controls for deleting structured, high-variance directions, but it is not known to be content-only and may itself contain language information. Full construction details appear in Appendix~\ref{app:construction}.
+We compare both with high-variance directions learned without language labels (\Pooled{}) and a
+random orthonormal span (\Rand{}). \Pooled{} asks whether the apparent language structure is
+specific, or merely a consequence of projecting onto the model's dominant directions. Full algorithms and fitting details appear in
+Appendix~\ref{app:construction}.
 
 
 % \subsection{Means and translation differences}

@@ -1,75 +1,46 @@
 \section{What language information survives projection?}
 \label{sec:probes}
 
-We evaluate whether language information remains linearly decodable after removing the estimated subspace. For each layer, we fit the subspace using all 7,500 \MATHD{} problems and test it on zero-shot \MGSM{} activations from the same layer. We remove each subspace from the cached activation using
+Let $U$ be an orthonormal basis for an estimated language subspace. If that span contained
+language identity exhaustively, projecting it out should leave no linear classifier able to
+recover the language. We test this implication on zero-shot \MGSM{} activations using subspaces
+fit on \MATHD{}. At each layer, we form
 \begin{equation}
   h'=h-\lambda UU^\top h
   \label{eq:ablation}
 \end{equation}
-and measure eleven-way language classification. At $\lambda=1$, the component in $U$ is
-exactly zero; smaller values attenuate it. For $0\leq\lambda<1$, the map
-$I-\lambda UU^\top$ is invertible, so linear separability is preserved in principle. Full
-projection at $\lambda=1$ supplies the substantive containment test. These are single-layer
-diagnostic edits to cached activations: they do not propagate through later blocks and are
-distinct from the multi-layer generation intervention in Section~\ref{sec:intervention}.
+and measure eleven-way language classification. Only full projection, $\lambda=1$, tests
+containment. For $0\leq\lambda<1$, the map is invertible, so linear separability is preserved in
+principle. Each layer is edited and tested in isolation. These diagnostics do not follow an edit
+through later blocks or through generation.
 
-
-\subsection{Two probes, two interpretations}
-
-A \emph{frozen probe} is trained on unablated activations and evaluated after ablation. It asks
-whether the original linear readout still works. A \emph{retrained probe} is trained and
-evaluated after ablation. It asks whether a new linear readout can recover the language signal.
-Both use multinomial logistic regression with five-fold cross-validation grouped by problem,
-so translations of the same problem never cross folds. Hyperparameters are documented in
+A probe score reflects both a representation and the linear classifier used to decode it, which
+we call the readout \citep{hewitt2019probes}. We therefore ask two separate questions. A
+\emph{frozen probe}, trained before projection, tests whether the old decision boundary still
+works. A \emph{retrained probe}, fit after projection, tests whether any new linear boundary can
+recover language. Frozen failure can show that the coordinates have changed, but only retrained
+failure would support the stronger claim that the proposed span contained the linearly available
+signal. This is a containment test, not a test of disentanglement or supervised concept erasure
+\citep{belrose2023leace,naowarat2026framework}. Protocol details appear in
 Appendix~\ref{app:probe-details}.
 
-Probe scores depend on both the representation and the readout, so their interpretation requires
-care \citep{hewitt2019probes}. Recent concept-subspace work accordingly separates
-\emph{containment}---whether a concept is fully captured within, and absent outside, the proposed span---from \emph{disentanglement}---whether that span excludes other information---and finds that both depend on the estimator \citep{naowarat2026framework}. Our frozen/retrained pair addresses what survives outside the span after a particular projection.
+Figure~\ref{fig:probe-depth} shows a decisive split. Full projection often drives the frozen
+readout toward its permutation floor, yet retrained accuracy stays above 99.7\% across every
+tested depth, rank, and strength. Because projection sets the component inside $U$ to zero, this
+recovery must use information already present outside the proposed span. The subspaces matter to
+the original readout, but neither contains language identity exhaustively.
 
-A frozen-probe drop shows displacement relative to a fixed decision boundary; it cannot by
-itself show erasure. High retrained accuracy positively demonstrates that language remains
-linearly decodable. This diagnostic is narrower than formal linear concept erasure such as
-\LEACE{} \citep{belrose2023leace}: here we evaluate what orthogonal removal of the proposed
-subspace accomplishes, not whether a supervised eraser can eliminate a label by construction.
+Two controls sharpen that conclusion. First, \Pooled{}, which uses no language labels, can
+disrupt the frozen probe as much as a language-derived span, whereas \Rand{} does not. Sensitivity
+to projection therefore reflects structured variance, not necessarily language-specific content.
+Second, the strongest frozen-probe failures occur in the first layers rather than at the
+middle-layer capture trough from Section~\ref{sec:geometry}. Geometric alignment and readout
+sensitivity do not identify the same privileged locus.
 
-\begin{figure*}[t]
-  \centering
-  \includegraphics[width=\textwidth]{fig_probe_depth_rewrite}
-  \caption{A fixed readout can fail while a retrained readout recovers language.
-  Language-probe accuracy after full local rank-10 projection at every layer. Color and markers
-  distinguish a fixed readout from one retrained after ablation; line style distinguishes
-  the two language-derived subspaces. Retrained curves overlap at the ceiling even where the
-  frozen readout approaches its permutation floor (gray). Each layer is tested independently;
-  these curves do not track an edited generation through the network.}
-  \label{fig:probe-depth}
-\end{figure*}
-
-\subsection{Language remains readily decodable}
-Figure~\ref{fig:probe-depth} shows the central result: removing the estimated language span can
-disrupt a frozen probe, while a retrained probe still identifies the language almost perfectly.
-The figure uses full projection ($\lambda=1$) at rank ten and tests each layer separately. At the interior minimum, the frozen \AlgOne{} probe falls to 0.357 on Qwen2.5, 0.243 on Qwen3, and 0.337 on GLM, but remains at 0.946 on R1-Distill. For GLM, the corresponding \DiffPCA{} score is 0.494; the other models follow the same qualitative pattern. The original decision
-boundary no longer fits the projected activations, but this does not show that language
-information is gone.
-
-Retrained accuracy never falls below 0.9971 across the depth, rank, and strength sweeps, and
-never below 0.9993 in the added GLM sweep. Because
-projection sets the component inside $U$ to zero, the new probe must use information already
-present outside the span. The drop is not unique to a language-derived span. At the interior
-minimum, \Pooled{} reduces frozen accuracy to 0.364 on Qwen2.5, 0.186 on Qwen3, and 0.290 on
-GLM, while \Rand{} leaves it at 1.000. Structured, high-variance directions can therefore
-matter as much to the original readout.
-
-The layer comparison further separates geometry from fixed-readout disruption. For every model,
-the lowest frozen \AlgOne{} score occurs at layer 0 or 1---0.092 on Qwen2.5, 0.091 on Qwen3,
-0.289 on R1-Distill, and 0.091 on GLM---rather than at the interior capture minimum. The trough
-is therefore a descriptive property of how translation differences align with the estimated
-span, not evidence that it is a causal or uniquely readout-sensitive intervention locus.
-
-The task is near ceiling, partly because several languages have distinct scripts. The result
-does not quantify the surviving information or show whether the model uses it during generation.
-It establishes only that language identity is not contained entirely within either span. We next
-test the behavioral effect of editing those spans during generation.
+The conclusion is deliberately narrow. Near-ceiling recovery does not quantify how much language
+information remains or show that generation uses it. It does reject the stronger interpretation
+that either estimated span is the place where language identity resides. We next ask what happens
+when those spans are edited during generation.
 
 
 % The geometric and probe evaluations establish different properties: the spans capture
