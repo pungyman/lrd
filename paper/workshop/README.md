@@ -2,7 +2,7 @@
 
 Draft for the workshop submission described in
 [`docs/workshop/proposal_and_plan.md`](../../docs/workshop/proposal_and_plan.md).
-Kept separate from the AAAI project in `paper/` so neither clobbers the other.
+The submission and retained long-form draft share `paper/references.bib`.
 
 **Venue fixed 2026-09-03: Multi-LLL 2026**, an AACL-IJCNLP 2026 workshop (Hengqin/Zhuhai,
 2026-11-09), archival to the ACL Anthology, deadline **2026-09-15**, double-blind, **8 pages of

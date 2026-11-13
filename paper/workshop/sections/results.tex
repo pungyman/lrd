@@ -7,6 +7,36 @@ generation? We map the intervention design space, reassess earlier results under
 criterion, and compare configurations by answer accuracy, response-language fidelity, and joint
 success.
 
+% Queue the two single-column results floats together so Table 1 follows Figure 3, and queue the
+% full-width prompt comparison early enough to place it with Section 7 rather than after the
+% conclusion. Their discussion remains below in Sections 6.3 and 7.
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{fig_grid_rewrite}
+  \caption{Accuracy gains usually lie far to the left: the intervention appears to reason better
+  precisely when it abandons the requested language. Only a narrow corner improves the joint
+  objective.}
+  \label{fig:grid}
+\end{figure}
+
+\begin{table}[t]
+  \centering
+  {\small\input{figures/tab_grid_rewrite}}
+  \caption{No intervention and the \AlgOne{} configurations with the highest accuracy and joint
+  accuracy on Qwen2.5 across eleven languages.}
+  \label{tab:grid}
+\end{table}
+
+\begin{table*}[t]
+  \centering
+  {\setlength{\tabcolsep}{3pt}\small\input{figures/tab_intervention_prompt_rewrite}}
+  \caption{Accuracy and fidelity changes under causal intervention and prompt-language switches.
+  \textsuperscript{*}Causal-intervention values are imported from \citet{zhao2025less}; switch
+  values average the nine non-English/Chinese \MGSM{} languages. Comparable accuracy gains thus
+  conceal radically different language behavior.}
+  \label{tab:prompt}
+\end{table*}
+
 \subsection{Defining the intervention design space}
 We construct the intervention in stages. First, we estimate a language-specific subspace using
 either \AlgOne{} or \DiffPCA{}. For each construction, we vary the rank to test how large the
@@ -41,15 +71,6 @@ fidelity using language-wise coefficient tuning under a composite objective
 correctness and target-language output improve on the same responses; because the protocols
 differ, our fidelity losses do not reinterpret their published gains.
 
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=\columnwidth]{fig_grid_rewrite}
-  \caption{Accuracy gains usually lie far to the left: the intervention appears to reason better
-  precisely when it abandons the requested language. Only a narrow corner improves the joint
-  objective.}
-  \label{fig:grid}
-\end{figure}
-
 \subsection{Accuracy gains can mask language substitution}
 Figure~\ref{fig:grid} reveals that accuracy gains concentrate where response-language fidelity
 falls. The accuracy-maximizing configuration exemplifies this trade-off (Table~\ref{tab:grid}).
@@ -57,26 +78,6 @@ Accuracy alone therefore cannot tell whether an intervention makes the model mor
 merely changes the language in which that capability is expressed. To diagnose the difference,
 we define \emph{joint accuracy}: a response succeeds only when its answer is correct and it
 remains in the original problem language.
-
-
-\begin{table}[t]
-  \centering
-  {\small\input{figures/tab_grid_rewrite}}
-  \caption{No intervention and the \AlgOne{} configurations with the highest accuracy and joint
-  accuracy on Qwen2.5 across eleven languages.}
-  \label{tab:grid}
-\end{table}
-
-% Declare the prompt comparison early so it appears before the conclusion.
-\begin{table*}[t]
-  \centering
-  {\setlength{\tabcolsep}{3pt}\small\input{figures/tab_intervention_prompt_rewrite}}
-  \caption{Accuracy and fidelity changes under causal intervention and prompt-language switches.
-  \textsuperscript{*}Causal-intervention values are imported from \citet{zhao2025less}; switch
-  values average the nine non-English/Chinese \MGSM{} languages. Comparable accuracy gains thus
-  conceal radically different language behavior.}
-  \label{tab:prompt}
-\end{table*}
 
 Viewed through this joint criterion, the accuracy-maximizing intervention loses its apparent
 practical advantage: its gain in numerical correctness is accompanied by enough language drift

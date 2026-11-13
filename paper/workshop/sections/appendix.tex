@@ -110,21 +110,18 @@ factorial comparison of estimator and operator.
 \section{Intervention selection and evaluation}
 \label{app:reference}
 
-The reference schedule follows the middle/high layer bands and central coefficients of
-\citet{zhao2025less}: $+0.3$ at layers 10--19 and $-0.3$ at layers 20--27. Their Appendix~F
-specifies a $4\times4$ coefficient grid for Qwen2.5-7B. The inspected
-\texttt{grid\_search\_analyzer.py} in the released repository uses the
-no-intervention cell supplies the baseline; among intervention cells, a separate pair is selected for each
-language by maximizing
+The reference schedule uses the middle/high layer bands of \citet{zhao2025less} and one fixed
+point within their coefficient search grid: $+0.3$ at layers 10--19 and $-0.3$ at layers 20--27.
+Their Appendix~F specifies the coefficient grid for Qwen2.5-7B. The released analyzer, pinned to
+the inspected revision in \citet{zhao2025code}, takes the no-intervention cell as the baseline and,
+among intervention cells, selects a separate pair for each language by maximizing
 \begin{equation}
  2(A-A_0)+(F-F_0),
 \end{equation}
 where $A_0$ and $F_0$ are the no-intervention scores.
-This describes the inspected analyzer's selection rule; the available inspection record
-does not preserve a commit identifier, so we cannot assign it to every published result.
-In our grid, ``reference'' always
-means the single fixed $+0.3/-0.3$ schedule applied to every language. Off-center schedules
-are calibrated using activation-edit energy on \MATHD{}, without observing \MGSM{} outcomes.
+Thus ``reference'' in our grid means our single fixed $+0.3/-0.3$ schedule applied to every
+language, not a coefficient pair reported as universal by Zhao et al. Off-center schedules are
+calibrated using activation-edit energy on \MATHD{}, without observing \MGSM{} outcomes.
 
 For each construction--operator pair, dose 1 is the reference energy. The other dose rungs
 target $0.5$, $1.5$, and $2$ times that energy by changing the coefficient magnitude for each

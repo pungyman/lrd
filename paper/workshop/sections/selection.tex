@@ -3,9 +3,11 @@
 
 \paragraph{Strength selection.} Every arm's strength was selected on development data to maximise
 accuracy, so the observed fidelity loss could be an artifact of that objective;
-\citet{zhao2025less} select with fidelity included, scoring $2\Delta\acc + \Delta\fid$. The
-development sweeps recorded accuracy and fidelity for every candidate strength, so the
-counterfactual can be evaluated directly. Re-selecting under a fidelity floor ($\fid \ge 0.90$)
+\citet{zhao2025less} use both accuracy and fidelity, and their released analyzer
+\citep{zhao2025code} selects each language's setting by scoring
+$2\Delta\acc + \Delta\fid$. The development sweeps recorded accuracy and fidelity for every
+candidate strength, so the counterfactual can be evaluated directly. Re-selecting under a
+fidelity floor ($\fid \ge 0.90$)
 separates the family. For the projections the floor is nearly free, costing at most 0.04 accuracy on
 any model. For the whitened operators on the three models that produce the gains it is expensive:
 0.20 for Qwen2.5-7B \Wiener{} and 0.18 for \LEACE{}. Qwen2.5-7B \Wiener{} attains development

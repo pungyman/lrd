@@ -4,9 +4,10 @@
 \subsection{Datasets}
 
 We use the same mathematical problems expressed in multiple languages, so that problem content
-stays fixed while language changes. \MATHD{}
-provides 7,500 competition-level problems and aligned machine translations across eleven
-languages \citep{hendrycks2021math,zhao2025less}. We use it to estimate language subspaces.
+stays fixed while language changes. The \MATHD{} dataset contains 12,500 competition-level
+problems \citep{hendrycks2021math}. Following \citet{zhao2025less}, we use its 7,500-problem
+training split and aligned machine translations into ten additional languages to estimate
+language subspaces.
 \MGSM{} provides 250 grade-school problems professionally translated into the same languages,
 with native-language worked examples for generation \citep{shi2022language,cobbe2021gsm8k}.
 We use it to test the subspaces on a different corpus and to measure their behavioral effects.

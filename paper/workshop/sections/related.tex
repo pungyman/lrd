@@ -6,9 +6,10 @@ shared and language-sensitive geometry. Low-rank analyses recover language-assoc
 \citep{xie2022discovering,chang2022geometry}, while neuron-level studies identify units that predict
 or steer output language \citep{tang2024neurons,zhao2024multilingualism}. Intermediate states can
 also favor English concept realizations even when the input is not English
-\citep{wendler2024llamas,dumas2025tongue}. Together, these results motivate compact language
-directions, but do not show that such directions contain language exhaustively or control how it is
-used.
+\citep{wendler2024llamas}. Activation-patching results separately suggest that concept
+representations can be partially decoupled from output language \citep{dumas2025tongue}.
+Together, these results motivate compact language directions, but do not show that such directions
+contain language exhaustively or control how they are used.
 
 Activation steering turned this descriptive geometry into an intervention surface: low-dimensional
 edits can redirect high-level behavior \citep{turner2023steering,rimsky2024steering}.
@@ -17,11 +18,12 @@ translated mathematics problems, suppress it in middle layers, amplify it near t
 evaluate its effects across multilingual tasks. Their work is the direct premise of ours, while
 leaving open how effects depend on the subspace construction and removal operator.
 
-Removal, however, is not automatically explanation. Probing establishes that information is
-accessible to a readout, not that the model uses it \citep{hewitt2019probes}. Iterative Nullspace
-Projection (INLP) introduced repeated removal of probe directions to guard representations from linear prediction
-\citep{ravfogel2020null}, and amnesic probing connected removal to behavioral counterfactuals
-\citep{elazar2021amnesic}. \LEACE{} later provided closed-form linear erasure
+Removal, however, is not automatically explanation. Probe accuracy can reflect readout capacity
+rather than representation quality \citep{hewitt2019probes}, and information accessible to a
+readout need not be behaviorally used by the model \citep{elazar2021amnesic}. Iterative Nullspace
+Projection (INLP) introduced repeated removal of probe directions to guard representations from
+linear prediction \citep{ravfogel2020null}, and amnesic probing connected removal to behavioral
+counterfactuals \citep{elazar2021amnesic}. \LEACE{} later provided closed-form linear erasure
 \citep{belrose2023leace}; subsequent comparisons stress that a useful causal intervention must
 remove the target selectively rather than broadly distort the representation
 \citep{dobrzeniecka2025improving}. This lineage motivates our retrained probes and operator

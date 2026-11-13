@@ -1,28 +1,8 @@
-# AAAI-27 paper
+# Paper
 
-This directory is a self-contained, anonymous AAAI-27 LaTeX project. The
-conference files `aaai2027.sty`, `aaai2027.bst`, and
-`ReproducibilityChecklist.tex` are vendored unmodified from the official
-AAAI-27 author kit.
+The active manuscript is the Multi-LLL 2026 workshop paper in [`workshop/`](workshop/).
+Its submission source is `workshop/main.tex`; `workshop/main_long.tex` is the retained
+long-form archival draft. Both use the shared `references.bib` in this directory.
 
-## Build locally
-
-```sh
-make pdf
-make checklist
-```
-
-## Upload to Overleaf
-
-```sh
-make overleaf-zip
-```
-
-Upload `overleaf-aaai27.zip` as a new Overleaf project and select `main.tex` as
-the main document if Overleaf does not detect it automatically. The archive
-contains no paths outside this directory and excludes generated PDFs and LaTeX
-auxiliary files.
-
-`abstract_short.tex` is the short abstract for the OpenReview form; it is not
-included by `main.tex`. Keep the `submission` option in `main.tex` and do not
-add author-identifying links or acknowledgements during double-blind review.
+The obsolete AAAI-27 draft and its dedicated assets were removed on 2026-09-19. They remain
+recoverable from Git history if needed.

@@ -64,8 +64,8 @@ Four things changed today.
    in git**. No GPU, no re-generation.
 
 2. **The re-read inverts the draft's headline.** Scoring `correct AND answered-in-the-target-
-   language`, the operator gains that [`paper/sections/results.tex`](../../paper/sections/results.tex)
-   calls "the central result" do not survive. Qwen2.5-3B `wiener_tuned` low-resource accuracy
+   language`, the operator gains that the earlier AAAI draft called "the central result" do not
+   survive. Qwen2.5-3B `wiener_tuned` low-resource accuracy
    0.397 vs clean 0.349 comes with fidelity **0.317 vs 0.995** — joint **−0.213**. Across all six
    models, **no arm improves joint accuracy over the untouched model**, on either resource pool,
    with one exception that turns out to be an artifact (§1.2).
@@ -576,8 +576,8 @@ both GPU-gated. ~5.7k words ≈ 6.5–7 two-column pages; see `paper/workshop/RE
 Appendix (unlimited): full 6-model × 11-arm × 11-language tables, both fidelity instruments,
 truncation audit, per-language CIs, the gemma baseline crosstab, `validate_zhao_hook.py` output.
 
-**Figure budget: 3 figures, 1 table.** Every one is generated from a CSV by a committed script
-— reuse the [`paper/figures/make_figs.py`](../../paper/figures/make_figs.py) pattern.
+**Figure budget: 3 figures, 1 table.** Every one is generated from a CSV by a committed script;
+the current generators live in [`paper/workshop/figures/`](../../paper/workshop/figures/).
 
 ---
 
@@ -614,9 +614,7 @@ truncation audit, per-language CIs, the gemma baseline crosstab, `validate_zhao_
 - Sep 11–12: internal read for the reviewer objections in §7 below.
 - Sep 13: anonymization pass (repo/branch names, S3 URIs, `Co-Authored-By` trailers,
   session URLs in commit messages — several commits carry `claude.ai/code/session_*` links).
-- Sep 14: reproducibility checklist
-  ([`paper/ReproducibilityChecklist.tex`](../../paper/ReproducibilityChecklist.tex) already
-  exists).
+- Sep 14: complete the venue's reproducibility checklist.
 - **Sep 15 AoE / Sep 16 17:30 IST — submit.** Target Sep 14 to leave a day of slack.
 
 ### Decision gates
