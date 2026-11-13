@@ -1,0 +1,92 @@
+{
+ "dpca_obj": {
+  "file": "dpca_obj.png",
+  "latex": "\\max_{V^{\\top}V=I_r}\\ \\sum_{i,\\ell}\\bigl\\lVert V^{\\top}\\bigl(z^{\\ell}_{i}-\\bar z\\bigr)\\bigr\\rVert^{2}",
+  "w": 2.4667,
+  "h": 0.65
+ },
+ "dpca_1": {
+  "file": "dpca_1.png",
+  "latex": "\\bar h_i=\\tfrac{1}{L}\\textstyle\\sum_{\\ell} h^{\\ell}_{i,k}",
+  "w": 1.4117,
+  "h": 0.3783
+ },
+ "dpca_2": {
+  "file": "dpca_2.png",
+  "latex": "R^{\\ell}_{i}=h^{\\ell}_{i,k}-\\bar h_i,\\qquad z^{\\ell}_{i}=\\dfrac{R^{\\ell}_{i}}{\\max\\bigl(\\lVert R^{\\ell}_{i}\\rVert,\\,\\epsilon\\bigr)}",
+  "w": 3.9483,
+  "h": 0.735
+ },
+ "dpca_3": {
+  "file": "dpca_3.png",
+  "latex": "Z=\\bigl[\\,z^{\\ell}_{i}\\,\\bigr]\\in\\mathbb{R}^{nL\\times d},\\qquad Z_c=Z-\\mathbf{1}\\bar z^{\\top}",
+  "w": 3.8583,
+  "h": 0.3567
+ },
+ "dpca_4": {
+  "file": "dpca_4.png",
+  "latex": "A\\Sigma V^{\\top}=\\operatorname{SVD}(Z_c)",
+  "w": 1.9217,
+  "h": 0.2917
+ },
+ "dpca_5": {
+  "file": "dpca_5.png",
+  "latex": "V_r=\\text{first } r \\text{ columns of } V\\in\\mathbb{R}^{d\\times r}",
+  "w": 3.28,
+  "h": 0.305
+ },
+ "why_1": {
+  "file": "why_1.png",
+  "latex": "v^{s\\to t}_{i}=h^{t}_{i,k}-h^{s}_{i,k}=R^{t}_{i}-R^{s}_{i}",
+  "w": 2.825,
+  "h": 0.3467
+ },
+ "why_2": {
+  "file": "why_2.png",
+  "latex": "\\sum_{s<t}\\bigl\\lVert U^{\\top}v^{s\\to t}_{i}\\bigr\\rVert^{2}=L\\sum_{\\ell}\\bigl\\lVert U^{\\top}R^{\\ell}_{i}\\bigr\\rVert^{2}",
+  "w": 3.1917,
+  "h": 0.6267
+ },
+ "msvd_obj": {
+  "file": "msvd_obj.png",
+  "latex": "\\min_{a,\\,U,\\,\\Gamma}\\ \\bigl\\lVert W-a\\mathbf{1}^{\\top}-U\\Gamma^{\\top}\\bigr\\rVert_F^{2}\\quad\\text{s.t.}\\quad a\\perp\\operatorname{span}(U)",
+  "w": 4.6833,
+  "h": 0.52
+ },
+ "msvd_1": {
+  "file": "msvd_1.png",
+  "latex": "m_\\ell=\\tfrac{1}{n}\\textstyle\\sum_{i} h^{\\ell}_{i,k},\\qquad W=[\\,m_1,\\dots,m_L\\,]\\in\\mathbb{R}^{d\\times L}",
+  "w": 4.8,
+  "h": 0.3783
+ },
+ "msvd_2": {
+  "file": "msvd_2.png",
+  "latex": "a_0=\\tfrac{1}{L}W\\mathbf{1},\\qquad U\\Sigma V^{\\top}=\\operatorname{SVD}\\bigl(W-a_0\\mathbf{1}^{\\top}\\bigr)",
+  "w": 4.3017,
+  "h": 0.3483
+ },
+ "msvd_3": {
+  "file": "msvd_3.png",
+  "latex": "\\widehat W=a_0\\mathbf{1}^{\\top}+U_r\\Sigma_r V_r^{\\top}",
+  "w": 2.135,
+  "h": 0.3417
+ },
+ "msvd_4": {
+  "file": "msvd_4.png",
+  "latex": "a=\\bigl(\\widehat W^{+}\\bigr)^{\\top}\\mathbf{1},\\qquad a\\leftarrow \\dfrac{a}{a^{\\top}a}",
+  "w": 2.8567,
+  "h": 0.4917
+ },
+ "msvd_5": {
+  "file": "msvd_5.png",
+  "latex": "\\widetilde U\\widetilde\\Sigma\\widetilde V^{\\top}=\\operatorname{SVD}\\bigl(\\widehat W-a\\mathbf{1}^{\\top}\\bigr)",
+  "w": 2.5683,
+  "h": 0.3567
+ },
+ "msvd_6": {
+  "file": "msvd_6.png",
+  "latex": "\\widetilde U_r=\\text{first } r \\text{ columns of } \\widetilde U\\in\\mathbb{R}^{d\\times r}",
+  "w": 3.3367,
+  "h": 0.3117
+ }
+}
