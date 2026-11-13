@@ -1,0 +1,135 @@
+"""Practice and held-out splits for E11, built from MathOctopus (translated GSM8K *train*).
+
+MGSM is GSM8K *test* translated, so problems from GSM8K train never overlap it. MathOctopus
+(`Mathoctopus/GSM8KInstruct_Parallel`, file `MGSM8KInstruct_Parallel.json`) is JSONL written
+block-wise in GSM8K-train order: an English row, whose solution ends `#### N`, then its
+translations. It covers **en bn de es fr ja ru sw th zh — no Telugu**; a Telugu practice split
+needs another source (`docs/experiments/E11_weight_space_programming.md`, Data).
+
+Splits are aligned across languages: problem `gsm8k-train-<k>` is the same problem in every
+language, and the held-out problems are held out of every language's practice split. Prompts are
+built by `prompts.build_mgsm_prompt` with the 8 MGSM `train` exemplars of that language, i.e.
+exactly the eval's prompt format, so practice behaviour transfers to the test read-out.
+"""
+from __future__ import annotations
+
+import json
+import re
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+
+DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "e11"
+RAW = DATA_DIR / "raw" / "MGSM8KInstruct_Parallel.json"
+RAW_URL = ("https://huggingface.co/datasets/Mathoctopus/GSM8KInstruct_Parallel/resolve/main/"
+           "MGSM8KInstruct_Parallel.json")
+
+LANG_CODES = {"English": "en", "Bengali": "bn", "German": "de", "Spanish": "es", "French": "fr",
+              "Japanese": "ja", "Russian": "ru", "Swahili": "sw", "Thai": "th", "Chinese": "zh",
+              "Telugu": "te"}
+_LANG_RE = re.compile(r"completes the request in (\w+)\.")
+_Q_RE = re.compile(r"### Instruction:\s*(.*?)\s*### Response:", re.S)
+_NUM_RE = re.compile(r"-?\d[\d,]*(?:\.\d+)?")
+
+
+def _gold(en_solution: str) -> str:
+    m = re.search(r"####\s*([\-0-9.,]+)", en_solution)
+    return m.group(1).replace(",", "").strip() if m else ""
+
+
+def _qnums(question: str) -> list[str]:
+    """Sorted numbers in a question, native digits mapped to ASCII: the alignment fingerprint."""
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from scoring import _ascii_digits
+    return sorted(x.replace(",", "") for x in _NUM_RE.findall(_ascii_digits(question)))
+
+
+def parse_raw(path: Path = RAW) -> list[dict]:
+    """Group the raw JSONL into problems: `{k, answer, q: {lang: question}}`.
+
+    A translation is kept only if its question contains the same numbers as the English question.
+    That catches misaligned blocks and translations that dropped or changed a quantity. (Matching
+    the solutions' `<<a*b=c>>` results instead discards about half of every language, because the
+    translated solutions are rewritten with different steps; the solutions are never used here.)
+    Kept: bn 84%, sw 91%, es 96%; ja only 33% (kanji numerals), which E11 does not use.
+    """
+    problems: list[dict] = []
+    cur = None
+    for line in path.read_text().splitlines():
+        if not line.strip():
+            continue
+        r = json.loads(line)
+        m = _LANG_RE.search(r["prompt"])
+        q = _Q_RE.search(r["prompt"])
+        if not m or not q or m.group(1) not in LANG_CODES:
+            continue
+        lang = LANG_CODES[m.group(1)]
+        if lang == "en":
+            cur = {"k": len(problems), "answer": _gold(r["chosen"]), "q": {"en": q.group(1).strip()},
+                   "_fp": _qnums(q.group(1))}
+            problems.append(cur)
+        elif cur is not None and lang not in cur["q"] and _qnums(q.group(1)) == cur["_fp"]:
+            cur["q"][lang] = q.group(1).strip()
+    for p in problems:
+        p.pop("_fp")
+    return [p for p in problems if p["answer"]]
+
+
+def build_splits(n_heldout: int = 250, seed: int = 0, out_dir: Path = DATA_DIR) -> dict:
+    """Write `practice_<lang>.jsonl` and `heldout_<lang>.jsonl`; returns per-language counts.
+
+    Held-out problems are drawn once, from problems present in every MathOctopus language, so the
+    held-out set is the same problems everywhere.
+    """
+    probs = parse_raw()
+    # Telugu appears once in the raw file (a stray row), so it is not a language of this source.
+    langs = sorted(l for l, c in Counter(l for p in probs for l in p["q"]).items() if c > 100)
+    full = [p for p in probs if all(l in p["q"] for l in langs)]
+    rng = np.random.default_rng(seed)
+    held = {full[i]["k"] for i in rng.choice(len(full), size=n_heldout, replace=False)}
+    counts = {}
+    for lang in langs:
+        rows = {"practice": [], "heldout": []}
+        for p in probs:
+            if lang in p["q"]:
+                split = "heldout" if p["k"] in held else "practice"
+                rows[split].append({"id": f"gsm8k-train-{p['k']}", "lang": lang,
+                                    "question": p["q"][lang], "answer": p["answer"]})
+        for split, rs in rows.items():
+            with open(out_dir / f"{split}_{lang}.jsonl", "w") as f:
+                for r in rs:
+                    f.write(json.dumps(r, ensure_ascii=False) + "\n")
+        counts[lang] = {k: len(v) for k, v in rows.items()}
+    (out_dir / "splits.json").write_text(json.dumps(
+        {"source": RAW_URL, "seed": seed, "n_heldout": n_heldout, "counts": counts}, indent=1))
+    return counts
+
+
+def load(split: str, lang: str, data_dir: Path = DATA_DIR) -> list[dict]:
+    if split not in ("practice", "heldout"):
+        raise ValueError("split is 'practice' or 'heldout'; MGSM test is never loaded here")
+    p = data_dir / f"{split}_{lang}.jsonl"
+    if not p.exists():
+        hint = (" MathOctopus has no Telugu; a te practice split needs another source."
+                if lang == "te" else " Run scripts/e11_prepare_practice.py first.")
+        raise FileNotFoundError(f"{p} missing.{hint}")
+    return [json.loads(l) for l in p.read_text().splitlines() if l.strip()]
+
+
+def mgsm_exemplars(lang: str, n_shot: int = 8) -> list[dict]:
+    """The 8 MGSM `train` exemplars (the eval's few-shot block). These are not test items."""
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from benchmarks import _load_hf_split
+    train = _load_hf_split("mgsm", lang, "train")
+    return [{"question": r["question"], "answer": r.get("answer") or ""} for r in list(train)[:n_shot]]
+
+
+def build_prompt(question: str, lang: str, exemplars: list[dict]) -> str:
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from prompts import build_mgsm_prompt
+    return build_mgsm_prompt({"question": question, "lang": lang}, exemplars,
+                             n_shot=len(exemplars), instr_lang=lang)

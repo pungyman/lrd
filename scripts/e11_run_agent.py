@@ -1,0 +1,144 @@
+"""Launch (or resume) one E11 agent run: Claude Code, headless, on a Claude subscription.
+
+    python scripts/e11_run_agent.py --run r01 --model Qwen/Qwen2.5-3B-Instruct --engine mlx \
+        --langs bn --forward-budget 50
+    python scripts/e11_run_agent.py --run r01 ... --resume     # after a usage-limit stop
+    python scripts/e11_run_agent.py --run r01 ... --dry-run    # write config, print the command
+
+What it sets up, under `results/E11/<model_tag>/<run>/`:
+- `mcp.json`         the e11 MCP server (`src/e11/server.py`), the agent's only tools;
+- `system.md`, `task.md`  the rules and the task, rendered from `src/e11/agent_*.md`;
+- `transcript.jsonl` Claude Code's stream-json output, the conversation half of the audit log
+                     (the server writes `calls.jsonl`, `kernel.jsonl`, `edits/`, `results/`).
+
+Isolation. Claude Code runs with every built-in tool removed (`--tools ""`), only the e11 server
+(`--strict-mcp-config`), and permissions pre-granted for that server alone, so it cannot run shell
+commands, read files or reach the web. It is started from an empty working directory OUTSIDE the
+repo, so the repo's CLAUDE.md, with our findings about where the deficit lives, does not reach an
+unbriefed agent; a briefed run gets its briefing through `--briefing-dir` instead. `--bare` would
+also skip CLAUDE.md, but it requires an API key and so cannot be used on a subscription.
+
+Budgets live in the server, not here. Each run logs the Claude Code version, model and effort, and
+all runs in one comparison must use the same ones.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+import uuid
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / "src"
+LANG_NAMES = {"bn": "Bengali", "te": "Telugu", "sw": "Swahili", "en": "English", "th": "Thai",
+              "de": "German", "es": "Spanish", "fr": "French", "ja": "Japanese", "ru": "Russian",
+              "zh": "Chinese"}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--run", required=True)
+    ap.add_argument("--model", required=True)
+    ap.add_argument("--engine", choices=["mlx", "vllm"], required=True)
+    ap.add_argument("--langs", required=True, help="practice languages, comma-separated; the first is the target")
+    ap.add_argument("--forward-budget", type=int, default=50)
+    ap.add_argument("--acts-budget", type=int, default=20)
+    ap.add_argument("--max-n", type=int, default=512)
+    ap.add_argument("--max-tokens", type=int, default=4096)
+    ap.add_argument("--temperature", type=float, default=0.0)
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--batch", type=int, default=None)
+    ap.add_argument("--briefing-dir", default=None)
+    ap.add_argument("--pass-minutes", default="9", help="stated to the agent; measure it on the hardware")
+    ap.add_argument("--agent-model", default="claude-opus-5-5")
+    ap.add_argument("--effort", default="high")
+    ap.add_argument("--python", default=str(ROOT / ".venv" / "bin" / "python"))
+    ap.add_argument("--resume", action="store_true")
+    ap.add_argument("--dry-run", action="store_true")
+    a = ap.parse_args()
+
+    tag = a.model.split("/")[-1]
+    run_dir = ROOT / "results" / "E11" / tag / a.run
+    run_dir.mkdir(parents=True, exist_ok=True)
+    langs = a.langs.split(",")
+    target = langs[0]
+
+    server_args = ["-m", "e11.server", "--run-dir", str(run_dir), "--model", a.model, "--engine", a.engine,
+                   "--langs", a.langs, "--forward-budget", str(a.forward_budget), "--acts-budget",
+                   str(a.acts_budget), "--max-n", str(a.max_n), "--max-tokens", str(a.max_tokens),
+                   "--temperature", str(a.temperature), "--seed", str(a.seed)]
+    if a.batch:
+        server_args += ["--batch", str(a.batch)]
+    if a.briefing_dir:
+        server_args += ["--briefing-dir", str(Path(a.briefing_dir).resolve())]
+    env = {"PYTHONPATH": str(SRC), "HF_HUB_OFFLINE": os.environ.get("HF_HUB_OFFLINE", "0")}
+    if os.environ.get("HF_HOME"):
+        env["HF_HOME"] = os.environ["HF_HOME"]
+    (run_dir / "mcp.json").write_text(json.dumps(
+        {"mcpServers": {"e11": {"type": "stdio", "command": a.python, "args": server_args, "env": env}}}, indent=1))
+
+    system = (SRC / "e11" / "agent_system.md").read_text()
+    briefing = ("\nA briefing from the research team is available as files in the python kernel's "
+                "`briefing_dir`. Read it first." if a.briefing_dir else "")
+    task = (SRC / "e11" / "agent_task.md").read_text().format(
+        model=a.model, lang_names=LANG_NAMES.get(target, target), max_tokens=a.max_tokens,
+        forward_budget=a.forward_budget, max_n=a.max_n, pass_minutes=a.pass_minutes,
+        acts_budget=a.acts_budget, langs=", ".join(langs), briefing=briefing)
+    (run_dir / "system.md").write_text(system)
+    (run_dir / "task.md").write_text(task)
+
+    meta_path = run_dir / "agent.json"
+    meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
+    if a.resume and not meta.get("session_id"):
+        sys.exit("--resume: no earlier session recorded in agent.json")
+    if not a.resume and meta.get("session_id"):
+        sys.exit(f"run {a.run} already has a session ({meta['session_id']}); pass --resume or pick a new --run")
+    session_id = meta.get("session_id") or str(uuid.uuid4())
+    version = subprocess.run(["claude", "--version"], capture_output=True, text=True).stdout.strip()
+
+    # Empty working dir outside the repo: no CLAUDE.md, no auto-memory from this project.
+    cwd = Path.home() / ".e11_agent_cwd" / f"{tag}-{a.run}"
+    cwd.mkdir(parents=True, exist_ok=True)
+
+    cmd = ["claude", "-p", "Continue the task where you left off." if a.resume else task,
+           "--system-prompt", system, "--tools", "", "--strict-mcp-config",
+           "--mcp-config", str(run_dir / "mcp.json"), "--allowedTools", "mcp__e11",
+           "--permission-prompts", "none", "--model", a.agent_model, "--effort", a.effort,
+           "--output-format", "stream-json", "--verbose"]
+    cmd += ["--resume", session_id] if a.resume else ["--session-id", session_id]
+
+    meta.update({"session_id": session_id, "claude_version": version, "agent_model": a.agent_model,
+                 "effort": a.effort, "cwd": str(cwd)})
+    meta.setdefault("launches", []).append({"t": time.time(), "resume": a.resume})
+    if a.dry_run:
+        print(json.dumps(meta, indent=1))
+        print(" ".join(repr(c) if " " in c or not c else c for c in cmd[:3]) + " ... " + " ".join(cmd[4:]))
+        return
+    meta_path.write_text(json.dumps(meta, indent=1))
+
+    run_env = dict(os.environ)
+    run_env["MCP_TIMEOUT"] = "600000"          # server start: model load
+    run_env["MCP_TOOL_TIMEOUT"] = "14400000"   # a 512-problem forward pass can take over an hour on the Mac
+    with open(run_dir / "transcript.jsonl", "a") as out:
+        rc = subprocess.run(cmd, cwd=cwd, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT,
+                            env=run_env).returncode
+    meta["launches"][-1]["rc"] = rc
+    meta_path.write_text(json.dumps(meta, indent=1))
+
+    state = json.loads((run_dir / "state.json").read_text()) if (run_dir / "state.json").exists() else {}
+    if state.get("finished"):
+        print(f"run finished: {run_dir / 'final.json'}")
+    else:
+        print(f"claude exited rc={rc} without declare_final. If it hit a usage limit, rerun with --resume. "
+              f"To close the run on its last committed state instead, use scripts/e11_close_run.py.")
+
+
+if __name__ == "__main__":
+    if not shutil.which("claude"):
+        sys.exit("claude CLI not found")
+    main()

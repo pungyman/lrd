@@ -88,3 +88,6 @@ exports/*
 results/E8/promptctl_shards/
 results/GLM/**/activations.pt
 results/E8/promptctl_items_*.tmp
+
+# E11: practice/held-out splits and the raw MathOctopus dump (regenerable)
+data/e11/
