@@ -1,7 +1,7 @@
 """Launch (or resume) one E11 agent run: Claude Code, headless, on a Claude subscription.
 
     python scripts/e11_run_agent.py --run r01 --model Qwen/Qwen2.5-3B-Instruct --engine mlx \
-        --langs bn --forward-budget 50
+        --panel bn:128,en:64 --forward-budget 50 --seed 0      # the arm's runs use seeds 0, 1, 2
     python scripts/e11_run_agent.py --run r01 ... --resume     # after a usage-limit stop
     python scripts/e11_run_agent.py --run r01 ... --dry-run    # write config, print the command
 
@@ -45,10 +45,11 @@ def main():
     ap.add_argument("--run", required=True)
     ap.add_argument("--model", required=True)
     ap.add_argument("--engine", choices=["mlx", "vllm"], required=True)
-    ap.add_argument("--langs", required=True, help="practice languages, comma-separated; the first is the target")
+    ap.add_argument("--panel", required=True,
+                    help="fixed panel sizes, e.g. bn:128,en:64; the first language is the target. "
+                         "Drawn once per run with --seed, so an arm's three runs use seeds 0, 1, 2")
     ap.add_argument("--forward-budget", type=int, default=50)
-    ap.add_argument("--acts-budget", type=int, default=20)
-    ap.add_argument("--max-n", type=int, default=512)
+    ap.add_argument("--acts-budget", type=int, default=50)
     ap.add_argument("--max-tokens", type=int, default=4096)
     ap.add_argument("--temperature", type=float, default=0.0)
     ap.add_argument("--seed", type=int, default=0)
@@ -65,12 +66,15 @@ def main():
     tag = a.model.split("/")[-1]
     run_dir = ROOT / "results" / "E11" / tag / a.run
     run_dir.mkdir(parents=True, exist_ok=True)
-    langs = a.langs.split(",")
+    sys.path.insert(0, str(SRC))
+    from e11.server import parse_panel
+    panel = parse_panel(a.panel)
+    langs = list(panel)
     target = langs[0]
 
     server_args = ["-m", "e11.server", "--run-dir", str(run_dir), "--model", a.model, "--engine", a.engine,
-                   "--langs", a.langs, "--forward-budget", str(a.forward_budget), "--acts-budget",
-                   str(a.acts_budget), "--max-n", str(a.max_n), "--max-tokens", str(a.max_tokens),
+                   "--panel", a.panel, "--forward-budget", str(a.forward_budget), "--acts-budget",
+                   str(a.acts_budget), "--max-tokens", str(a.max_tokens),
                    "--temperature", str(a.temperature), "--seed", str(a.seed)]
     if a.batch:
         server_args += ["--batch", str(a.batch)]
@@ -87,8 +91,8 @@ def main():
                 "`briefing_dir`. Read it first." if a.briefing_dir else "")
     task = (SRC / "e11" / "agent_task.md").read_text().format(
         model=a.model, lang_names=LANG_NAMES.get(target, target), max_tokens=a.max_tokens,
-        forward_budget=a.forward_budget, max_n=a.max_n, pass_minutes=a.pass_minutes,
-        acts_budget=a.acts_budget, langs=", ".join(langs), briefing=briefing)
+        forward_budget=a.forward_budget, pass_minutes=a.pass_minutes, acts_budget=a.acts_budget,
+        panel=", ".join(f"{n} {LANG_NAMES.get(l, l)}" for l, n in panel.items()), briefing=briefing)
     (run_dir / "system.md").write_text(system)
     (run_dir / "task.md").write_text(task)
 

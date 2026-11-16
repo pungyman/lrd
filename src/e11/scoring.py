@@ -1,10 +1,15 @@
 """Per-item read-out for one completion: correctness, truncation, loop, output language.
 
 Correctness reuses the MGSM native-route extractor (`scoring.extract_mgsm_answer`), so practice
-numbers are scored the same way as the test read-out. The loop flag is an n-gram repetition test
-on generated token ids: some 8-gram occurring at least 4 times. On the Mac pilot (3B, Telugu MGSM,
-4096 cap) every truncated answer met it, so it separates loops from long-but-progressing answers
-well enough to count them; a sample is still checked by hand in Phase 0.
+numbers are scored the same way as the test read-out.
+
+The loop flag asks whether the model is *stuck at the end*: the last quarter of the generated
+tokens is mostly one 16-token block repeated (16-grams that occur 3+ times cover more than half of
+the tail). Counting repeated n-grams anywhere in the output does not work. The first rule tried
+(some 8-gram occurring 4+ times) flagged 53 of 64 Bengali completions in the first pilot pass,
+19 of them correct and none truncated: a Bengali word spans several tokens, and a step-by-step
+answer repeats phrases like "... = 1050 tickets" on every line. The tail rule flagged none of those
+64, which is right, and still fires on a runaway repetition, which fills the tail by construction.
 """
 from __future__ import annotations
 
@@ -15,14 +20,17 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scoring import detlang, extract_mgsm_answer, is_correct  # noqa: E402
 
-LOOP_N, LOOP_REPEATS = 8, 4
+LOOP_N, LOOP_REPEATS, TAIL_FRAC, TAIL_COVER = 16, 3, 0.25, 0.5
 
 
-def loop_flag(token_ids: list[int], n: int = LOOP_N, repeats: int = LOOP_REPEATS) -> bool:
-    if len(token_ids) < n * repeats:
+def loop_flag(token_ids: list[int], n: int = LOOP_N, repeats: int = LOOP_REPEATS,
+              tail_frac: float = TAIL_FRAC, cover: float = TAIL_COVER) -> bool:
+    tail = token_ids[int(len(token_ids) * (1 - tail_frac)):]
+    if len(tail) < n * (repeats + 1):
         return False
-    c = Counter(tuple(token_ids[i:i + n]) for i in range(len(token_ids) - n + 1))
-    return c.most_common(1)[0][1] >= repeats
+    grams = [tuple(tail[i:i + n]) for i in range(len(tail) - n + 1)]
+    c = Counter(grams)
+    return sum(v for v in c.values() if v >= repeats) / len(grams) > cover
 
 
 def score_item(text: str, token_ids: list[int], *, lang: str, gold: str, max_tokens: int) -> dict:

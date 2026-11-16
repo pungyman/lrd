@@ -12,8 +12,9 @@ reverting an edit never reloads the model. Names and shapes are HF's.
                   **Not yet validated**: Phase 1's positive control (a known edit through
                   `commit_edit` reproduces its measured effect) is the gate before trusting it.
 
-Both return, per prompt, the decoded text and generated token ids. Activations are read with a
-manual layer loop over the engine's own modules (MLX) or HF's `output_hidden_states` (GPU).
+Both return, per prompt, the decoded text and generated token ids. Activations (residual stream,
+and optionally attention probabilities) are read with a manual layer loop over the engine's own
+modules (MLX) or a HF eager-attention copy kept in sync with the edits (GPU).
 """
 from __future__ import annotations
 
@@ -61,8 +62,15 @@ class MlxBackend:
         return [{"text": t, "token_ids": list(tid), "prompt_tokens": len(p)}
                 for t, tid, p in zip(r.texts, r.token_ids, ids)]
 
-    def activations(self, texts: list[str], layers: list[int]) -> list[dict[int, np.ndarray]]:
-        """Residual stream after each requested block (HF `hidden_states[l+1]`), raw text, no template."""
+    def activations(self, texts: list[str], layers: list[int], attention: bool = False) -> list[dict]:
+        """Per text: `resid[l]` = raw output of block l (the residual stream after it; equal to HF's
+        `hidden_states[l+1]` except at the last layer, where HF applies the final norm), and, if
+        `attention`, `attn[l]` = that block's attention probabilities [heads, query, key].
+
+        MLX's attention runs a fused kernel that never materialises the probabilities, so they are
+        recomputed here from the block's own q/k projections and RoPE (`_mlx_attn_probs`); checked
+        against HF eager attention (`tests/test_e11.py`). Raw text, no chat template.
+        """
         import mlx.core as mx
         from mlx_lm.models.base import create_attention_mask
         inner = self.model.model
@@ -71,13 +79,30 @@ class MlxBackend:
             ids = mx.array(self.tok.encode(t))[None]
             h = inner.embed_tokens(ids)
             mask = create_attention_mask(h, None)
-            got = {}
+            got = {"resid": {}, "attn": {}}
             for i, layer in enumerate(inner.layers):
+                if attention and i in layers:
+                    got["attn"][i] = _mlx_attn_probs(layer, h)
                 h = layer(h, mask, None)
                 if i in layers:
-                    got[i] = np.array(h[0].astype(mx.float32))
+                    got["resid"][i] = np.array(h[0].astype(mx.float32))
             out.append(got)
         return out
+
+
+def _mlx_attn_probs(layer, h) -> np.ndarray:
+    """Attention probabilities of one MLX Qwen2 block for input residual `h` [1, L, d]: [heads, L, L]."""
+    import mlx.core as mx
+    a = layer.self_attn
+    x = layer.input_layernorm(h)
+    B, L, _ = x.shape
+    q = a.q_proj(x).reshape(B, L, a.n_heads, -1).transpose(0, 2, 1, 3)
+    k = a.k_proj(x).reshape(B, L, a.n_kv_heads, -1).transpose(0, 2, 1, 3)
+    q, k = a.rope(q), a.rope(k)
+    k = mx.repeat(k, a.n_heads // a.n_kv_heads, axis=1)          # grouped-query: share kv heads
+    s = (q.astype(mx.float32) @ k.astype(mx.float32).transpose(0, 1, 3, 2)) * a.scale
+    causal = mx.triu(mx.full((L, L), -mx.inf, dtype=mx.float32), k=1)
+    return np.array(mx.softmax(s + causal, axis=-1)[0])
 
 
 def _flat_params(model):
@@ -130,20 +155,38 @@ class VllmBackend:
             for n, v in tensors.items():
                 params[n].copy_(torch.from_numpy(v).to(params[n].dtype))
 
-    def activations(self, texts: list[str], layers: list[int]) -> list[dict[int, np.ndarray]]:
+    def activations(self, texts: list[str], layers: list[int], attention: bool = False) -> list[dict]:
+        """Same contract as `MlxBackend.activations`, from a HF copy of the model kept in sync with
+        every edit. Eager attention, so the probabilities can be returned (SDPA cannot)."""
         import torch
         from transformers import AutoModelForCausalLM
         if self._hf is None:
-            self._hf = AutoModelForCausalLM.from_pretrained(self._hf_dir, torch_dtype=torch.bfloat16).cuda().eval()
+            self._hf = AutoModelForCausalLM.from_pretrained(
+                self._hf_dir, torch_dtype=torch.bfloat16, attn_implementation="eager").cuda().eval()
             if self._pending:
                 self._hf_set(self._pending)
                 self._pending = {}
+        # Block outputs via hooks, not `hidden_states`: HF applies the final norm to the LAST entry of
+        # `hidden_states`, so reading it there would hand the agent a normed state for the last layer
+        # and a raw one everywhere else, and disagree with the MLX engine (measured: 1.2-3.0 relative
+        # error at layer 27 of Qwen2.5-1.5B, against 0.2% with hooks).
+        cap: dict[int, object] = {}
+        blocks = self._hf.model.layers
+        hooks = [blocks[l].register_forward_hook(
+            lambda m, i, o, l=l: cap.__setitem__(l, o[0] if isinstance(o, tuple) else o)) for l in layers]
         out = []
-        with torch.no_grad():
-            for t in texts:
-                ids = self.tok(t, return_tensors="pt").input_ids.cuda()
-                hs = self._hf(ids, output_hidden_states=True).hidden_states
-                out.append({l: hs[l + 1][0].float().cpu().numpy() for l in layers})
+        try:
+            with torch.no_grad():
+                for t in texts:
+                    ids = self.tok(t, return_tensors="pt").input_ids.cuda()
+                    o = self._hf(ids, output_attentions=attention)
+                    got = {"resid": {l: cap[l][0].float().cpu().numpy() for l in layers}, "attn": {}}
+                    if attention:
+                        got["attn"] = {l: o.attentions[l][0].float().cpu().numpy() for l in layers}
+                    out.append(got)
+        finally:
+            for h in hooks:
+                h.remove()
         return out
 
 

@@ -77,13 +77,53 @@ def parse_raw(path: Path = RAW) -> list[dict]:
     return [p for p in problems if p["answer"]]
 
 
+BROKEN_MAX_RATIO = 8.0
+FILTER_TOKENIZER = "Qwen/Qwen2.5-3B-Instruct"
+
+
+def broken_translations(probs: list[dict]) -> dict[str, list[str]]:
+    """Translations whose question text is itself a runaway loop, per language.
+
+    A few MathOctopus translations degenerate into the translator repeating itself for thousands
+    of tokens (bn `gsm8k-train-794` is 5,205 tokens against 69 in English). Such an item is not a
+    math problem, and a model that "loops" on it is only copying its input, so it would pollute
+    both the agent's practice signal and Phase 0's loop count. A translation is dropped if the
+    end-of-text loop rule used for completions (`scoring.loop_flag`) fires on its question tokens,
+    or if it is more than `BROKEN_MAX_RATIO` times the English question's length. On the current
+    file the two criteria pick out the same items: 11 bn and 3 th, each 15-250x the English length;
+    no other language has any.
+    """
+    from huggingface_hub import snapshot_download
+    from transformers import AutoTokenizer
+    from .scoring import loop_flag
+    try:
+        path = snapshot_download(FILTER_TOKENIZER, local_files_only=True)
+    except Exception:
+        path = snapshot_download(FILTER_TOKENIZER)
+    tok = AutoTokenizer.from_pretrained(path)
+    out: dict[str, list[str]] = {}
+    for p in probs:
+        n_en = max(1, len(tok.encode(p["q"]["en"])))
+        for lang, q in p["q"].items():
+            if lang == "en":
+                continue
+            ids = tok.encode(q)
+            if loop_flag(ids) or len(ids) / n_en > BROKEN_MAX_RATIO:
+                out.setdefault(lang, []).append(f"gsm8k-train-{p['k']}")
+    return out
+
+
 def build_splits(n_heldout: int = 250, seed: int = 0, out_dir: Path = DATA_DIR) -> dict:
     """Write `practice_<lang>.jsonl` and `heldout_<lang>.jsonl`; returns per-language counts.
 
     Held-out problems are drawn once, from problems present in every MathOctopus language, so the
-    held-out set is the same problems everywhere.
+    held-out set is the same problems everywhere. Broken translations (`broken_translations`) are
+    dropped only when the files are written, after that draw, so the filter cannot reshuffle which
+    problems are held out.
     """
     probs = parse_raw()
+    broken = broken_translations(probs)
+    drop = {(lang, i) for lang, ids in broken.items() for i in ids}
     # Telugu appears once in the raw file (a stray row), so it is not a language of this source.
     langs = sorted(l for l, c in Counter(l for p in probs for l in p["q"]).items() if c > 100)
     full = [p for p in probs if all(l in p["q"] for l in langs)]
@@ -93,7 +133,7 @@ def build_splits(n_heldout: int = 250, seed: int = 0, out_dir: Path = DATA_DIR) 
     for lang in langs:
         rows = {"practice": [], "heldout": []}
         for p in probs:
-            if lang in p["q"]:
+            if lang in p["q"] and (lang, f"gsm8k-train-{p['k']}") not in drop:
                 split = "heldout" if p["k"] in held else "practice"
                 rows[split].append({"id": f"gsm8k-train-{p['k']}", "lang": lang,
                                     "question": p["q"][lang], "answer": p["answer"]})
@@ -103,7 +143,9 @@ def build_splits(n_heldout: int = 250, seed: int = 0, out_dir: Path = DATA_DIR) 
                     f.write(json.dumps(r, ensure_ascii=False) + "\n")
         counts[lang] = {k: len(v) for k, v in rows.items()}
     (out_dir / "splits.json").write_text(json.dumps(
-        {"source": RAW_URL, "seed": seed, "n_heldout": n_heldout, "counts": counts}, indent=1))
+        {"source": RAW_URL, "seed": seed, "n_heldout": n_heldout, "counts": counts,
+         "dropped_broken": broken, "filter": {"tokenizer": FILTER_TOKENIZER,
+                                              "max_ratio_to_en": BROKEN_MAX_RATIO}}, indent=1))
     return counts
 
 

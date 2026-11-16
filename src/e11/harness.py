@@ -4,11 +4,20 @@ Tools (the only things the agent can do):
 
 1. `python(code)`         persistent kernel: weights (read-only), tokenizer, practice problems,
                           results of earlier forward passes. Reading and analysis only.
-2. `forward(lang, ...)`   run the *current edited* model on practice problems. Budgeted.
+2. `forward(lang)`        run the *current edited* model on this run's fixed panel of practice
+                          problems in `lang`. Budgeted.
 3. `activations(...)`     residual-stream reads on texts the agent writes. Separately budgeted.
 4. `commit_edit(var)` /   apply / undo an additive delta built in the kernel; every edit is a file.
    `revert_edit(id)`
 5. `declare_final(note)`  end the run; the active edit state is the run's result.
+
+The agent does not choose which problems a forward pass scores. At run start the harness draws a
+fixed panel per language from the practice split with the run's seed (e.g. 128 bn + 64 en), saves
+its ids in `panel.json`, and every pass runs exactly that panel. Same problems every time makes
+before/after comparisons paired, so a few-point edit effect is visible above sampling noise; and
+because selection is not the agent's, it cannot pick the problems on which an edit looks good. The
+three runs of an arm use three seeds and so three panels; the held-out slice, which no panel
+touches, shows whether 50 passes on one panel led to overfitting it.
 
 Budgets are enforced here, not in the prompt: a tool refuses once its budget is spent, and state
 (budget used, active edits, finished) is persisted in `state.json` so a resumed agent session cannot
@@ -46,6 +55,7 @@ _FORBIDDEN = [
     (r"mlx|vllm|AutoModel|from_pretrained", "running the model outside forward/activations"),
 ]
 _OUT_CAP = 20_000
+_ATTN_CAP = 100_000_000   # attention numbers per read (~400 MB as float32)
 
 
 class BudgetSpent(RuntimeError):
@@ -53,15 +63,16 @@ class BudgetSpent(RuntimeError):
 
 
 class Harness:
-    def __init__(self, run_dir: str | Path, *, model: str, engine: str, langs: list[str],
-                 forward_budget: int = 50, acts_budget: int = 20, max_n: int = 512,
+    def __init__(self, run_dir: str | Path, *, model: str, engine: str, panel: dict[str, int],
+                 forward_budget: int = 50, acts_budget: int = 50,
                  max_tokens: int = 4096, temperature: float = 0.0, seed: int = 0,
                  briefing_dir: str | None = None, backend=None, backend_kw: dict | None = None):
         self.run_dir = Path(run_dir)
         self.run_dir.mkdir(parents=True, exist_ok=True)
         self.model_dir = resolve_model_dir(model)
-        self.cfg = {"model": model, "engine": engine, "langs": langs, "forward_budget": forward_budget,
-                    "acts_budget": acts_budget, "max_n": max_n, "max_tokens": max_tokens,
+        langs = list(panel)
+        self.cfg = {"model": model, "engine": engine, "panel": dict(panel), "forward_budget": forward_budget,
+                    "acts_budget": acts_budget, "max_tokens": max_tokens,
                     "temperature": temperature, "seed": seed, "briefing_dir": briefing_dir}
         cfg_path = self.run_dir / "config.json"
         if cfg_path.exists():
@@ -83,13 +94,35 @@ class Harness:
             self._sync(self.store.touched())
 
         self.practice = {l: P.load("practice", l) for l in langs}
-        rng = np.random.default_rng(seed)
-        self._order = {l: [ps[i] for i in rng.permutation(len(ps))] for l, ps in self.practice.items()}
-        self._by_id = {l: {p["id"]: p for p in ps} for l, ps in self.practice.items()}
+        self.panel = self._load_or_draw_panel(panel, seed)
         self._exemplars = {l: P.mgsm_exemplars(l) for l in langs}
         self.results: list[dict] = self._reload("results")
         self.acts: list[dict] = []
         self.ns = self._kernel_namespace()
+
+    def _load_or_draw_panel(self, sizes: dict[str, int], seed: int) -> dict[str, list[dict]]:
+        """The run's fixed panel: drawn once with the run's seed, then read back from `panel.json`.
+
+        Reading ids back (rather than re-drawing) keeps a resumed run on exactly the same problems
+        even if the practice files were rebuilt in between; an id that has since vanished is an error.
+        """
+        path = self.run_dir / "panel.json"
+        by_id = {l: {p["id"]: p for p in ps} for l, ps in self.practice.items()}
+        if path.exists():
+            ids = json.loads(path.read_text())["ids"]
+        else:
+            rng = np.random.default_rng(seed)
+            ids = {}
+            for l, n in sizes.items():
+                ps = self.practice[l]
+                if not 1 <= n <= len(ps):
+                    raise ValueError(f"panel size for {l} must be 1..{len(ps)}, got {n}")
+                ids[l] = [ps[i]["id"] for i in rng.choice(len(ps), size=n, replace=False)]
+            path.write_text(json.dumps({"seed": seed, "sizes": sizes, "ids": ids}, indent=1))
+        missing = {l: [i for i in v if i not in by_id[l]] for l, v in ids.items()}
+        if any(missing.values()):
+            raise RuntimeError(f"panel ids no longer in the practice split: {missing}")
+        return {l: [by_id[l][i] for i in v] for l, v in ids.items()}
 
     # --- bookkeeping -----------------------------------------------------------------------
     def _save_state(self):
@@ -133,7 +166,8 @@ class Harness:
 
         return {"np": np, "torch": torch, "weights": self.base, "current": self.store.current,
                 "describe": self.store.describe, "tok": tok, "config": config,
-                "practice": self.practice, "prompt_for": prompt_for, "results": self.results,
+                "practice": self.practice, "panel": self.panel, "prompt_for": prompt_for,
+                "results": self.results,
                 "acts": self.acts, "briefing_dir": self.cfg["briefing_dir"]}
 
     def python(self, code: str) -> str:
@@ -162,23 +196,13 @@ class Harness:
         return out or "(no output)"
 
     # --- 2. forward ------------------------------------------------------------------------
-    def forward(self, lang: str, n: int | None = None, ids: list[str] | None = None,
-                offset: int = 0) -> str:
+    def forward(self, lang: str) -> str:
         self._check_open()
-        if lang not in self.practice:
-            return f"ERROR: lang must be one of {sorted(self.practice)}"
+        if lang not in self.panel:
+            return f"ERROR: lang must be one of {sorted(self.panel)}"
         if self.state["forward_used"] >= self.cfg["forward_budget"]:
             raise BudgetSpent(f"forward budget spent ({self.cfg['forward_budget']}); call declare_final")
-        if ids:
-            unknown = [i for i in ids if i not in self._by_id[lang]]
-            if unknown:
-                return f"ERROR: not practice ids for {lang}: {unknown[:5]}"
-            probs = [self._by_id[lang][i] for i in ids]
-        else:
-            n = n or 64
-            probs = self._order[lang][offset:offset + n]
-        if not probs or len(probs) > self.cfg["max_n"]:
-            return f"ERROR: need 1..{self.cfg['max_n']} problems, got {len(probs)}"
+        probs = self.panel[lang]
 
         self.state["forward_used"] += 1
         self._save_state()
@@ -201,12 +225,20 @@ class Harness:
         self._log("forward", lang=lang, n=len(probs), k=k, edits=rec["edits"], summary=summ,
                   seconds=rec["seconds"])
 
-        lines = [f"results[{k}]: {lang}, {len(probs)} problems, edits {rec['edits'] or 'none'}, "
+        lines = [f"results[{k}]: {lang} panel, {len(probs)} problems, edits {rec['edits'] or 'none'}, "
                  f"{rec['seconds']} s. {self.status()}",
                  "accuracy {accuracy:.3f}  truncated {truncated:.3f}  loop {loop:.3f}  "
                  "loop share of failures {loop_share_of_failures:.3f}  mean tokens {mean_tokens:.0f}"
                  .format(**summ) + (f"  fidelity {summ['fidelity']:.3f}" if summ["fidelity"] is not None else ""),
-                 "id | correct | pred | gold | tokens | trunc | loop | out_lang"]
+                 ]
+        base = next((r for r in self.results[:-1] if r["lang"] == lang and not r["edits"]), None)
+        if base is not None and rec["edits"]:
+            was = {r["id"]: r["correct"] for r in base["rows"]}
+            gained = sum(r["correct"] and not was[r["id"]] for r in rows)
+            lost = sum(was[r["id"]] and not r["correct"] for r in rows)
+            lines.append(f"vs the unedited model on this panel (results[{base['k']}]): "
+                         f"{gained} gained, {lost} lost, net {gained - lost:+d} of {len(rows)}")
+        lines.append("id | correct | pred | gold | tokens | trunc | loop | out_lang")
         for r in rows[:64]:
             lines.append(f"{r['id']} | {int(r['correct'])} | {r['pred']} | {r['gold']} | {r['n_tokens']} | "
                          f"{int(r['truncated'])} | {int(r['loop'])} | {r['out_lang']}")
@@ -216,24 +248,37 @@ class Harness:
         return "\n".join(lines)
 
     # --- 3. activations --------------------------------------------------------------------
-    def activations(self, texts: list[str], layers: list[int]) -> str:
+    def activations(self, texts: list[str], layers: list[int], attention: bool = False) -> str:
         self._check_open()
         if self.state["acts_used"] >= self.cfg["acts_budget"]:
             raise BudgetSpent(f"activation budget spent ({self.cfg['acts_budget']})")
         n_layers = self.ns["config"]["num_hidden_layers"]
+        layers = sorted(set(layers))
         if not (1 <= len(texts) <= 16) or not layers or any(not 0 <= l < n_layers for l in layers):
             return f"ERROR: need 1..16 texts and layers in 0..{n_layers - 1}"
+        if attention:
+            heads = self.ns["config"]["num_attention_heads"]
+            lens = [len(self.ns["tok"].encode(t)) for t in texts]
+            cells = heads * len(layers) * sum(n * n for n in lens)
+            if cells > _ATTN_CAP:
+                return (f"ERROR: attention for these texts and layers would be {cells:,} numbers "
+                        f"(cap {_ATTN_CAP:,}); ask for fewer layers, fewer or shorter texts. Nothing was spent.")
         self.state["acts_used"] += 1
         self._save_state()
-        got = self.backend.activations(texts, sorted(set(layers)))
+        got = self.backend.activations(texts, layers, attention=attention)
         k = len(self.acts)
-        self.acts.append({"k": k, "texts": texts, "layers": sorted(set(layers)), "edits": list(self.store.active),
-                          "resid": got})
-        self._log("activations", n_texts=len(texts), layers=layers, k=k)
-        shapes = {l: got[0][l].shape for l in sorted(set(layers))}
-        return (f"acts[{k}]: {len(texts)} texts x layers {sorted(set(layers))}; acts[{k}]['resid'][i][layer] "
-                f"is a [tokens, d_model] float32 array of the residual stream after that block "
-                f"(raw text, no chat template). Shapes for text 0: {shapes}. {self.status()}")
+        self.acts.append({"k": k, "texts": texts, "layers": layers, "edits": list(self.store.active),
+                          "resid": [g["resid"] for g in got],
+                          "attn": [g["attn"] for g in got] if attention else None})
+        self._log("activations", n_texts=len(texts), layers=layers, attention=attention, k=k)
+        shapes = {l: got[0]["resid"][l].shape for l in layers}
+        msg = (f"acts[{k}]: {len(texts)} texts x layers {layers}. acts[{k}]['resid'][i][layer] is a "
+               f"[tokens, d_model] float32 array: the output of that block, i.e. the residual stream "
+               f"after it (raw text, no chat template). Shapes for text 0: {shapes}.")
+        if attention:
+            msg += (f" acts[{k}]['attn'][i][layer] is that block's attention probabilities, "
+                    f"[heads, query token, key token], each row summing to 1.")
+        return f"{msg} {self.status()}"
 
     # --- 4. edits --------------------------------------------------------------------------
     def commit_edit(self, var: str, note: str = "") -> str:

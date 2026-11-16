@@ -139,17 +139,49 @@ above is unchanged.
 
 1. `python` — a persistent kernel with the weights loaded (numpy/torch on CPU, **no autograd**),
    the tokenizer, and the practice problems. For reading and analysis only.
-2. `forward(problems, lang, n≤512)` — runs the *current edited* model on practice problems through
-   vLLM at the evaluation sampling settings; returns completions, per-item correctness, fidelity,
-   truncation and a loop flag. **Counts against the budget** (10 / 25 / 50, as in the blog).
-3. `activations(texts≤16, layers)` — residual-stream and attention reads for texts the agent writes
-   (the blog's Exp 7 tool); a separate small budget.
+2. `forward(lang)` — runs the *current edited* model on the run's **fixed panel** of practice
+   problems in `lang`, at the evaluation sampling settings; returns completions, per-item
+   correctness, fidelity, truncation, a loop flag, and problems gained and lost against the
+   unedited model on the same panel. **Counts against the budget** (10 / 25 / 50, as in the blog).
+   The agent does not choose problems: see *Fixed panel* below.
+3. `activations(texts≤16, layers, attention=False)` — for texts the agent writes, the residual
+   stream after each requested block and, with `attention=True`, each block's attention
+   probabilities `[heads, query, key]` (the blog's Exp 7 tool). Attention matters here because our
+   own map puts the language-mode circuit in early-layer attention (layers 3–8) and the Swahili
+   deficit in how question tokens are read. MLX never materialises attention, so the harness
+   recomputes it from the block's q/k projections and RoPE; pushed back through v/o it reproduces
+   MLX's own attention output to 0.03–0.06% (`tests/test_e11.py`), and it differs from HF eager
+   attention on 7 of 44,652 layer-0 entries by more than 0.01 (engine numerics). The residual is
+   each block's raw output on both engines; reading HF's `hidden_states` instead would have
+   returned the final-normed state at the last layer only. One read costs one unit of a separate
+   budget whether or not attention is asked for, and a read whose attention would exceed 10^8
+   numbers is refused without spending it. A separate budget of 50 reads, matching the
+   forward-pass budget and fixed for every arm. A read costs a second or two, so the cap is not
+   about compute: unlimited reads would let an agent search edits against an internal proxy
+   (commit, read, measure, revert, repeat) without spending forward passes, which is the automated
+   search the rules forbid. 50 is far above what diagnosis used in the pilots (4 and 3 reads) and
+   low enough that such a loop hits it quickly. The first harness used 20, a placeholder.
 4. `commit_edit(delta)` — applies a named sparse or low-rank delta (`tensor`, indices or factors,
    values). Every edit is a file under `results/E11/<model>/<run>/edits/`, so any state can be
    rebuilt from the base weights plus the edit log; `revert(edit_id)` undoes one.
 5. `declare_final(note)` — ends the run, freezing the current edit state as the run's result, with
    the agent's one-paragraph account of what the edit does and why. A run that hits its budget
    without calling it is scored on its last committed state, and that is logged.
+
+**Fixed panel (changed 2026-11-16, before any counted run).** The first harness let the agent
+choose each pass's problems (`n`, `offset` or explicit `ids`, up to 512). Both pilots used that
+freedom only to rerun the same first 64 or 128 problems, and it carried two risks: the agent could
+keep scoring an edit on the problems where it happened to look good, or shrink a pass until noise
+looked like progress, which would make the before/after numbers partly the agent's selection. A
+fresh random sample per pass avoids that but makes every comparison unpaired, and at 64 problems
+the difference between two passes then moves by about ±8.5 points from sampling alone, more than
+the effects we hope to see. So the harness now draws, once per run and with the run's seed, a
+fixed panel per language (default 128 in the target language and 64 in English), saves its ids in
+`panel.json`, and every `forward` scores exactly that panel. The three runs of an arm use seeds
+0, 1 and 2, so three different panels, and the spread across runs includes which problems were
+practised on. The held-out check, which no panel touches, shows whether 50 passes on one panel led
+to overfitting it. Diagnosis is unaffected: every completion, weight and activation is still
+readable in the kernel.
 
 Implementation note: `src/vllm_backend.py` already applies `InterventionSpec` edits inside the vLLM
 worker. Extending it to apply a weight delta in place avoids a 1–2 minute model reload per edit.

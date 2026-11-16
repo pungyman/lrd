@@ -97,9 +97,15 @@ def test_describe_counts_sub_bf16_deltas_as_unchanged(tmp_path):
 # --- scoring ----------------------------------------------------------------------------------
 
 def test_loop_flag():
-    assert loop_flag(list(range(8)) * 4)
-    assert not loop_flag(list(range(8)) * 3)
-    assert not loop_flag(list(range(200)))
+    progress = list(range(400))
+    assert loop_flag(progress + list(range(1000, 1020)) * 10)      # stuck repeating at the end
+    assert not loop_flag(progress)                                  # no repetition at all
+    # phrases recurring through a step-by-step answer are not a loop if the tail moves on
+    steps = []
+    for k in range(20):
+        steps += [5000 + k] * 3 + list(range(900, 912)) + [6000 + k] * 5
+    assert not loop_flag(steps + list(range(2000, 2200)))
+    assert not loop_flag(list(range(20)) * 2)                       # too short to judge
 
 
 def test_score_item_native_digits_and_truncation():
@@ -121,14 +127,16 @@ class FakeEngine:
     def generate(self, prompts, *, max_tokens, temperature=0.0, seed=0):
         return [{"text": "Answer: 1", "token_ids": [1, 2, 3], "prompt_tokens": 9} for _ in prompts]
 
-    def activations(self, texts, layers):
-        return [{l: np.zeros((3, 8), np.float32) for l in layers} for _ in texts]
+    def activations(self, texts, layers, attention=False):
+        return [{"resid": {l: np.zeros((3, 8), np.float32) for l in layers},
+                 "attn": {l: np.full((2, 3, 3), 1 / 3, np.float32) for l in layers} if attention else {}}
+                for _ in texts]
 
 
 def _harness(tmp_path, **kw):
     from e11.harness import Harness
-    args = dict(model=_snapshot(), engine="fake", langs=["bn"], forward_budget=2, acts_budget=1,
-                max_n=8, max_tokens=16, backend=FakeEngine())
+    args = dict(model=_snapshot(), engine="fake", panel={"bn": 4, "en": 2}, forward_budget=2,
+                acts_budget=1, max_tokens=16, backend=FakeEngine())
     args.update(kw)
     return Harness(tmp_path, **args)
 
@@ -137,26 +145,48 @@ def _harness(tmp_path, **kw):
 def test_forward_budget_is_enforced_and_persisted(tmp_path):
     from e11.harness import BudgetSpent
     h = _harness(tmp_path)
-    out = h.forward("bn", n=4)
+    out = h.forward("bn")
     assert "results[0]" in out and "1/2" in out
-    h.forward("bn", n=4)
+    h.forward("bn")
     with pytest.raises(BudgetSpent):
-        h.forward("bn", n=4)
+        h.forward("bn")
     # a restarted server (resumed agent) sees the spent budget, not a fresh one
     h2 = _harness(tmp_path)
     with pytest.raises(BudgetSpent):
-        h2.forward("bn", n=4)
+        h2.forward("bn")
     assert len(h2.results) == 2
 
 
 @needs_model
-def test_same_n_and_offset_give_the_same_problems(tmp_path):
+def test_every_pass_scores_the_same_fixed_panel(tmp_path):
     h = _harness(tmp_path, forward_budget=3)
-    h.forward("bn", n=4)
-    h.forward("bn", n=4)
-    h.forward("bn", n=4, offset=4)
+    h.forward("bn")
+    h.forward("bn")
+    h.forward("en")
     ids = [[r["id"] for r in res["rows"]] for res in h.results]
-    assert ids[0] == ids[1] and not set(ids[0]) & set(ids[2])
+    assert ids[0] == ids[1] and len(ids[0]) == 4 and len(ids[2]) == 2
+    assert ids[0] == [p["id"] for p in h.panel["bn"]]
+    assert "ERROR" in h.forward("sw")  # not in this run's panel
+
+
+@needs_model
+def test_panel_is_saved_reused_on_resume_and_differs_by_seed(tmp_path):
+    h = _harness(tmp_path / "s0")
+    saved = json.loads((tmp_path / "s0" / "panel.json").read_text())["ids"]
+    assert saved["bn"] == [p["id"] for p in h.panel["bn"]]
+    assert _harness(tmp_path / "s0").panel == h.panel           # resume: same problems
+    other = _harness(tmp_path / "s1", seed=1)
+    assert [p["id"] for p in other.panel["bn"]] != saved["bn"]  # a different run, a different panel
+
+
+@needs_model
+def test_forward_reports_paired_change_against_unedited_pass(tmp_path):
+    h = _harness(tmp_path)
+    h.forward("bn")
+    name = "model.layers.3.mlp.down_proj.weight"
+    h.python(f"d = {{'tensor': '{name}', 'kind': 'rows', 'rows': [0], 'values': np.ones(weights.shape('{name}')[1])}}")
+    h.commit_edit("d")
+    assert "vs the unedited model on this panel (results[0]): 0 gained, 0 lost" in h.forward("bn")
 
 
 @needs_model
@@ -194,10 +224,10 @@ def test_kernel_is_persistent_and_screens_forbidden_code(tmp_path):
 @needs_model
 def test_declare_final_freezes_the_run(tmp_path):
     h = _harness(tmp_path)
-    h.forward("bn", n=2)
+    h.forward("bn")
     assert "frozen model" in h.declare_final("nothing helped")
     with pytest.raises(RuntimeError):
-        h.forward("bn", n=2)
+        h.forward("bn")
     final = json.loads((tmp_path / "final.json").read_text())
     assert final["edits"] == [] and final["note"] == "nothing helped"
 
@@ -207,3 +237,57 @@ def test_run_dir_refuses_a_changed_config(tmp_path):
     _harness(tmp_path)
     with pytest.raises(RuntimeError):
         _harness(tmp_path, forward_budget=99)
+
+
+@needs_model
+def test_activation_reads_with_attention_and_the_size_cap(tmp_path):
+    h = _harness(tmp_path, acts_budget=2)
+    out = h.activations(["one", "two"], [3, 1], attention=True)
+    assert "acts[0]" in out and "attention probabilities" in out
+    assert set(h.acts[0]["attn"][1]) == {1, 3} and h.acts[0]["resid"][0][3].shape == (3, 8)
+    # an oversized attention request is refused before spending budget
+    import e11.harness as H
+    old, H._ATTN_CAP = H._ATTN_CAP, 10
+    try:
+        assert h.activations(["a long enough text to exceed the cap"], [0, 1, 2], attention=True).startswith("ERROR")
+    finally:
+        H._ATTN_CAP = old
+    assert h.state["acts_used"] == 1
+
+
+def _mlx():
+    try:
+        import mlx.core  # noqa: F401
+        return True
+    except Exception:
+        return False
+
+
+@pytest.mark.skipif(_snapshot() is None or not _mlx(), reason="needs MLX and cached Qwen2.5-1.5B")
+def test_mlx_attention_reconstruction_matches_mlx_forward():
+    """The recomputed attention probabilities, pushed through v/o projections, reproduce MLX's own
+    (fused-kernel) attention output, and the last layer's residual is the raw block output."""
+    import mlx.core as mx
+    from mlx_lm.models.base import create_attention_mask
+    from e11.backends import MlxBackend, _mlx_attn_probs
+    mb = MlxBackend(_snapshot())
+    mb.model.set_dtype(mx.float32)
+    inner = mb.model.model
+    ids = mx.array(mb.tok.encode("Natalia sold clips to 48 of her friends in April."))[None]
+    h = inner.embed_tokens(ids)
+    mask = create_attention_mask(h, None)
+    last = len(inner.layers) - 1
+    for i, layer in enumerate(inner.layers):
+        if i in (0, 4, last):
+            P = mx.array(_mlx_attn_probs(layer, h))[None]
+            a, x = layer.self_attn, layer.input_layernorm(h)
+            B, L, _ = x.shape
+            v = a.v_proj(x).reshape(B, L, a.n_kv_heads, -1).transpose(0, 2, 1, 3)
+            v = mx.repeat(v, a.n_heads // a.n_kv_heads, axis=1)
+            mine = a.o_proj((P @ v).transpose(0, 2, 1, 3).reshape(B, L, -1))
+            ref = a(x, mask, None)
+            assert float(mx.linalg.norm(mine - ref) / mx.linalg.norm(ref)) < 2e-3
+            assert np.allclose(np.array(P[0]).sum(-1), 1, atol=1e-4)
+        h = layer(h, mask, None)
+    got = mb.activations(["Natalia sold clips to 48 of her friends in April."], [last])[0]["resid"][last]
+    assert np.allclose(got, np.array(h[0]), rtol=1e-3, atol=1e-3)  # raw, not final-normed
