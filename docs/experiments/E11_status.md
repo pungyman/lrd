@@ -148,6 +148,35 @@ Two measurement findings from chasing this down:
   are not comparable, so the overfitting check should compare changes, ideally against the
   panel's all-ten-languages subset.
 
+## Target N, seed 0 (2026-11-16): a decoding trick, then the harness changed
+
+Same panel and seed as the Target R run, but an answer counts only if correct and in Bengali. The
+agent declared after 7 of 50 passes (12.5 min): `model.norm.weight` x1.4, which with tied
+embeddings multiplies every logit by 1.4, i.e. sampling at temperature 0.5 instead of 0.7. Panel
+native accuracy 31.2% to 40.6% (English 90.6% to 92.2%). It said so itself: "a decoding-sharpness
+change, not a fix for Bengali comprehension". Its one real attempt (mid-layer English steering)
+gave nothing. Audit clean.
+
+**Why both agents stopped early, and what the blog did instead.** The blog's own logs
+(github.com/RikiyaT/lm_understand-logs, exp8_math) show its runs could not end early: "it
+continues until all passes are used; then Astra makes its final choice", with turns that came
+without an explanation sent back by the harness, at reasoning effort max, over 8 to 20 hours.
+Its prompt also put out of scope the final norm, the input embedding and output layer, and edits
+that only multiply a whole tensor by a constant, which is exactly our Target N agent's edit.
+Both our runs so far ran under the old rules (early declare allowed, effort high) and are kept
+as the record of what that setup gives.
+
+**Decided (2026-11-16): match the blog's setup for every run from here.**
+- Full budget: `declare_final` refuses until the last forward pass; when Claude Code ends a session
+  early, `e11_run_agent.py` sends the agent back with its remaining budget (stopping after three
+  send-backs without a new pass) and waits out usage limits, resuming at the reset time.
+  `--allow-early-finish` restores the old behaviour.
+- Out of scope, enforced by `commit_edit`: the final norm, the input embedding, the output layer,
+  and edits that multiply a whole tensor by a constant; the rules also exclude any global decoding
+  change (sharper sampling, shorter answers) and the audit looks for workarounds.
+- Effort `max`. Each pass reports a noise band (2 x sqrt(gained + lost)) and the rules ask for gains
+  clearly beyond it.
+
 ## The 4xL40S box (set up 2026-11-16)
 
 `ssh -p 1024 sadia@103.42.50.164` (key-based from the Mac), hostname `4xl40s-iitb-vm01`: four
@@ -251,7 +280,8 @@ unknown**: Neysa was unreachable when this was written. Its folder name clashes 
   against an fp32 computation. The GPU side now recomputes probabilities from q/k and RoPE in
   fp32, as the MLX side always did: the two engines agree to about 0.02, and the probabilities
   reproduce the block's attention output to under 1%. The HF copy now runs SDPA.
-- **Agent:** Opus 5.5 at effort `high` for headline runs. Fable 5.2 only as a declared ablation
+- **Agent:** Opus 5.5 at effort `max` (since 2026-11-16, matching the blog; the first two runs used
+  `high`), full budget enforced. Fable 5.2 only as a declared ablation
   with its own three runs, never mixed into a comparison.
 - **One arm** = a fixed setting (model, target language, target R or N, briefed or not, budget,
   agent model and effort) run three times and reported as mean and spread. Each run's

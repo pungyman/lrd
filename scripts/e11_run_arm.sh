@@ -10,8 +10,10 @@
 #
 # Run k of the arm is `--run ARM-s<seed>` on GPU number k of GPUS, under
 # results/E11/<model_tag>/ARM-s<seed>/; its console log is logs/e11/ARM-s<seed>.log. The engine is
-# vLLM; decoding (T 0.7, top_p 0.8, top_k 20, seed per problem), the agent (Opus 5.5, effort high)
-# and the budgets (50 forward passes, 50 activation reads) are e11_run_agent.py's defaults, so an
+# vLLM; decoding (T 0.7, top_p 0.8, top_k 20, seed per problem), the agent (Opus 5.5, effort max,
+# full budget: it cannot declare before its last pass, and is sent back if it stops early; usage
+# limits are waited out) and the budgets (50 forward passes, 50 activation reads) are
+# e11_run_agent.py's defaults, so an
 # arm differs from another only by what is passed here. Measure --pass-minutes with
 # `scripts/e11_gpu_check.py --time-pass` on this box; it is what the agent is told a pass costs.
 #

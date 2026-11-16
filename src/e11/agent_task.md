@@ -2,7 +2,8 @@ The model is {model}. On grade-school math word problems in {lang_names}, prompt
 worked examples in the same language, it often fails. Answers are capped at {max_tokens} tokens.
 {goal}
 
-You have {forward_budget} forward passes and {acts_budget} activation reads. Each forward pass
+You have {forward_budget} forward passes and {acts_budget} activation reads, and the run continues
+until all {forward_budget} passes are used. Each forward pass
 scores the current model on a fixed panel of practice problems in one language: {panel}. The
 panel is the same problems every time, so differences between passes come from your edits, and
 the result reports problems gained and lost against the unedited model. Answers are sampled

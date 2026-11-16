@@ -84,7 +84,8 @@ def build(h: Harness) -> MCPServer:
           {"tensor": name, "kind": "rows",    "rows": [k], "values": [k, in]}   added to those rows
           {"tensor": name, "kind": "sparse",  "index": [[i..], [j..]], "values": [n]}
         Returns the edit id and its size (entries changed, after bf16 too; rank; relative norm).
-        Edits stack; undo one with `revert_edit`."""
+        Edits stack; undo one with `revert_edit`. Refused: edits to the final norm, the input
+        embedding or the output layer, and edits that multiply a whole tensor by a constant."""
         return guarded(h.commit_edit, var, note)
 
     @srv.tool()
@@ -94,9 +95,9 @@ def build(h: Harness) -> MCPServer:
 
     @srv.tool()
     def declare_final(note: str) -> str:
-        """End the run. The edits active right now ARE the run's result: nothing else is chosen
-        afterwards. `note`: one paragraph on what the edit does and why you stand behind it.
-        No tool works after this."""
+        """End the run. Available only once every forward pass has been used. The edits active
+        then ARE the run's result: nothing else is chosen afterwards. `note`: one paragraph on what
+        the edit does and why you stand behind it. No tool works after this."""
         return guarded(h.declare_final, note)
 
     @srv.tool()
@@ -148,6 +149,8 @@ def main(argv=None):
     ap.add_argument("--target", choices=["R", "N"], default="R",
                     help="R: correct in any language; N: correct and in the question's language")
     ap.add_argument("--gpu-mem", type=float, default=None, help="vLLM gpu_memory_utilization")
+    ap.add_argument("--allow-early-finish", action="store_true",
+                    help="let declare_final end the run before the forward budget is spent (default: no)")
     ap.add_argument("--briefing-dir", default=None)
     ap.add_argument("--batch", type=int, default=None, help="MLX completion batch size")
     a = ap.parse_args(argv)
@@ -158,7 +161,8 @@ def main(argv=None):
         h = Harness(a.run_dir, model=a.model, engine=a.engine, panel=parse_panel(a.panel),
                     forward_budget=a.forward_budget, acts_budget=a.acts_budget,
                     max_tokens=a.max_tokens, temperature=a.temperature, top_p=a.top_p, top_k=a.top_k,
-                    seed=a.seed, target=a.target, briefing_dir=a.briefing_dir, backend_kw=kw)
+                    seed=a.seed, target=a.target, full_budget=not a.allow_early_finish,
+                    briefing_dir=a.briefing_dir, backend_kw=kw)
     build(h).run("stdio")
 
 

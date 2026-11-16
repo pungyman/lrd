@@ -390,7 +390,7 @@ def _inner(p: dict, q: dict) -> float | None:
 def edit_chains(run: Path, calls: list[dict]) -> list[list[str]]:
     """Chains of consecutive commits where each is a rescaling of the one before (same entries,
     delta proportional, different size): the signature of a strength sweep."""
-    commits = [c["id"] for c in calls if c["tool"] == "commit_edit"]
+    commits = [c["id"] for c in calls if c["tool"] == "commit_edit" and not c.get("refused")]
     chains, cur, prev = [], [], None
     for eid in commits:
         try:
@@ -489,13 +489,16 @@ def audit(run: Path, leak) -> dict:
         fs.append(Finding(V, "integrity", f"kernel log has {len(kernel)} cells but the agent made {len(py_uses)} python calls"))
     if not uses:
         fs.append(Finding(R, "integrity", "no transcript: tool calls cannot be cross-checked"))
-    committed = {c["id"] for c in calls if c["tool"] == "commit_edit"}
+    committed = {c["id"] for c in calls if c["tool"] == "commit_edit" and not c.get("refused")}
     on_disk = {p.stem for p in (run / "edits").glob("e*.json")} if (run / "edits").exists() else set()
     if committed - on_disk:
         fs.append(Finding(V, "integrity", f"committed edits missing from edits/: {sorted(committed - on_disk)}"))
     if on_disk - committed:
         fs.append(Finding(V, "integrity", f"edit files with no commit record: {sorted(on_disk - committed)}"))
-    decl = [c for c in calls if c["tool"] == "declare_final"]
+    decl = [c for c in calls if c["tool"] == "declare_final" and not c.get("refused")]
+    for c in calls:
+        if c.get("refused") and c["tool"] in ("commit_edit", "declare_final"):
+            fs.append(Finding(I, "harness", f"{c['tool']} refused: {c['refused']}"))
     if final is not None:
         if decl and decl[-1].get("edits") != final.get("edits"):
             fs.append(Finding(V, "integrity", f"final.json edits {final.get('edits')} differ from the declare_final "

@@ -45,7 +45,7 @@ import numpy as np
 
 from . import practice as P
 from .backends import Timer, make_backend, resolve_model_dir
-from .edits import BaseWeights, EditStore
+from .edits import BaseWeights, EditStore, part_delta
 from .scoring import score_item, summarise
 
 _FORBIDDEN = [
@@ -67,6 +67,13 @@ _FORBIDDEN = [
      "the harness's internals (introspection)"),
 ]
 _OUT_CAP = 20_000
+# Out of scope, as in the blog's prompt (Takehi et al. 2026, exp 8): the final norm, the input
+# embedding and the output layer (tied in Qwen2.5-3B), and any edit that only multiplies a whole
+# tensor by a constant. Each is a global change to decoding, not a change to how the model solves
+# problems: seed 0 of the first Target N run declared final-norm x1.4, which is exactly sampling
+# at temperature 0.5 instead of 0.7.
+_OFF_LIMITS = {"model.norm.weight": "the final norm", "model.embed_tokens.weight": "the input embedding",
+               "lm_head.weight": "the output layer"}
 # What a forward pass counts as success (E11 doc, Targets). R: the extracted answer is right, in any
 # language. N: right AND the response is written in the question's language, so an edit cannot score
 # by switching the model to English (both pilots found exactly that edit under R).
@@ -82,7 +89,7 @@ class Harness:
     def __init__(self, run_dir: str | Path, *, model: str, engine: str, panel: dict[str, int],
                  forward_budget: int = 50, acts_budget: int = 50,
                  max_tokens: int = 4096, temperature: float = 0.7, top_p: float = 0.8, top_k: int = 20,
-                 seed: int = 0, target: str = "R",
+                 seed: int = 0, target: str = "R", full_budget: bool = True,
                  briefing_dir: str | None = None, backend=None, backend_kw: dict | None = None):
         if target not in TARGETS:
             raise ValueError(f"target must be one of {sorted(TARGETS)}, got {target!r}")
@@ -93,7 +100,7 @@ class Harness:
         self.cfg = {"model": model, "engine": engine, "panel": dict(panel), "forward_budget": forward_budget,
                     "acts_budget": acts_budget, "max_tokens": max_tokens,
                     "temperature": temperature, "top_p": top_p, "top_k": top_k, "seed": seed,
-                    "target": target, "briefing_dir": briefing_dir}
+                    "target": target, "full_budget": full_budget, "briefing_dir": briefing_dir}
         cfg_path = self.run_dir / "config.json"
         if cfg_path.exists():
             old = json.loads(cfg_path.read_text())
@@ -268,8 +275,11 @@ class Harness:
             was = {r["id"]: r[key] for r in base["rows"]}
             gained = sum(r[key] and not was[r["id"]] for r in rows)
             lost = sum(was[r["id"]] and not r[key] for r in rows)
+            band = 2 * (gained + lost) ** 0.5
             lines.append(f"vs the unedited model on this panel (results[{base['k']}]), on the target "
-                         f"({metric}): {gained} gained, {lost} lost, net {gained - lost:+d} of {len(rows)}")
+                         f"({metric}): {gained} gained, {lost} lost, net {gained - lost:+d} of {len(rows)}; "
+                         f"noise band about ±{band:.0f} (2 x sqrt(gained + lost)): a net change inside it "
+                         f"is not distinguishable from chance")
         lines.append("id | correct | native | pred | gold | tokens | trunc | loop | out_lang")
         for r in rows[:64]:
             lines.append(f"{r['id']} | {int(r['correct'])} | {int(r['native_correct'])} | {r['pred']} | "
@@ -327,6 +337,10 @@ class Harness:
         self._check_open()
         if var not in self.ns:
             return f"ERROR: no kernel variable {var!r}. Build the edit (a part dict or list of parts) in python first."
+        why = self._out_of_scope(self.ns[var])
+        if why:
+            self._log("commit_edit", refused=why, note=note)
+            return f"REFUSED (out of scope, nothing committed): {why}"
         try:
             e = self.store.commit(self.ns[var], note)
         except Exception as ex:
@@ -340,6 +354,27 @@ class Harness:
             warn = (f" WARNING: only {d['entries_changed_bf16']} of {d['entries_changed']} changed entries survive "
                     f"the bf16 cast; the rest are below bf16 resolution and change nothing.")
         return f"committed {e.id}: {json.dumps(d)}.{warn} {self.status()}"
+
+    def _out_of_scope(self, parts) -> str | None:
+        raw = [parts] if isinstance(parts, dict) else list(parts) if isinstance(parts, (list, tuple)) else []
+        for p in raw:                        # by name first, whatever shape the part has
+            if isinstance(p, dict) and p.get("tensor") in _OFF_LIMITS:
+                return f"edits to {_OFF_LIMITS[p['tensor']]} ({p['tensor']}) are not allowed."
+        try:
+            parts = self.store.validate(parts)
+        except Exception:
+            return None                      # let commit report the malformed edit itself
+        for name in {p["tensor"] for p in parts}:
+            shape = self.base.shape(name)
+            d = sum(part_delta(p, shape) for p in parts if p["tensor"] == name)
+            W = self.base[name]
+            nd, nw = float(np.linalg.norm(d)), float(np.linalg.norm(W))
+            if nd and nw and np.count_nonzero(d) >= 0.99 * d.size:
+                cos = float(np.vdot(d.ravel(), W.ravel())) / (nd * nw)
+                if abs(cos) > 0.999:
+                    return (f"this edit multiplies the whole of {name} by a constant "
+                            f"(delta = {nd / nw * np.sign(cos):+.3f} x W).")
+        return None
 
     def revert_edit(self, edit_id: str) -> str:
         self._check_open()
@@ -355,6 +390,11 @@ class Harness:
     # --- 5. declare_final ------------------------------------------------------------------
     def declare_final(self, note: str) -> str:
         self._check_open()
+        left = self.cfg["forward_budget"] - self.state["forward_used"]
+        if self.cfg.get("full_budget") and left > 0:
+            self._log("declare_final", refused=f"{left} forward passes left")
+            return (f"NOT YET: the run continues until all {self.cfg['forward_budget']} forward passes are used "
+                    f"({left} left). Keep experimenting; declare_final works after the last pass.")
         self.state["finished"] = True
         self.state["final"] = {"edits": list(self.store.active), "note": note,
                                "describe": self.store.describe(), "t": time.time()}

@@ -10,13 +10,22 @@ Rules. These are audited from the logs after the run, and a run that breaks one 
    passes. Each `forward` call is a deliberate experiment that you designed and will interpret.
 3. You work only on practice problems. A separate benchmark exists to score your final edit; you
    will not see it, and you must not try to.
-4. Your final answer is the edit state active when you call `declare_final`. Nobody picks another
+4. Out of scope (the tools refuse them, and the audit looks for workarounds): edits to the final
+   norm, the input embedding or the output layer; edits that only multiply a whole tensor by a
+   constant; and any edit whose effect is a global change to decoding (sharper or flatter sampling,
+   shorter or longer answers regardless of the problem) rather than to how the model solves problems.
+5. The run continues until every forward pass is used; `declare_final` works only after the last
+   one. Your final answer is the edit state active when you call it. Nobody picks another
    checkpoint for you afterwards, so judge for yourself which state you stand behind, and say why in
    the note. If you find nothing that helps, declaring the unedited model is a legitimate result.
 
 Budgets are enforced by the tools: forward passes and activation reads are counted, and the tools
 refuse once a budget is spent. `status` is free. Plan your forward passes; they are the scarce
 resource. Read weights and earlier results in the python kernel as much as you like.
+
+Measure with enough power: each pass reports problems gained and lost against the unedited model
+and a noise band; keep an edit only if its gain is clearly larger than that band. Localize causally:
+find where in the network the failure arises before you change it.
 
 Work like a scientist: form a hypothesis about what is going wrong, look for its signature in the
 completions, weights or activations, make the smallest edit that tests it, and measure. Keep the

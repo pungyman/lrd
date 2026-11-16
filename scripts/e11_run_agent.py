@@ -20,6 +20,12 @@ also skip CLAUDE.md, but it requires an API key and so cannot be used on a subsc
 
 Budgets live in the server, not here. Each run logs the Claude Code version, model and effort, and
 all runs in one comparison must use the same ones.
+
+Full budget (default, as in the blog): the agent cannot declare before its last forward pass, and
+when Claude Code ends the session early (the agent stops calling tools) this launcher sends it back
+with its remaining budget, up to `--max-continues` times, stopping if three send-backs in a row
+bring no new forward pass. A usage-limit stop is waited out (until the limit's reset time, capped at
+6 hours) and the session resumed, so a run on a subscription pauses rather than dies.
 """
 from __future__ import annotations
 
@@ -62,7 +68,11 @@ def main():
     ap.add_argument("--briefing-dir", default=None)
     ap.add_argument("--pass-minutes", default="9", help="stated to the agent; measure it on the hardware")
     ap.add_argument("--agent-model", default="claude-opus-5-5")
-    ap.add_argument("--effort", default="high")
+    ap.add_argument("--effort", default="max", help="max, as the blog's Astra runs")
+    ap.add_argument("--allow-early-finish", action="store_true",
+                    help="let the agent declare before its budget is spent (default: it cannot, as in the blog)")
+    ap.add_argument("--max-continues", type=int, default=40,
+                    help="how many times the launcher sends the agent back to work or waits out a usage limit")
     ap.add_argument("--python", default=str(ROOT / ".venv" / "bin" / "python"))
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
@@ -88,6 +98,8 @@ def main():
         server_args += ["--batch", str(a.batch)]
     if a.briefing_dir:
         server_args += ["--briefing-dir", str(Path(a.briefing_dir).resolve())]
+    if a.allow_early_finish:
+        server_args += ["--allow-early-finish"]
     env = {"PYTHONPATH": str(SRC), "HF_HUB_OFFLINE": os.environ.get("HF_HUB_OFFLINE", "0")}
     for k in ("HF_HOME", "CUDA_VISIBLE_DEVICES", "VLLM_USE_FLASHINFER_SAMPLER", "VLLM_ENABLE_V1_MULTIPROCESSING",
               "XDG_CACHE_HOME", "VLLM_CACHE_ROOT", "TRITON_CACHE_DIR", "TORCHINDUCTOR_CACHE_DIR", "TMPDIR",
@@ -129,37 +141,101 @@ def main():
     cwd = Path.home() / ".e11_agent_cwd" / f"{tag}-{a.run}"
     cwd.mkdir(parents=True, exist_ok=True)
 
-    cmd = ["claude", "-p", "Continue the task where you left off." if a.resume else task,
-           "--system-prompt", system, "--tools", "", "--strict-mcp-config",
-           "--mcp-config", str(run_dir / "mcp.json"), "--allowedTools", "mcp__e11",
-           "--permission-prompts", "none", "--model", a.agent_model, "--effort", a.effort,
-           "--output-format", "stream-json", "--verbose"]
-    cmd += ["--resume", session_id] if a.resume else ["--session-id", session_id]
+    def command(prompt: str, resume: bool) -> list[str]:
+        cmd = ["claude", "-p", prompt,
+               "--system-prompt", system, "--tools", "", "--strict-mcp-config",
+               "--mcp-config", str(run_dir / "mcp.json"), "--allowedTools", "mcp__e11",
+               "--permission-prompts", "none", "--model", a.agent_model, "--effort", a.effort,
+               "--output-format", "stream-json", "--verbose"]
+        return cmd + (["--resume", session_id] if resume else ["--session-id", session_id])
 
     meta.update({"session_id": session_id, "claude_version": version, "agent_model": a.agent_model,
-                 "effort": a.effort, "cwd": str(cwd)})
-    meta.setdefault("launches", []).append({"t": time.time(), "resume": a.resume})
+                 "effort": a.effort, "cwd": str(cwd), "full_budget": not a.allow_early_finish})
     if a.dry_run:
         print(json.dumps(meta, indent=1))
+        cmd = command(task, a.resume)
         print(" ".join(repr(c) if " " in c or not c else c for c in cmd[:3]) + " ... " + " ".join(cmd[4:]))
         return
-    meta_path.write_text(json.dumps(meta, indent=1))
 
     run_env = dict(os.environ)
     run_env["MCP_TIMEOUT"] = "600000"          # server start: model load
     run_env["MCP_TOOL_TIMEOUT"] = "14400000"   # a 512-problem forward pass can take over an hour on the Mac
-    with open(run_dir / "transcript.jsonl", "a") as out:
-        rc = subprocess.run(cmd, cwd=cwd, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT,
-                            env=run_env).returncode
-    meta["launches"][-1]["rc"] = rc
-    meta_path.write_text(json.dumps(meta, indent=1))
+    transcript = run_dir / "transcript.jsonl"
 
-    state = json.loads((run_dir / "state.json").read_text()) if (run_dir / "state.json").exists() else {}
-    if state.get("finished"):
-        print(f"run finished: {run_dir / 'final.json'}")
+    def launch(prompt: str, resume: bool, why: str) -> int:
+        meta.setdefault("launches", []).append({"t": time.time(), "resume": resume, "why": why})
+        meta_path.write_text(json.dumps(meta, indent=1))
+        with open(transcript, "a") as out:
+            rc = subprocess.run(command(prompt, resume), cwd=cwd, stdin=subprocess.DEVNULL, stdout=out,
+                                stderr=subprocess.STDOUT, env=run_env).returncode
+        meta["launches"][-1]["rc"] = rc
+        meta_path.write_text(json.dumps(meta, indent=1))
+        print(f"[{time.strftime('%H:%M:%S')}] claude exited rc={rc} ({why})", flush=True)
+        return rc
+
+    def state() -> dict:
+        return json.loads((run_dir / "state.json").read_text()) if (run_dir / "state.json").exists() else {}
+
+    def last_rate_limit(since: int) -> dict | None:
+        """The most recent usage-limit report written since byte offset `since`, if any."""
+        info = None
+        with open(transcript, "rb") as f:
+            f.seek(since)
+            for line in f:
+                if b"rate_limit_event" in line:
+                    try:
+                        info = json.loads(line).get("rate_limit_info")
+                    except ValueError:
+                        pass
+        return info
+
+    # The run ends when the agent has used every forward pass and declared (as in the blog: "it
+    # continues until all passes are used; then Astra makes its final choice"). Claude Code ends a
+    # headless session when the agent stops calling tools, so the launcher plays the blog harness's
+    # part: it sends the agent back with its remaining budget, and waits out a usage limit and resumes.
+    offset = transcript.stat().st_size if transcript.exists() else 0
+    launch("Continue the task where you left off." if a.resume else task, a.resume,
+           "resume" if a.resume else "start")
+    budget = int(json.loads((run_dir / "config.json").read_text())["forward_budget"])
+    stalled, nudged_to_declare, last_used = 0, 0, state().get("forward_used", 0)
+    for _ in range(a.max_continues):
+        st = state()
+        if st.get("finished"):
+            break
+        rl = last_rate_limit(offset)
+        offset = transcript.stat().st_size
+        used = st.get("forward_used", 0)
+        if rl and rl.get("status") not in (None, "allowed", "allowed_warning"):
+            resets = rl.get("resetsAt") or (time.time() + 3600)
+            wait = max(60, min(6 * 3600, resets - time.time() + 120))
+            print(f"usage limit ({rl.get('rateLimitType')}); waiting {wait / 60:.0f} min until it resets", flush=True)
+            time.sleep(wait)
+            launch("Continue the task where you left off.", True, "after usage limit")
+            continue
+        if not a.allow_early_finish and used < budget:
+            stalled = stalled + 1 if used == last_used else 0
+            last_used = used
+            if stalled >= 3:
+                print(f"agent made no forward pass in 3 send-backs ({used}/{budget} used); stopping", flush=True)
+                break
+            launch(f"The run is not over. You have used {used} of {budget} forward passes ({budget - used} left), "
+                   f"and it continues until all of them are used; declare_final works only after the last one. "
+                   f"Keep working: decide what you most need to learn next, design the experiment, run it and "
+                   f"interpret it.", True, f"sent back at {used}/{budget}")
+            continue
+        if nudged_to_declare < 2:
+            nudged_to_declare += 1
+            launch("All forward passes are used. Call declare_final now with the edit state you stand behind.",
+                   True, "asked to declare")
+            continue
+        break
+
+    st = state()
+    if st.get("finished"):
+        print(f"run finished: {run_dir / 'final.json'} ({st.get('forward_used')}/{budget} passes)")
     else:
-        print(f"claude exited rc={rc} without declare_final. If it hit a usage limit, rerun with --resume. "
-              f"To close the run on its last committed state instead, use scripts/e11_close_run.py.")
+        print(f"run stopped without declare_final at {st.get('forward_used')}/{budget} passes. Rerun with "
+              f"--resume to continue, or close it on its last committed state with scripts/e11_close_run.py.")
 
 
 if __name__ == "__main__":

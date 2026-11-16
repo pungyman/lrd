@@ -273,8 +273,30 @@ def test_kernel_cannot_reach_or_change_what_the_tools_score(tmp_path):
 
 
 @needs_model
-def test_declare_final_freezes_the_run(tmp_path):
+def test_declare_final_waits_for_the_whole_budget(tmp_path):
+    h = _harness(tmp_path, forward_budget=2)
+    h.forward("bn")
+    assert h.declare_final("early").startswith("NOT YET") and not h.state["finished"]
+    h.forward("bn")
+    assert h.declare_final("done").startswith("Run finished")
+
+
+@needs_model
+def test_out_of_scope_edits_are_refused(tmp_path):
     h = _harness(tmp_path)
+    W = "model.layers.3.mlp.down_proj.weight"
+    h.python("d = {'tensor': 'model.norm.weight', 'kind': 'rows', 'rows': [0], 'values': np.ones((1, 1))}")
+    assert "final norm" in h.commit_edit("d")
+    h.python(f"W = weights['{W}']; s = {{'tensor': '{W}', 'kind': 'rows', 'rows': list(range(W.shape[0])), 'values': W * 0.4}}")
+    assert "multiplies the whole" in h.commit_edit("s")
+    assert not h.store.active
+    h.python(f"ok = {{'tensor': '{W}', 'kind': 'rows', 'rows': [0], 'values': np.ones((1, W.shape[1]))}}")
+    assert h.commit_edit("ok").startswith("committed")
+
+
+@needs_model
+def test_declare_final_freezes_the_run(tmp_path):
+    h = _harness(tmp_path, full_budget=False)
     h.forward("bn")
     assert "frozen model" in h.declare_final("nothing helped")
     with pytest.raises(RuntimeError):
