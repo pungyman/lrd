@@ -38,8 +38,11 @@ _BOXED = re.compile(r"\\boxed\{\s*\$?\s*(-?\d[\d,]*(?:\.\d+)?)")
 _SENT = re.compile(r"(?<=[.!?।])\s+|(?<=[。！？])")
 
 
+_DEC_COMMA = re.compile(r"(?<=\d),(?=\d{1,2}(?!\d))")    # "30,00" / "2,5" are decimals; "1,050" is not
+
+
 def _nums(s: str) -> list[str]:
-    return [n.replace(",", "") for n in _NUM.findall(s)]
+    return [n.replace(",", "") for n in _NUM.findall(_DEC_COMMA.sub(".", s))]
 
 
 # The keyword counts only as an answer marker: followed by ':' or the language's "is" (as in the MGSM
@@ -51,19 +54,17 @@ _COPULA = {"bn": "হল|হলো|হচ্ছে", "zh": "是|为|為", "ja": 
 _RESULT = re.compile(r"=\s*\$?\s*(-?\d[\d,]*(?:\.\d+)?)(?![\d,.]*\s*[-+×x*/÷^])")
 
 
-def _computed(t: str) -> set[str]:
-    """Every number that appears as a result in the text: right after an '=' and not itself the
-    start of a further expression ("= 10 x 0.5 = 5" yields 5, not 10)."""
-    return {m.group(1).replace(",", "") for m in _RESULT.finditer(t)}
+def _results(t: str) -> list[tuple[int, str]]:
+    """(position, number) of every computed result in the text: right after an '=' and not itself
+    the start of a further expression or a fraction ("= 10 x 0.5 = 5" yields 5; "= 1/4" nothing)."""
+    t = _DEC_COMMA.sub(".", t)
+    return [(m.start(), m.group(1).replace(",", "")) for m in _RESULT.finditer(t)]
 
 
 def _result(s: str) -> str | None:
-    """The number right after the last '=' in `s` (the result of its last computation), if any."""
-    i = s.rfind("=")
-    if i == -1:
-        return None
-    ns = _nums(s[i + 1:])
-    return ns[0] if ns else None
+    """The last computed result in `s`, if any."""
+    r = _results(s)
+    return r[-1][1] if r else None
 
 
 def _same(a: str, b: str) -> bool:
@@ -82,10 +83,10 @@ def extract_answer(text: str, lang: str, question: str | None = None) -> tuple[s
     2. `answer-cue`  an explicit English answer: "The answer is N", "Answer: N", "#### N",
                      "\\boxed{N}" (the number must follow the cue, so a "Step-by-Step Answer:"
                      header does not count). Covers English answers to any question.
-    3. the final sentence that holds a number: `final-result`, the number after its last "=" (the
-       result of its last computation); else `final-computed`, its first number that the text
-       computed somewhere (appears after an "="); else `final-new`, its first number not given in
-       the question (the answer is the new number; the others are restated givens).
+    3. the final sentence that holds a number: `final-result`, its last computed result (after an
+       "=", not a fraction or the start of a further expression); else its numbers not given in
+       the question (the others are restated givens): `final-new` if there is one, `final-latest`
+       (the one the text computed last, else the last) if there are several.
     4. `last`        the last number in the text (the old rule), when nothing above applies.
     Native digits are mapped to ASCII and LaTeX/markdown wrappers removed first."""
     t = _FMT.sub(" ", _ascii_digits(text))
@@ -110,16 +111,17 @@ def extract_answer(text: str, lang: str, question: str | None = None) -> tuple[s
         r = _result(sent)
         if r is not None:                               # "... = 45" -> the computed result
             return r, "final-result"
-        cands = _nums(sent)
-        done = _computed(t)
-        hit = [n for n in cands if any(_same(n, c) for c in done)]
-        if hit:                                         # a number the text computed earlier
-            return hit[0], "final-computed"
-        if question:
-            given = _nums(_ascii_digits(question))
-            new = [n for n in cands if not any(_same(n, g) for g in given)]
-            if new:
-                return new[0], "final-new"
+        given = _nums(_ascii_digits(question)) if question else []
+        new = [n for n in _nums(sent) if not any(_same(n, g) for g in given)]
+        if len(new) == 1:                               # the one number the question did not give
+            return new[0], "final-new"
+        if new:                                         # several: the one the text computed last
+            when = {}
+            for pos, n in _results(t):
+                for c in new:
+                    if _same(n, c):
+                        when[c] = pos
+            return (max(when, key=when.get) if when else new[-1]), "final-latest"
     allnums = _nums(t)
     return (allnums[-1], "last") if allnums else ("", "none")
 
