@@ -35,11 +35,20 @@ _NUM = re.compile(r"-?\d[\d,]*(?:\.\d+)?")
 _FMT = re.compile(r"\\\(|\\\)|\\\[|\\\]|\\text\{[^}]*\}|\\,|\*\*|\\(?=\$)")
 _EN_CUE = re.compile(r"(?i)(?:\banswer\s*(?:is|:|=)|####)\s*[:\-]?\s*(?:approximately\s*)?\$?\s*(-?\d[\d,]*(?:\.\d+)?)")
 _BOXED = re.compile(r"\\boxed\{\s*\$?\s*(-?\d[\d,]*(?:\.\d+)?)")
-_SENT = re.compile(r"(?<=[.!?।])\s+")
+_SENT = re.compile(r"(?<=[.!?।])\s+|(?<=[。！？])")
 
 
 def _nums(s: str) -> list[str]:
     return [n.replace(",", "") for n in _NUM.findall(s)]
+
+
+def _result(s: str) -> str | None:
+    """The number right after the last '=' in `s` (the result of its last computation), if any."""
+    i = s.rfind("=")
+    if i == -1:
+        return None
+    ns = _nums(s[i + 1:])
+    return ns[0] if ns else None
 
 
 def _same(a: str, b: str) -> bool:
@@ -57,8 +66,9 @@ def extract_answer(text: str, lang: str, question: str | None = None) -> tuple[s
     2. `answer-cue`  an explicit English answer: "The answer is N", "Answer: N", "#### N",
                      "\\boxed{N}" (the number must follow the cue, so a "Step-by-Step Answer:"
                      header does not count). Covers English answers to any question.
-    3. `final-new`   the final sentence that holds a number: its first number that does not occur in
-                     the question (the answer is the new number; the others are restated givens).
+    3. the final sentence that holds a number: `final-result`, the number after its last "=" (the
+       result of its last computation); else `final-new`, its first number that does not occur in
+       the question (the answer is the new number; the others are restated givens).
     4. `last`        the last number in the text (the old rule), when nothing above applies.
     Native digits are mapped to ASCII and LaTeX/markdown wrappers removed first."""
     t = _FMT.sub(" ", _ascii_digits(text))
@@ -71,10 +81,15 @@ def extract_answer(text: str, lang: str, question: str | None = None) -> tuple[s
                 return ns[-1], "keyword"
     cues = list(_EN_CUE.finditer(t)) + list(_BOXED.finditer(t))
     if cues:
-        return max(cues, key=lambda m: m.start()).group(1).replace(",", ""), "answer-cue"
+        m = max(cues, key=lambda m: m.start())
+        rest = t[m.start():].split("\n", 1)[0]          # "answer is 35 + 10 = 45" -> 45
+        return (_result(rest) or m.group(1)).replace(",", ""), "answer-cue"
     lines = [l for l in t.split("\n") if _NUM.search(l)]
     if lines:
         sent = [x for x in _SENT.split(lines[-1]) if _NUM.search(x)][-1]
+        r = _result(sent)
+        if r is not None:                               # "... = 45" -> the computed result
+            return r, "final-result"
         if question:
             given = _nums(_ascii_digits(question))
             new = [n for n in _nums(sent) if not any(_same(n, g) for g in given)]
