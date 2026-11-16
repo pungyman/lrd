@@ -75,8 +75,14 @@ def _configure_hf_http() -> None:
         _HF_HTTP_CONFIGURED = True
         return
 
+    # huggingface_hub 2.x moved to `httpx2` and handles hub redirects with that library's types; a
+    # plain `httpx.Client` there turns every redirect into an error (the relative 307 to
+    # /api/resolve-cache that HF now sends for dataset files broke the first L40S setup, 2026-11-16).
+    # So build the client from whichever library the installed hub uses.
+    client_lib = getattr(_http, "httpx2", None) or httpx
+
     def factory() -> "httpx.Client":
-        return httpx.Client(
+        return client_lib.Client(
             event_hooks={"request": [_http.hf_request_event_hook]},
             follow_redirects=True,
             timeout=None,
