@@ -4,6 +4,10 @@
 #     bash scripts/e11_setup_box.sh                 # venv, packages, data, model, checks
 #     MODEL=Qwen/Qwen2.5-7B-Instruct bash scripts/e11_setup_box.sh
 #
+# On a shared box, put caches somewhere roomy first (HF_HOME, PIP_CACHE_DIR, UV_CACHE_DIR,
+# XDG_CACHE_HOME, VLLM_CACHE_ROOT, TMPDIR): the home disk is often the full one. Run agents with
+# CLAUDE_CONFIG_DIR set to keep E11's Claude login apart from the account owner's.
+#
 # Idempotent: rerunning skips what is already there. What it does, in order:
 #   1. a venv at .venv with vLLM (which brings its own CUDA torch), this repo, and mcp;
 #   2. the E11 practice / held-out splits, checked byte-for-byte against the Mac's
@@ -17,12 +21,17 @@ cd "$(dirname "$0")/.."
 MODEL=${MODEL:-Qwen/Qwen2.5-3B-Instruct}
 PY=${PYTHON:-python3}
 
+# Some boxes ship python3 without ensurepip/venv (Ubuntu without python3-venv); use uv there.
+UV=$(command -v uv || true)
 if [ ! -x .venv/bin/python ]; then
-  "$PY" -m venv .venv
+  if [ -n "$UV" ]; then "$UV" venv -q --python "$PY" .venv; else "$PY" -m venv .venv; fi
 fi
-.venv/bin/pip install -q --upgrade pip
-.venv/bin/python -c "import vllm" 2>/dev/null || .venv/bin/pip install -q vllm
-.venv/bin/pip install -q -e . "mcp>=2.3" pytest "lm-eval[ifeval]"   # lm-eval: IFEval's checker (e11_score.py)
+pipi() {
+  if .venv/bin/python -m pip --version >/dev/null 2>&1; then .venv/bin/python -m pip install -q "$@"
+  else "${UV:?no pip in .venv and no uv on PATH}" pip install -q --python .venv/bin/python "$@"; fi
+}
+.venv/bin/python -c "import vllm" 2>/dev/null || pipi vllm
+pipi -e . "mcp>=2.3" pytest "lm-eval[ifeval]"   # lm-eval: IFEval's checker (e11_score.py)
 .venv/bin/python -c "import nltk; nltk.download('punkt_tab', quiet=True)"
 .venv/bin/python -c "import vllm, torch, transformers, mcp; print('vllm', vllm.__version__, '| torch', torch.__version__, '| transformers', transformers.__version__, '| cuda', torch.cuda.is_available(), torch.cuda.device_count(), 'GPUs')"
 

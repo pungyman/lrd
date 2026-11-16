@@ -89,7 +89,9 @@ def main():
     if a.briefing_dir:
         server_args += ["--briefing-dir", str(Path(a.briefing_dir).resolve())]
     env = {"PYTHONPATH": str(SRC), "HF_HUB_OFFLINE": os.environ.get("HF_HUB_OFFLINE", "0")}
-    for k in ("HF_HOME", "CUDA_VISIBLE_DEVICES", "VLLM_USE_FLASHINFER_SAMPLER", "VLLM_ENABLE_V1_MULTIPROCESSING"):
+    for k in ("HF_HOME", "CUDA_VISIBLE_DEVICES", "VLLM_USE_FLASHINFER_SAMPLER", "VLLM_ENABLE_V1_MULTIPROCESSING",
+              "XDG_CACHE_HOME", "VLLM_CACHE_ROOT", "TRITON_CACHE_DIR", "TORCHINDUCTOR_CACHE_DIR", "TMPDIR",
+              "NLTK_DATA", "E11_MERGED_ROOT"):
         if os.environ.get(k):
             env[k] = os.environ[k]
     (run_dir / "mcp.json").write_text(json.dumps(
