@@ -42,6 +42,21 @@ def _nums(s: str) -> list[str]:
     return [n.replace(",", "") for n in _NUM.findall(s)]
 
 
+# The keyword counts only as an answer marker: followed by ':' or the language's "is" (as in the MGSM
+# exemplars' "The answer is N"). Bare "উত্তর" is also Bengali for "north" ("উত্তরের দিকে 150 মাইল").
+_COPULA = {"bn": "হল|হলো|হচ্ছে", "zh": "是|为|為", "ja": "は", "th": "คือ", "sw": "ni", "de": "lautet|ist",
+           "fr": "est", "es": "es", "ru": "—|–|-", "te": "", "en": "is"}
+
+
+_RESULT = re.compile(r"=\s*\$?\s*(-?\d[\d,]*(?:\.\d+)?)(?![\d,.]*\s*[-+×x*/÷^])")
+
+
+def _computed(t: str) -> set[str]:
+    """Every number that appears as a result in the text: right after an '=' and not itself the
+    start of a further expression ("= 10 x 0.5 = 5" yields 5, not 10)."""
+    return {m.group(1).replace(",", "") for m in _RESULT.finditer(t)}
+
+
 def _result(s: str) -> str | None:
     """The number right after the last '=' in `s` (the result of its last computation), if any."""
     i = s.rfind("=")
@@ -61,24 +76,29 @@ def _same(a: str, b: str) -> bool:
 def extract_answer(text: str, lang: str, question: str | None = None) -> tuple[str, str]:
     """The model's final answer and how it was found. In order:
 
-    1. `keyword`     the question language's MGSM answer keyword (not English, see 2): the last
-                     number on the line of its last occurrence.
+    1. `keyword`     the question language's MGSM answer keyword followed by ':' or that language's
+                     "is" (not English, see 2): on the rest of that line, the result after its last
+                     '=' if any, else its last number.
     2. `answer-cue`  an explicit English answer: "The answer is N", "Answer: N", "#### N",
                      "\\boxed{N}" (the number must follow the cue, so a "Step-by-Step Answer:"
                      header does not count). Covers English answers to any question.
     3. the final sentence that holds a number: `final-result`, the number after its last "=" (the
-       result of its last computation); else `final-new`, its first number that does not occur in
+       result of its last computation); else `final-computed`, its first number that the text
+       computed somewhere (appears after an "="); else `final-new`, its first number not given in
        the question (the answer is the new number; the others are restated givens).
     4. `last`        the last number in the text (the old rule), when nothing above applies.
     Native digits are mapped to ASCII and LaTeX/markdown wrappers removed first."""
     t = _FMT.sub(" ", _ascii_digits(text))
     kw = MGSM_ANSWER_PREFIX.get(lang)
     if kw and lang != "en":
-        i = t.rfind(kw)
-        if i != -1:
-            ns = _nums(t[i + len(kw):].split("\n", 1)[0])
-            if ns:
-                return ns[-1], "keyword"
+        cop = _COPULA.get(lang, "")
+        marks = list(re.finditer(re.escape(kw) + r"\s*(?:[:：]" + (f"|{cop}" if cop else "") + ")", t))
+        if marks:
+            line = t[marks[-1].end():].split("\n", 1)[0]
+            r = _result(line)
+            ns = _nums(line)
+            if r is not None or ns:
+                return (r or ns[-1]), "keyword"
     cues = list(_EN_CUE.finditer(t)) + list(_BOXED.finditer(t))
     if cues:
         m = max(cues, key=lambda m: m.start())
@@ -90,9 +110,14 @@ def extract_answer(text: str, lang: str, question: str | None = None) -> tuple[s
         r = _result(sent)
         if r is not None:                               # "... = 45" -> the computed result
             return r, "final-result"
+        cands = _nums(sent)
+        done = _computed(t)
+        hit = [n for n in cands if any(_same(n, c) for c in done)]
+        if hit:                                         # a number the text computed earlier
+            return hit[0], "final-computed"
         if question:
             given = _nums(_ascii_digits(question))
-            new = [n for n in _nums(sent) if not any(_same(n, g) for g in given)]
+            new = [n for n in cands if not any(_same(n, g) for g in given)]
             if new:
                 return new[0], "final-new"
     allnums = _nums(t)
