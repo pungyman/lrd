@@ -12,6 +12,11 @@ isolate a low-rank "language subspace" in the residual stream, then intervene on
 what happens to multilingual reasoning. Current deliverable is a **workshop paper** whose spine
 is `docs/workshop/` — the finding is *language substitution*, not disentanglement.
 
+**The live experiment is E11, weight-space programming** (since 2026-11-11): a Claude agent edits
+Qwen2.5's weights directly, without gradients, to raise low-resource MGSM accuracy. It runs on
+**Neysa**, not Prajna. Start from [`docs/experiments/E11_status.md`](docs/experiments/E11_status.md)
+(state, decisions, unfinished work), then the design in `E11_weight_space_programming.md`.
+
 ## First move in any session
 
 ```bash
@@ -32,6 +37,8 @@ filesystem — what campaign is live, what is blocked, what was decided this wee
 | An experiment's design and read-out | `docs/experiments/E<N>_*.md`, `docs/experiments/README.md` |
 | Why a design choice was made | `docs/experiments/decisions.md` (decided), `open.md` (undecided) |
 | The workshop paper: claims, figures, run spec | `docs/workshop/` |
+| E11 (weight-space programming): live state, what is unfinished | `docs/experiments/E11_status.md` |
+| E11 cluster ops (Neysa) | the Neysa section below, and the headers of `scripts/neysa/*.sbatch` |
 | E7 cluster ops, in depth | `handoff_prajna.md` (E7-era; accurate for E7, predates vLLM/E8/E9) |
 | E8 / E9 cluster ops | the header comments in `scripts/prajna/e{8,9}_prajna.sbatch` and `submit_e{8,9}.sh` — these are current and thorough |
 
@@ -54,12 +61,34 @@ subjects are lowercase, scoped, and say what changed and why (`git log` is a goo
 - The shared FS is intermittently slow. A `ls` that takes 90 s is the filesystem, not a hang;
   run long reads in the background rather than assuming failure.
 
-### Job control — ask first
+### Job control — ask first (Prajna and Neysa)
 
 **Never `sbatch`, `scancel`, or `scontrol update` without the user's explicit go-ahead in the
-current turn**, and never delegate that authority to a subagent. A subagent once cancelled the
+current turn**, on either cluster, and never delegate that authority to a subagent or another
+session. A subagent once cancelled the
 user's running jobs and cost eight hours. Reading (`squeue`, `scontrol show job`, logs) is free;
 launching and killing are not.
+
+## The box: Neysa (team GPU server, E11)
+
+Reached by SSH from a work VM (the Mac reaches it only with a password, as `shaanil@10.10.0.10`).
+What a session needs to know, all learned the hard way in November 2026:
+
+- **SLURM, mostly shared.** One full H100 (`--gres=gpu:h100:1`) plus MIG slices
+  (`gpu:3g.47gb:1`, `gpu:2g.24gb:1`, two `gpu:1g.12gb:1`); admins switch GPU1 between split and
+  whole mode, so the list changes. `--qos=interactive` exists for short `srun` tests. `gpu-status`
+  shows who holds what. Other users run multi-day jobs, and a job's listed time limit is not its
+  real end time.
+- **Repo at `~/experiments`** (`/localstorage/home/shaanil/experiments`), HF cache at `~/hf-cache`
+  (home has ~100 GB; the user is in no project group). Only `python3` is on PATH, not `python`.
+- **Internet works on login and compute** (Anthropic API, HF, PyPI, GitHub reachable), so Claude Code
+  can run the E11 agent loop inside a job. `claude` CLI is installed.
+- **vLLM 0.33 needs three settings here**, each found by a crash: `VLLM_USE_FLASHINFER_SAMPLER=0`
+  (no `ninja`/`nvcc`; job 356 died on it), `VLLM_ENABLE_V1_MULTIPROCESSING=0` (otherwise the
+  harness cannot reach the model in-process), and vLLM's start-up logging kept off **stdout**,
+  because the E11 MCP server talks to Claude Code over stdout and a stray log line breaks the
+  channel. These live in the Neysa patch and `scripts/neysa/*.sbatch` (see `E11_status.md`, item 1).
+- **Job control is the same as Prajna:** ask first, every time (below).
 
 ## Worktrees and where the big files are
 

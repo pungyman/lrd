@@ -10,6 +10,18 @@ conversation is lost. Keep entries dated, keep the newest at the top of each sec
 anything that hardens into a design decision over to
 [`decisions.md`](decisions.md) (or, if still undecided, [`open.md`](../../open.md)).
 
+## E11 is the live campaign; its state lives in `E11_status.md` (2026-11-16)
+
+Since 2026-11-11 the live work is E11, weight-space programming: a Claude agent edits Qwen2.5's
+weights to raise low-resource MGSM accuracy, run on the Neysa GPU server rather than Prajna. Its
+state, decisions and unfinished work are kept in [`E11_status.md`](E11_status.md) rather than
+here, because the work moves between machines (Mac, a work VM, Neysa) and needs one place to hand
+over from. In brief: the harness is built and validated; Phase 0 dropped the loop hypothesis (loops
+are 15% and 3% of Telugu failures on 3B and 7B); two Bengali pilots both found that the only gain
+came from making the model answer in English; no counted run yet. Several Neysa-only files must be
+brought into git before anything else (`E11_status.md`, item 1). The sections below are the
+September GLM/workshop campaign and are historical.
+
 ## Four languages in: substitution severity tracks resource level (2026-09-13)
 
 `g1` (de, es) **COMPLETED in 56m34s** and `g5` (te) in **1h14m30s**, joining `g4` (bn). Four
