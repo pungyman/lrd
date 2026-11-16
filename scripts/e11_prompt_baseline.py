@@ -119,8 +119,9 @@ def main():
                 gens = be.generate(prompts, max_tokens=dec["max_tokens"], temperature=dec["temperature"],
                                    top_p=dec["top_p"], top_k=dec["top_k"], seeds=[s for *_, s in items])
             rows = []
-            for (pid, _, gold, _), g in zip(items, gens):
-                r = score_item(g["text"], g["token_ids"], lang=lang, gold=gold, max_tokens=dec["max_tokens"])
+            for (pid, q, gold, _), g in zip(items, gens):
+                r = score_item(g["text"], g["token_ids"], lang=lang, gold=gold, max_tokens=dec["max_tokens"],
+                               question=q)
                 rows.append({"id": pid, "lang": lang, **r, "text": g["text"]})
             summ = summarise(rows)
             S._write(path, rows, summ, {"suite": st, "lang": lang, "seed": sd, "variant": v,

@@ -239,7 +239,7 @@ class Harness:
                                          top_k=self.cfg["top_k"], seeds=self.item_seeds(probs))
         rows = []
         for p, g in zip(probs, gens):
-            r = score_item(g["text"], g["token_ids"], lang=lang, gold=p["answer"],
+            r = score_item(g["text"], g["token_ids"], lang=lang, gold=p["answer"], question=p["question"],
                            max_tokens=self.cfg["max_tokens"])
             rows.append({"id": p["id"], "lang": lang, **r, "text": g["text"]})
         summ = summarise(rows)

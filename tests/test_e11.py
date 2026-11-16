@@ -113,6 +113,22 @@ def test_score_item_native_digits_and_truncation():
     assert r["correct"] and r["truncated"] and r["pred"] == "72"
 
 
+@pytest.mark.parametrize("text, lang, question, want", [
+    ("So, 10 hours have passed once 30 cars have come down the road.", "en", "after 30 cars, how many hours?", "10"),
+    ("Over 2 hours, 50 x 2 = 100.\n\nSo, 5 crows will eat 100 worms in 2 hours.", "bn",
+     "3 crows eat 30 worms in one hour. 5 crows in 2 hours?", "100"),
+    ("1. পশ্চিমের দিকে 80 মাইল\n2. উত্তরের দিকে 150 মাইল\n\nতাহলে মোট 80 + 150 = 230 মাইল।", "bn", "80 150", "230"),
+    ("ধাপে ধাপে উত্তর: 5 + 6 = 11। উত্তর হল 11।", "bn", "5", "11"),
+    ("Total = 10 x 0.5 = 5 pounds\n\nTherefore the 10 hens need 5 pounds.", "en", "ten hens, half a pound", "5"),
+    ("所以还需要480美元 - 250美元 = 230美元。因此，玛丽亚需要赚230美元才能买到自行车。", "zh", "600美元 120美元 250美元", "230"),
+    ("Чистая прибыль = 40,00 - 10,00 = 30,00 $", "ru", "20 свечей", "30.00"),
+    ("Step-by-Step Answer: 5 + 6 = 11. The answer is 11.", "en", "Roger has 5 balls", "11"),
+])
+def test_answer_extraction_reads_the_stated_answer_not_the_last_number(text, lang, question, want):
+    from e11.scoring import extract_answer
+    assert extract_answer(text, lang, question)[0] == want
+
+
 def test_target_n_needs_the_question_language():
     bn = score_item("মোট টিকিটের সংখ্যা হলো ৭২টি। উত্তর: ৭২", [1], lang="bn", gold="72", max_tokens=10)
     en = score_item("So the total number of tickets is 72. The answer is 72", [1], lang="bn", gold="72",

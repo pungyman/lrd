@@ -251,7 +251,8 @@ def score_generation(be, suite, lang, items, seed, dec) -> tuple[list[dict], dic
                 "truncated": sum(r["truncated"] for r in rows) / n}
         return rows, summ
     for it, g in zip(items, gens):
-        r = score_item(g["text"], g["token_ids"], lang=lang, gold=it["answer"], max_tokens=cap)
+        r = score_item(g["text"], g["token_ids"], lang=lang, gold=it["answer"], max_tokens=cap,
+                       question=it["question"])
         rows.append({"id": it["id"], "lang": lang, **r, "text": g["text"]})
     return rows, summarise(rows)
 
