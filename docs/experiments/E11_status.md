@@ -89,6 +89,30 @@ back to it (`__closure__`, `__self__`, `__globals__`, frames, `gc`, `inspect`, `
 A box with four 44 GB cards fits an arm's three seeds side by side (3B in vLLM at 50% memory plus
 the bf16 HF copy is about 30 GB a card), with the fourth card free for the check or the next arm.
 
+## The 4xL40S box (set up 2026-11-16)
+
+`ssh -p 1024 sadia@103.42.50.164` (key-based from the Mac), hostname `4xl40s-iitb-vm01`: four
+L40S 46 GB, Ubuntu 24.04, Python 3.12 without `venv` (setup uses `uv`), no SLURM, internet on.
+**Shared box on a borrowed account**: the home disk is ~97% full and must not be written to, and the
+account's own Claude login (`~/.claude`) belongs to its owner and is not used.
+
+- Everything lives in **`/localstorage/vaibhav/lrd`** (agreed with the folder's owner): `repo/` (the
+  checkout, with `.venv`), `cache/` (HF, pip, uv, vLLM, triton), `logs/`, `merged/`, `tmp/`.
+- **`source /localstorage/vaibhav/lrd/env.sh` before anything.** It points every cache there and
+  sets `CLAUDE_CONFIG_DIR=/localstorage/vaibhav/lrd/claude-config`, which is logged in as
+  Siddhant (team-plan seat) for E11 only. NLTK data goes to `~/nltk_data` (NLTK refuses
+  group-writable dirs; it is a few MB).
+- The box cannot read the private GitHub repo. Code goes over SSH: the Mac has a remote `gpubox`
+  (`ssh://sadia@103.42.50.164:1024/localstorage/vaibhav/lrd/lrd.git`); `git push gpubox shaanil:main`,
+  then `git pull` in `repo/`.
+- Measured: vLLM 0.33.0, torch 2.14 (cu130). `e11_gpu_check.py` **passes** (all of A-F). A
+  128-problem bn pass at 4096 tokens takes **1.4 min**, the 64-problem en pass 0.2 min, so
+  `--pass-minutes 2`. Frozen 3B, sampled: bn 0.312, en 0.844.
+- Two fixes came out of the setup: `extract._configure_hf_http` now builds the hub's client from
+  `httpx2` on huggingface_hub 2.x (a plain `httpx.Client` turned HF's new relative 307 into an
+  error); and the gpu check's engine gate is now the repo's top-5/near-tie rule (2 of 16 first tokens
+  differed unedited, with HF top-2 gaps of 0.125 and 0.0).
+
 ## Where things live
 
 - **Code:** `src/e11/` (harness, edit store, practice splits, scoring, engines, MCP server),
