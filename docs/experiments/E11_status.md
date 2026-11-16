@@ -10,10 +10,45 @@ what is decided, and what is unfinished. Update it, newest first, before a sessi
 E11 asks whether a frontier agent (Claude Opus 5.5, driven headless through Claude Code on a
 subscription) can raise Qwen2.5's low-resource MGSM accuracy by editing its weights directly,
 without gradients, after a November 2026 MIT blog post where an agent removed a reasoning-loop
-direction from Qwen3.5-0.8B. The harness is built and validated on two engines. Phase 0 killed the
-loop hypothesis for our languages. Two pilot agent runs, on Bengali, both found the same thing our
-workshop paper warns about: the only edit that raised accuracy did it by making the model answer in
-English. No counted run has been made.
+direction from Qwen3.5-0.8B. The harness is built and validated on two engines, and runs on a
+4xL40S box. Phase 0 killed the loop hypothesis for our languages. Two runs on 3B Bengali (seed 0
+each, under the first rules) found only shortcuts: with any language allowed (Target R) the agent
+made the model answer in English, which a one-line "reason in English" prompt matches exactly;
+with Bengali required (Target N) it lowered the sampling temperature through the final norm.
+Neither improved Bengali reasoning. The harness now matches the blog's setup (full budget,
+the blog's out-of-scope edits, effort max) and no run has been made under it yet.
+
+## Where we stopped (2026-11-16, evening) and how to resume
+
+**TL;DR.**
+- Target R (3B, bn, seed 0): English-switch steering edit. MGSM-bn 33.9% to 51.3%, every answer in
+  English; a one-line "Reason step by step in English" prompt gets 50.8% (paired, no difference).
+- Target N (3B, bn, seed 0): final-norm x1.4 = sampling at T 0.5. Practice 31% to 41%, MGSM-bn
+  about 34% to 38%, answers stay in Bengali; the agent called it a decoding change itself.
+- Both agents declared early (13 and 7 of 50 passes). The blog's harness never let Astra stop
+  before its budget, and its rules forbade the norm/embedding/scaling edits. Ours now does the same.
+- Measurement: the answer extractor was fixed for E11 (`e11-v2`, English answers were understated
+  2-5 points; all stored grading re-scored); held-out is easier than practice (all-ten-language
+  problems), so compare changes, not levels.
+
+**Next, in order.**
+1. Pull the Target N run's grading off the box (it was still running at the evening copy, 18 of
+   77 shards): `rsync` `results/E11/Qwen2.5-3B-Instruct/3b-bn-N-s0/eval` from the box, re-run
+   `scripts/e11_rescore.py` on it only if a shard's `scorer` is not `e11-v2`, commit.
+2. Start Target N under the new setup (needs the user's go-ahead): `scripts/e11_run_arm.sh 3b-bn-N2 0 0
+   --model Qwen/Qwen2.5-3B-Instruct --panel bn:128,en:64 --target N --pass-minutes 2` from
+   `/localstorage/vaibhav/lrd/repo` after `source ../env.sh`. Expect hours and several of the
+   seat's 5-hour usage windows; the launcher waits out limits by itself.
+3. Then, depending on that: the briefed Target N arm (needs a briefing pack), 7B, or Swahili (needs
+   GlotLID for the language check).
+
+**Open, not blocking.** Reviewer decisions (`e11_audit_run.py --decide`) for pilot02 and the two
+seed-0 runs (all clean or one benign flag); the known-edit gate (E9 arm) was never run; whether to
+rebuild the held-out split.
+
+**Box housekeeping.** Results live on the box until copied back (`rsync` from
+`/localstorage/vaibhav/lrd/repo/results/E11/`); the box cannot push to GitHub. Idle tmux sessions
+there are named `lrd-*`; kill them when their job is done.
 
 ## Running an arm on a new GPU box (2026-11-16)
 
