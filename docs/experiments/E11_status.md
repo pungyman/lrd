@@ -48,7 +48,10 @@ rebuild the held-out split.
 
 **Box housekeeping.** Results live on the box until copied back (`rsync` from
 `/localstorage/vaibhav/lrd/repo/results/E11/`); the box cannot push to GitHub. Idle tmux sessions
-there are named `lrd-*`; kill them when their job is done.
+there are named `lrd-*`; kill them when their job is done. **Never `git stash` in the box's checkout
+while a job is writing results into it** (2026-11-16: a `stash -u` before a pull moved the live
+grading folder aside; nothing was lost, but only because every file had just been copied). Commit
+results from the Mac and plain `git pull` on the box; untracked new results do not block a pull.
 
 ## Running an arm on a new GPU box (2026-11-16)
 
