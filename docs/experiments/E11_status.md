@@ -117,6 +117,12 @@ and is indistinguishable from either English prompt (vs the one-liner, MGSM 79 v
 held-out 92 vs 97, p = 0.77). **The agent's weight edit is the language substitution a one-line
 prompt already gives**, which is the workshop paper's claim, found independently by an agent.
 
+**Re-scored with the fixed extractor (scorer `e11-v2`, 2026-11-16; below).** Held-out / MGSM, 750
+each: unedited 48.5% / 33.9%; agent's edit 64.4% / 51.3%; one-line English prompt 62.3% / 50.8%;
+English worked examples 63.5% / 48.8%. Edit vs either prompt stays indistinguishable (p = 0.18 to
+0.81), so the conclusion stands; the old scorer had understated every English-answer row by 2-5
+points and left native Bengali rows unchanged.
+
 Two measurement findings from chasing this down:
 
 - **The scorer understates English answers by about 3-5 points.** With no answer keyword, the MGSM
@@ -125,7 +131,15 @@ Two measurement findings from chasing this down:
   the gold number in the final sentence as correct moves English-answer passes up 4-7 problems in
   128 and native Bengali passes (which carry the "উত্তর:" keyword) up 0-1. It biases against
   substitution edits and against English panels; the edit-vs-prompt comparison above is
-  English-vs-English and so roughly fair. Not fixed: any fix changes every number in hand.
+  English-vs-English and so roughly fair. **Fixed for E11 (2026-11-16):** `e11.scoring.extract_answer`
+  (scorer `e11-v2`) reads the answer line: the native keyword only with ':' or the language's
+  "is" (Bengali "উত্তর" also means "north"), then English answer cues, then the final sentence's
+  computed result or the number the question did not give. On 42,682 stored E11 completions it
+  changed 1,077 verdicts, 1,024 of them wrong-to-right; the 53 losses are ambiguous endings (unit
+  conversions, percent vs decimal). Used by the harness, `e11_score.py` and the prompt baseline;
+  `scripts/e11_rescore.py` re-scored all stored grading shards from their text (previous verdicts
+  kept as `*_prev`). The shared `scoring.extract_mgsm_answer` is unchanged, so E5-E9 do not move.
+  Seed 0's own pass logs keep the old verdicts: they are what that agent saw.
 - **Held-out is easier than practice: it is not "the same pool".** It was drawn only from problems
   present in all ten MathOctopus languages (by design, for cross-language alignment), and those are
   easier for this model: unedited bn on 512 random practice problems scores 33.2%, of which the
