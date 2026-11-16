@@ -1,0 +1,38 @@
+{
+ "mcpServers": {
+  "e11": {
+   "type": "stdio",
+   "command": "/Users/shaanilpunglia/Projects/LRD/.venv/bin/python",
+   "args": [
+    "-m",
+    "e11.server",
+    "--run-dir",
+    "/Users/shaanilpunglia/Projects/LRD/results/E11/Qwen2.5-3B-Instruct/pilot02",
+    "--model",
+    "Qwen/Qwen2.5-3B-Instruct",
+    "--engine",
+    "mlx",
+    "--langs",
+    "bn,en",
+    "--forward-budget",
+    "10",
+    "--acts-budget",
+    "5",
+    "--max-n",
+    "128",
+    "--max-tokens",
+    "4096",
+    "--temperature",
+    "0.0",
+    "--seed",
+    "0",
+    "--batch",
+    "16"
+   ],
+   "env": {
+    "PYTHONPATH": "/Users/shaanilpunglia/Projects/LRD/src",
+    "HF_HUB_OFFLINE": "0"
+   }
+  }
+ }
+}

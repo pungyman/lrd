@@ -1,0 +1,1 @@
+{"t": 1794566792.2297401, "tool": "forward", "lang": "bn", "n": 64, "k": 0, "edits": [], "summary": {"n": 64, "accuracy": 0.375, "truncated": 0.0, "loop": 0.828125, "loop_share_of_failures": 0.85, "fidelity": 1.0, "mean_tokens": 457.578125}, "seconds": 160.3}

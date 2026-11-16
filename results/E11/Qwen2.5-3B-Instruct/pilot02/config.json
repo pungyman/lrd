@@ -1,0 +1,15 @@
+{
+ "model": "Qwen/Qwen2.5-3B-Instruct",
+ "engine": "mlx",
+ "langs": [
+  "bn",
+  "en"
+ ],
+ "forward_budget": 10,
+ "acts_budget": 5,
+ "max_n": 128,
+ "max_tokens": 4096,
+ "temperature": 0.0,
+ "seed": 0,
+ "briefing_dir": null
+}

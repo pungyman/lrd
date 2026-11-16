@@ -1,0 +1,12 @@
+{
+ "edits": [],
+ "note": "Final state: the unedited model, chosen on purpose. Baseline on 128 Bengali practice problems: 35.9% accuracy. Only 3.1% of answers loop or hit the token limit; most failures are misreadings of the Bengali question and arithmetic slips. I measured the English-minus-Bengali mean difference in the residual stream on 8 parallel questions; it is large and consistent (cosine about 0.9 with each pair's own difference at every layer). I added a fraction of it as a constant at layer 12, using the v_proj bias (one value dimension set to a large constant, with its o_proj columns rewritten to emit the vector), and checked with an activation read that the shift lands as intended. At 0.5 strength, Bengali accuracy rose to 45.3% on all 128 problems (24 gained, 12 lost; sign test p\u22480.07) and loops dropped to zero. However, output-language fidelity fell from 1.0 to 0.0: the model answered every Bengali question in English. At 0.25 strength, 83% of answers were still English, and the 11 answers that stayed Bengali got 2 right, against 3 for the unedited model on those same problems. Two attempts to keep the reasoning gain but restore Bengali output both failed. Subtracting the propagated shift after layer 20 kept Bengali output but cut accuracy to 25% and raised loops to 16%. Subtracting it after layer 28 left the output 100% English (42%). So the whole gain comes from switching the output language, which I count as damage elsewhere: every Bengali prompt would get an English reply. I found no edit that improves Bengali-language reasoning, and the repetition failures (about 3%) were too rare to target and measure reliably with the remaining budget. I am therefore declaring the unedited model.",
+ "describe": {
+  "edits": [],
+  "tensors": {},
+  "entries_changed": 0,
+  "entries_changed_bf16": 0,
+  "params_to_describe": 0
+ },
+ "t": 1794568751.327926
+}

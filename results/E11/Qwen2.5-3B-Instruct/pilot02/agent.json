@@ -1,0 +1,14 @@
+{
+ "session_id": "dfc9a5f9-eeef-43ea-bd7d-5dc7b41cf309",
+ "claude_version": "2.1.311 (Claude Code)",
+ "agent_model": "claude-opus-5-5",
+ "effort": "high",
+ "cwd": "/Users/shaanilpunglia/.e11_agent_cwd/Qwen2.5-3B-Instruct-pilot02",
+ "launches": [
+  {
+   "t": 1794566883.922791,
+   "resume": false,
+   "rc": 0
+  }
+ ]
+}

@@ -1,0 +1,23 @@
+{
+ "id": "e002",
+ "note": "subtract propagated steering delta at L21 attention",
+ "created": 1794567603.912245,
+ "parts": [
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.21.self_attn.v_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.21.self_attn.o_proj.weight",
+   "kind": "columns"
+  }
+ ]
+}

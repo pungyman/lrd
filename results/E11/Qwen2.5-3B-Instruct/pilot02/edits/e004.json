@@ -1,0 +1,23 @@
+{
+ "id": "e004",
+ "note": "re-apply steer 0.5 at L12",
+ "created": 1794568228.238307,
+ "parts": [
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.12.self_attn.v_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.12.self_attn.o_proj.weight",
+   "kind": "columns"
+  }
+ ]
+}
