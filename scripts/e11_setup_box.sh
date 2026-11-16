@@ -10,6 +10,7 @@
 #      (scripts/e11_splits.sha256): an arm's runs must see the same problems on every box;
 #   3. the model snapshot and the MGSM few-shot exemplars into the HF cache;
 #   4. that the `claude` CLI is installed and logged in (a run is a headless `claude -p`).
+#   5. the scoring data (MGSM test, MSVAMP, GSM8K, IFEval, Global-MMLU) for scripts/e11_score.py.
 # Then run the pre-flight: python scripts/e11_gpu_check.py --time-pass
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -21,7 +22,8 @@ if [ ! -x .venv/bin/python ]; then
 fi
 .venv/bin/pip install -q --upgrade pip
 .venv/bin/python -c "import vllm" 2>/dev/null || .venv/bin/pip install -q vllm
-.venv/bin/pip install -q -e . "mcp>=2.3" pytest
+.venv/bin/pip install -q -e . "mcp>=2.3" pytest "lm-eval[ifeval]"   # lm-eval: IFEval's checker (e11_score.py)
+.venv/bin/python -c "import nltk; nltk.download('punkt_tab', quiet=True)"
 .venv/bin/python -c "import vllm, torch, transformers, mcp; print('vllm', vllm.__version__, '| torch', torch.__version__, '| transformers', transformers.__version__, '| cuda', torch.cuda.is_available(), torch.cuda.device_count(), 'GPUs')"
 
 [ -f data/e11/splits.json ] || .venv/bin/python scripts/e11_prepare_practice.py
@@ -38,6 +40,12 @@ from e11 import practice as P
 for lang in ("bn", "sw", "th", "en"):
     assert len(P.mgsm_exemplars(lang)) == 8, lang
 print("MGSM exemplars cached for bn sw th en")
+sys.path.insert(0, "scripts")
+import e11_score as S
+for suite in S.SUITES:
+    for lang in S.suite_langs(suite, ["bn", "en"], "bn", "all", frozen=True):
+        S.load_suite(suite, lang, None)
+print("scoring data cached:", ", ".join(S.SUITES))
 PY
 
 if ! command -v claude >/dev/null; then

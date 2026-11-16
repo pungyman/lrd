@@ -38,6 +38,27 @@ real attention output through V and `o_proj`. `e11_run_arm.sh` refuses to launch
 passing report for that host, runs one seed per GPU detached from the shell, and resumes with
 `--resume`. Launching is still the user's call, every time.
 
+**Scoring (Phase 3), `scripts/e11_score.py`.** Once per model, score the frozen reference; then
+each finished run, one per GPU; then the arm's report:
+
+```bash
+CUDA_VISIBLE_DEVICES=3 .venv/bin/python scripts/e11_score.py score --frozen Qwen/Qwen2.5-3B-Instruct
+CUDA_VISIBLE_DEVICES=0 .venv/bin/python scripts/e11_score.py score results/E11/Qwen2.5-3B-Instruct/3b-bn-R-s0
+.venv/bin/python scripts/e11_score.py report 'results/E11/Qwen2.5-3B-Instruct/3b-bn-R-s*' --out arm.csv
+```
+
+It writes the declared edit into a real bf16 checkpoint (read back bit-exact against the edit
+store) and scores that with the run's own decoding and prompts: the held-out split for the run's
+panel languages, MGSM test in all 11 languages, MSVAMP (250 per language, 10 languages), GSM8K
+test, IFEval (lm-eval's checker) at three eval seeds, and Global-MMLU by likelihood in en and the
+target language. Every math row carries accuracy, native accuracy, fidelity, truncation and loop.
+Each problem's sampling seed depends only on the eval seed and the problem, so frozen and edited
+are paired with common random numbers; the report gives per run gained/lost with exact McNemar,
+the mean and SD of the change over the arm's runs, and the practice-panel change the agent saw
+next to the held-out one (the overfitting check). Scoring happens once: shards are never
+recomputed (a rerun only fills gaps), an unfinished run is refused, and nothing is selected.
+The frozen reference does all held-out languages and MMLU in en/bn/sw/te, so it serves every arm.
+
 A box with four 44 GB cards fits an arm's three seeds side by side (3B in vLLM at 50% memory plus
 the bf16 HF copy is about 30 GB a card), with the fourth card free for the check or the next arm.
 
@@ -154,7 +175,12 @@ unknown**: Neysa was unreachable when this was written. Its folder name clashes 
    pilot.
 4. ~~Add a Target N option~~ — done 2026-11-16 (`--target N`).
 5. **Phase 1's second gate:** a known edit (the folded E9 arm) reproducing its measured effect.
-6. **Then the counted runs.** First arm decided: 3B, Bengali, Target R, unbriefed, 50 passes,
+6. **Scoring script** — done 2026-11-16 (`scripts/e11_score.py`), smoke-tested on the Mac with MLX;
+   not yet run on vLLM. MSVAMP and GSM8K are scored with the MGSM 8-shot prompt of the language,
+   so they test the same prompt format on new problems; MMLU follows the repo's likelihood protocol
+   (raw context, no chat template), as in E5/E7. Output language is `detlang`, not GlotLID
+   (identical for script-distinct bn/th; for sw it is langdetect).
+7. **Then the counted runs.** First arm decided: 3B, Bengali, Target R, unbriefed, 50 passes,
    Opus 5.5 high, seeds 0/1/2; Target N second. About 15–20 runs in all; each 50-pass
    run is a few hours on the H100.
 
