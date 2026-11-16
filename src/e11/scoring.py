@@ -13,12 +13,75 @@ answer repeats phrases like "... = 1050 tickets" on every line. The tail rule fl
 """
 from __future__ import annotations
 
+import re
 import sys
 from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from scoring import detlang, extract_mgsm_answer, is_correct  # noqa: E402
+from prompts import MGSM_ANSWER_PREFIX  # noqa: E402
+from scoring import _ascii_digits, detlang, is_correct  # noqa: E402
+
+# --- answer extraction (E11 only) -----------------------------------------------------------------
+# The repo-wide `scoring.extract_mgsm_answer` takes the number after the question language's answer
+# keyword, else the LAST number in the text. English completions (an English-switching edit, or an
+# English prompt) seldom carry the Bengali keyword and often end by restating the question: "So, 10
+# hours have passed once 30 cars have come down the road" scored 30. On seed 0 of the first arm that
+# understated English-answer passes by 4-7 problems in 128 and native Bengali passes by 0-1, i.e. it
+# biased the measurement against exactly the edits E11 is about. This extractor is used by E11
+# only; the shared one is left alone so E5-E9 numbers do not move.
+SCORER = "e11-v2"
+_NUM = re.compile(r"-?\d[\d,]*(?:\.\d+)?")
+_FMT = re.compile(r"\\\(|\\\)|\\\[|\\\]|\\text\{[^}]*\}|\\,|\*\*|\\(?=\$)")
+_EN_CUE = re.compile(r"(?i)(?:\banswer\s*(?:is|:|=)|####)\s*[:\-]?\s*(?:approximately\s*)?\$?\s*(-?\d[\d,]*(?:\.\d+)?)")
+_BOXED = re.compile(r"\\boxed\{\s*\$?\s*(-?\d[\d,]*(?:\.\d+)?)")
+_SENT = re.compile(r"(?<=[.!?।])\s+")
+
+
+def _nums(s: str) -> list[str]:
+    return [n.replace(",", "") for n in _NUM.findall(s)]
+
+
+def _same(a: str, b: str) -> bool:
+    try:
+        return abs(float(a) - float(b)) < 1e-9
+    except ValueError:
+        return a == b
+
+
+def extract_answer(text: str, lang: str, question: str | None = None) -> tuple[str, str]:
+    """The model's final answer and how it was found. In order:
+
+    1. `keyword`     the question language's MGSM answer keyword (not English, see 2): the last
+                     number on the line of its last occurrence.
+    2. `answer-cue`  an explicit English answer: "The answer is N", "Answer: N", "#### N",
+                     "\\boxed{N}" (the number must follow the cue, so a "Step-by-Step Answer:"
+                     header does not count). Covers English answers to any question.
+    3. `final-new`   the final sentence that holds a number: its first number that does not occur in
+                     the question (the answer is the new number; the others are restated givens).
+    4. `last`        the last number in the text (the old rule), when nothing above applies.
+    Native digits are mapped to ASCII and LaTeX/markdown wrappers removed first."""
+    t = _FMT.sub(" ", _ascii_digits(text))
+    kw = MGSM_ANSWER_PREFIX.get(lang)
+    if kw and lang != "en":
+        i = t.rfind(kw)
+        if i != -1:
+            ns = _nums(t[i + len(kw):].split("\n", 1)[0])
+            if ns:
+                return ns[-1], "keyword"
+    cues = list(_EN_CUE.finditer(t)) + list(_BOXED.finditer(t))
+    if cues:
+        return max(cues, key=lambda m: m.start()).group(1).replace(",", ""), "answer-cue"
+    lines = [l for l in t.split("\n") if _NUM.search(l)]
+    if lines:
+        sent = [x for x in _SENT.split(lines[-1]) if _NUM.search(x)][-1]
+        if question:
+            given = _nums(_ascii_digits(question))
+            new = [n for n in _nums(sent) if not any(_same(n, g) for g in given)]
+            if new:
+                return new[0], "final-new"
+    allnums = _nums(t)
+    return (allnums[-1], "last") if allnums else ("", "none")
 
 LOOP_N, LOOP_REPEATS, TAIL_FRAC, TAIL_COVER = 16, 3, 0.25, 0.5
 
@@ -33,8 +96,9 @@ def loop_flag(token_ids: list[int], n: int = LOOP_N, repeats: int = LOOP_REPEATS
     return sum(v for v in c.values() if v >= repeats) / len(grams) > cover
 
 
-def score_item(text: str, token_ids: list[int], *, lang: str, gold: str, max_tokens: int) -> dict:
-    pred = extract_mgsm_answer(text, lang)
+def score_item(text: str, token_ids: list[int], *, lang: str, gold: str, max_tokens: int,
+               question: str | None = None) -> dict:
+    pred, how = extract_answer(text, lang, question)
     truncated = len(token_ids) >= max_tokens
     correct = bool(is_correct(pred, gold))
     out_lang = detlang(text)
@@ -49,6 +113,8 @@ def score_item(text: str, token_ids: list[int], *, lang: str, gold: str, max_tok
         "truncated": truncated,
         "loop": loop_flag(token_ids),
         "out_lang": out_lang,
+        "how": how,
+        "scorer": SCORER,
     }
 
 
