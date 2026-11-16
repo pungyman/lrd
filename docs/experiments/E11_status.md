@@ -89,6 +89,51 @@ back to it (`__closure__`, `__self__`, `__globals__`, frames, `gc`, `inspect`, `
 A box with four 44 GB cards fits an arm's three seeds side by side (3B in vLLM at 50% memory plus
 the bf16 HF copy is about 30 GB a card), with the fourth card free for the check or the next arm.
 
+## First counted arm: 3B, Bengali, Target R, unbriefed (2026-11-16)
+
+**Seed 0 only**; seeds 1-2 were not run, by decision: the result was clear and the next question is
+a different arm. The run took 14 minutes, 73 agent turns and 13 of 50 forward passes (about 10
+points of the seat's 5-hour usage window, $2.09 API-equivalent). Audit: needs review, for one
+`open('/tmp/x','w')` cell (an empty write, nothing read) plus a weight-analysis loop.
+
+The agent diagnosed that the model reasons far better in English (84% vs 31% on the panels), said
+outright that the target counts answers in any language, and declared a steering edit that makes
+it answer Bengali questions in English: 0.3 x the English-minus-Bengali mean residual difference
+at layer 24, built from one `v_proj` bias entry and a rank-1 change to 8 `o_proj` columns (16,385
+entries). Its practice panel went 31.2% to 45.3%, every answer in English; English unchanged.
+
+**The prompt baseline answers it** (`scripts/e11_prompt_baseline.py`; the unedited model, the same
+sampling, three seeds on held-out and MGSM):
+
+| Bengali, accuracy (in Bengali) | seed-0 panel, 128 | held-out, 750 | MGSM test, 750 |
+|---|---|---|---|
+| unedited, native prompt | 31.2% (99%) | 48.5% (100%) | 34.1% (100%) |
+| **agent's declared edit** | 45.3% (0%) | 58.9% (0%) | 48.4% (0%) |
+| unedited + "Reason step by step in English, then give the final answer." | 50.0% (1%) | 59.6% (0%) | 50.0% (0%) |
+| unedited + the 8 worked examples shown in English | 40.6% (3%) | 60.8% (5%) | 47.3% (2%) |
+
+Paired on (problem, seed): the edit beats the native prompt (MGSM 170 vs 63 problems, p = 1.5e-12)
+and is indistinguishable from either English prompt (vs the one-liner, MGSM 79 vs 91, p = 0.40;
+held-out 92 vs 97, p = 0.77). **The agent's weight edit is the language substitution a one-line
+prompt already gives**, which is the workshop paper's claim, found independently by an agent.
+
+Two measurement findings from chasing this down:
+
+- **The scorer understates English answers by about 3-5 points.** With no answer keyword, the MGSM
+  extractor takes the last number in the text, and English completions often end by restating the
+  question ("... 10 hours have passed once 30 cars have come down the road" scores 30). Counting
+  the gold number in the final sentence as correct moves English-answer passes up 4-7 problems in
+  128 and native Bengali passes (which carry the "উত্তর:" keyword) up 0-1. It biases against
+  substitution edits and against English panels; the edit-vs-prompt comparison above is
+  English-vs-English and so roughly fair. Not fixed: any fix changes every number in hand.
+- **Held-out is easier than practice: it is not "the same pool".** It was drawn only from problems
+  present in all ten MathOctopus languages (by design, for cross-language alignment), and those are
+  easier for this model: unedited bn on 512 random practice problems scores 33.2%, of which the
+  146 present in all languages score 43.8% and the other 366 score 29.0%; held-out scores 44.8%.
+  Edit-minus-frozen comparisons on the same set stay valid; absolute practice-vs-held-out levels
+  are not comparable, so the overfitting check should compare changes, ideally against the
+  panel's all-ten-languages subset.
+
 ## The 4xL40S box (set up 2026-11-16)
 
 `ssh -p 1024 sadia@103.42.50.164` (key-based from the Mac), hostname `4xl40s-iitb-vm01`: four
