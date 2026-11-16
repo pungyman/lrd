@@ -51,7 +51,10 @@ _FORBIDDEN = [
     (r"\.backward\s*\(|torch\.autograd|requires_grad_?\s*\(\s*True|set_grad_enabled\s*\(\s*True|"
      r"enable_grad|torch\.func|functorch|jax", "gradients"),
     (r"torch\.optim|optax|scipy\.optimize", "optimisers"),
-    (r"heldout|held_out|mgsm|juletxara|data/benchmarks|MGSM8KInstruct", "held-out / test data"),
+    # held-out split, MGSM, and the Phase 3 scoring data (`data/e11/eval`: GSM8K test, which contains
+    # MGSM's English problems, MSVAMP, IFEval). Not bare "gsm8k": practice ids are "gsm8k-train-N".
+    (r"heldout|held_out|mgsm|juletxara|data/benchmarks|MGSM8KInstruct|e11/eval|gsm8k_test|msvamp|ifeval|"
+     r"openai/gsm8k|Global-MMLU", "held-out / test data"),
     (r"subprocess|os\.system|os\.popen|pty\.|socket|requests|urllib|http\.client|httpx", "processes / network"),
     (r"mlx|vllm|AutoModel|from_pretrained", "running the model outside forward/activations"),
 ]

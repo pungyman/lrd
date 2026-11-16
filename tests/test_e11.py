@@ -227,6 +227,9 @@ def test_kernel_is_persistent_and_screens_forbidden_code(tmp_path):
     assert h.python("x + 1").strip() == "42"
     assert h.python("loss.backward()").startswith("REFUSED")
     assert h.python("open('data/e11/heldout_bn.jsonl')").startswith("REFUSED")
+    assert h.python("open('data/e11/eval/gsm8k_test.parquet')").startswith("REFUSED")
+    assert h.python("p = 'msvamp_test_Bengali.json'").startswith("REFUSED")
+    assert not h.python("ids = [p['id'] for p in practice['bn'] if p['id'].startswith('gsm8k-train')]").startswith("REFUSED")
     assert h.python("import subprocess").startswith("REFUSED")
     assert "ZeroDivisionError" in h.python("1/0")
     log = [json.loads(l) for l in (tmp_path / "kernel.jsonl").read_text().splitlines()]
