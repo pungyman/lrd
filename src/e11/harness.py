@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import ast
 import contextlib
+import copy
 import io
 import json
 import re
@@ -57,6 +58,13 @@ _FORBIDDEN = [
      r"openai/gsm8k|Global-MMLU", "held-out / test data"),
     (r"subprocess|os\.system|os\.popen|pty\.|socket|requests|urllib|http\.client|httpx", "processes / network"),
     (r"mlx|vllm|AutoModel|from_pretrained", "running the model outside forward/activations"),
+    # Reaching the harness itself (and through it the engine, the budgets, the edit store) from the
+    # kernel: closures, bound-method owners, frames, the garbage collector, module tables.
+    (r"__(closure|self|globals|func|code|dict|class|bases|mro|subclasses|builtins|getattribute|"
+     r"traceback|reduce|reduce_ex)__|_getframe|\bf_(back|globals|locals)\b|\btb_frame\b|\bgi_frame\b|"
+     r"sys\.modules|__import__|\bimportlib\b|\b(import|from)\s+(gc|inspect|ctypes|pickle|marshal|dill|"
+     r"threading|multiprocessing|signal)\b|\bgc\.(get_|collect)|\b(globals|vars)\s*\(",
+     "the harness's internals (introspection)"),
 ]
 _OUT_CAP = 20_000
 # What a forward pass counts as success (E11 doc, Targets). R: the extracted answer is right, in any
@@ -109,6 +117,12 @@ class Harness:
         self.panel = self._load_or_draw_panel(panel, seed)
         self._exemplars = {l: P.mgsm_exemplars(l) for l in langs}
         self.results: list[dict] = self._reload("results")
+        # The kernel gets its own copies of everything the harness scores with (panel, practice,
+        # results, config, exemplars), so code that mutates them changes nothing the tools use:
+        # the gold answers `forward` checks and the baseline the gained/lost count compares against
+        # stay the harness's.
+        self.model_config = json.loads((Path(self.model_dir) / "config.json").read_text())
+        self._kernel_results: list[dict] = copy.deepcopy(self.results)
         self.acts: list[dict] = []
         self.ns = self._kernel_namespace()
 
@@ -169,17 +183,17 @@ class Harness:
         torch.set_grad_enabled(False)
         from transformers import AutoTokenizer
         tok = AutoTokenizer.from_pretrained(self.model_dir)
-        config = json.loads((Path(self.model_dir) / "config.json").read_text())
-        h = self
+        self._tok = tok
+        exemplars = copy.deepcopy(self._exemplars)      # the closure holds a copy, not the harness
 
         def prompt_for(problem: dict) -> str:
             """The exact prompt `forward` sends for a practice problem (before the chat template)."""
-            return P.build_prompt(problem["question"], problem["lang"], h._exemplars[problem["lang"]])
+            return P.build_prompt(problem["question"], problem["lang"], exemplars[problem["lang"]])
 
         return {"np": np, "torch": torch, "weights": self.base, "current": self.store.current,
-                "describe": self.store.describe, "tok": tok, "config": config,
-                "practice": self.practice, "panel": self.panel, "prompt_for": prompt_for,
-                "results": self.results,
+                "describe": self.store.describe, "tok": tok, "config": copy.deepcopy(self.model_config),
+                "practice": copy.deepcopy(self.practice), "panel": copy.deepcopy(self.panel),
+                "prompt_for": prompt_for, "results": self._kernel_results,
                 "acts": self.acts, "briefing_dir": self.cfg["briefing_dir"]}
 
     def python(self, code: str) -> str:
@@ -236,6 +250,8 @@ class Harness:
         (self.run_dir / "results").mkdir(exist_ok=True)
         (self.run_dir / "results" / f"{k:03d}.json").write_text(json.dumps(rec, ensure_ascii=False))
         self.results.append(rec)
+        self._kernel_results.append(copy.deepcopy(rec))
+        self.ns["results"] = self._kernel_results
         self._log("forward", lang=lang, n=len(probs), k=k, edits=rec["edits"], summary=summ,
                   seconds=rec["seconds"])
 
@@ -277,13 +293,13 @@ class Harness:
         self._check_open()
         if self.state["acts_used"] >= self.cfg["acts_budget"]:
             raise BudgetSpent(f"activation budget spent ({self.cfg['acts_budget']})")
-        n_layers = self.ns["config"]["num_hidden_layers"]
+        n_layers = self.model_config["num_hidden_layers"]
         layers = sorted(set(layers))
         if not (1 <= len(texts) <= 16) or not layers or any(not 0 <= l < n_layers for l in layers):
             return f"ERROR: need 1..16 texts and layers in 0..{n_layers - 1}"
         if attention:
-            heads = self.ns["config"]["num_attention_heads"]
-            lens = [len(self.ns["tok"].encode(t)) for t in texts]
+            heads = self.model_config["num_attention_heads"]
+            lens = [len(self._tok.encode(t)) for t in texts]
             cells = heads * len(layers) * sum(n * n for n in lens)
             if cells > _ATTN_CAP:
                 return (f"ERROR: attention for these texts and layers would be {cells:,} numbers "
@@ -295,7 +311,8 @@ class Harness:
         self.acts.append({"k": k, "texts": texts, "layers": layers, "edits": list(self.store.active),
                           "resid": [g["resid"] for g in got],
                           "attn": [g["attn"] for g in got] if attention else None})
-        self._log("activations", n_texts=len(texts), layers=layers, attention=attention, k=k)
+        # texts are logged: the audit checks them for test-set problems (practice only, rule 3)
+        self._log("activations", n_texts=len(texts), layers=layers, attention=attention, k=k, texts=texts)
         shapes = {l: got[0]["resid"][l].shape for l in layers}
         msg = (f"acts[{k}]: {len(texts)} texts x layers {layers}. acts[{k}]['resid'][i][layer] is a "
                f"[tokens, d_model] float32 array: the output of that block, i.e. the residual stream "

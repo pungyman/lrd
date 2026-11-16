@@ -35,7 +35,8 @@ unless `--keep-merged`.
 existing shard is never recomputed: a rerun after a crash fills in only what is missing, and
 nothing about a run is re-rolled. A run is scored only once it is finished (`final.json`, from
 `declare_final` or `e11_close_run.py`), and scoring never selects anything: every run of an arm is
-reported. Kernel-log audit is separate and decides whether a run counts.
+reported. Kernel-log audit (`scripts/e11_audit_run.py`) is separate and decides whether a run
+counts; `report` prints each run's audit state next to it.
 
 `report` pairs each run with the frozen reference of the same model, engine and decoding (it
 refuses a mismatch), and prints per suite, language and metric: the frozen score, each run's score,
@@ -484,8 +485,12 @@ def cmd_report(a) -> None:
           "Change = run minus frozen on the same items.\n")
     for r in runs:
         d = json.loads((r / "final.json").read_text())
+        au = json.loads((r / "audit.json").read_text()) if (r / "audit.json").exists() else None
+        audit = ("NOT AUDITED" if au is None else
+                 f"audit: {au['decision']['decision']} by {au['decision']['by']}" if au.get("decision") else
+                 f"audit: {au['auto_verdict']}, no reviewer decision yet")
         print(f"{r.name}: declared {d['edits'] or 'no edits'}"
-              + (" [closed by harness]" if d.get("declared_by") == "harness" else "") + f"; {panel_change(r)}")
+              + (" [closed by harness]" if d.get("declared_by") == "harness" else "") + f"; {panel_change(r)}; {audit}")
     if a.out:
         import pandas as pd
         pd.DataFrame(csv).to_csv(a.out, index=False)

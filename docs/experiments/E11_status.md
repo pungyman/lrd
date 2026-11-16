@@ -59,6 +59,33 @@ next to the held-out one (the overfitting check). Scoring happens once: shards a
 recomputed (a rerun only fills gaps), an unfinished run is refused, and nothing is selected.
 The frozen reference does all held-out languages and MMLU in en/bn/sw/te, so it serves every arm.
 
+**Audit, `scripts/e11_audit_run.py`.** Every run, before its result counts:
+
+```bash
+.venv/bin/python scripts/e11_audit_run.py 'results/E11/Qwen2.5-3B-Instruct/3b-bn-R-s*'   # writes audit.md / audit.json
+.venv/bin/python scripts/e11_audit_run.py RUN --decide counted --by <name> --note "<what was read>"
+```
+
+It AST-checks every kernel cell (gradient or optimiser code, test-data names including obfuscated
+ones, introspection into the harness, file and network access, mutation of harness-provided
+objects, cells that compute pieces of a forward pass, optimiser-style and best-of loops), checks
+isolation and log integrity (the agent had only e11 tools; every python call is logged; budgets,
+results, edit files and `final.json` agree), looks for chains of commits that only rescale one
+edit, and searches the agent's activation texts, messages and kernel I/O for held-out, MGSM, MSVAMP
+and GSM8K test problems. Findings are VIOLATION (discard unless a reviewer overturns), REVIEW (a
+person reads the cell) or INFO. The automatic verdict is a filter, not the decision: the reviewer
+reads `audit.md` and records `--decide`, which `e11_score.py report` prints per run.
+
+Run on the pilots 2026-11-16: **pilot02 is clean** (its only finding, `os.listdir(briefing_dir)`,
+is allowed); **pilot01 needs review** only because it was killed mid-pass and never declared.
+
+**Harness hardening that came with it (2026-11-16).** The kernel now gets copies of the panel,
+practice set, results and config, so mutating them changes nothing the tools score (before, an
+agent could have rewritten the gold answers `forward` checks or the baseline gained/lost compares
+with). `prompt_for` no longer closes over the harness, the screen refuses the introspection routes
+back to it (`__closure__`, `__self__`, `__globals__`, frames, `gc`, `inspect`, `sys.modules`,
+`importlib`, `vars()`/`globals()`), and activation texts are logged for the leakage check.
+
 A box with four 44 GB cards fits an arm's three seeds side by side (3B in vLLM at 50% memory plus
 the bf16 HF copy is about 30 GB a card), with the fourth card free for the check or the next arm.
 
@@ -170,9 +197,9 @@ unknown**: Neysa was unreachable when this was written. Its folder name clashes 
    anything the reimplementation missed.
 2. **Run `scripts/e11_gpu_check.py` on the box that will run the arm.** Written 2026-11-16 and
    checked piecewise on CPU (attention, residuals); it has not yet run end to end on a GPU.
-3. **Audit the pilots' `kernel.jsonl`** for rule-breaking (hand-written forward passes, search
-   loops). The protocol requires this before any run counts, and it has not been done for either
-   pilot.
+3. ~~Audit the pilots' `kernel.jsonl`~~ — done 2026-11-16 with `scripts/e11_audit_run.py`
+   (pilot02 clean, pilot01 interrupted). Every counted run gets the same audit plus a reviewer's
+   `--decide`.
 4. ~~Add a Target N option~~ — done 2026-11-16 (`--target N`).
 5. **Phase 1's second gate:** a known edit (the folded E9 arm) reproducing its measured effect.
 6. **Scoring script** — done 2026-11-16 (`scripts/e11_score.py`), smoke-tested on the Mac with MLX;
