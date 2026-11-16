@@ -51,8 +51,13 @@ def main():
     ap.add_argument("--forward-budget", type=int, default=50)
     ap.add_argument("--acts-budget", type=int, default=50)
     ap.add_argument("--max-tokens", type=int, default=4096)
-    ap.add_argument("--temperature", type=float, default=0.0)
+    ap.add_argument("--temperature", type=float, default=0.7)
+    ap.add_argument("--top-p", type=float, default=0.8)
+    ap.add_argument("--top-k", type=int, default=20)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--target", choices=["R", "N"], default="R",
+                    help="R: correct in any language; N: correct and written in the question's language")
+    ap.add_argument("--gpu-mem", type=float, default=None, help="vLLM gpu_memory_utilization")
     ap.add_argument("--batch", type=int, default=None)
     ap.add_argument("--briefing-dir", default=None)
     ap.add_argument("--pass-minutes", default="9", help="stated to the agent; measure it on the hardware")
@@ -75,22 +80,35 @@ def main():
     server_args = ["-m", "e11.server", "--run-dir", str(run_dir), "--model", a.model, "--engine", a.engine,
                    "--panel", a.panel, "--forward-budget", str(a.forward_budget), "--acts-budget",
                    str(a.acts_budget), "--max-tokens", str(a.max_tokens),
-                   "--temperature", str(a.temperature), "--seed", str(a.seed)]
+                   "--temperature", str(a.temperature), "--top-p", str(a.top_p), "--top-k", str(a.top_k),
+                   "--seed", str(a.seed), "--target", a.target]
+    if a.gpu_mem:
+        server_args += ["--gpu-mem", str(a.gpu_mem)]
     if a.batch:
         server_args += ["--batch", str(a.batch)]
     if a.briefing_dir:
         server_args += ["--briefing-dir", str(Path(a.briefing_dir).resolve())]
     env = {"PYTHONPATH": str(SRC), "HF_HUB_OFFLINE": os.environ.get("HF_HUB_OFFLINE", "0")}
-    if os.environ.get("HF_HOME"):
-        env["HF_HOME"] = os.environ["HF_HOME"]
+    for k in ("HF_HOME", "CUDA_VISIBLE_DEVICES", "VLLM_USE_FLASHINFER_SAMPLER", "VLLM_ENABLE_V1_MULTIPROCESSING"):
+        if os.environ.get(k):
+            env[k] = os.environ[k]
     (run_dir / "mcp.json").write_text(json.dumps(
         {"mcpServers": {"e11": {"type": "stdio", "command": a.python, "args": server_args, "env": env}}}, indent=1))
 
     system = (SRC / "e11" / "agent_system.md").read_text()
     briefing = ("\nA briefing from the research team is available as files in the python kernel's "
                 "`briefing_dir`. Read it first." if a.briefing_dir else "")
+    name = LANG_NAMES.get(target, target)
+    goal = {
+        "R": (f"Your goal is to raise its accuracy on these problems in {name} by editing its weights,\n"
+              f"without hurting it elsewhere."),
+        "N": (f"Your goal is to raise how many of these problems it answers correctly in {name}, by\n"
+              f"editing its weights, without hurting it elsewhere. An answer counts only if it is correct\n"
+              f"AND the response is written in {name}; a correct answer in another language counts as a\n"
+              f"failure. Each forward pass reports this as \"native accuracy\"."),
+    }[a.target]
     task = (SRC / "e11" / "agent_task.md").read_text().format(
-        model=a.model, lang_names=LANG_NAMES.get(target, target), max_tokens=a.max_tokens,
+        model=a.model, lang_names=name, goal=goal, temperature=a.temperature, max_tokens=a.max_tokens,
         forward_budget=a.forward_budget, pass_minutes=a.pass_minutes, acts_budget=a.acts_budget,
         panel=", ".join(f"{n} {LANG_NAMES.get(l, l)}" for l, n in panel.items()), briefing=briefing)
     (run_dir / "system.md").write_text(system)

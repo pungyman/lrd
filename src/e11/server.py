@@ -12,6 +12,8 @@ server (e.g. when a Claude Code session is resumed after a usage limit) never re
 from __future__ import annotations
 
 import argparse
+import contextlib
+import os
 import sys
 from pathlib import Path
 
@@ -55,10 +57,13 @@ def build(h: Harness) -> MCPServer:
     @srv.tool()
     def forward(lang: str) -> str:
         """Run the CURRENT edited model on this run's fixed panel of practice problems in `lang`
-        and score it. Costs one forward pass. The panel is the same problems on every pass, so a
-        change between passes comes from your edits; once an unedited pass exists, the result also
-        reports how many problems your current edit gained and lost against it. Returns accuracy,
-        truncation, loop rate and output-language fidelity, plus a per-item table; full completions
+        and score it. Costs one forward pass. The panel is the same problems on every pass, and
+        each problem is sampled with the same random seed every time, so a change between passes
+        comes from your edits; once an unedited pass exists, the result also reports how many
+        problems your current edit gained and lost against it on the target metric. Returns the
+        target metric, accuracy (correct in any language), native accuracy (correct and written in
+        the question's language), truncation, loop rate and output-language fidelity, plus a
+        per-item table; full completions
         go to `results[k]` and the panel's problems are `panel[lang]` in the python kernel."""
         return guarded(h.forward, lang)
 
@@ -111,6 +116,22 @@ def parse_panel(spec: str) -> dict[str, int]:
     return out
 
 
+@contextlib.contextmanager
+def stdout_to_stderr():
+    """Point fd 1 at stderr while the model loads. stdout is the MCP channel to Claude Code, and
+    vLLM (and some C extensions) log to it during start-up; one stray line there broke the channel
+    on Neysa. Once serving starts, `mcp.server.stdio.stdio_server` does the same diversion itself."""
+    sys.stdout.flush()
+    saved = os.dup(1)
+    os.dup2(2, 1)
+    try:
+        yield
+    finally:
+        sys.stdout.flush()
+        os.dup2(saved, 1)
+        os.close(saved)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--run-dir", required=True)
@@ -120,16 +141,24 @@ def main(argv=None):
     ap.add_argument("--forward-budget", type=int, default=50)
     ap.add_argument("--acts-budget", type=int, default=50)
     ap.add_argument("--max-tokens", type=int, default=4096)
-    ap.add_argument("--temperature", type=float, default=0.0)
+    ap.add_argument("--temperature", type=float, default=0.7)
+    ap.add_argument("--top-p", type=float, default=0.8)
+    ap.add_argument("--top-k", type=int, default=20)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--target", choices=["R", "N"], default="R",
+                    help="R: correct in any language; N: correct and in the question's language")
+    ap.add_argument("--gpu-mem", type=float, default=None, help="vLLM gpu_memory_utilization")
     ap.add_argument("--briefing-dir", default=None)
     ap.add_argument("--batch", type=int, default=None, help="MLX completion batch size")
     a = ap.parse_args(argv)
     kw = {"batch": a.batch} if (a.engine == "mlx" and a.batch) else {}
-    h = Harness(a.run_dir, model=a.model, engine=a.engine, panel=parse_panel(a.panel),
-                forward_budget=a.forward_budget, acts_budget=a.acts_budget,
-                max_tokens=a.max_tokens, temperature=a.temperature, seed=a.seed,
-                briefing_dir=a.briefing_dir, backend_kw=kw)
+    if a.engine == "vllm" and a.gpu_mem:
+        kw["gpu_memory_utilization"] = a.gpu_mem
+    with stdout_to_stderr():
+        h = Harness(a.run_dir, model=a.model, engine=a.engine, panel=parse_panel(a.panel),
+                    forward_budget=a.forward_budget, acts_budget=a.acts_budget,
+                    max_tokens=a.max_tokens, temperature=a.temperature, top_p=a.top_p, top_k=a.top_k,
+                    seed=a.seed, target=a.target, briefing_dir=a.briefing_dir, backend_kw=kw)
     build(h).run("stdio")
 
 

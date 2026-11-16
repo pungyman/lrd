@@ -36,14 +36,19 @@ def loop_flag(token_ids: list[int], n: int = LOOP_N, repeats: int = LOOP_REPEATS
 def score_item(text: str, token_ids: list[int], *, lang: str, gold: str, max_tokens: int) -> dict:
     pred = extract_mgsm_answer(text, lang)
     truncated = len(token_ids) >= max_tokens
+    correct = bool(is_correct(pred, gold))
+    out_lang = detlang(text)
     return {
         "pred": pred,
         "gold": gold,
-        "correct": bool(is_correct(pred, gold)),
+        "correct": correct,
+        # Target N: correct AND written in the question's language. An undetectable language ('?')
+        # does not count as native: the point of N is that the answer is verifiably in `lang`.
+        "native_correct": correct and out_lang == lang,
         "n_tokens": len(token_ids),
         "truncated": truncated,
         "loop": loop_flag(token_ids),
-        "out_lang": detlang(text),
+        "out_lang": out_lang,
     }
 
 
@@ -57,6 +62,7 @@ def summarise(rows: list[dict]) -> dict:
     return {
         "n": n,
         "accuracy": sum(r["correct"] for r in rows) / n,
+        "native_accuracy": sum(r.get("native_correct", False) for r in rows) / n,
         "truncated": sum(r["truncated"] for r in rows) / n,
         "loop": sum(r["loop"] for r in rows) / n,
         "loop_share_of_failures": (sum(r["loop"] for r in wrong) / len(wrong)) if wrong else 0.0,

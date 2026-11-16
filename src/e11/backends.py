@@ -9,8 +9,14 @@ reverting an edit never reloads the model. Names and shapes are HF's.
                   ran out of Metal memory on 24 GB.
 - `VllmBackend` — a CUDA box. Reuses `vllm_backend.resolve_inner_model` and the model class's own
                   `load_weights`, which maps HF names onto vLLM's fused `qkv_proj` / `gate_up_proj`.
-                  **Not yet validated**: Phase 1's positive control (a known edit through
-                  `commit_edit` reproduces its measured effect) is the gate before trusting it.
+                  Edit read-back validated on Neysa (Phase 1, 26/26); `scripts/e11_gpu_check.py`
+                  is the pre-flight to run on any new box.
+
+Decoding (decided on Neysa, 2026-11): sampled, temperature 0.7, top_p 0.8, top_k 20, no repetition
+penalty, with one fixed seed per problem (`Harness.item_seeds`), so the same problem draws the same
+random numbers on every pass. vLLM honours a seed per request. MLX's batched generator has one
+global RNG, so on the Mac the pass is seeded once (with the first problem's seed): reproducible
+pass to pass, but not per item. The Mac is for pilots; counted runs use vLLM.
 
 Both return, per prompt, the decoded text and generated token ids. Activations (residual stream,
 and optionally attention probabilities) are read with a manual layer loop over the engine's own
@@ -18,6 +24,7 @@ modules (MLX) or a HF eager-attention copy kept in sync with the edits (GPU).
 """
 from __future__ import annotations
 
+import os
 import sys
 import time
 from pathlib import Path
@@ -51,14 +58,15 @@ class MlxBackend:
         mx.eval(self.model.parameters())
 
     def generate(self, prompts: list[str], *, max_tokens: int, temperature: float = 0.0,
-                 seed: int = 0) -> list[dict]:
+                 top_p: float = 1.0, top_k: int = 0, seeds: list[int] | None = None) -> list[dict]:
         import mlx.core as mx
         from mlx_lm.generate import batch_generate
         from mlx_lm.sample_utils import make_sampler
-        mx.random.seed(seed)
+        mx.random.seed(seeds[0] if seeds else 0)
         ids = [self.tok.encode(p, add_special_tokens=False) for p in chat_wrap(self.tok, prompts)]
+        sampler = make_sampler(temp=temperature, top_p=top_p if top_p < 1.0 else 0.0, top_k=top_k)
         r = batch_generate(self.model, self.tok, ids, max_tokens=max_tokens, return_token_ids=True,
-                           completion_batch_size=self.batch, sampler=make_sampler(temp=temperature))
+                           completion_batch_size=self.batch, sampler=sampler)
         return [{"text": t, "token_ids": list(tid), "prompt_tokens": len(p)}
                 for t, tid, p in zip(r.texts, r.token_ids, ids)]
 
@@ -113,8 +121,14 @@ def _flat_params(model):
 class VllmBackend:
     engine = "vllm"
 
-    def __init__(self, model_dir: str, *, max_model_len: int = 8192, gpu_memory_utilization: float = 0.6,
+    def __init__(self, model_dir: str, *, max_model_len: int = 8192, gpu_memory_utilization: float = 0.5,
                  hf_activations: bool = True):
+        # Each found by a crash on Neysa (E11_status.md). setdefault, so a job can still override.
+        # No FlashInfer sampler: it JIT-compiles and needs ninja/nvcc, absent on most boxes (job 356).
+        os.environ.setdefault("VLLM_USE_FLASHINFER_SAMPLER", "0")
+        # In-process engine core: `resolve_inner_model` and `load_weights` must reach the real module.
+        os.environ.setdefault("VLLM_ENABLE_V1_MULTIPROCESSING", "0")
+        # vLLM's start-up logging is kept off stdout by `server.main` (stdout is the MCP channel).
         from vllm import LLM
         from vllm_backend import resolve_inner_model
         self.llm = LLM(model=model_dir, dtype="bfloat16", max_model_len=max_model_len,
@@ -141,10 +155,16 @@ class VllmBackend:
             pass
 
     def generate(self, prompts: list[str], *, max_tokens: int, temperature: float = 0.0,
-                 seed: int = 0) -> list[dict]:
+                 top_p: float = 1.0, top_k: int = 0, seeds: list[int] | None = None) -> list[dict]:
         from vllm import SamplingParams
-        sp = SamplingParams(max_tokens=max_tokens, temperature=temperature, seed=seed)
-        outs = self.llm.generate(chat_wrap(self.tok, prompts), sp, use_tqdm=False)
+        # Job 361: with prefix caching on, two unedited passes agreed on 16% of completions; cleared
+        # before every pass (job 362: 100%). Also cleared on every weight change in `set_tensors`.
+        self.llm.reset_prefix_cache()
+        seeds = seeds or [0] * len(prompts)
+        kw = {"top_k": top_k} if top_k > 0 else {}
+        sps = [SamplingParams(max_tokens=max_tokens, temperature=temperature, top_p=top_p,
+                              repetition_penalty=1.0, seed=sd, **kw) for sd in seeds]
+        outs = self.llm.generate(chat_wrap(self.tok, prompts), sps, use_tqdm=False)
         return [{"text": o.outputs[0].text, "token_ids": list(o.outputs[0].token_ids),
                  "prompt_tokens": len(o.prompt_token_ids)} for o in outs]
 
@@ -157,12 +177,19 @@ class VllmBackend:
 
     def activations(self, texts: list[str], layers: list[int], attention: bool = False) -> list[dict]:
         """Same contract as `MlxBackend.activations`, from a HF copy of the model kept in sync with
-        every edit. Eager attention, so the probabilities can be returned (SDPA cannot)."""
+        every edit.
+
+        Attention probabilities are recomputed in fp32 from each block's input (`_hf_attn_probs`),
+        not taken from HF's eager attention: eager rounds the q.k scores to bf16 before the softmax,
+        and Qwen's large k-projection bias makes layer-0 scores big enough that this moves
+        probabilities by up to 0.94 (measured on Qwen2.5-1.5B). The fp32 route is what the MLX side
+        does and what a fused attention kernel effectively computes, and it costs memory only for
+        the layers asked for, where `output_attentions` materialises every layer."""
         import torch
         from transformers import AutoModelForCausalLM
         if self._hf is None:
             self._hf = AutoModelForCausalLM.from_pretrained(
-                self._hf_dir, torch_dtype=torch.bfloat16, attn_implementation="eager").cuda().eval()
+                self._hf_dir, dtype=torch.bfloat16, attn_implementation="sdpa").cuda().eval()
             if self._pending:
                 self._hf_set(self._pending)
                 self._pending = {}
@@ -178,16 +205,38 @@ class VllmBackend:
         try:
             with torch.no_grad():
                 for t in texts:
-                    ids = self.tok(t, return_tensors="pt").input_ids.cuda()
-                    o = self._hf(ids, output_attentions=attention)
+                    ids = self.tok(t, return_tensors="pt").input_ids.to(self._hf.device)
+                    # hidden_states[l] is block l's INPUT for every l (only the final entry is normed)
+                    o = self._hf(ids, output_hidden_states=attention)
                     got = {"resid": {l: cap[l][0].float().cpu().numpy() for l in layers}, "attn": {}}
                     if attention:
-                        got["attn"] = {l: o.attentions[l][0].float().cpu().numpy() for l in layers}
+                        got["attn"] = {l: _hf_attn_probs(self._hf, l, o.hidden_states[l]) for l in layers}
                     out.append(got)
         finally:
             for h in hooks:
                 h.remove()
         return out
+
+
+def _hf_attn_probs(hf, layer: int, h_in) -> np.ndarray:
+    """Attention probabilities of one HF Qwen2 block from its input residual `h_in` [1, L, d]:
+    [heads, L, L], scores in fp32. Mirrors `_mlx_attn_probs`."""
+    import torch
+    from transformers.models.qwen2.modeling_qwen2 import apply_rotary_pos_emb
+    blk, c = hf.model.layers[layer], hf.config
+    a = blk.self_attn
+    nh, nkv = c.num_attention_heads, c.num_key_value_heads
+    hd = getattr(c, "head_dim", None) or c.hidden_size // nh
+    x = blk.input_layernorm(h_in)
+    L = x.shape[1]
+    q = a.q_proj(x).view(1, L, nh, hd).transpose(1, 2)
+    k = a.k_proj(x).view(1, L, nkv, hd).transpose(1, 2)
+    cos, sin = hf.model.rotary_emb(x, torch.arange(L, device=x.device)[None])
+    q, k = apply_rotary_pos_emb(q, k, cos, sin)
+    k = k.repeat_interleave(nh // nkv, dim=1)                   # grouped-query: share kv heads
+    s = (q.float() @ k.float().transpose(-1, -2)) * hd ** -0.5
+    s = s + torch.triu(torch.full((L, L), float("-inf"), device=x.device), diagonal=1)
+    return torch.softmax(s, dim=-1)[0].cpu().numpy()
 
 
 def make_backend(engine: str, model_dir: str, **kw):

@@ -91,3 +91,6 @@ results/E8/promptctl_items_*.tmp
 
 # E11: practice/held-out splits and the raw MathOctopus dump (regenerable)
 data/e11/
+
+# --- E11 arm console logs (the run record is results/E11/<model_tag>/<run>/) ---
+logs/e11/

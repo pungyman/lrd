@@ -113,19 +113,31 @@ def test_score_item_native_digits_and_truncation():
     assert r["correct"] and r["truncated"] and r["pred"] == "72"
 
 
+def test_target_n_needs_the_question_language():
+    bn = score_item("মোট টিকিটের সংখ্যা হলো ৭২টি। উত্তর: ৭২", [1], lang="bn", gold="72", max_tokens=10)
+    en = score_item("So the total number of tickets is 72. The answer is 72", [1], lang="bn", gold="72",
+                    max_tokens=10)
+    assert bn["correct"] and bn["native_correct"]
+    assert en["correct"] and not en["native_correct"]           # right, but switched to English
+
+
 # --- harness ----------------------------------------------------------------------------------
 
 class FakeEngine:
     engine = "fake"
 
-    def __init__(self):
+    def __init__(self, text="Answer: 1"):
         self.pushed = []
+        self.text = text
+        self.calls = []
 
     def set_tensors(self, tensors):
         self.pushed.append({k: v.copy() for k, v in tensors.items()})
 
-    def generate(self, prompts, *, max_tokens, temperature=0.0, seed=0):
-        return [{"text": "Answer: 1", "token_ids": [1, 2, 3], "prompt_tokens": 9} for _ in prompts]
+    def generate(self, prompts, *, max_tokens, temperature=0.0, top_p=1.0, top_k=0, seeds=None):
+        self.calls.append({"temperature": temperature, "top_p": top_p, "top_k": top_k, "seeds": seeds})
+        text = self.text(len(self.calls)) if callable(self.text) else self.text
+        return [{"text": text, "token_ids": [1, 2, 3], "prompt_tokens": 9} for _ in prompts]
 
     def activations(self, texts, layers, attention=False):
         return [{"resid": {l: np.zeros((3, 8), np.float32) for l in layers},
@@ -186,7 +198,7 @@ def test_forward_reports_paired_change_against_unedited_pass(tmp_path):
     name = "model.layers.3.mlp.down_proj.weight"
     h.python(f"d = {{'tensor': '{name}', 'kind': 'rows', 'rows': [0], 'values': np.ones(weights.shape('{name}')[1])}}")
     h.commit_edit("d")
-    assert "vs the unedited model on this panel (results[0]): 0 gained, 0 lost" in h.forward("bn")
+    assert "vs the unedited model on this panel (results[0]), on the target (accuracy): 0 gained, 0 lost" in h.forward("bn")
 
 
 @needs_model
@@ -230,6 +242,34 @@ def test_declare_final_freezes_the_run(tmp_path):
         h.forward("bn")
     final = json.loads((tmp_path / "final.json").read_text())
     assert final["edits"] == [] and final["note"] == "nothing helped"
+
+
+@needs_model
+def test_sampling_settings_and_per_problem_seeds_reach_the_engine(tmp_path):
+    h = _harness(tmp_path, forward_budget=3)
+    h.forward("bn")
+    h.forward("bn")
+    c0, c1 = h.backend.calls
+    assert (c0["temperature"], c0["top_p"], c0["top_k"]) == (0.7, 0.8, 20)
+    assert c0["seeds"] == c1["seeds"] and len(set(c0["seeds"])) == 4    # fixed per problem, distinct
+    other = _harness(tmp_path / "s1", seed=1)
+    assert other.item_seeds(h.panel["bn"]) != c0["seeds"]               # the run seed enters
+
+
+@needs_model
+def test_target_n_counts_gained_and_lost_natively(tmp_path):
+    # pass 1 answers in Bengali, pass 2 the same answer in English: R sees no change, N sees a loss
+    texts = {1: "উত্তর: ১", 2: "The answer is 1. So the final answer is 1"}
+    for target, verdict in (("R", "0 gained, 0 lost"), ("N", "0 gained, 4 lost")):
+        h = _harness(tmp_path / target, target=target, backend=FakeEngine(text=lambda k: texts[k]))
+        for p in h.panel["bn"]:
+            p["answer"] = "1"
+        first = h.forward("bn")
+        name = "model.layers.3.mlp.down_proj.weight"
+        h.python(f"d = {{'tensor': '{name}', 'kind': 'rows', 'rows': [0], 'values': np.ones(weights.shape('{name}')[1])}}")
+        h.commit_edit("d")
+        out = h.forward("bn")
+        assert f"TARGET ({target})" in first and verdict in out, out
 
 
 @needs_model

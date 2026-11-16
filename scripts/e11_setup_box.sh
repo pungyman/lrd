@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# One-time setup of a fresh CUDA box for E11 agent runs (no SLURM needed). Run from the repo root:
+#
+#     bash scripts/e11_setup_box.sh                 # venv, packages, data, model, checks
+#     MODEL=Qwen/Qwen2.5-7B-Instruct bash scripts/e11_setup_box.sh
+#
+# Idempotent: rerunning skips what is already there. What it does, in order:
+#   1. a venv at .venv with vLLM (which brings its own CUDA torch), this repo, and mcp;
+#   2. the E11 practice / held-out splits, checked byte-for-byte against the Mac's
+#      (scripts/e11_splits.sha256): an arm's runs must see the same problems on every box;
+#   3. the model snapshot and the MGSM few-shot exemplars into the HF cache;
+#   4. that the `claude` CLI is installed and logged in (a run is a headless `claude -p`).
+# Then run the pre-flight: python scripts/e11_gpu_check.py --time-pass
+set -euo pipefail
+cd "$(dirname "$0")/.."
+MODEL=${MODEL:-Qwen/Qwen2.5-3B-Instruct}
+PY=${PYTHON:-python3}
+
+if [ ! -x .venv/bin/python ]; then
+  "$PY" -m venv .venv
+fi
+.venv/bin/pip install -q --upgrade pip
+.venv/bin/python -c "import vllm" 2>/dev/null || .venv/bin/pip install -q vllm
+.venv/bin/pip install -q -e . "mcp>=2.3" pytest
+.venv/bin/python -c "import vllm, torch, transformers, mcp; print('vllm', vllm.__version__, '| torch', torch.__version__, '| transformers', transformers.__version__, '| cuda', torch.cuda.is_available(), torch.cuda.device_count(), 'GPUs')"
+
+[ -f data/e11/splits.json ] || .venv/bin/python scripts/e11_prepare_practice.py
+sha256sum -c --quiet scripts/e11_splits.sha256 \
+  && echo "splits: identical to the Mac's" \
+  || { echo "ERROR: data/e11 splits differ from the Mac's; do not run until this is understood"; exit 1; }
+
+.venv/bin/python - "$MODEL" <<'PY'
+import sys
+sys.path.insert(0, "src")
+from huggingface_hub import snapshot_download
+print("model:", snapshot_download(sys.argv[1]))
+from e11 import practice as P
+for lang in ("bn", "sw", "th", "en"):
+    assert len(P.mgsm_exemplars(lang)) == 8, lang
+print("MGSM exemplars cached for bn sw th en")
+PY
+
+if ! command -v claude >/dev/null; then
+  echo "WARNING: claude CLI not found. Install it, then run 'claude' once and log in to the subscription."
+else
+  echo "claude $(claude --version)"
+  claude -p "Reply with the single word ok." --tools "" </dev/null 2>&1 | head -3 \
+    || echo "WARNING: 'claude -p' failed; log in with 'claude' first"
+fi
+echo "setup done. Next: .venv/bin/python scripts/e11_gpu_check.py --time-pass"

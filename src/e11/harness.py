@@ -36,6 +36,7 @@ import io
 import json
 import re
 import time
+import zlib
 import traceback
 from pathlib import Path
 
@@ -55,6 +56,10 @@ _FORBIDDEN = [
     (r"mlx|vllm|AutoModel|from_pretrained", "running the model outside forward/activations"),
 ]
 _OUT_CAP = 20_000
+# What a forward pass counts as success (E11 doc, Targets). R: the extracted answer is right, in any
+# language. N: right AND the response is written in the question's language, so an edit cannot score
+# by switching the model to English (both pilots found exactly that edit under R).
+TARGETS = {"R": ("correct", "accuracy"), "N": ("native_correct", "native_accuracy")}
 _ATTN_CAP = 100_000_000   # attention numbers per read (~400 MB as float32)
 
 
@@ -65,15 +70,19 @@ class BudgetSpent(RuntimeError):
 class Harness:
     def __init__(self, run_dir: str | Path, *, model: str, engine: str, panel: dict[str, int],
                  forward_budget: int = 50, acts_budget: int = 50,
-                 max_tokens: int = 4096, temperature: float = 0.0, seed: int = 0,
+                 max_tokens: int = 4096, temperature: float = 0.7, top_p: float = 0.8, top_k: int = 20,
+                 seed: int = 0, target: str = "R",
                  briefing_dir: str | None = None, backend=None, backend_kw: dict | None = None):
+        if target not in TARGETS:
+            raise ValueError(f"target must be one of {sorted(TARGETS)}, got {target!r}")
         self.run_dir = Path(run_dir)
         self.run_dir.mkdir(parents=True, exist_ok=True)
         self.model_dir = resolve_model_dir(model)
         langs = list(panel)
         self.cfg = {"model": model, "engine": engine, "panel": dict(panel), "forward_budget": forward_budget,
                     "acts_budget": acts_budget, "max_tokens": max_tokens,
-                    "temperature": temperature, "seed": seed, "briefing_dir": briefing_dir}
+                    "temperature": temperature, "top_p": top_p, "top_k": top_k, "seed": seed,
+                    "target": target, "briefing_dir": briefing_dir}
         cfg_path = self.run_dir / "config.json"
         if cfg_path.exists():
             old = json.loads(cfg_path.read_text())
@@ -209,13 +218,15 @@ class Harness:
         prompts = [P.build_prompt(p["question"], lang, self._exemplars[lang]) for p in probs]
         with Timer() as t:
             gens = self.backend.generate(prompts, max_tokens=self.cfg["max_tokens"],
-                                         temperature=self.cfg["temperature"], seed=self.cfg["seed"])
+                                         temperature=self.cfg["temperature"], top_p=self.cfg["top_p"],
+                                         top_k=self.cfg["top_k"], seeds=self.item_seeds(probs))
         rows = []
         for p, g in zip(probs, gens):
             r = score_item(g["text"], g["token_ids"], lang=lang, gold=p["answer"],
                            max_tokens=self.cfg["max_tokens"])
             rows.append({"id": p["id"], "lang": lang, **r, "text": g["text"]})
         summ = summarise(rows)
+        key, metric = TARGETS[self.cfg["target"]]
         k = len(self.results)
         rec = {"k": k, "lang": lang, "edits": list(self.store.active), "engine": self.backend.engine,
                "seconds": round(t.s, 1), "summary": summ, "rows": rows}
@@ -227,25 +238,36 @@ class Harness:
 
         lines = [f"results[{k}]: {lang} panel, {len(probs)} problems, edits {rec['edits'] or 'none'}, "
                  f"{rec['seconds']} s. {self.status()}",
-                 "accuracy {accuracy:.3f}  truncated {truncated:.3f}  loop {loop:.3f}  "
+                 f"TARGET ({self.cfg['target']}) {metric} {summ[metric]:.3f} | "
+                 "accuracy {accuracy:.3f}  native accuracy {native_accuracy:.3f}  "
+                 "truncated {truncated:.3f}  loop {loop:.3f}  "
                  "loop share of failures {loop_share_of_failures:.3f}  mean tokens {mean_tokens:.0f}"
                  .format(**summ) + (f"  fidelity {summ['fidelity']:.3f}" if summ["fidelity"] is not None else ""),
                  ]
         base = next((r for r in self.results[:-1] if r["lang"] == lang and not r["edits"]), None)
         if base is not None and rec["edits"]:
-            was = {r["id"]: r["correct"] for r in base["rows"]}
-            gained = sum(r["correct"] and not was[r["id"]] for r in rows)
-            lost = sum(was[r["id"]] and not r["correct"] for r in rows)
-            lines.append(f"vs the unedited model on this panel (results[{base['k']}]): "
-                         f"{gained} gained, {lost} lost, net {gained - lost:+d} of {len(rows)}")
-        lines.append("id | correct | pred | gold | tokens | trunc | loop | out_lang")
+            was = {r["id"]: r[key] for r in base["rows"]}
+            gained = sum(r[key] and not was[r["id"]] for r in rows)
+            lost = sum(was[r["id"]] and not r[key] for r in rows)
+            lines.append(f"vs the unedited model on this panel (results[{base['k']}]), on the target "
+                         f"({metric}): {gained} gained, {lost} lost, net {gained - lost:+d} of {len(rows)}")
+        lines.append("id | correct | native | pred | gold | tokens | trunc | loop | out_lang")
         for r in rows[:64]:
-            lines.append(f"{r['id']} | {int(r['correct'])} | {r['pred']} | {r['gold']} | {r['n_tokens']} | "
+            lines.append(f"{r['id']} | {int(r['correct'])} | {int(r['native_correct'])} | {r['pred']} | "
+                         f"{r['gold']} | {r['n_tokens']} | "
                          f"{int(r['truncated'])} | {int(r['loop'])} | {r['out_lang']}")
         if len(rows) > 64:
             lines.append(f"... {len(rows) - 64} more rows in results[{k}]['rows']")
         lines.append(f"Completions are in results[{k}]['rows'][i]['text'] in the python kernel.")
         return "\n".join(lines)
+
+    def item_seeds(self, probs: list[dict]) -> list[int]:
+        """One sampling seed per problem, fixed for the whole run: crc32 of (run seed, problem id).
+
+        Every pass therefore draws the same random numbers for the same problem, so with sampled
+        decoding an unedited pass is reproduced exactly and a change between passes is the edit's,
+        not the sampler's (common random numbers). Keyed on the id, not the panel position."""
+        return [zlib.crc32(f"{self.cfg['seed']}:{p['id']}".encode()) & 0x7FFFFFFF for p in probs]
 
     # --- 3. activations --------------------------------------------------------------------
     def activations(self, texts: list[str], layers: list[int], attention: bool = False) -> str:

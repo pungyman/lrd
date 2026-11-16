@@ -15,6 +15,32 @@ loop hypothesis for our languages. Two pilot agent runs, on Bengali, both found 
 workshop paper warns about: the only edit that raised accuracy did it by making the model answer in
 English. No counted run has been made.
 
+## Running an arm on a new GPU box (2026-11-16)
+
+The code no longer depends on the Neysa patch: sampled decoding and the three vLLM settings were
+rewritten against the current harness (see *Decided*), so a fresh clone of `pungyman/lrd` is
+enough. On a CUDA box, from the repo root:
+
+```bash
+bash scripts/e11_setup_box.sh                          # venv + vLLM, splits (hash-checked), model, claude login check
+.venv/bin/python scripts/e11_gpu_check.py --time-pass  # ~15 min: the pre-flight below, plus pass timing
+scripts/e11_run_arm.sh 3b-bn-R 0,1,2 0,1,2 --model Qwen/Qwen2.5-3B-Instruct \
+    --panel bn:128,en:64 --target R --pass-minutes <from the timing>
+scripts/e11_run_arm.sh --status 3b-bn-R
+```
+
+`e11_gpu_check.py` runs the real harness on the real vLLM engine and checks: two unedited passes
+are identical; an edit reads back bit-exact from vLLM's fused blocks and from the HF copy that
+serves activation reads; vLLM and that copy agree on the first token, before and after an edit; the
+edit changes completions and the residual from its layer on, and the revert restores both exactly;
+`resid[l]` is the raw block output; attention rows are causal, sum to 1, and reproduce the block's
+real attention output through V and `o_proj`. `e11_run_arm.sh` refuses to launch without a
+passing report for that host, runs one seed per GPU detached from the shell, and resumes with
+`--resume`. Launching is still the user's call, every time.
+
+A box with four 44 GB cards fits an arm's three seeds side by side (3B in vLLM at 50% memory plus
+the bf16 HF copy is about 30 GB a card), with the fourth card free for the check or the next arm.
+
 ## Where things live
 
 - **Code:** `src/e11/` (harness, edit store, practice splits, scoring, engines, MCP server),
@@ -76,7 +102,24 @@ unknown**: Neysa was unreachable when this was written. Its folder name clashes 
 - **Activation reads:** budget 50, matching forward passes. The cap exists to block proxy search,
   not for compute. Reads can return attention probabilities (`attention=True`).
 - **Sampled decoding** for practice and test: temperature 0.7, top_p 0.8, top_k 20, no repetition
-  penalty, fixed seed per prompt (decided on Neysa; lives in the unmerged patch, item 1).
+  penalty, and a fixed seed per problem: crc32 of (run seed, problem id), so an unedited pass
+  reproduces exactly and a change between passes is the edit's (decided on Neysa; reimplemented
+  in `harness.item_seeds` / `backends.py` on 2026-11-16, now the default). MLX has one RNG per
+  batch, so the Mac seeds a pass, not a problem; counted runs use vLLM.
+- **vLLM settings** now live in the code: `VllmBackend` sets `VLLM_USE_FLASHINFER_SAMPLER=0` and
+  `VLLM_ENABLE_V1_MULTIPROCESSING=0` (setdefault), clears the prefix cache before every pass, and
+  `server.main` points fd 1 at stderr while the model loads, so nothing reaches the MCP channel.
+- **Target N exists** (`--target N`): a problem counts only if it is correct and `detlang` puts the
+  response in the question's language ('?' does not count). Every pass reports both accuracy and
+  native accuracy; the target decides the headline line and the gained/lost count, and the task
+  text says what counts.
+- **First arm: Target R** (the user's call, 2026-11-16): 3B, Bengali, unbriefed, 50 passes,
+  Opus 5.5 high, seeds 0/1/2, panel bn:128 + en:64. Target N is the second arm.
+- **GPU attention reads are fp32** (2026-11-16). HF eager attention rounds q·k scores to bf16, and
+  at layer 0, where Qwen's k bias makes scores large, that moved probabilities by up to 0.94
+  against an fp32 computation. The GPU side now recomputes probabilities from q/k and RoPE in
+  fp32, as the MLX side always did: the two engines agree to about 0.02, and the probabilities
+  reproduce the block's attention output to under 1%. The HF copy now runs SDPA.
 - **Agent:** Opus 5.5 at effort `high` for headline runs. Fable 5.2 only as a declared ablation
   with its own three runs, never mixed into a comparison.
 - **One arm** = a fixed setting (model, target language, target R or N, briefed or not, budget,
@@ -88,7 +131,9 @@ unknown**: Neysa was unreachable when this was written. Its folder name clashes 
 
 ## Unfinished, in order
 
-1. **Bring the Neysa-only work into git and merge it.** These exist only under
+1. **Bring the Neysa-only work into git.** No longer blocking: its code changes were reimplemented
+   (*Decided*), so the patch is now a reference to diff against, not something to apply. These
+   exist only under
    `~/experiments` on Neysa:
    - `results/E11/patches/e11_harness_sampling_neysa.patch`, with sampled decoding (`Decoding` spec,
      `--top-p/--top-k/--repetition-penalty/--sample-seeds`), the vLLM fixes
@@ -100,21 +145,17 @@ unknown**: Neysa was unreachable when this was written. Its folder name clashes 
    - the Phase 0 results, the Phase 1 report (`results/E11/Qwen2.5-3B-Instruct/phase1_vllm_check/`)
      and the job-363 run folder.
 
-   The patch was cut against the code as of commit `7706681`. Commits `7974a9f` (fixed panel,
-   loop flag, attention reads, last-layer residual fix) touch the same functions: `forward()`,
-   `activations()` and the launcher. So apply it with `git apply --3way` and resolve by hand.
-   Then run `tests/test_e11.py` on Neysa, sync, and commit.
-2. **Run the GPU checks on the merged code:** rerun `e11_check_vllm_edits` and add a check that
-   attention reads and block-output residuals from `VllmBackend` match. The MLX side is validated;
-   the GPU side of attention is untested.
+   Bring the results and the job-363 folder in; diff the patch against the current code for
+   anything the reimplementation missed.
+2. **Run `scripts/e11_gpu_check.py` on the box that will run the arm.** Written 2026-11-16 and
+   checked piecewise on CPU (attention, residuals); it has not yet run end to end on a GPU.
 3. **Audit the pilots' `kernel.jsonl`** for rule-breaking (hand-written forward passes, search
    loops). The protocol requires this before any run counts, and it has not been done for either
    pilot.
-4. **Add a Target N option** (score = correct *and* in the question's language). Both pilots show
-   that without it the cheapest gain is language substitution.
+4. ~~Add a Target N option~~ — done 2026-11-16 (`--target N`).
 5. **Phase 1's second gate:** a known edit (the folded E9 arm) reproducing its measured effect.
-6. **Then the counted runs.** Suggested first arm: 3B, Bengali or Swahili, Target R, unbriefed, 50
-   passes, Opus 5.5 high, seeds 0/1/2, with Target N alongside. About 15–20 runs in all; each 50-pass
+6. **Then the counted runs.** First arm decided: 3B, Bengali, Target R, unbriefed, 50 passes,
+   Opus 5.5 high, seeds 0/1/2; Target N second. About 15–20 runs in all; each 50-pass
    run is a few hours on the H100.
 
 ## Rules that carry over
