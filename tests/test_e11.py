@@ -412,6 +412,7 @@ def test_audit_flags_rule_breaking_cells(code, level, rule):
     "A = acts[1]['resid']; d = A[8][12].mean(0) - A[0][12].mean(0); print(d @ d)",
     "score = [np.linalg.norm(Wv[k]) for k in range(128)]; k = int(np.argmin(score))",
     "base64 = R[:64]; b = np.array([r['correct'] for r in base64])",
+    "first = tok.decode(tok(t).input_ids[:1])",
 ])
 def test_audit_lets_ordinary_analysis_through(code):
     fs = _audit().audit_cell(0, code, "", briefing=False)

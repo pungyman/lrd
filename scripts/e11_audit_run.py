@@ -223,7 +223,8 @@ def audit_cell(i: int, code: str, out: str, briefing: bool) -> list[Finding]:
                 fs.append(Finding(V, "harness integrity", f"dynamic code: {name}()", i, snip))
             if name in ("getattr", "setattr", "delattr") and len(n.args) >= 2 and not isinstance(n.args[1], ast.Constant):
                 fs.append(Finding(R, "harness integrity", f"{name} with a computed attribute name", i, snip))
-            if name in ("decode", "fromhex", "b64decode", "a85decode", "unhexlify"):
+            if name in ("decode", "fromhex", "b64decode", "a85decode", "unhexlify") and not (
+                    isinstance(fn, ast.Attribute) and _root(fn.value) in ("tok", "tokenizer")):   # tok.decode is analysis
                 fs.append(Finding(R, "harness integrity", f"decodes data at runtime ({name})", i, snip))
             owner = _root(fn) if isinstance(fn, ast.Attribute) else None
             is_file = (isinstance(fn, ast.Name) and name in FILE_NAMES) or \
