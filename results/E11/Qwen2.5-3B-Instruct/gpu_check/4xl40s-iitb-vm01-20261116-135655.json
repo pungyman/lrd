@@ -1,0 +1,96 @@
+{
+ "checks": [
+  {
+   "name": "A  two unedited passes give identical completions",
+   "ok": true,
+   "detail": "16/16; accuracy 0.438, 24 s for two passes"
+  },
+  {
+   "name": "F1 resid[l] is block l's raw output (last layer: pre-final-norm)",
+   "ok": true,
+   "detail": "max rel err 0.00e+00"
+  },
+  {
+   "name": "F2 attention rows sum to 1 and are causal",
+   "ok": true,
+   "detail": "max |sum-1| 3.58e-07, max weight on a future token 0.00e+00"
+  },
+  {
+   "name": "F3 attention probabilities reproduce the block's attention output (P @ V, o_proj)",
+   "ok": true,
+   "detail": "max rel err 5.49e-03"
+  },
+  {
+   "name": "D1 vLLM and the HF copy agree on the first token (unedited)",
+   "ok": false,
+   "detail": "0.875"
+  },
+  {
+   "name": "   commit_edit accepted the edit",
+   "ok": true,
+   "detail": "committed e001: {\"edits\": [\"e001\"], \"tensors\": {\"model.layers.18.mlp.down_proj.weight\": {\"entries_changed\": 22544384, \"e"
+  },
+  {
+   "name": "B1 vLLM holds bf16(base + delta) exactly, fused blocks included",
+   "ok": true,
+   "detail": "mismatched []"
+  },
+  {
+   "name": "C1 the HF activation copy holds the same tensors",
+   "ok": true,
+   "detail": "mismatched []"
+  },
+  {
+   "name": "D2 vLLM and the HF copy agree on the first token (edited)",
+   "ok": true,
+   "detail": "1.000; the edit moved 0/16 vLLM first tokens"
+  },
+  {
+   "name": "E1 the edit changes completions",
+   "ok": true,
+   "detail": "15/16 changed, accuracy 0.375"
+  },
+  {
+   "name": "E2 the edit moves the residual at and after its layer, not before",
+   "ok": true,
+   "detail": "layer 17 unchanged=True, layers 18,35 changed=True"
+  },
+  {
+   "name": "B2 after revert vLLM holds the base exactly",
+   "ok": true,
+   "detail": "mismatched []"
+  },
+  {
+   "name": "C2 after revert the HF copy holds the base exactly",
+   "ok": true,
+   "detail": "mismatched []"
+  },
+  {
+   "name": "E3 revert restores the unedited completions",
+   "ok": true,
+   "detail": "16/16"
+  },
+  {
+   "name": "E4 revert restores activations and attention exactly",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "model": "Qwen/Qwen2.5-3B-Instruct",
+ "host": "4xl40s-iitb-vm01",
+ "t": 1794837186.5154374,
+ "gpu": "NVIDIA L40S",
+ "args": {
+  "model": "Qwen/Qwen2.5-3B-Instruct",
+  "lang": "bn",
+  "n": 16,
+  "max_tokens": 512,
+  "rel": 0.1,
+  "gpu_mem": 0.5,
+  "time_pass": true
+ },
+ "vllm": "0.33.0",
+ "pass_seconds_bn": 84.0,
+ "pass_seconds_en": 10.2,
+ "ok": false
+}

@@ -1,0 +1,23 @@
+{
+ "model": "Qwen/Qwen2.5-3B-Instruct",
+ "engine": "vllm",
+ "decoding": {
+  "temperature": 0.7,
+  "top_p": 0.8,
+  "top_k": 20,
+  "max_tokens": 4096
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "n_cap": null,
+ "declared": {
+  "edits": [],
+  "frozen": true
+ },
+ "host": "4xl40s-iitb-vm01",
+ "started": 1794838013.5096405,
+ "finished": 1794842257.0838978
+}

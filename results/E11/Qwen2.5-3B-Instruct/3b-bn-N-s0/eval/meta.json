@@ -1,0 +1,60 @@
+{
+ "model": "Qwen/Qwen2.5-3B-Instruct",
+ "engine": "vllm",
+ "decoding": {
+  "temperature": 0.7,
+  "top_p": 0.8,
+  "top_k": 20,
+  "max_tokens": 4096
+ },
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "n_cap": null,
+ "declared": {
+  "edits": [
+   "e001",
+   "e004"
+  ],
+  "note": "Final edit: model.norm.weight (final RMSNorm gain) multiplied by 1.4 (e001 \u00d71.75 then e004 brings the total to \u00d71.4); nothing else changed. Embeddings are tied and lm_head has no bias, so this multiplies every logit by exactly 1.4. Under the fixed temperature-0.7 sampling that is the same as sampling at about 0.5, and greedy/argmax behaviour is unchanged. Why: the unedited model's Bengali failures are mostly real comprehension and reasoning errors, plus about 13% \"information is missing, can't solve\" hedges. The completions are in Bengali (fidelity 0.99) and answer extraction is fine. Many items sit in the middle and are solved on some samples but not others, and sharper sampling helps those. Evidence: Bengali native accuracy went from 0.312 unedited to 0.406 at \u00d71.4 (+15/\u22123), 0.391 at \u00d71.75 (+15/\u22125) and 0.391 at \u00d72.5 (+17/\u22127). The gain held across all three settings, so it is not one lucky pass. English stayed at 0.922 vs 0.906 (+4/\u22123), with no loops. Cost: the repetition-loop rate rises from 1.6% to about 5\u20138% of Bengali items, and those items were mostly failing anyway. Tried and rejected: steering mid-layer residuals toward English representations through v_proj biases (layers 10\u201316) gave no accuracy gain (0.375), so it was reverted. A \"hedge\" direction could not be separated from last-token activations (leave-one-out accuracy at chance), so I made no edit there. The edit is a decoding-sharpness change, not a fix for Bengali comprehension. I chose \u00d71.4 because it is the mildest tested setting, measured best on the panel, and was verified on English.",
+  "describe": {
+   "edits": [
+    "e001",
+    "e004"
+   ],
+   "tensors": {
+    "model.norm.weight": {
+     "entries_changed": 2048,
+     "entries_changed_bf16": 2048,
+     "rank": 0,
+     "rel_frobenius": 0.3999999761581421
+    }
+   },
+   "entries_changed": 2048,
+   "entries_changed_bf16": 2048,
+   "params_to_describe": 8192
+  },
+  "t": 1794843498.618319
+ },
+ "host": "4xl40s-iitb-vm01",
+ "edit_describe": {
+  "edits": [
+   "e001",
+   "e004"
+  ],
+  "tensors": {
+   "model.norm.weight": {
+    "entries_changed": 2048,
+    "entries_changed_bf16": 2048,
+    "rank": 0,
+    "rel_frobenius": 0.3999999761581421
+   }
+  },
+  "entries_changed": 2048,
+  "entries_changed_bf16": 2048,
+  "params_to_describe": 8192
+ },
+ "started": 1794843599.9232113
+}

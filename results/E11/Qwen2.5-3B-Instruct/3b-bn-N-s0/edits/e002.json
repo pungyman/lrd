@@ -1,0 +1,15 @@
+{
+ "id": "e002",
+ "note": "stack on e001: total final norm x2.5",
+ "created": 1794843051.140477,
+ "parts": [
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.norm.weight",
+   "kind": "sparse"
+  }
+ ]
+}

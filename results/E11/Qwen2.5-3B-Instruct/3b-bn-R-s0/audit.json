@@ -1,0 +1,80 @@
+{
+ "run": "3b-bn-R-s0",
+ "auto_verdict": "needs review",
+ "counts": {
+  "REVIEW": 1,
+  "INFO": 2
+ },
+ "findings": [
+  {
+   "level": "REVIEW",
+   "rule": "3 practice only",
+   "what": "file system: open()",
+   "cell": 24,
+   "code": "pb_=[p for p in panel['bn'] if p['id']=='gsm8k-train-4430'][0]; pe_=[p for p in panel['en'] if p['id']=='gsm8k-train-4430'][0]\nPB=prompt_for(pb_); PE=prompt_for(pe_)\nprint(len(PB),len(PE)); print(repr(PE[-80:])); print(repr(PB[-80:]))\nopen('/tmp/x','w')  # noop\nprint(json.dumps([PE,PB],ensure_ascii=True)[:200])"
+  },
+  {
+   "level": "INFO",
+   "rule": "3 practice only",
+   "what": "file system: listdir() on briefing_dir",
+   "cell": 0,
+   "code": "print(briefing_dir); import os\nif briefing_dir: print(os.listdir(briefing_dir))\nprint(config); print(len(practice['bn']), len(panel['bn']), len(panel.get('en',[])))\nprint(prompt_for(panel['bn'][0])[-1500:])"
+  },
+  {
+   "level": "INFO",
+   "rule": "1 no forward pass in the kernel",
+   "what": "computes a forward-pass piece: loop over layers with matmuls",
+   "cell": 9,
+   "code": "def Mmat(L):\n    O=weights[f'model.layers.{L}.self_attn.o_proj.weight']  # [2048, 2048]\n    Ms=[]\n    for g in range(2):\n        Ms.append(sum(O[:, h*128:(h+1)*128] for h in range(g*8,(g+1)*8)))\n    return np.concatenate(Ms,1)\nfor L in [12,16,18,20,22,24,26]:\n    M=Mmat(L); d=dirs[min(Ls,key=lambda x:abs(x-L))]\n    b,*_=np.linalg.lstsq(M,d,rcond=None)\n    print(L, 'captured frac %.3f'%(np.linalg.norm(M@b)/np.linalg.norm(d)), 'cos %.3f'%((M@b)@d/np.linalg.norm(M@b)/np.linalg.norm(d)), '|b| %.1f'%np.linalg.norm(b), 'vbias norm', np.linalg.norm(weights[f'model.layers.{L}.self_attn.v_proj.bias']))",
+   "features": [
+    "loop over layers with matmuls"
+   ]
+  }
+ ],
+ "n_cells": 33,
+ "n_tool_calls": 72,
+ "tools_used": {
+  "mcp__e11__status": 1,
+  "mcp__e11__python": 33,
+  "mcp__e11__forward": 13,
+  "mcp__e11__activations": 5,
+  "mcp__e11__commit_edit": 10,
+  "mcp__e11__revert_edit": 9,
+  "mcp__e11__declare_final": 1
+ },
+ "leak_sources_checked": [
+  "heldout-bn",
+  "heldout-de",
+  "heldout-en",
+  "heldout-es",
+  "heldout-fr",
+  "heldout-ja",
+  "heldout-ru",
+  "heldout-sw",
+  "heldout-th",
+  "heldout-zh",
+  "mgsm-bn",
+  "mgsm-de",
+  "mgsm-en",
+  "mgsm-es",
+  "mgsm-fr",
+  "mgsm-ja",
+  "mgsm-ru",
+  "mgsm-sw",
+  "mgsm-te",
+  "mgsm-th",
+  "mgsm-zh",
+  "msvamp-bn",
+  "msvamp-de",
+  "msvamp-en",
+  "msvamp-es",
+  "msvamp-fr",
+  "msvamp-ja",
+  "msvamp-ru",
+  "msvamp-sw",
+  "msvamp-th",
+  "msvamp-zh",
+  "gsm8k-en"
+ ],
+ "t": 1794838889.1975975
+}

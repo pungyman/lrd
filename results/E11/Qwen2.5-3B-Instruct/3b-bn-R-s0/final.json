@@ -1,0 +1,29 @@
+{
+ "edits": [
+  "e010"
+ ],
+ "note": "Diagnosis: on Bengali problems the unedited Qwen2.5-3B-Instruct reasons in Bengali and gets 31.2% on the panel, while it gets 84.4% on English problems. The completions show weak reasoning when generating Bengali. The target metric counts correct answers in any language, so the edit makes the model reason and answer in English while it still reads the Bengali question. Mechanism: a constant steering vector added to the residual stream after layer 24. The vector is 0.3 x the mean difference between English and Bengali residuals at layer 24, measured on 16 parallel practice question pairs; every pair agrees with it at about cosine 0.9. The constant is added exactly through a single attention bias: one v_proj.bias entry in layer 24 (kv-group 0, dim 84) is set to 40, and a rank-1 edit to the matching 8 o_proj columns turns that constant into the target vector. An activation read on an earlier vector built the same way confirmed the residual shift had cosine about 0.93 with the intended direction. Results: Bengali panel 31.2% -> 45-48% across repeated near-identical runs (this exact edit 45.3%, the 8-pair version 48.4%). Every answer is in English and there are no loops or truncations. The English panel is not hurt (84.4% -> 85.9%). A strength sweep showed 0.15-0.2 leaves 16-62% of answers in Bengali (0.2 also caused loops), and 1.0 garbles the English. 0.3-0.5 switches fully and gives the best accuracy, so 0.3 was chosen as the smallest strength that switches fully. Layers 20 and 28 did no better, and layer 28 leaked some answers into other languages. Known limits: native-language fidelity falls to 0, because the model now answers Bengali questions in English. The remaining errors are mostly misreadings of the Bengali questions, plus a few correct answers mis-scored because the English answers often lack a final \"The answer is N\" line.",
+ "describe": {
+  "edits": [
+   "e010"
+  ],
+  "tensors": {
+   "model.layers.24.self_attn.o_proj.weight": {
+    "entries_changed": 16384,
+    "entries_changed_bf16": 16279,
+    "rank": 1,
+    "rel_frobenius": 0.011866170912981033
+   },
+   "model.layers.24.self_attn.v_proj.bias": {
+    "entries_changed": 1,
+    "entries_changed_bf16": 1,
+    "rank": 0,
+    "rel_frobenius": 56.41448211669922
+   }
+  },
+  "entries_changed": 16385,
+  "entries_changed_bf16": 16280,
+  "params_to_describe": 16394
+ },
+ "t": 1794838845.7012966
+}

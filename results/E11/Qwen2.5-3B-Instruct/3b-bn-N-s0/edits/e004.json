@@ -1,0 +1,15 @@
+{
+ "id": "e004",
+ "note": "total final norm x1.4",
+ "created": 1794843347.8623247,
+ "parts": [
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.norm.weight",
+   "kind": "sparse"
+  }
+ ]
+}

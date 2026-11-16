@@ -1,0 +1,15 @@
+{
+ "id": "e001",
+ "note": "final norm x1.75 => eff temp 0.4",
+ "created": 1794842880.0501792,
+ "parts": [
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.norm.weight",
+   "kind": "sparse"
+  }
+ ]
+}

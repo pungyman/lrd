@@ -1,0 +1,17 @@
+{
+ "model": "Qwen/Qwen2.5-3B-Instruct",
+ "engine": "vllm",
+ "panel": {
+  "bn": 128,
+  "en": 64
+ },
+ "forward_budget": 50,
+ "acts_budget": 50,
+ "max_tokens": 4096,
+ "temperature": 0.7,
+ "top_p": 0.8,
+ "top_k": 20,
+ "seed": 0,
+ "target": "R",
+ "briefing_dir": null
+}

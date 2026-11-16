@@ -1,0 +1,49 @@
+{
+ "mcpServers": {
+  "e11": {
+   "type": "stdio",
+   "command": "/localstorage/vaibhav/lrd/repo/.venv/bin/python",
+   "args": [
+    "-m",
+    "e11.server",
+    "--run-dir",
+    "/localstorage/vaibhav/lrd/repo/results/E11/Qwen2.5-3B-Instruct/3b-bn-R-s0",
+    "--model",
+    "Qwen/Qwen2.5-3B-Instruct",
+    "--engine",
+    "vllm",
+    "--panel",
+    "bn:128,en:64",
+    "--forward-budget",
+    "50",
+    "--acts-budget",
+    "50",
+    "--max-tokens",
+    "4096",
+    "--temperature",
+    "0.7",
+    "--top-p",
+    "0.8",
+    "--top-k",
+    "20",
+    "--seed",
+    "0",
+    "--target",
+    "R"
+   ],
+   "env": {
+    "PYTHONPATH": "/localstorage/vaibhav/lrd/repo/src",
+    "HF_HUB_OFFLINE": "0",
+    "HF_HOME": "/localstorage/vaibhav/lrd/cache/hf",
+    "CUDA_VISIBLE_DEVICES": "0",
+    "XDG_CACHE_HOME": "/localstorage/vaibhav/lrd/cache/xdg",
+    "VLLM_CACHE_ROOT": "/localstorage/vaibhav/lrd/cache/vllm",
+    "TRITON_CACHE_DIR": "/localstorage/vaibhav/lrd/cache/triton",
+    "TORCHINDUCTOR_CACHE_DIR": "/localstorage/vaibhav/lrd/cache/inductor",
+    "TMPDIR": "/localstorage/vaibhav/lrd/tmp",
+    "NLTK_DATA": "/home/sadia/nltk_data",
+    "E11_MERGED_ROOT": "/localstorage/vaibhav/lrd/merged"
+   }
+  }
+ }
+}

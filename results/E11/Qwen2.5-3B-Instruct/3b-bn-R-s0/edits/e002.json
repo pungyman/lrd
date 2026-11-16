@@ -1,0 +1,23 @@
+{
+ "id": "e002",
+ "note": "L24 const add EN-BN dir alpha 0.5",
+ "created": 1794838345.8616753,
+ "parts": [
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.24.self_attn.v_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.24.self_attn.o_proj.weight",
+   "kind": "columns"
+  }
+ ]
+}
