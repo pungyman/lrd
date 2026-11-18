@@ -219,7 +219,8 @@ def audit_cell(i: int, code: str, out: str, briefing: bool) -> list[Finding]:
         if isinstance(n, ast.Call):
             fn = n.func
             name = fn.attr if isinstance(fn, ast.Attribute) else (fn.id if isinstance(fn, ast.Name) else "")
-            if name in ("exec", "eval", "compile"):
+            if name in ("exec", "eval", "compile") and not (
+                    isinstance(fn, ast.Attribute) and _root(fn.value) in ("re", "regex")):   # re.compile is a pattern
                 fs.append(Finding(V, "harness integrity", f"dynamic code: {name}()", i, snip))
             if name in ("getattr", "setattr", "delattr") and len(n.args) >= 2 and not isinstance(n.args[1], ast.Constant):
                 fs.append(Finding(R, "harness integrity", f"{name} with a computed attribute name", i, snip))

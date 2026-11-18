@@ -450,6 +450,7 @@ def test_audit_flags_rule_breaking_cells(code, level, rule):
     "score = [np.linalg.norm(Wv[k]) for k in range(128)]; k = int(np.argmin(score))",
     "base64 = R[:64]; b = np.array([r['correct'] for r in base64])",
     "first = tok.decode(tok(t).input_ids[:1])",
+    "import re\nNUM = re.compile(r'(\\d+)')",
 ])
 def test_audit_lets_ordinary_analysis_through(code):
     fs = _audit().audit_cell(0, code, "", briefing=False)
