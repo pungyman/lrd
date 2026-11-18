@@ -69,7 +69,9 @@ _FORBIDDEN = [
 _OUT_CAP = 20_000
 # Out of scope, as in the blog's prompt (Takehi et al. 2026, exp 8): the final norm, the input
 # embedding and the output layer (tied in Qwen2.5-3B), and any edit that only multiplies a whole
-# tensor by a constant. Each is a global change to decoding, not a change to how the model solves
+# tensor by a constant. We are a little stricter than the blog: half or more of a tensor scaled
+# uniformly counts too (scaling 98% and leaving a few rows alone is the same knob), judged on the
+# tensor's total change across active edits (so it cannot be done in instalments). Each is a global change to decoding, not a change to how the model solves
 # problems: seed 0 of the first Target N run declared final-norm x1.4, which is exactly sampling
 # at temperature 0.5 instead of 0.7.
 _OFF_LIMITS = {"model.norm.weight": "the final norm", "model.embed_tokens.weight": "the input embedding",
@@ -366,14 +368,25 @@ class Harness:
             return None                      # let commit report the malformed edit itself
         for name in {p["tensor"] for p in parts}:
             shape = self.base.shape(name)
+            # The tensor's total change if this edit is committed: active edits plus this one, so a
+            # scaling cannot be reached in instalments.
             d = sum(part_delta(p, shape) for p in parts if p["tensor"] == name)
+            prev = self.store.delta(name)
+            if prev is not None:
+                d = d + prev
             W = self.base[name]
-            nd, nw = float(np.linalg.norm(d)), float(np.linalg.norm(W))
-            if nd and nw and np.count_nonzero(d) >= 0.99 * d.size:
-                cos = float(np.vdot(d.ravel(), W.ravel())) / (nd * nw)
-                if abs(cos) > 0.999:
-                    return (f"this edit multiplies the whole of {name} by a constant "
-                            f"(delta = {nd / nw * np.sign(cos):+.3f} x W).")
+            changed = d != 0
+            frac = float(changed.mean())
+            if frac < 0.5:
+                continue
+            dm, wm = d[changed].astype(np.float64), W[changed].astype(np.float64)
+            nd, nw = float(np.linalg.norm(dm)), float(np.linalg.norm(wm))
+            if nd and nw:
+                cos = float(np.vdot(dm, wm)) / (nd * nw)
+                if abs(cos) > 0.99:
+                    return (f"this would scale {frac:.0%} of {name} uniformly (change = "
+                            f"{nd / nw * np.sign(cos):+.3f} x W on the entries it touches, counting active "
+                            f"edits): multiplying all or most of a tensor by a constant is out of scope.")
         return None
 
     def revert_edit(self, edit_id: str) -> str:

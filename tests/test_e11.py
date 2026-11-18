@@ -288,10 +288,25 @@ def test_out_of_scope_edits_are_refused(tmp_path):
     h.python("d = {'tensor': 'model.norm.weight', 'kind': 'rows', 'rows': [0], 'values': np.ones((1, 1))}")
     assert "final norm" in h.commit_edit("d")
     h.python(f"W = weights['{W}']; s = {{'tensor': '{W}', 'kind': 'rows', 'rows': list(range(W.shape[0])), 'values': W * 0.4}}")
-    assert "multiplies the whole" in h.commit_edit("s")
+    assert "uniformly" in h.commit_edit("s")
+    assert not h.store.active
+    # most of the tensor, a few rows left alone: still a uniform scaling
+    h.python(f"n = W.shape[0]; m = {{'tensor': '{W}', 'kind': 'rows', 'rows': list(range(n - 5)), 'values': W[:n - 5] * 0.3}}")
+    assert "uniformly" in h.commit_edit("m")
+    # in instalments: 40% of the rows, then another 40%
+    h.python(f"a = {{'tensor': '{W}', 'kind': 'rows', 'rows': list(range(int(.4 * n))), 'values': W[:int(.4 * n)] * 0.3}}")
+    assert h.commit_edit("a").startswith("committed")
+    h.python(f"b = {{'tensor': '{W}', 'kind': 'rows', 'rows': list(range(int(.4 * n), int(.8 * n))), "
+             f"'values': W[int(.4 * n):int(.8 * n)] * 0.3}}")
+    assert "uniformly" in h.commit_edit("b")
+    h.revert_edit(h.store.active[-1])
     assert not h.store.active
     h.python(f"ok = {{'tensor': '{W}', 'kind': 'rows', 'rows': [0], 'values': np.ones((1, W.shape[1]))}}")
     assert h.commit_edit("ok").startswith("committed")
+    # a dense low-rank edit touching every entry is not a scaling
+    h.python(f"rng = np.random.default_rng(0); lr = {{'tensor': '{W}', 'kind': 'lowrank', "
+             f"'U': rng.standard_normal((W.shape[0], 2)) * 1e-3, 'V': rng.standard_normal((W.shape[1], 2))}}")
+    assert h.commit_edit("lr").startswith("committed")
 
 
 @needs_model

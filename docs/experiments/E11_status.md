@@ -210,7 +210,9 @@ as the record of what that setup gives.
   send-backs without a new pass) and waits out usage limits, resuming at the reset time.
   `--allow-early-finish` restores the old behaviour.
 - Out of scope, enforced by `commit_edit`: the final norm, the input embedding, the output layer,
-  and edits that multiply a whole tensor by a constant; the rules also exclude any global decoding
+  and edits that multiply a whole tensor by a constant (tightened 2026-11-18, a little beyond the
+  blog: half or more of a tensor scaled uniformly also counts, judged on the tensor's total change
+  across active edits, so it cannot be done partially or in instalments); the rules also exclude any global decoding
   change (sharper sampling, shorter answers) and the audit looks for workarounds.
 - Effort `max`. Each pass reports a noise band (2 x sqrt(gained + lost)) and the rules ask for gains
   clearly beyond it.
