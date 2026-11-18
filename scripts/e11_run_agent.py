@@ -177,17 +177,34 @@ def main():
         return json.loads((run_dir / "state.json").read_text()) if (run_dir / "state.json").exists() else {}
 
     def last_rate_limit(since: int) -> dict | None:
-        """The most recent usage-limit report written since byte offset `since`, if any."""
-        info = None
+        """The usage limit that stopped the session since byte offset `since`, if any.
+
+        Claude Code reports it two ways: a `rate_limit_event` whose status is not "allowed", and a
+        final error result whose text mentions the limit ("... usage limit reached|<reset epoch>").
+        Either counts; the reset time comes from the event, else from the text, else an hour."""
+        info, err = None, None
         with open(transcript, "rb") as f:
             f.seek(since)
             for line in f:
-                if b"rate_limit_event" in line:
-                    try:
-                        info = json.loads(line).get("rate_limit_info")
-                    except ValueError:
-                        pass
-        return info
+                try:
+                    r = json.loads(line)
+                except ValueError:
+                    continue
+                if r.get("type") == "rate_limit_event":
+                    info = r.get("rate_limit_info") or info
+                elif r.get("type") == "result" and r.get("is_error"):
+                    text = str(r.get("result", ""))
+                    if "limit" in text.lower():
+                        err = text
+        if info and info.get("status") not in (None, "allowed", "allowed_warning"):
+            return info
+        if err:
+            import re as _re
+            m = _re.search(r"\|(\d{10})", err)
+            resets = int(m.group(1)) if m else ((info or {}).get("resetsAt") or time.time() + 3600)
+            return {"status": "rejected", "resetsAt": resets, "rateLimitType": "from error text",
+                    "message": err[:200]}
+        return None
 
     # The run ends when the agent has used every forward pass and declared (as in the blog: "it
     # continues until all passes are used; then Astra makes its final choice"). Claude Code ends a
@@ -205,7 +222,7 @@ def main():
         rl = last_rate_limit(offset)
         offset = transcript.stat().st_size
         used = st.get("forward_used", 0)
-        if rl and rl.get("status") not in (None, "allowed", "allowed_warning"):
+        if rl:
             resets = rl.get("resetsAt") or (time.time() + 3600)
             wait = max(60, min(6 * 3600, resets - time.time() + 120))
             print(f"usage limit ({rl.get('rateLimitType')}); waiting {wait / 60:.0f} min until it resets", flush=True)
