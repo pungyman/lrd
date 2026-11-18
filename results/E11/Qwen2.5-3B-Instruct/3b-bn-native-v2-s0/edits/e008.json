@@ -1,0 +1,31 @@
+{
+ "id": "e008",
+ "note": "dose test: +4x (chat_bn - raw_bn) at layer 20",
+ "created": 1794987552.7563157,
+ "parts": [
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.layers.20.self_attn.v_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.20.self_attn.v_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.layers.20.self_attn.o_proj.weight",
+   "kind": "lowrank"
+  }
+ ]
+}

@@ -1,0 +1,16 @@
+{
+ "session_id": "9b8f6353-cd75-4bad-be26-b9e43b04928e",
+ "claude_version": "2.1.325 (Claude Code)",
+ "agent_model": "claude-opus-5-5",
+ "effort": "max",
+ "cwd": "/home/sadia/.e11_agent_cwd/Qwen2.5-3B-Instruct-3b-bn-native-v2-s0",
+ "full_budget": true,
+ "launches": [
+  {
+   "t": 1794984382.991763,
+   "resume": false,
+   "why": "start",
+   "rc": 0
+  }
+ ]
+}

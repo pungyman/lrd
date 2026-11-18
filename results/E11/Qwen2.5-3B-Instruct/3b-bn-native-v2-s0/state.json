@@ -1,0 +1,18 @@
+{
+ "forward_used": 50,
+ "acts_used": 5,
+ "active": [],
+ "finished": true,
+ "final": {
+  "edits": [],
+  "note": "Final state: the UNEDITED model (no active edits). Nothing I tried raised Bengali native accuracy beyond the noise of the 128-item panel, so I am not shipping any weight change. Main finding: the model can solve these problems but reasons poorly in Bengali text. Adding a constant \"English minus Bengali\" mean-residual vector at mid layers (layer 14, as an exact rank-1 v_proj/o_proj edit) lifted any-language accuracy from about 31-35% to 50-55% on the same Bengali questions, but every such answer was written in English, so native accuracy fell to about 0. I traced the language switch to a separate \"neutral-token\" language axis (measured at the question's final \"?\"), read around layers 24-28. Steering that axis alone flipped the output language and still gave the gain, and English answers scored about 55% vs about 36% for the same items in Bengali. So the gain comes from writing the chain of thought in English, not from better internal comprehension. Every edit that kept answers in Bengali scored at or below matched null perturbations (20 random-direction, bias-only and MLP-noise edits: 45.1 \u00b1 2.9 of 128). These included small-\u03b1 language steering (pre-registered test, 8 variants: 43.3, p=0.14 vs nulls), steer-then-restore sandwiches, a late Bengali push, assistant/chat-mode steering, and pushes along the neutral-token axis toward Bengali; the forced-Bengali late-push variant also degenerated into loops. The unedited run's own panel score (40) is a low draw on coin-flip items, which is why \"gained vs lost against the unedited model\" made every edit, including pure noise, look good. Error analysis shows the remaining failures are problem-setup and comprehension errors over Bengali text, plus machine-translation noise; arithmetic error rate is only 1-2%. A constant or low-rank steering edit cannot fix these without switching the output language. English is unaffected by all of this (unedited 58/64; edited and null runs 55-59). Declaring an unexplained or null-equivalent edit would add risk with zero expected benefit, so I stand behind the unmodified weights.",
+  "describe": {
+   "edits": [],
+   "tensors": {},
+   "entries_changed": 0,
+   "entries_changed_bf16": 0,
+   "params_to_describe": 0
+  },
+  "t": 1794993568.3154933
+ }
+}

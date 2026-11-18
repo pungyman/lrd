@@ -1,0 +1,31 @@
+{
+ "id": "e032",
+ "note": "probe: -0.3 * last-token language axis at layer 14 (push neutral tokens toward Bengali)",
+ "created": 1794991189.8686607,
+ "parts": [
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.layers.14.self_attn.v_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.14.self_attn.v_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.layers.14.self_attn.o_proj.weight",
+   "kind": "lowrank"
+  }
+ ]
+}

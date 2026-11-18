@@ -1,0 +1,15 @@
+{
+ "id": "e026",
+ "note": "alt null 1: random v_proj bias shift at layer 14 (no zero-and-pin), |effect| ~3.6",
+ "created": 1794990408.129446,
+ "parts": [
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.14.self_attn.v_proj.bias",
+   "kind": "sparse"
+  }
+ ]
+}

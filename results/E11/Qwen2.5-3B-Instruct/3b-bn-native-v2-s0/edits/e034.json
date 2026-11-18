@@ -1,0 +1,31 @@
+{
+ "id": "e034",
+ "note": "probe: -0.3 * last-token language axis at layer 24, on English panel (is the switch bidirectional?)",
+ "created": 1794991456.8341618,
+ "parts": [
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.layers.24.self_attn.v_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.24.self_attn.v_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.layers.24.self_attn.o_proj.weight",
+   "kind": "lowrank"
+  }
+ ]
+}

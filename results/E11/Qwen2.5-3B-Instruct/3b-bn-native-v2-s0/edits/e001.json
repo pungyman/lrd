@@ -1,0 +1,31 @@
+{
+ "id": "e001",
+ "note": "H1 test: constant steering +0.5*(mean_en - mean_bn) at layer 14 via zero-and-pin (v_proj rank1 + v bias + o_proj rank1)",
+ "created": 1794985148.3265324,
+ "parts": [
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.layers.14.self_attn.v_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.14.self_attn.v_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.layers.14.self_attn.o_proj.weight",
+   "kind": "lowrank"
+  }
+ ]
+}

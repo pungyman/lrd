@@ -1,0 +1,31 @@
+{
+ "id": "e002",
+ "note": "re-injection: -0.5*d14 at layer 24 (restore language coordinate for late layers)",
+ "created": 1794985243.8485012,
+ "parts": [
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.layers.24.self_attn.v_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.24.self_attn.v_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.layers.24.self_attn.o_proj.weight",
+   "kind": "lowrank"
+  }
+ ]
+}

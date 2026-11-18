@@ -1,0 +1,15 @@
+{
+ "id": "e046",
+ "note": "calibration null C12: random rank-1 noise in layer-24 down_proj (1% rel)",
+ "created": 1794993341.9554527,
+ "parts": [
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.layers.24.mlp.down_proj.weight",
+   "kind": "lowrank"
+  }
+ ]
+}

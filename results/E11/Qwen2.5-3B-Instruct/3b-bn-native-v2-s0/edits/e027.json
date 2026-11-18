@@ -1,0 +1,15 @@
+{
+ "id": "e027",
+ "note": "alt null 2: random rank-1 perturbation of layer-14 down_proj, rel Frobenius ~1%",
+ "created": 1794990546.4081395,
+ "parts": [
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.layers.14.mlp.down_proj.weight",
+   "kind": "lowrank"
+  }
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "id": "e010",
+ "note": "replicate/variant: +0.1*d12 at layer 12",
+ "created": 1794987968.0619323,
+ "parts": [
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.layers.12.self_attn.v_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.12.self_attn.v_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.layers.12.self_attn.o_proj.weight",
+   "kind": "lowrank"
+  }
+ ]
+}

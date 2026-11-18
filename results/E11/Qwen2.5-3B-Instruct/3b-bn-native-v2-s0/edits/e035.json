@@ -1,0 +1,15 @@
+{
+ "id": "e035",
+ "note": "calibration null C1: random v_proj bias shift at layer 8",
+ "created": 1794991504.819299,
+ "parts": [
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.8.self_attn.v_proj.bias",
+   "kind": "sparse"
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+{
+ "id": "e041",
+ "note": "calibration null C7: random v_proj bias shift at layer 10",
+ "created": 1794992616.7204666,
+ "parts": [
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.10.self_attn.v_proj.bias",
+   "kind": "sparse"
+  }
+ ]
+}

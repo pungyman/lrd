@@ -1,0 +1,15 @@
+{
+ "id": "e047",
+ "note": "calibration: English panel under random rank-1 MLP noise at layer 14",
+ "created": 1794993503.8404975,
+ "parts": [
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.layers.14.mlp.down_proj.weight",
+   "kind": "lowrank"
+  }
+ ]
+}

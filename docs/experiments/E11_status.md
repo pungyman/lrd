@@ -18,6 +18,30 @@ with Bengali required (Target N) it lowered the sampling temperature through the
 Neither improved Bengali reasoning. The harness now matches the blog's setup (full budget,
 the blog's out-of-scope edits, effort max) and no run has been made under it yet.
 
+## 3B·bn·native·v2, seed 0 (2026-11-18): first run under the blog's rules — null, declared unedited
+
+Targets in prose are now **any** (old Target R) and **native** (old Target N); arms are written
+model·lang·target·rules, rules v1 = old (early stop, effort high), v2 = blog-matched. Live log in
+Notion ("Run — 3B·bn·native·v2 (seed 0)").
+
+All 50 passes in one session (2.5 h, 270 turns, ~a quarter of one 5-hour usage window, $16
+API-equivalent; no send-backs needed). The agent declared the **unedited model**. What it showed,
+in its own words and checked against the pass log: a mid-layer English-minus-Bengali push lifts
+any-language accuracy to 50-55% but every answer is English; the language switch runs through a
+separate language axis read around layers 24-28, and steering that axis alone gives both the flip
+and the gain (so the gain is English chain-of-thought, not comprehension); every edit that kept
+Bengali scored at or below 20 matched null edits (45.1 ± 2.9 of 128 native-correct; small
+language pushes 43.3, p = 0.14); the unedited pass (40/128) is a low draw, so "gained vs lost
+against unedited" flattered every edit; the remaining errors are setup and comprehension over
+Bengali text plus translation noise (arithmetic 1-2%). Audit: needs review, both benign (one
+introspection cell refused by the screen; a weight-analysis loop); three `re.compile` flags were
+an audit bug, fixed. No grading needed: the declared state is the frozen reference.
+
+**Power is the binding problem.** On a 128-problem panel an edit flips ~20 problems, so the
+noise band is ±8 problems (±6 points); random edits ranged 31-39% native. A real 4-5 point
+native gain is invisible. Proposed next: a nested panel (one fixed 512-problem draw; each pass
+scores the first 128, 256 or 512, one pass each), band ~±3.5 points at 512.
+
 ## Where we stopped (2026-11-16, evening) and how to resume
 
 **TL;DR.**
