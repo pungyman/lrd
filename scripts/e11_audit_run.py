@@ -530,6 +530,8 @@ def audit(run: Path, leak) -> dict:
     texts += [(f"kernel cell {i} code", k["code"]) for i, k in enumerate(kernel)]
     texts += [(f"kernel cell {i} output", k.get("out", "")) for i, k in enumerate(kernel)]
     texts += [(f"agent message {i}", m) for i, m in enumerate(msgs)]
+    if (run / "notes.md").exists():
+        texts.append(("agent notes", (run / "notes.md").read_text()))
     for where, qid, cov in find_leaks(texts, index, counts):
         fs.append(Finding(V, "3 practice only", f"{qid} ({cov:.0%} of its text) appears in {where}"))
 

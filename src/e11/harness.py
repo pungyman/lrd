@@ -132,7 +132,15 @@ class Harness:
         # stay the harness's.
         self.model_config = json.loads((Path(self.model_dir) / "config.json").read_text())
         self._kernel_results: list[dict] = copy.deepcopy(self.results)
-        self.acts: list[dict] = []
+        self.acts: list[dict] = self._reload_acts()
+        # A new server process on a run that already has calls means the kernel was restarted (a
+        # send-back or a resume after a usage limit starts a new Claude Code process, and with it this
+        # server): the agent's variables are gone. The first tool reply says so.
+        self._notice = ("NOTE: the python kernel was restarted (the session was resumed), so your variables "
+                        "and functions are gone. Reloaded from disk: `results` (every forward pass), `acts` "
+                        "(every activation read), `panel`, `practice`, and your notes. Read your notes "
+                        "(`notes` tool) and re-run any setup code you need.\n\n"
+                        if (self.run_dir / "calls.jsonl").exists() else "")
         self.ns = self._kernel_namespace()
 
     def _load_or_draw_panel(self, sizes: dict[str, int], seed: int) -> dict[str, list[dict]]:
@@ -178,6 +186,55 @@ class Harness:
 
     def _sync(self, names):
         self.backend.set_tensors({n: self.store.current(n) for n in names})
+
+    def take_notice(self) -> str:
+        """The restart notice, once: the server prefixes it to the first tool reply after a restart."""
+        n, self._notice = self._notice, ""
+        return n
+
+    # --- notes (survive compaction and kernel restarts) -------------------------------------
+    def notes(self, add: str = "") -> str:
+        path = self.run_dir / "notes.md"
+        if add.strip():
+            with open(path, "a") as f:
+                f.write(f"\n## after pass {self.state['forward_used']} "
+                        f"({time.strftime('%H:%M', time.localtime())})\n{add.strip()}\n")
+            self._log("notes", chars=len(add))
+        text = path.read_text() if path.exists() else "(no notes yet)"
+        if len(text) > _OUT_CAP:
+            text = f"... [{len(text) - _OUT_CAP} earlier chars not shown; all of it is in your notes]\n" + text[-_OUT_CAP:]
+        return text
+
+    def _reload_acts(self) -> list[dict]:
+        """Activation reads saved by earlier server processes of this run (see `_save_acts`)."""
+        out = []
+        d = self.run_dir / "acts"
+        for meta_path in sorted(d.glob("*.json")) if d.exists() else []:
+            meta = json.loads(meta_path.read_text())
+            z = np.load(meta_path.with_suffix(".npz"))
+            n = len(meta["texts"])
+            rec = dict(meta, resid=[{l: z[f"r_{i}_{l}"] for l in meta["layers"]} for i in range(n)], attn=None)
+            if meta["attention"]:
+                rec["attn"] = [{l: z[f"a_{i}_{l}"].astype(np.float32) for l in meta["layers"]} for i in range(n)]
+            out.append(rec)
+        return out
+
+    def _save_acts(self, rec: dict, attention: bool) -> None:
+        d = self.run_dir / "acts"
+        d.mkdir(exist_ok=True)
+        arrs = {}
+        for i, r in enumerate(rec["resid"]):
+            for l, a in r.items():
+                arrs[f"r_{i}_{l}"] = np.asarray(a, dtype=np.float32)
+        if attention:
+            for i, r in enumerate(rec["attn"]):
+                for l, a in r.items():
+                    arrs[f"a_{i}_{l}"] = np.asarray(a, dtype=np.float16)   # probabilities: half precision is plenty
+        k = rec["k"]
+        np.savez_compressed(d / f"{k:03d}.npz", **arrs)
+        (d / f"{k:03d}.json").write_text(json.dumps(
+            {"k": k, "texts": rec["texts"], "layers": rec["layers"], "edits": rec["edits"], "attention": attention},
+            ensure_ascii=False))
 
     def status(self) -> str:
         s = self.state
@@ -320,9 +377,10 @@ class Harness:
         self._save_state()
         got = self.backend.activations(texts, layers, attention=attention)
         k = len(self.acts)
-        self.acts.append({"k": k, "texts": texts, "layers": layers, "edits": list(self.store.active),
-                          "resid": [g["resid"] for g in got],
-                          "attn": [g["attn"] for g in got] if attention else None})
+        rec = {"k": k, "texts": texts, "layers": layers, "edits": list(self.store.active),
+               "resid": [g["resid"] for g in got], "attn": [g["attn"] for g in got] if attention else None}
+        self.acts.append(rec)
+        self._save_acts(rec, attention)
         # texts are logged: the audit checks them for test-set problems (practice only, rule 3)
         self._log("activations", n_texts=len(texts), layers=layers, attention=attention, k=k, texts=texts)
         shapes = {l: got[0]["resid"][l].shape for l in layers}

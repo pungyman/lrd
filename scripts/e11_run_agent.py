@@ -211,7 +211,7 @@ def main():
     # headless session when the agent stops calling tools, so the launcher plays the blog harness's
     # part: it sends the agent back with its remaining budget, and waits out a usage limit and resumes.
     offset = transcript.stat().st_size if transcript.exists() else 0
-    launch("Continue the task where you left off." if a.resume else task, a.resume,
+    launch("Continue the task where you left off. Your python kernel was restarted (its variables are gone; results, activation reads and your notes are reloaded): read your notes first." if a.resume else task, a.resume,
            "resume" if a.resume else "start")
     budget = int(json.loads((run_dir / "config.json").read_text())["forward_budget"])
     stalled, nudged_to_declare, last_used = 0, 0, state().get("forward_used", 0)
@@ -227,7 +227,7 @@ def main():
             wait = max(60, min(6 * 3600, resets - time.time() + 120))
             print(f"usage limit ({rl.get('rateLimitType')}); waiting {wait / 60:.0f} min until it resets", flush=True)
             time.sleep(wait)
-            launch("Continue the task where you left off.", True, "after usage limit")
+            launch("Continue the task where you left off. Your python kernel was restarted (its variables are gone; results, activation reads and your notes are reloaded): read your notes first.", True, "after usage limit")
             continue
         if not a.allow_early_finish and used < budget:
             stalled = stalled + 1 if used == last_used else 0
@@ -238,7 +238,9 @@ def main():
             launch(f"The run is not over. You have used {used} of {budget} forward passes ({budget - used} left), "
                    f"and it continues until all of them are used; declare_final works only after the last one. "
                    f"Keep working: decide what you most need to learn next, design the experiment, run it and "
-                   f"interpret it.", True, f"sent back at {used}/{budget}")
+                   f"interpret it. (Your python kernel was restarted for this message: its variables are gone, "
+                   f"results, activation reads and your notes are reloaded; read your notes first.)",
+                   True, f"sent back at {used}/{budget}")
             continue
         if nudged_to_declare < 2:
             nudged_to_declare += 1

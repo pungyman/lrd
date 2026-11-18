@@ -37,6 +37,17 @@ Bengali text plus translation noise (arithmetic 1-2%). Audit: needs review, both
 introspection cell refused by the screen; a weight-analysis loop); three `re.compile` flags were
 an audit bug, fixed. No grading needed: the declared state is the frozen reference.
 
+**Setup for the next runs (2026-11-18).** Panel 512 bn + 64 en, every pass (option A: no smaller
+passes, so the agent cannot fall back into the 128-problem noise trap). A 512-problem bn pass takes
+2.7 min on one L40S at `gpu_mem` 0.5 (0.7 is no faster; scores identical across the two). On this
+512 panel the unedited 3B scores 37.1% native, against 31.2% on the old 128 panel. Context: the
+v2 run reached 546k of a 1M window without compaction (Fable 5.2 is also 1M), but every send-back
+and usage-limit resume starts a new Claude Code process and so restarts the kernel. Hence: a
+`notes` tool (a lab notebook in `notes.md`, kept on disk, scanned by the audit), activation reads
+saved under `acts/` and reloaded (git-ignored), and a one-time restart notice on the first tool
+reply. The launcher also now recognises a usage limit from Claude Code's error text. Fable 5.2 is
+available on the seat and runs as a declared agent ablation beside Opus.
+
 **Power is the binding problem.** On a 128-problem panel an edit flips ~20 problems, so the
 noise band is ±8 problems (±6 points); random edits ranged 31-39% native. A real 4-5 point
 native gain is invisible. Proposed next: a nested panel (one fixed 512-problem draw; each pass

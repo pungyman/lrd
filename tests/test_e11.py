@@ -273,6 +273,24 @@ def test_kernel_cannot_reach_or_change_what_the_tools_score(tmp_path):
 
 
 @needs_model
+def test_notes_and_activation_reads_survive_a_kernel_restart(tmp_path):
+    h = _harness(tmp_path, acts_budget=2)
+    assert "no notes yet" in h.notes()
+    assert "layer 14 push flips language" in h.notes("layer 14 push flips language")
+    h.activations(["one", "two"], [3], attention=True)
+    h.python("helper = 42")
+    h2 = _harness(tmp_path, acts_budget=2)                       # a new server process: kernel restarted
+    notice = h2.take_notice()
+    assert "kernel was restarted" in notice and h2.take_notice() == ""   # said once
+    assert "layer 14 push flips language" in h2.notes()
+    assert len(h2.acts) == 1 and h2.acts[0]["texts"] == ["one", "two"]
+    assert np.array_equal(h2.acts[0]["resid"][1][3], h.acts[0]["resid"][1][3])
+    assert np.allclose(h2.acts[0]["attn"][0][3], h.acts[0]["attn"][0][3], atol=1e-3)
+    assert "NameError" in h2.python("helper")                   # variables are gone, as the notice says
+    assert _harness(tmp_path / "fresh").take_notice() == ""     # a fresh run gets no notice
+
+
+@needs_model
 def test_declare_final_waits_for_the_whole_budget(tmp_path):
     h = _harness(tmp_path, forward_budget=2)
     h.forward("bn")

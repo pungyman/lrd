@@ -31,12 +31,13 @@ def build(h: Harness) -> MCPServer:
         "`revert_edit`, and end with `declare_final`. Budgets are enforced by the tools."))
 
     def guarded(fn, *a, **kw) -> str:
+        notice = h.take_notice()
         try:
-            return fn(*a, **kw)
+            return notice + fn(*a, **kw)
         except BudgetSpent as e:
-            return f"BUDGET SPENT: {e}"
+            return f"{notice}BUDGET SPENT: {e}"
         except RuntimeError as e:
-            return f"ERROR: {e}"
+            return f"{notice}ERROR: {e}"
 
     @srv.tool()
     def python(code: str) -> str:
@@ -101,9 +102,17 @@ def build(h: Harness) -> MCPServer:
         return guarded(h.declare_final, note)
 
     @srv.tool()
+    def notes(add: str = "") -> str:
+        """Your lab notebook, kept on disk: it survives conversation compaction and kernel restarts
+        (your python variables do not). With `add`, appends it under a heading with the current
+        pass count; always returns the notebook. Keep it current: hypotheses, what each pass
+        showed, decisions and why, and how to rebuild your key python objects. Free."""
+        return guarded(h.notes, add)
+
+    @srv.tool()
     def status() -> str:
         """Budget used, active edits, and whether the run is finished. Free."""
-        return h.status()
+        return h.take_notice() + h.status()
 
     return srv
 

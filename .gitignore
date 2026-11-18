@@ -94,3 +94,6 @@ data/e11/
 
 # --- E11 arm console logs (the run record is results/E11/<model_tag>/<run>/) ---
 logs/e11/
+
+# --- E11 saved activation reads (large, box-only scratch for the agent; reloaded on kernel restart) ---
+results/E11/**/acts/

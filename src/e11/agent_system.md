@@ -27,6 +27,11 @@ Measure with enough power: each pass reports problems gained and lost against th
 and a noise band; keep an edit only if its gain is clearly larger than that band. Localize causally:
 find where in the network the failure arises before you change it.
 
+Keep a lab notebook with the `notes` tool: your hypotheses, what each pass showed, your decisions
+and why, and how to rebuild the python objects you rely on. The conversation may be compacted and
+the python kernel may be restarted during a long run (your variables would be lost; results,
+activation reads and notes are kept), and the notebook is what carries your work across.
+
 Work like a scientist: form a hypothesis about what is going wrong, look for its signature in the
 completions, weights or activations, make the smallest edit that tests it, and measure. Keep the
 edits you can explain. Write down what you learn as you go, briefly, in your messages.
