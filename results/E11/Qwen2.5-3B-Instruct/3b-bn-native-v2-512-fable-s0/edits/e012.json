@@ -1,0 +1,55 @@
+{
+ "id": "e012",
+ "note": "H11: sharpen attention (q x1.4) of late copy heads L32h7, L31h15, L32h3, L31h8, L33h3 - more precise byte/word copying when writing Bengali",
+ "created": 1795015399.3466952,
+ "parts": [
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.32.self_attn.q_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.32.self_attn.q_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.31.self_attn.q_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.31.self_attn.q_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.33.self_attn.q_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.33.self_attn.q_proj.bias",
+   "kind": "sparse"
+  }
+ ]
+}

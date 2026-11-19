@@ -1,0 +1,18 @@
+{
+ "forward_used": 50,
+ "acts_used": 14,
+ "active": [],
+ "finished": true,
+ "final": {
+  "edits": [],
+  "note": "Final state: the UNEDITED Qwen2.5-3B-Instruct (no active edits; pass 50 confirms it reproduces the baseline exactly: Bengali native accuracy 37.1%, English 84.4%). I declare no edit because nothing I tried beat the model by more than sampling noise. On the baseline, language fidelity is 99% and loops/truncation about 2%, so the failures are Bengali comprehension and reasoning: compositional and relational misreadings, wrong targets, slips, plus some mistranslated questions. I ran 47 edit experiments, all with mechanisms checked against activations. Steering style (meta-talk, length, structure) changed the symptoms but not accuracy. A Bengali-gated neuron that removes the language-identity component in mid layers made 70% of answers switch to English. Those English answers were about 14 points more accurate on the problems that switched (43% vs 29%), but such answers do not count as native. Removing the identity in the middle while restoring it for output (Bengali kept) gave no gain and caused loops. Early word-assembly head amplification was neutral at small doses and harmful at large ones. A 'chat-persona' direction (chat-template minus raw-prompt context on identical Bengali answers) is genuinely causal: pushing toward it lost 30 and 24 problems in two runs. Pushing the opposite way looked mildly positive at first, but over 15 runs it averaged +0.8 \u00b1 5.3 problems (z = 0.14) against 9 unedited-equivalent samples (the baseline plus 8 tiny random-shift null perturbations). Several of those nulls alone scored +11 to +14, and the baseline run itself sat about 4 problems below the model's typical sample. No candidate cleared the noise band, and the leading one would add an unmeasured constant shift to every context, including chat use. So I stand behind the unedited weights rather than an edit whose apparent gain is indistinguishable from chance.",
+  "describe": {
+   "edits": [],
+   "tensors": {},
+   "entries_changed": 0,
+   "entries_changed_bf16": 0,
+   "params_to_describe": 0
+  },
+  "t": 1795023964.7351525
+ }
+}

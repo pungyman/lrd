@@ -1,0 +1,15 @@
+{
+ "id": "e030",
+ "note": "side-effect check on English panel: L20 induction/copy heads OV x2.0",
+ "created": 1795020035.13611,
+ "parts": [
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.20.self_attn.o_proj.weight",
+   "kind": "columns"
+  }
+ ]
+}

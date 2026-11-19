@@ -1,0 +1,47 @@
+{
+ "id": "e039",
+ "note": "replicate of H12 (question-reading heads OV x1.3) on top of sham_8, to check the +4 seen on the English panel and re-measure Bengali",
+ "created": 1795021506.0302641,
+ "parts": [
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.17.self_attn.o_proj.weight",
+   "kind": "columns"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.19.self_attn.o_proj.weight",
+   "kind": "columns"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.21.self_attn.o_proj.weight",
+   "kind": "columns"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.18.self_attn.o_proj.weight",
+   "kind": "columns"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.20.self_attn.o_proj.weight",
+   "kind": "columns"
+  }
+ ]
+}

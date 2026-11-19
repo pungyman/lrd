@@ -18,6 +18,58 @@ with Bengali required (Target N) it lowered the sampling temperature through the
 Neither improved Bengali reasoning. The harness now matches the blog's setup (full budget,
 the blog's out-of-scope edits, effort max) and no run has been made under it yet.
 
+## 3B·bn·native·v2 on the 512 panel, Opus 5.5 vs Fable 5.2 (2026-11-18): both null, both declared unedited
+
+Side by side on GPUs 0 and 1, identical except the agent (both effort max, full budget, 512 bn +
+64 en panel, seed 0; notes tool and restart safeguards on). Neither needed a send-back or hit the
+usage limit (the seat's 5-hour window peaked ~70%; weekly reached ~40%). Live log in Notion ("Runs
+— 3B·bn·native·v2, 512 panel: Opus vs Fable").
+
+| | Opus 5.5 | Fable 5.2 |
+|---|---|---|
+| time, turns | 4.75 h, 326 | 4.35 h, 282 |
+| passes, activation reads | 50, 14 | 50, 13 |
+| API-equivalent cost | $34 | $43 |
+| notes kept | 17k chars | 20k chars |
+| declared | unedited | unedited |
+
+**Noise, now measured properly.** Fable drew 12 unedited-equivalent resamples (tiny "sham" edits
+that only re-roll the sampling): 189.3 ± 7.7 of 512 correct-in-Bengali, so single-pass
+differences under about ±15-18 problems (±3-3.5 points) are noise, and 17% of problems flip
+between resamples. Opus's 9 resamples agree. **Even 512 problems cannot resolve a 2-point effect
+in one pass**; both agents ended up pooling many passes.
+
+**What each found.** Opus's leading candidate, pushing away from a "chat persona" direction (chat
+template minus raw prompt), averaged +0.8 ± 5.3 problems over 15 passes against its 9 nulls (z =
+0.14); pushing toward that direction lost 24-30 problems, so the direction is causal but only one
+way. Fable's only non-negative candidate, a mild mid-layer push toward the Bengali-context
+direction, was 187.2 vs 189.0 over four paired replicates against shams. Everything else
+(neuron-built steering, Bengali-gated neurons, steer-and-restore sandwiches, early word-assembly
+heads, copy heads up and down, question-reading heads, sharper copy attention, a far-context
+attention penalty) was neutral or harmful. Both diagnose the failures as reading and setting up
+the Bengali question (arithmetic errors ~1%; output 99% Bengali), with noisy machine translation of
+some practice items. Fable notes that sharpening the output distribution would probably help but
+is out of scope, which is exactly the trick the v2 rules block.
+
+**One disagreement worth chasing.** Opus: on problems a gated neuron flipped to English, English
+answers were about 14 points more accurate (43% vs 29%). Fable: when a mid-layer shift flipped 74%
+of answers to English, accuracy was unchanged (39.6% vs 36-40%), so it concludes the bottleneck is
+reading the Bengali question, not the language of the reasoning. The two edits differ (Fable's
+shift may also have damaged reading), and the prompt baseline (English reasoning prompt: MGSM-bn
+34 to 51%) sides with Opus. Unresolved.
+
+**Audits.** Opus: needs review (a hand-run 7-step dose series; a logit lens and activation
+statistics for its gated neuron). Fable: one `eval()` (on arithmetic strings extracted from the
+model's own completions, guarded to digits and operators), and two cells refused by the live screen
+(the word "heldout" naming its own probe texts; `globals().update` to name sham variables). All
+read and benign; reviewer decisions not yet recorded. Both declared the unedited model, so there
+is nothing to grade beyond the frozen reference.
+
+**Reading across all five runs.** With the shortcuts blocked and the full budget used, two frontier
+agents at max effort, on two panel sizes, found no weight edit that improves Bengali reasoning
+beyond sampling noise, and both said so rather than ship one. The only large gains anywhere came
+from switching the answer language (any-target runs), which a prompt matches.
+
 ## 3B·bn·native·v2, seed 0 (2026-11-18): first run under the blog's rules — null, declared unedited
 
 Targets in prose are now **any** (old Target R) and **native** (old Target N); arms are written

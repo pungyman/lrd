@@ -1,0 +1,23 @@
+{
+ "id": "e034",
+ "note": "side-effect check on English panel: L20 induction heads attention sharpen q x1.3",
+ "created": 1795020496.2281802,
+ "parts": [
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.20.self_attn.q_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.20.self_attn.q_proj.bias",
+   "kind": "sparse"
+  }
+ ]
+}

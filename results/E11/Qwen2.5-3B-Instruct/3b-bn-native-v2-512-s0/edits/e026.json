@@ -1,0 +1,31 @@
+{
+ "id": "e026",
+ "note": "e026: BENGALI-GATED anti-chat -4x (L21 neuron 4239, same gate as e025)",
+ "created": 1795017688.5885358,
+ "parts": [
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.21.mlp.gate_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.21.mlp.up_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.21.mlp.down_proj.weight",
+   "kind": "columns"
+  }
+ ]
+}

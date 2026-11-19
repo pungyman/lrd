@@ -1,0 +1,31 @@
+{
+ "id": "e008",
+ "note": "e008: early local heads (heads_amp) x1.20 -- replication series for e005 family",
+ "created": 1795012427.7565596,
+ "parts": [
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.0.self_attn.o_proj.weight",
+   "kind": "columns"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.1.self_attn.o_proj.weight",
+   "kind": "columns"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.2.self_attn.o_proj.weight",
+   "kind": "columns"
+  }
+ ]
+}

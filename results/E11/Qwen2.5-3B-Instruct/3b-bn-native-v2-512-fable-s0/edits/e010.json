@@ -1,0 +1,39 @@
+{
+ "id": "e010",
+ "note": "verification only: distance-dependent attention penalty B=6 on layers 10 and 16 (RoPE pair 33 minus pair 50, sink-exempt key reader)",
+ "created": 1795014891.7503183,
+ "parts": [
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.10.self_attn.k_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.10.self_attn.q_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.16.self_attn.k_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.16.self_attn.q_proj.bias",
+   "kind": "sparse"
+  }
+ ]
+}

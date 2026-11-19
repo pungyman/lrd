@@ -1,0 +1,31 @@
+{
+ "id": "e032",
+ "note": "side-effect check on English panel: Bengali word-assembly heads OV x1.5",
+ "created": 1795020309.3627155,
+ "parts": [
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.3.self_attn.o_proj.weight",
+   "kind": "columns"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.4.self_attn.o_proj.weight",
+   "kind": "columns"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.6.self_attn.o_proj.weight",
+   "kind": "columns"
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+{
+ "id": "e001",
+ "note": "L14 v_proj bias: constant shift = -(reachable part of mean(bn)-mean(en) question residual), alpha=1, |shift|=18.8 (resid norm ~63)",
+ "created": 1795007569.5353873,
+ "parts": [
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.14.self_attn.v_proj.bias",
+   "kind": "sparse"
+  }
+ ]
+}

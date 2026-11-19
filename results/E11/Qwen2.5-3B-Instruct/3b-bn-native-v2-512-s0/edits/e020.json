@@ -1,0 +1,31 @@
+{
+ "id": "e020",
+ "note": "e020: CONTROL 1 for anti-chat: constant neuron L21 #4239 with RANDOM direction (orth. to chat dir), norm 8.2 (= |3x chat|)",
+ "created": 1795016048.2586577,
+ "parts": [
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.21.mlp.gate_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.21.mlp.up_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.21.mlp.down_proj.weight",
+   "kind": "columns"
+  }
+ ]
+}

@@ -1,0 +1,23 @@
+{
+ "id": "e038",
+ "note": "sham_8: baseline replicate (unread value channel #8)",
+ "created": 1795021251.3712537,
+ "parts": [
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.layers.11.self_attn.v_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.layers.11.self_attn.o_proj.weight",
+   "kind": "lowrank"
+  }
+ ]
+}

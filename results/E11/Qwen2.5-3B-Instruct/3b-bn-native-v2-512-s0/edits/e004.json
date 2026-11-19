@@ -1,0 +1,55 @@
+{
+ "id": "e004",
+ "note": "e004 SANDWICH: e003 (L12 Bengali-gated removal of language identity, neuron 7849) + restore at L26 (neuron 137): gate on residual language dir (bn ~2-4, en<-3.5 post-norm), down=+12.5*unit(d_L26). Tests whether mid-layer 'neutral/English' processing helps while output stays Bengali.",
+ "created": 1795010765.7515647,
+ "parts": [
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.12.mlp.gate_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.12.mlp.up_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.12.mlp.down_proj.weight",
+   "kind": "columns"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.26.mlp.gate_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.26.mlp.up_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.26.mlp.down_proj.weight",
+   "kind": "columns"
+  }
+ ]
+}

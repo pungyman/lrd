@@ -1,0 +1,31 @@
+{
+ "id": "e003",
+ "note": "e003: Bengali-gated neuron at L12 MLP (neuron 7849): gate=3*g (g=bn-vs-en direction in post-norm space, orthogonal to mean dir; en tokens p<-4 -> off), up=r12/167, down=-18*unit(d_L11). Removes ~Bengali language-identity component (to ~0) for Bengali tokens only. Clean 'think-in-English' test.",
+ "created": 1795010406.1536772,
+ "parts": [
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.12.mlp.gate_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.12.mlp.up_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.12.mlp.down_proj.weight",
+   "kind": "columns"
+  }
+ ]
+}

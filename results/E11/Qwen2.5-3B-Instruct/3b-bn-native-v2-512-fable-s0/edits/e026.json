@@ -1,0 +1,31 @@
+{
+ "id": "e026",
+ "note": "H14: late copy heads (L32h7, L31h15, L32h3, L31h8, L33h3) OV x0.7 - tests reliance on byte-copying when writing Bengali",
+ "created": 1795019502.255684,
+ "parts": [
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.32.self_attn.o_proj.weight",
+   "kind": "columns"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.31.self_attn.o_proj.weight",
+   "kind": "columns"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.33.self_attn.o_proj.weight",
+   "kind": "columns"
+  }
+ ]
+}

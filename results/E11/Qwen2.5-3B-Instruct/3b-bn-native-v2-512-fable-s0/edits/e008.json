@@ -1,0 +1,15 @@
+{
+ "id": "e008",
+ "note": "H8 dose-response: scale OV output of induction/copy heads L20 h1,h3,h4,h7 by 0.6",
+ "created": 1795014124.528923,
+ "parts": [
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.20.self_attn.o_proj.weight",
+   "kind": "columns"
+  }
+ ]
+}

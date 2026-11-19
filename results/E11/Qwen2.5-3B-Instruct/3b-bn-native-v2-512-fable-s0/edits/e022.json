@@ -1,0 +1,119 @@
+{
+ "id": "e022",
+ "note": "G2 on top of sham_3 (replicate 3, arm B)",
+ "created": 1795018288.0563428,
+ "parts": [
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.layers.20.self_attn.o_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.20.self_attn.v_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.layers.21.self_attn.o_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.21.self_attn.v_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.layers.22.self_attn.o_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.22.self_attn.v_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.layers.23.self_attn.o_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.23.self_attn.v_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.layers.24.self_attn.o_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.24.self_attn.v_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.layers.25.self_attn.o_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.25.self_attn.v_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.layers.26.self_attn.o_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.26.self_attn.v_proj.bias",
+   "kind": "sparse"
+  }
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "id": "e038",
+ "note": "e038: exploratory anti-chat at L17: constant neuron (L17 #8494, r17 gate) adds -4x chat_dirs2[16] (norm 6.7)",
+ "created": 1795021497.2292352,
+ "parts": [
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.17.mlp.gate_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.17.mlp.up_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.17.mlp.down_proj.weight",
+   "kind": "columns"
+  }
+ ]
+}

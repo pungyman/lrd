@@ -1,0 +1,31 @@
+{
+ "id": "e019",
+ "note": "e019: anti-chat persona -2.5x (constant neuron L21 #4239) -- replication series",
+ "created": 1795015730.6571748,
+ "parts": [
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.21.mlp.gate_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.21.mlp.up_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.21.mlp.down_proj.weight",
+   "kind": "columns"
+  }
+ ]
+}

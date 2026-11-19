@@ -1,0 +1,439 @@
+{
+ "id": "e011",
+ "note": "H5/H10: far-context attention penalty B=2 (logit -0.4 at 800 tokens, -1.3 at 1500, -2.9 at 2500), sink-exempt, all heads, layers 4..30 - tests whether distant worked examples help or interfere",
+ "created": 1795014942.8539367,
+ "parts": [
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.4.self_attn.k_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.4.self_attn.q_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.5.self_attn.k_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.5.self_attn.q_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.6.self_attn.k_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.6.self_attn.q_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.7.self_attn.k_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.7.self_attn.q_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.8.self_attn.k_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.8.self_attn.q_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.9.self_attn.k_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.9.self_attn.q_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.10.self_attn.k_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.10.self_attn.q_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.11.self_attn.k_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.11.self_attn.q_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.12.self_attn.k_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.12.self_attn.q_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.13.self_attn.k_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.13.self_attn.q_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.14.self_attn.k_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.14.self_attn.q_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.15.self_attn.k_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.15.self_attn.q_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.16.self_attn.k_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.16.self_attn.q_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.17.self_attn.k_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.17.self_attn.q_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.18.self_attn.k_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.18.self_attn.q_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.19.self_attn.k_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.19.self_attn.q_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.20.self_attn.k_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.20.self_attn.q_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.21.self_attn.k_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.21.self_attn.q_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.22.self_attn.k_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.22.self_attn.q_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.23.self_attn.k_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.23.self_attn.q_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.24.self_attn.k_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.24.self_attn.q_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.25.self_attn.k_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.25.self_attn.q_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.26.self_attn.k_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.26.self_attn.q_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.27.self_attn.k_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.27.self_attn.q_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.28.self_attn.k_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.28.self_attn.q_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.29.self_attn.k_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.29.self_attn.q_proj.bias",
+   "kind": "sparse"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.30.self_attn.k_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.30.self_attn.q_proj.bias",
+   "kind": "sparse"
+  }
+ ]
+}

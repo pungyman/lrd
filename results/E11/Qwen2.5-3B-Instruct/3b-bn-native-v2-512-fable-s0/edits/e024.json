@@ -1,0 +1,31 @@
+{
+ "id": "e024",
+ "note": "H9 control: Bengali word-assembly heads OV x0.7 (dose-response opposite direction)",
+ "created": 1795019010.930881,
+ "parts": [
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.3.self_attn.o_proj.weight",
+   "kind": "columns"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.4.self_attn.o_proj.weight",
+   "kind": "columns"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.6.self_attn.o_proj.weight",
+   "kind": "columns"
+  }
+ ]
+}

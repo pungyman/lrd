@@ -1,0 +1,31 @@
+{
+ "id": "e025",
+ "note": "e025: BENGALI-GATED anti-chat: L21 neuron 4239, gate=3*(g21 + 2.5/c0*r_dir) (fires on Bengali-script tokens only; en/ascii tokens off), up=lam*r_dir, down=-3*chat_dirs[20]. Median bn token gets the -3x anti-chat shift.",
+ "created": 1795017435.6756487,
+ "parts": [
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.21.mlp.gate_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.21.mlp.up_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.21.mlp.down_proj.weight",
+   "kind": "columns"
+  }
+ ]
+}

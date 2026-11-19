@@ -1,0 +1,15 @@
+{
+ "id": "e007",
+ "note": "H8: scale OV output of induction/copy heads L20 h1,h3,h4,h7 by 2.0",
+ "created": 1795013883.9175577,
+ "parts": [
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.20.self_attn.o_proj.weight",
+   "kind": "columns"
+  }
+ ]
+}

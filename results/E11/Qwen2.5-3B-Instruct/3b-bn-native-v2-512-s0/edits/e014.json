@@ -1,0 +1,31 @@
+{
+ "id": "e014",
+ "note": "e014: 'chat persona' steering: constant neuron at L21 (neuron 4239) adds +4x mean(chat-template - raw-prompt) residual difference at aligned Bengali response tokens (L20, 3 pairs, cons ~0.7). Tests format/persona-mismatch hypothesis.",
+ "created": 1795014227.6501434,
+ "parts": [
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.21.mlp.gate_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.21.mlp.up_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.21.mlp.down_proj.weight",
+   "kind": "columns"
+  }
+ ]
+}

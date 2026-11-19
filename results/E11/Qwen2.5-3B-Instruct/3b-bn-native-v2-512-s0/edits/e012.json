@@ -1,0 +1,31 @@
+{
+ "id": "e012",
+ "note": "e012: e003 at HALF strength (Bengali-gated neuron 7849 at L12, down=-9*unit(d_L11)); look for intermediate regime: Bengali output kept but reasoning improved?",
+ "created": 1795013410.464607,
+ "parts": [
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.12.mlp.gate_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.12.mlp.up_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.12.mlp.down_proj.weight",
+   "kind": "columns"
+  }
+ ]
+}

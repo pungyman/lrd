@@ -1,0 +1,31 @@
+{
+ "id": "e009",
+ "note": "H9: scale OV output x1.5 of Bengali-preferring local word-assembly heads L3h1, L4h1, L4h2, L4h9, L6h11, L6h15",
+ "created": 1795014412.0573637,
+ "parts": [
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.3.self_attn.o_proj.weight",
+   "kind": "columns"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.4.self_attn.o_proj.weight",
+   "kind": "columns"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.6.self_attn.o_proj.weight",
+   "kind": "columns"
+  }
+ ]
+}

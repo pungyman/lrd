@@ -1,0 +1,23 @@
+{
+ "id": "e003",
+ "note": "H3 cue-equivalence v1: block 11 head 0 writes u11 (step-cue minus bare-cue state) at positions detected as bare \"\\n\u0989\u09a4\u09cd\u09a4\u09b0:\" cue (detector k10 on LN1 input, channel e0 of kv group 0, gain 1.5, gamma 20)",
+ "created": 1795011694.4495049,
+ "parts": [
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.layers.11.self_attn.v_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.layers.11.self_attn.o_proj.weight",
+   "kind": "lowrank"
+  }
+ ]
+}

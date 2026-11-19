@@ -1,0 +1,31 @@
+{
+ "id": "e002",
+ "note": "e002: constant-neuron steering at L21 MLP (neuron 4239 repurposed): adds -12*unit(v_perp) at all tokens, v_perp = meta/bad-trajectory minus direct/good-trajectory direction (Bengali tokens, L20, 8 within-problem pairs), orthogonalized to language direction d",
+ "created": 1795009332.1497216,
+ "parts": [
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.21.mlp.gate_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.21.mlp.up_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.21.mlp.down_proj.weight",
+   "kind": "columns"
+  }
+ ]
+}

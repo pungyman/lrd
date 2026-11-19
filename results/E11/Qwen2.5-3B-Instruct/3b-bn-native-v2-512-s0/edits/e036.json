@@ -1,0 +1,31 @@
+{
+ "id": "e036",
+ "note": "e036: 'step-by-step cue' steering: constant neuron L21 #4239 adds +4x mean(\u09a7\u09be\u09aa\u09c7 \u09a7\u09be\u09aa\u09c7 \u0989\u09a4\u09cd\u09a4\u09b0: context - \u0989\u09a4\u09cd\u09a4\u09b0:\\n context) at aligned response tokens (L20, 3 pairs, cons ~0.75)",
+ "created": 1795020984.2700412,
+ "parts": [
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.21.mlp.gate_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.21.mlp.up_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.21.mlp.down_proj.weight",
+   "kind": "columns"
+  }
+ ]
+}

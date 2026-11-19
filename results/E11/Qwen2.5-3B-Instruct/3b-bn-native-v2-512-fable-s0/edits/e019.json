@@ -1,0 +1,23 @@
+{
+ "id": "e019",
+ "note": "sham_2 (control replicate 2, arm A)",
+ "created": 1795017400.77836,
+ "parts": [
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.layers.11.self_attn.v_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.layers.11.self_attn.o_proj.weight",
+   "kind": "lowrank"
+  }
+ ]
+}

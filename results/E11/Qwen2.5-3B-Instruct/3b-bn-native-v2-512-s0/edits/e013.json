@@ -1,0 +1,31 @@
+{
+ "id": "e013",
+ "note": "e013 = e003 re-applied (Bengali-gated language-identity removal, L12 neuron 7849) for an ENGLISH-panel selectivity check (gate should be off for English)",
+ "created": 1795013983.6969063,
+ "parts": [
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.12.mlp.gate_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.12.mlp.up_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.12.mlp.down_proj.weight",
+   "kind": "columns"
+  }
+ ]
+}

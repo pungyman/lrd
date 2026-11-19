@@ -1,0 +1,31 @@
+{
+ "id": "e006",
+ "note": "e006: same heads as e005 (early local heads L0 h5,h10,h0,h9; L1 h1,h4; L2 h13,h15) amplified x1.6 (dose-response test of e005 +9)",
+ "created": 1795011551.712011,
+ "parts": [
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.0.self_attn.o_proj.weight",
+   "kind": "columns"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.1.self_attn.o_proj.weight",
+   "kind": "columns"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.2.self_attn.o_proj.weight",
+   "kind": "columns"
+  }
+ ]
+}

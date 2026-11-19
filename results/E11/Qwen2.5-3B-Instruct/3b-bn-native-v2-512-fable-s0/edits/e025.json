@@ -1,0 +1,23 @@
+{
+ "id": "e025",
+ "note": "H13: sharpen attention (q x1.3) of L20 induction/copy heads h1,h3,h4,h7 (more precise copy-target selection, no change in output magnitude)",
+ "created": 1795019287.46615,
+ "parts": [
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.20.self_attn.q_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "index",
+    "values"
+   ],
+   "tensor": "model.layers.20.self_attn.q_proj.bias",
+   "kind": "sparse"
+  }
+ ]
+}

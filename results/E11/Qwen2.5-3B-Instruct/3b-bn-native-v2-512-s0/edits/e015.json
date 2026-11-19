@@ -1,0 +1,31 @@
+{
+ "id": "e015",
+ "note": "e015: REVERSE of e014: constant neuron L21 (4239) adds -4x chat-persona direction (push toward raw completion/few-shot mode). e014 (+4x) gave net -30.",
+ "created": 1795014529.7662876,
+ "parts": [
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.21.mlp.gate_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.layers.21.mlp.up_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.layers.21.mlp.down_proj.weight",
+   "kind": "columns"
+  }
+ ]
+}
