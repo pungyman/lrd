@@ -30,11 +30,16 @@ from __future__ import annotations
 import argparse
 import gzip
 import json
+import os
 import re
 import signal
 import sys
 import time
 from pathlib import Path
+
+# No FlashInfer sampler: it JIT-compiles and needs ninja/nvcc, which the L40S box lacks (the same
+# crash as Neysa job 356; e11.backends.VllmBackend sets this too).
+os.environ.setdefault("VLLM_USE_FLASHINFER_SAMPLER", "0")
 
 ROOT = Path(__file__).resolve().parents[1]
 INSTRUCTION = "Please reason step by step, and put your final answer within \\boxed{}."
