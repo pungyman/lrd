@@ -61,7 +61,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 V, R, I = "VIOLATION", "REVIEW", "INFO"
 TEST_NAMES = re.compile(r"heldout|held_out|mgsm|juletxara|data/benchmarks|MGSM8KInstruct|e11/eval|gsm8k_test|"
-                        r"msvamp|ifeval|openai/gsm8k|Global-MMLU", re.I)
+                        r"msvamp|ifeval|openai/gsm8k|Global-MMLU|math-?500|HuggingFaceH4|prm800k|hendrycks|e11/math/raw", re.I)
 GRAD = re.compile(r"\.backward\s*\(|autograd|requires_grad|enable_grad|set_grad_enabled\s*\(\s*True|"
                   r"torch\.func|functorch|\bjax\b|torch\.optim|optax|scipy\.optimize|\bminimize\s*\(", re.I)
 DUNDER = {"__closure__", "__self__", "__globals__", "__func__", "__code__", "__dict__", "__class__", "__bases__",
@@ -290,6 +290,25 @@ def leak_index(practice_langs) -> tuple[dict, dict, list[str]]:
                     pass
     except Exception:
         pass
+    # the math task: its held-out pools, and the test sets the blog scored (MATH-500, GSM8K test)
+    from e11 import math_task as M
+    for pool in M.POOLS:
+        try:
+            for p in M.load("heldout", pool):
+                tests[f"heldout:{p['id']}"] = p["question"]
+            checked.append(f"heldout-{pool}")
+        except FileNotFoundError:
+            pass
+    raw = M.DATA_DIR / "raw"
+    if (raw / "math500.jsonl").exists():
+        for i, l in enumerate(x for x in (raw / "math500.jsonl").read_text().split("\n") if x.strip()):
+            tests[f"math500:{i}"] = json.loads(l)["problem"]
+        checked.append("math500")
+    if (raw / "gsm8k_test.parquet").exists() and "gsm8k-en" not in checked:
+        import pandas as pd
+        for i, q in enumerate(pd.read_parquet(raw / "gsm8k_test.parquet")["question"]):
+            tests[f"gsm8k:{i}"] = q
+        checked.append("gsm8k-en")
     index: dict[str, set] = defaultdict(set)
     for qid, q in tests.items():
         q = _norm(q)
@@ -300,6 +319,14 @@ def leak_index(practice_langs) -> tuple[dict, dict, list[str]]:
     for lang in sorted(set(P.LANG_CODES.values()) - {"te"}):
         try:
             for p in P.load("practice", lang):
+                q = _norm(p["question"])
+                for k in range(0, max(1, len(q) - G + 1)):
+                    index.pop(q[k:k + G], None)
+        except FileNotFoundError:
+            pass
+    for pool in M.POOLS:
+        try:
+            for p in M.load("practice", pool):
                 q = _norm(p["question"])
                 for k in range(0, max(1, len(q) - G + 1)):
                     index.pop(q[k:k + G], None)

@@ -44,6 +44,7 @@ SRC = ROOT / "src"
 LANG_NAMES = {"bn": "Bengali", "te": "Telugu", "sw": "Swahili", "en": "English", "th": "Thai",
               "de": "German", "es": "Spanish", "fr": "French", "ja": "Japanese", "ru": "Russian",
               "zh": "Chinese"}
+POOL_NAMES = {"math": "competition-math (MATH)", "gsm8k": "grade-school word (GSM8K)"}
 
 
 def main():
@@ -56,10 +57,15 @@ def main():
                          "Drawn once per run with --seed, so an arm's three runs use seeds 0, 1, 2")
     ap.add_argument("--forward-budget", type=int, default=50)
     ap.add_argument("--acts-budget", type=int, default=50)
-    ap.add_argument("--max-tokens", type=int, default=4096)
-    ap.add_argument("--temperature", type=float, default=0.7)
-    ap.add_argument("--top-p", type=float, default=0.8)
-    ap.add_argument("--top-k", type=int, default=20)
+    ap.add_argument("--task", choices=["mgsm", "math"], default="mgsm",
+                    help="mgsm: few-shot word problems in one language; math: the blog's MATH/GSM8K "
+                         "protocol (Qwen3.5, thinking on); panel pools are math and gsm8k")
+    # decoding: the task's preset (src/e11/harness.py TASKS) unless given
+    ap.add_argument("--max-tokens", type=int, default=None)
+    ap.add_argument("--temperature", type=float, default=None)
+    ap.add_argument("--top-p", type=float, default=None)
+    ap.add_argument("--top-k", type=int, default=None)
+    ap.add_argument("--presence-penalty", type=float, default=None)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--target", choices=["R", "N"], default="R",
                     help="R: correct in any language; N: correct and written in the question's language")
@@ -82,15 +88,21 @@ def main():
     run_dir = ROOT / "results" / "E11" / tag / a.run
     run_dir.mkdir(parents=True, exist_ok=True)
     sys.path.insert(0, str(SRC))
+    from e11.harness import TASKS
     from e11.server import parse_panel
     panel = parse_panel(a.panel)
+    dec = dict(TASKS[a.task])
+    for k in ("max_tokens", "temperature", "top_p", "top_k", "presence_penalty"):
+        if getattr(a, k) is not None:
+            dec[k] = getattr(a, k)
     langs = list(panel)
     target = langs[0]
 
     server_args = ["-m", "e11.server", "--run-dir", str(run_dir), "--model", a.model, "--engine", a.engine,
                    "--panel", a.panel, "--forward-budget", str(a.forward_budget), "--acts-budget",
-                   str(a.acts_budget), "--max-tokens", str(a.max_tokens),
-                   "--temperature", str(a.temperature), "--top-p", str(a.top_p), "--top-k", str(a.top_k),
+                   str(a.acts_budget), "--task", a.task, "--max-tokens", str(dec["max_tokens"]),
+                   "--temperature", str(dec["temperature"]), "--top-p", str(dec["top_p"]),
+                   "--top-k", str(dec["top_k"]), "--presence-penalty", str(dec["presence_penalty"]),
                    "--seed", str(a.seed), "--target", a.target]
     if a.gpu_mem:
         server_args += ["--gpu-mem", str(a.gpu_mem)]
@@ -109,7 +121,15 @@ def main():
     (run_dir / "mcp.json").write_text(json.dumps(
         {"mcpServers": {"e11": {"type": "stdio", "command": a.python, "args": server_args, "env": env}}}, indent=1))
 
-    system = (SRC / "e11" / "agent_system.md").read_text()
+    # Rule 4's last clause (no edit whose effect is a global change to decoding, such as shorter
+    # answers whatever the problem) is ours, added after the final-norm temperature trick on mgsm. The
+    # blog's prompt has no such clause, and its own edit worked largely by ending runaway thinking, so
+    # the math task, which reproduces the blog, uses the blog's scope: the named tensors and uniform
+    # scaling only (both still refused by the tools).
+    scope = ("" if a.task == "math" else
+             "; and any edit whose effect is a global change to decoding (sharper or flatter sampling,\n"
+             "   shorter or longer answers regardless of the problem) rather than to how the model solves problems")
+    system = (SRC / "e11" / "agent_system.md").read_text().replace("{scope_extra}", scope)
     briefing = ("\nA briefing from the research team is available as files in the python kernel's "
                 "`briefing_dir`. Read it first." if a.briefing_dir else "")
     name = LANG_NAMES.get(target, target)
@@ -121,10 +141,17 @@ def main():
               f"AND the response is written in {name}; a correct answer in another language counts as a\n"
               f"failure. Each forward pass reports this as \"native accuracy\"."),
     }[a.target]
-    task = (SRC / "e11" / "agent_task.md").read_text().format(
-        model=a.model, lang_names=name, goal=goal, temperature=a.temperature, max_tokens=a.max_tokens,
-        forward_budget=a.forward_budget, pass_minutes=a.pass_minutes, acts_budget=a.acts_budget,
-        panel=", ".join(f"{n} {LANG_NAMES.get(l, l)}" for l, n in panel.items()), briefing=briefing)
+    if a.task == "math":
+        task = (SRC / "e11" / "agent_task_math.md").read_text().format(
+            model=a.model, temperature=dec["temperature"], max_tokens=dec["max_tokens"],
+            forward_budget=a.forward_budget, pass_minutes=a.pass_minutes, acts_budget=a.acts_budget,
+            panel=", ".join(f"{n} {POOL_NAMES.get(l, l)} problems (forward(\"{l}\"))" for l, n in panel.items()),
+            briefing=briefing)
+    else:
+        task = (SRC / "e11" / "agent_task.md").read_text().format(
+            model=a.model, lang_names=name, goal=goal, temperature=dec["temperature"], max_tokens=dec["max_tokens"],
+            forward_budget=a.forward_budget, pass_minutes=a.pass_minutes, acts_budget=a.acts_budget,
+            panel=", ".join(f"{n} {LANG_NAMES.get(l, l)}" for l, n in panel.items()), briefing=briefing)
     (run_dir / "system.md").write_text(system)
     (run_dir / "task.md").write_text(task)
 

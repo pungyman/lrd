@@ -150,8 +150,9 @@ class FakeEngine:
     def set_tensors(self, tensors):
         self.pushed.append({k: v.copy() for k, v in tensors.items()})
 
-    def generate(self, prompts, *, max_tokens, temperature=0.0, top_p=1.0, top_k=0, seeds=None):
-        self.calls.append({"temperature": temperature, "top_p": top_p, "top_k": top_k, "seeds": seeds})
+    def generate(self, prompts, *, max_tokens, temperature=0.0, top_p=1.0, top_k=0, seeds=None, **kw):
+        self.calls.append({"temperature": temperature, "top_p": top_p, "top_k": top_k, "seeds": seeds,
+                           "max_tokens": max_tokens, "prompts": prompts, **kw})
         text = self.text(len(self.calls)) if callable(self.text) else self.text
         return [{"text": text, "token_ids": [1, 2, 3], "prompt_tokens": 9} for _ in prompts]
 
@@ -496,3 +497,90 @@ def test_audit_spots_a_strength_sweep(tmp_path):
     store.commit([{"tensor": "a", "kind": "rows", "rows": [0], "values": np.ones((1, 5))}])
     calls = [{"tool": "commit_edit", "id": i} for i in ("e001", "e002", "e003", "e004")]
     assert A.edit_chains(tmp_path, calls) == [["e001", "e002", "e003"]]
+
+
+# --- math task (the blog's Experiment 8 protocol) -----------------------------------------------
+
+def test_math_answer_is_the_last_box_after_the_thinking():
+    from e11.math_task import answer_text, is_correct, last_boxed, score_item
+    text = "<think>maybe \\boxed{3}? no</think>So the answer is \\boxed{\\frac{1}{2}}."
+    assert last_boxed(answer_text(text)) == "\\frac{1}{2}"
+    assert last_boxed("\\boxed{\\{1, 2\\}} and \\boxed{x^{2}}") == "x^{2}"       # brace-matched
+    assert last_boxed("\\boxed{unclosed") is None
+    assert is_correct("0.5", "\\frac{1}{2}") and not is_correct("2", "\\frac{1}{2}")
+    r = score_item(text, [1] * 10, max_tokens=10, gold="0.5", finish_reason="stop")
+    assert r["correct"] and r["native_correct"] and not r["truncated"] and r["closed_think"]
+    cut = score_item("<think>still going", [1] * 10, max_tokens=10, gold="1", finish_reason="length")
+    assert cut["truncated"] and cut["pred"] is None and not cut["correct"]
+
+
+def test_math_verdict_holds_off_the_main_thread():
+    # math-verify's own timeout uses SIGALRM, which a worker thread may not set; the MCP server may
+    # call the scorer from one, where every item would otherwise score wrong
+    import threading
+    from e11.math_task import is_correct
+    got = []
+    t = threading.Thread(target=lambda: got.append(is_correct("\\frac{2}{4}", "0.5")))
+    t.start()
+    t.join()
+    assert got == [True]
+
+
+needs_math = pytest.mark.skipif(
+    _snapshot() is None or not (ROOT / "data/e11/math/practice_math.jsonl").exists(),
+    reason="needs cached Qwen2.5-1.5B and data/e11/math (scripts/e11_prepare_math.py)")
+
+
+@needs_math
+def test_math_task_uses_the_blog_protocol(tmp_path):
+    from e11.math_task import INSTRUCTION
+    eng = FakeEngine(text="<think>ok</think>\\boxed{1}")
+    h = _harness(tmp_path, task="math", panel={"math": 3, "gsm8k": 2}, max_tokens=None, backend=eng)
+    assert h.cfg["max_tokens"] == 32768 and h.cfg["thinking"] and h.cfg["presence_penalty"] == 1.5
+    for p in h.panel["math"]:
+        p["answer"] = "1"
+    out = h.forward("math")
+    c = eng.calls[0]
+    assert (c["temperature"], c["top_p"], c["top_k"], c["presence_penalty"], c["thinking"]) == (0.6, 0.95, 20, 1.5, True)
+    assert c["prompts"][0] == h.panel["math"][0]["question"] + "\n" + INSTRUCTION
+    assert "TARGET accuracy 1.000" in out and "cut at the 32768-token cap" in out
+    assert h.python("prompt_for(panel['gsm8k'][0])").strip().endswith("\\boxed{}.'")
+    assert "REFUSED" in h.python("open('data/e11/math/raw/math500.jsonl')")
+    with pytest.raises(ValueError):
+        _harness(tmp_path / "n", task="math", panel={"math": 3}, target="N")
+
+
+@needs_model
+def test_mgsm_runs_send_the_engine_nothing_new(tmp_path):
+    # the math task's options reach the engine only when set, so MLX and old runs see no change
+    h = _harness(tmp_path)
+    h.forward("bn")
+    assert "presence_penalty" not in h.backend.calls[0] and "thinking" not in h.backend.calls[0]
+
+
+@needs_model
+def test_a_run_made_before_the_math_task_still_resumes(tmp_path):
+    _harness(tmp_path)
+    cfg = json.loads((tmp_path / "config.json").read_text())
+    for k in ("task", "presence_penalty", "thinking"):
+        cfg.pop(k)
+    (tmp_path / "config.json").write_text(json.dumps(cfg))
+    _harness(tmp_path)                                  # no "different config" error
+
+
+@needs_model
+def test_parts_text_generation_never_runs_are_refused(tmp_path):
+    h = _harness(tmp_path)
+    for name, why in (("model.language_model.norm.weight", "final norm"), ("mtp.fc.weight", "multi-token"),
+                      ("model.visual.blocks.0.attn.qkv.weight", "vision encoder"),
+                      ("model.language_model.embed_tokens.weight", "input embedding")):
+        h.python(f"d = {{'tensor': '{name}', 'kind': 'rows', 'rows': [0], 'values': np.ones((1, 4))}}")
+        assert why in h.commit_edit("d")
+
+
+def test_attention_layers_of_a_hybrid_model():
+    from e11.backends import attention_layers
+    hybrid = {"text_config": {"num_hidden_layers": 8,
+                              "layer_types": ["linear_attention"] * 3 + ["full_attention"] + ["linear_attention"] * 3 + ["full_attention"]}}
+    assert attention_layers(hybrid) == [3, 7]
+    assert attention_layers({"num_hidden_layers": 3}) == [0, 1, 2]

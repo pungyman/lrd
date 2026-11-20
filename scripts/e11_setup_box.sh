@@ -10,7 +10,7 @@
 #
 # Idempotent: rerunning skips what is already there. What it does, in order:
 #   1. a venv at .venv with vLLM (which brings its own CUDA torch), this repo, and mcp;
-#   2. the E11 practice / held-out splits, checked byte-for-byte against the Mac's
+#   2. the E11 practice / held-out splits (MGSM task, and the math task's MATH / GSM8K pools), checked byte-for-byte against the Mac's
 #      (scripts/e11_splits.sha256): an arm's runs must see the same problems on every box;
 #   3. the model snapshot and the MGSM few-shot exemplars into the HF cache;
 #   4. that the `claude` CLI is installed and logged in (a run is a headless `claude -p`).
@@ -36,6 +36,7 @@ pipi -e . "mcp>=2.3" pytest "lm-eval[ifeval]"   # lm-eval: IFEval's checker (e11
 .venv/bin/python -c "import vllm, torch, transformers, mcp; print('vllm', vllm.__version__, '| torch', torch.__version__, '| transformers', transformers.__version__, '| cuda', torch.cuda.is_available(), torch.cuda.device_count(), 'GPUs')"
 
 [ -f data/e11/splits.json ] || .venv/bin/python scripts/e11_prepare_practice.py
+[ -f data/e11/math/splits.json ] || .venv/bin/python scripts/e11_prepare_math.py   # the math task's pools
 sha256sum -c --quiet scripts/e11_splits.sha256 \
   && echo "splits: identical to the Mac's" \
   || { echo "ERROR: data/e11 splits differ from the Mac's; do not run until this is understood"; exit 1; }

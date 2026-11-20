@@ -58,7 +58,7 @@ def build(h: Harness) -> MCPServer:
     @srv.tool()
     def forward(lang: str) -> str:
         """Run the CURRENT edited model on this run's fixed panel of practice problems in `lang`
-        and score it. Costs one forward pass. The panel is the same problems on every pass, and
+        (a language code, or a problem pool such as "math" / "gsm8k" on the math task) and score it. Costs one forward pass. The panel is the same problems on every pass, and
         each problem is sampled with the same random seed every time, so a change between passes
         comes from your edits; once an unedited pass exists, the result also reports how many
         problems your current edit gained and lost against it on the target metric. Returns the
@@ -150,10 +150,14 @@ def main(argv=None):
     ap.add_argument("--panel", required=True, help="fixed panel sizes, e.g. bn:128,en:64 (first = target)")
     ap.add_argument("--forward-budget", type=int, default=50)
     ap.add_argument("--acts-budget", type=int, default=50)
-    ap.add_argument("--max-tokens", type=int, default=4096)
-    ap.add_argument("--temperature", type=float, default=0.7)
-    ap.add_argument("--top-p", type=float, default=0.8)
-    ap.add_argument("--top-k", type=int, default=20)
+    ap.add_argument("--task", choices=["mgsm", "math"], default="mgsm",
+                    help="mgsm: few-shot word problems in one language; math: the blog's MATH/GSM8K protocol")
+    # decoding: the task's preset (harness.TASKS) unless given
+    ap.add_argument("--max-tokens", type=int, default=None)
+    ap.add_argument("--temperature", type=float, default=None)
+    ap.add_argument("--top-p", type=float, default=None)
+    ap.add_argument("--top-k", type=int, default=None)
+    ap.add_argument("--presence-penalty", type=float, default=None)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--target", choices=["R", "N"], default="R",
                     help="R: correct in any language; N: correct and in the question's language")
@@ -168,8 +172,9 @@ def main(argv=None):
         kw["gpu_memory_utilization"] = a.gpu_mem
     with stdout_to_stderr():
         h = Harness(a.run_dir, model=a.model, engine=a.engine, panel=parse_panel(a.panel),
-                    forward_budget=a.forward_budget, acts_budget=a.acts_budget,
+                    forward_budget=a.forward_budget, acts_budget=a.acts_budget, task=a.task,
                     max_tokens=a.max_tokens, temperature=a.temperature, top_p=a.top_p, top_k=a.top_k,
+                    presence_penalty=a.presence_penalty,
                     seed=a.seed, target=a.target, full_budget=not a.allow_early_finish,
                     briefing_dir=a.briefing_dir, backend_kw=kw)
     build(h).run("stdio")

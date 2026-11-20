@@ -21,6 +21,12 @@ pass to pass, but not per item. The Mac is for pilots; counted runs use vLLM.
 Both return, per prompt, the decoded text and generated token ids. Activations (residual stream,
 and optionally attention probabilities) are read with a manual layer loop over the engine's own
 modules (MLX) or a HF eager-attention copy kept in sync with the edits (GPU).
+
+Qwen3.5 (the math task, `math_task`) is a vision-language checkpoint whose text model lives under
+`model.language_model` and mixes linear-attention blocks (Gated DeltaNet) with one softmax-attention
+block in four. vLLM serves it from the same HF names (its loader maps them); the HF copy is the
+checkpoint's own class, so its parameter names are the checkpoint's; attention probabilities exist
+only for the softmax blocks (`attention_layers`). Only the vLLM engine runs it; MLX is Qwen2-only.
 """
 from __future__ import annotations
 
@@ -34,9 +40,28 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 
-def chat_wrap(tok, prompts: list[str]) -> list[str]:
+def chat_wrap(tok, prompts: list[str], thinking: bool = False) -> list[str]:
     from corpus import build_chat_inputs
-    return build_chat_inputs(tok, prompts, enable_thinking=False)
+    return build_chat_inputs(tok, prompts, enable_thinking=thinking)
+
+
+def text_config(cfg: dict) -> dict:
+    """The language model's config: nested under `text_config` in vision-language checkpoints."""
+    return cfg.get("text_config", cfg)
+
+
+def attention_layers(cfg: dict) -> list[int]:
+    """Blocks with softmax attention (all of them, except in hybrids such as Qwen3.5)."""
+    tc = text_config(cfg)
+    types = tc.get("layer_types")
+    return ([i for i, t in enumerate(types) if t == "full_attention"] if types
+            else list(range(tc["num_hidden_layers"])))
+
+
+def hf_text_model(hf):
+    """The decoder stack (`.layers`, `.norm`, `.rotary_emb`) of a HF model, plain or vision-language."""
+    m = hf.model
+    return getattr(m, "language_model", m)
 
 
 class MlxBackend:
@@ -58,7 +83,10 @@ class MlxBackend:
         mx.eval(self.model.parameters())
 
     def generate(self, prompts: list[str], *, max_tokens: int, temperature: float = 0.0,
-                 top_p: float = 1.0, top_k: int = 0, seeds: list[int] | None = None) -> list[dict]:
+                 top_p: float = 1.0, top_k: int = 0, seeds: list[int] | None = None,
+                 presence_penalty: float = 0.0, thinking: bool = False) -> list[dict]:
+        if presence_penalty or thinking:
+            raise NotImplementedError("the MLX engine runs the mgsm task only (no presence penalty, thinking off)")
         import mlx.core as mx
         from mlx_lm.generate import batch_generate
         from mlx_lm.sample_utils import make_sampler
@@ -122,18 +150,23 @@ class VllmBackend:
     engine = "vllm"
 
     def __init__(self, model_dir: str, *, max_model_len: int = 8192, gpu_memory_utilization: float = 0.5,
-                 hf_activations: bool = True):
+                 hf_activations: bool = True, enforce_eager: bool = True):
         # Each found by a crash on Neysa (E11_status.md). setdefault, so a job can still override.
         # No FlashInfer sampler: it JIT-compiles and needs ninja/nvcc, absent on most boxes (job 356).
         os.environ.setdefault("VLLM_USE_FLASHINFER_SAMPLER", "0")
         # In-process engine core: `resolve_inner_model` and `load_weights` must reach the real module.
         os.environ.setdefault("VLLM_ENABLE_V1_MULTIPROCESSING", "0")
         # vLLM's start-up logging is kept off stdout by `server.main` (stdout is the MCP channel).
+        import json
         from vllm import LLM
         from vllm_backend import resolve_inner_model
+        self.config = json.loads((Path(model_dir) / "config.json").read_text())
+        # A vision-language checkpoint run on text: no image/video inputs, so vLLM reserves no memory
+        # for the vision encoder's profiling.
+        mm = {"limit_mm_per_prompt": {"image": 0, "video": 0}} if "vision_config" in self.config else {}
         self.llm = LLM(model=model_dir, dtype="bfloat16", max_model_len=max_model_len,
-                       gpu_memory_utilization=gpu_memory_utilization, enforce_eager=True,
-                       enable_prefix_caching=True)
+                       gpu_memory_utilization=gpu_memory_utilization, enforce_eager=enforce_eager,
+                       enable_prefix_caching=True, **mm)
         self.tok = self.llm.get_tokenizer()
         self._inner = resolve_inner_model(self.llm)
         self._hf = None
@@ -155,7 +188,8 @@ class VllmBackend:
             pass
 
     def generate(self, prompts: list[str], *, max_tokens: int, temperature: float = 0.0,
-                 top_p: float = 1.0, top_k: int = 0, seeds: list[int] | None = None) -> list[dict]:
+                 top_p: float = 1.0, top_k: int = 0, seeds: list[int] | None = None,
+                 presence_penalty: float = 0.0, thinking: bool = False) -> list[dict]:
         from vllm import SamplingParams
         # Job 361: with prefix caching on, two unedited passes agreed on 16% of completions; cleared
         # before every pass (job 362: 100%). Also cleared on every weight change in `set_tensors`.
@@ -163,10 +197,12 @@ class VllmBackend:
         seeds = seeds or [0] * len(prompts)
         kw = {"top_k": top_k} if top_k > 0 else {}
         sps = [SamplingParams(max_tokens=max_tokens, temperature=temperature, top_p=top_p,
-                              repetition_penalty=1.0, seed=sd, **kw) for sd in seeds]
-        outs = self.llm.generate(chat_wrap(self.tok, prompts), sps, use_tqdm=False)
+                              repetition_penalty=1.0, presence_penalty=presence_penalty, seed=sd, **kw)
+               for sd in seeds]
+        outs = self.llm.generate(chat_wrap(self.tok, prompts, thinking), sps, use_tqdm=False)
         return [{"text": o.outputs[0].text, "token_ids": list(o.outputs[0].token_ids),
-                 "prompt_tokens": len(o.prompt_token_ids)} for o in outs]
+                 "prompt_tokens": len(o.prompt_token_ids), "finish_reason": o.outputs[0].finish_reason}
+                for o in outs]
 
     def _hf_set(self, tensors):
         import torch
@@ -186,10 +222,8 @@ class VllmBackend:
         does and what a fused attention kernel effectively computes, and it costs memory only for
         the layers asked for, where `output_attentions` materialises every layer."""
         import torch
-        from transformers import AutoModelForCausalLM
         if self._hf is None:
-            self._hf = AutoModelForCausalLM.from_pretrained(
-                self._hf_dir, dtype=torch.bfloat16, attn_implementation="sdpa").cuda().eval()
+            self._hf = load_hf(self._hf_dir, self.config)
             if self._pending:
                 self._hf_set(self._pending)
                 self._pending = {}
@@ -198,19 +232,23 @@ class VllmBackend:
         # and a raw one everywhere else, and disagree with the MLX engine (measured: 1.2-3.0 relative
         # error at layer 27 of Qwen2.5-1.5B, against 0.2% with hooks).
         cap: dict[int, object] = {}
-        blocks = self._hf.model.layers
+        cap_in: dict[int, object] = {}
+        blocks = hf_text_model(self._hf).layers
         hooks = [blocks[l].register_forward_hook(
             lambda m, i, o, l=l: cap.__setitem__(l, o[0] if isinstance(o, tuple) else o)) for l in layers]
+        if attention:   # each block's input, for the attention recompute
+            hooks += [blocks[l].register_forward_pre_hook(
+                lambda m, a, kw, l=l: cap_in.__setitem__(l, a[0] if a else kw["hidden_states"]), with_kwargs=True)
+                for l in layers]
         out = []
         try:
             with torch.no_grad():
                 for t in texts:
                     ids = self.tok(t, return_tensors="pt").input_ids.to(self._hf.device)
-                    # hidden_states[l] is block l's INPUT for every l (only the final entry is normed)
-                    o = self._hf(ids, output_hidden_states=attention)
+                    self._hf(input_ids=ids)
                     got = {"resid": {l: cap[l][0].float().cpu().numpy() for l in layers}, "attn": {}}
                     if attention:
-                        got["attn"] = {l: _hf_attn_probs(self._hf, l, o.hidden_states[l]) for l in layers}
+                        got["attn"] = {l: _hf_attn_probs(self._hf, l, cap_in[l]) for l in layers}
                     out.append(got)
         finally:
             for h in hooks:
@@ -218,23 +256,49 @@ class VllmBackend:
         return out
 
 
-def _hf_attn_probs(hf, layer: int, h_in) -> np.ndarray:
-    """Attention probabilities of one HF Qwen2 block from its input residual `h_in` [1, L, d]:
-    [heads, L, L], scores in fp32. Mirrors `_mlx_attn_probs`."""
+def load_hf(model_dir: str, config: dict):
+    """The checkpoint's own HF class (named in its config), so parameter names are the checkpoint's:
+    `Qwen2ForCausalLM` for Qwen2.5, `Qwen3_5ForConditionalGeneration` for Qwen3.5."""
     import torch
-    from transformers.models.qwen2.modeling_qwen2 import apply_rotary_pos_emb
-    blk, c = hf.model.layers[layer], hf.config
+    import transformers
+    cls = getattr(transformers, config["architectures"][0])
+    return cls.from_pretrained(model_dir, dtype=torch.bfloat16, attn_implementation="sdpa").cuda().eval()
+
+
+def _hf_qk(hf, layer: int, h_in):
+    """Block `layer`'s rotated queries and keys [1, heads, L, hd] (keys not yet shared across the
+    query groups) from its input residual `h_in`, exactly as the block computes them: Qwen2's plain
+    projections, or Qwen3.5's gated query (q_proj emits query and gate per head), per-head q/k norms
+    and partial rotary embedding. Also returns the normed block input and the block."""
+    import sys as _sys
+    import torch
+    tm = hf_text_model(hf)
+    blk = tm.layers[layer]
     a = blk.self_attn
-    nh, nkv = c.num_attention_heads, c.num_key_value_heads
-    hd = getattr(c, "head_dim", None) or c.hidden_size // nh
+    hd = a.head_dim
     x = blk.input_layernorm(h_in)
     L = x.shape[1]
-    q = a.q_proj(x).view(1, L, nh, hd).transpose(1, 2)
-    k = a.k_proj(x).view(1, L, nkv, hd).transpose(1, 2)
-    cos, sin = hf.model.rotary_emb(x, torch.arange(L, device=x.device)[None])
-    q, k = apply_rotary_pos_emb(q, k, cos, sin)
-    k = k.repeat_interleave(nh // nkv, dim=1)                   # grouped-query: share kv heads
-    s = (q.float() @ k.float().transpose(-1, -2)) * hd ** -0.5
+    if hasattr(a, "q_norm"):            # Qwen3.5
+        q, _gate = torch.chunk(a.q_proj(x).view(1, L, -1, hd * 2), 2, dim=-1)
+        q = a.q_norm(q).transpose(1, 2)
+        k = a.k_norm(a.k_proj(x).view(1, L, -1, hd)).transpose(1, 2)
+    else:
+        q = a.q_proj(x).view(1, L, -1, hd).transpose(1, 2)
+        k = a.k_proj(x).view(1, L, -1, hd).transpose(1, 2)
+    cos, sin = tm.rotary_emb(x, torch.arange(L, device=x.device)[None])
+    rope = _sys.modules[type(a).__module__].apply_rotary_pos_emb   # the model's own (partial) RoPE
+    q, k = rope(q, k, cos, sin)
+    return q, k, x, blk
+
+
+def _hf_attn_probs(hf, layer: int, h_in) -> np.ndarray:
+    """Attention probabilities of one HF softmax-attention block from its input residual `h_in`
+    [1, L, d]: [heads, L, L], scores in fp32. Mirrors `_mlx_attn_probs`."""
+    import torch
+    q, k, x, blk = _hf_qk(hf, layer, h_in)
+    L, hd = x.shape[1], q.shape[-1]
+    k = k.repeat_interleave(q.shape[1] // k.shape[1], dim=1)    # grouped-query: share kv heads
+    s = (q.float() @ k.float().transpose(-1, -2)) * getattr(blk.self_attn, "scaling", hd ** -0.5)
     s = s + torch.triu(torch.full((L, L), float("-inf"), device=x.device), diagonal=1)
     return torch.softmax(s, dim=-1)[0].cpu().numpy()
 

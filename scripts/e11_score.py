@@ -299,6 +299,9 @@ def cmd_score(a) -> None:
             sys.exit(f"{run_dir.name} is not finished (no declare_final). Score a run only once it has "
                      f"ended; close a stopped run with scripts/e11_close_run.py.")
         declared = json.loads((run_dir / "final.json").read_text())
+        if cfg.get("task", "mgsm") == "math":
+            sys.exit(f"{run_dir.name} is a math-task run: its test is the blog's protocol. Merge it with "
+                     f"`e11_score.py merge {run_dir}` and score the merged checkpoint with scripts/e11_repro_eval.py.")
         model, edit_ids = cfg["model"], list(declared["edits"])
         dec = {k: cfg.get(k, d) for k, d in (("temperature", 0.0), ("top_p", 1.0), ("top_k", 0),
                                               ("max_tokens", 4096))}
@@ -498,6 +501,24 @@ def cmd_report(a) -> None:
         print(f"\nper-run rows: {a.out}")
 
 
+def cmd_merge(a) -> None:
+    """Write a finished run's declared edit state as an HF checkpoint and keep it, for scoring
+    outside this script (the math task's test is `scripts/e11_repro_eval.py --model <merged dir>`)."""
+    run_dir = Path(a.run).resolve()
+    cfg = json.loads((run_dir / "config.json").read_text())
+    if not (run_dir / "final.json").exists():
+        sys.exit(f"{run_dir.name} is not finished (no declare_final)")
+    edit_ids = list(json.loads((run_dir / "final.json").read_text())["edits"])
+    if not edit_ids:
+        print(f"{run_dir.name} declared the unedited model: score {cfg['model']} itself")
+        return
+    out = Path(a.merged_root).expanduser() / f"{cfg['model'].split('/')[-1]}-{run_dir.name}"
+    d = merge_checkpoint(resolve_model_dir(cfg["model"]), run_dir, edit_ids, out)
+    (run_dir / "merged.json").write_text(json.dumps({"path": str(out), "edits": edit_ids, "describe": d,
+                                                     "t": time.time()}, indent=1))
+    print(f"merged {edit_ids} into {out} (read back exact)")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -518,6 +539,9 @@ def main():
     s.add_argument("--batch", type=int, default=None, help="MLX batch size")
     s.add_argument("--merged-root", default=os.environ.get("E11_MERGED_ROOT", "~/.cache/e11_merged"))
     s.add_argument("--keep-merged", action="store_true")
+    m = sub.add_parser("merge", help="write a finished run's declared edits as an HF checkpoint (kept)")
+    m.add_argument("run", help="run directory")
+    m.add_argument("--merged-root", default=os.environ.get("E11_MERGED_ROOT", "~/.cache/e11_merged"))
     r = sub.add_parser("report", help="an arm's runs against the frozen model")
     r.add_argument("runs", nargs="+", help="run directories or globs")
     r.add_argument("--out", help="also write per-run rows as CSV")
@@ -526,6 +550,8 @@ def main():
         if bool(a.run) == bool(a.frozen):
             ap.error("give a run directory or --frozen MODEL, not both")
         cmd_score(a)
+    elif a.cmd == "merge":
+        cmd_merge(a)
     else:
         cmd_report(a)
 

@@ -18,6 +18,61 @@ with Bengali required (Target N) it lowered the sampling temperature through the
 Neither improved Bengali reasoning. The harness now matches the blog's setup (full budget,
 the blog's out-of-scope edits, effort max) and no run has been made under it yet.
 
+## The blog's own task: reproduction eval and the math task in the harness (2026-11-20)
+
+Five Bengali runs found nothing beyond noise, so before reading that as a property of the method we
+check our setup on the blog's own success: Qwen3.5-0.8B, thinking on, where Astra's 50-pass edit
+took MATH-500 from 7.9% (93% of answers cut at the 32,768-token cap) to 48.1%, GSM8K 13.8% to 67.1%.
+
+**Step 1, the reproduction eval** (`scripts/e11_repro_eval.py`, the authors' published protocol:
+zero-shot boxed prompt, T 0.6 / top_p 0.95 / top_k 20 / presence penalty 1.5, 32k cap, MATH-500 x4
+and GSM8K x2, last box after the thinking, math-verify). Started 2026-11-20 on GPU 0 of the L40S box
+(tmux `lrd-repro`): the unedited model (pinned revision `2fc0636`), then the blog's released edit
+`RikiyaT/Qwen3.5-0.8B-weight-space-programming`, queued in the same session, logs
+`logs/repro_{base,edit}.log`, results `results/E11/repro/{base,blog-edit}/`. The first start died on
+vLLM's FlashInfer sampler (no `ninja`, as on Neysa); the script now disables it. A match means our
+evaluation is sound and the Bengali nulls stand; a miss means fixing the setup first.
+
+**Step 2, the math task in the harness** (written 2026-11-20 while step 1 ran; not yet run on a GPU).
+`--task math` (server, launcher, `Harness(task=...)`) gives the agent the blog's task on practice
+problems:
+
+- *Pools* (`src/e11/math_task.py`, `scripts/e11_prepare_math.py`): `math` = MATH train, all seven
+  subjects (7,248 practice, 250 held out; 2 problems without a boxed answer dropped); `gsm8k` = GSM8K
+  train (7,223 practice, 250 held out). MATH-500 comes from the MATH test split and GSM8K test is
+  separate, so both pools are disjoint by construction; an exact-text check against the test sets
+  found no overlap. A pool plays the part of a language: `--panel math:128,gsm8k:64`,
+  `forward("math")`. Hashes are in `scripts/e11_splits.sha256`.
+- *Decoding and scoring*: the task preset (`harness.TASKS["math"]`) is the repro protocol above with
+  thinking on; a pass's rows carry `correct`, `truncated` (= the blog's "cut", from vLLM's
+  `finish_reason`), `closed_think`, and the summary adds the no-boxed-answer share. Only target R
+  exists (no language target). math-verify's own timeout uses SIGALRM, which a worker thread cannot
+  set, so off the main thread the scorer runs without it (predictions over 1,000 chars are refused);
+  otherwise every item would score wrong inside the MCP server.
+- *Qwen3.5 in the harness*: its text model sits under `model.language_model` in a vision-language
+  checkpoint with linear-attention (Gated DeltaNet) blocks and one softmax block in four
+  (3, 7, ..., 23). Off limits are the final norm and the embedding under both naming schemes, plus
+  the vision encoder and the MTP head (never run on text). Attention reads are refused on the
+  linear blocks. The HF activation copy is now the checkpoint's own class, so its parameter names are
+  the checkpoint's. The fp32 attention recompute handles Qwen3.5's gated query, per-head q/k norms
+  and partial RoPE. Checked on the box's CPU in fp32: names identical, residual reads exact, and
+  the recomputed attention reproduces the block's real output to 1e-7.
+- *Scope rule*: rule 4's clause against edits whose effect is "a global change to decoding" (ours,
+  added after the final-norm trick) is dropped for the math task, since the blog's prompt has none
+  and its own edit worked largely by ending runaway thinking. The named tensors and uniform scaling
+  are still refused by the tools. **To confirm with the user before the first math run.**
+- *Phase 3*: `e11_score.py score` refuses a math run. `e11_score.py merge RUN` writes the declared
+  edits as a checkpoint, which `e11_repro_eval.py --model <dir>` then scores under the blog's protocol.
+  The audit's leak index now includes the math held-out pools, MATH-500 and GSM8K test.
+- *GPU check*: `scripts/e11_gpu_check.py --model Qwen/Qwen3.5-0.8B --task math --time-pass`. The
+  read-back now finds each edited HF tensor inside vLLM's (fused) parameters by content instead of a
+  table of Qwen2 names, and the edit covers one linear and one softmax block. **Not yet run**: the vLLM
+  side for Qwen3.5 (in-place `load_weights` through its name mapper, fused linear-attention
+  projections, presence penalty, prefix caching on a hybrid model) is unverified until it passes.
+
+Do not pull on the box checkout until the repro has written `ALLDONE`: the queued edited-model run
+re-reads `scripts/e11_repro_eval.py` when it starts.
+
 ## 3B·bn·native·v2 on the 512 panel, Opus 5.5 vs Fable 5.2 (2026-11-18): both null, both declared unedited
 
 Side by side on GPUs 0 and 1, identical except the agent (both effort max, full budget, 512 bn +

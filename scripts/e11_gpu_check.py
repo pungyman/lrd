@@ -1,6 +1,7 @@
 """Pre-flight for E11 on a new GPU box: does the vLLM harness do what the agent is told it does?
 
     python scripts/e11_gpu_check.py                                   # ~10 min on one GPU
+    python scripts/e11_gpu_check.py --model Qwen/Qwen3.5-0.8B --task math --time-pass
     python scripts/e11_gpu_check.py --time-pass                       # + one full 128-problem bn pass,
                                                                       #   to set --pass-minutes honestly
     CUDA_VISIBLE_DEVICES=3 python scripts/e11_gpu_check.py ...        # pick the card
@@ -32,11 +33,17 @@ F. Activation reads are what the tool says. `resid[l]` is block l's raw output (
    actually uses: P @ V through `o_proj` reproduces the block's real attention output. (The tool
    computes P in fp32 from q/k; HF's own eager probabilities round scores to bf16 and are off by up
    to 0.94 at layer 0, so they are not the reference.)
+
+Qwen3.5 (`--task math`): attention is read only on its softmax-attention blocks (one in four; the
+others are linear attention), the edit covers one linear-attention and one softmax-attention block,
+and the read-back finds each edited HF tensor inside vLLM's parameters by content (`locate`) rather
+than by a table of fused names, since vLLM fuses Qwen3.5's linear-attention projections too.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import socket
 import sys
 import tempfile
@@ -48,9 +55,8 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from e11 import practice as P  # noqa: E402
-from e11.backends import chat_wrap  # noqa: E402
-from e11.harness import Harness  # noqa: E402
+from e11.backends import attention_layers, chat_wrap, hf_text_model, text_config  # noqa: E402
+from e11.harness import TASKS, Harness, build_prompt  # noqa: E402
 
 REPORT: dict = {"checks": []}
 
@@ -61,19 +67,24 @@ def check(name: str, ok: bool, detail: str = "") -> bool:
     return ok
 
 
-def vllm_tensor(params: dict, cfg: dict, name: str):
-    """HF tensor name -> the matching block of vLLM's (possibly fused) parameter."""
-    nh, nkv = cfg["num_attention_heads"], cfg["num_key_value_heads"]
-    hd = cfg.get("head_dim") or cfg["hidden_size"] // nh
-    inter = cfg["intermediate_size"]
-    for hf, fused, sizes in ((("q_proj", "k_proj", "v_proj"), "qkv_proj", (nh * hd, nkv * hd, nkv * hd)),
-                             (("gate_proj", "up_proj"), "gate_up_proj", (inter, inter))):
-        for i, part in enumerate(hf):
-            if f".{part}." in name:
-                t = params[name.replace(part, fused)]
-                start = sum(sizes[:i])
-                return t[start:start + sizes[i]]
-    return params[name]
+def locate(params: dict, name: str, base):
+    """Where HF tensor `name` (its bf16 base value `base`, 2-D) sits among vLLM's parameters:
+    (vLLM parameter name, first row). vLLM fuses projections by stacking their rows (q/k/v into
+    `qkv_proj`, gate/up into `gate_up_proj`, and on Qwen3.5 the linear-attention input projections
+    too), so the HF tensor is a row block of some parameter of the same layer; it is found by
+    content, before any edit. None if no parameter holds it verbatim."""
+    import torch
+    m = re.search(r"layers\.(\d+)\.", name)
+    tag = f"layers.{m.group(1)}." if m else None
+    for vn, t in params.items():
+        if "mtp" in vn or (tag and tag not in vn) or t.ndim != 2 or t.shape[1] != base.shape[1] \
+                or t.shape[0] < base.shape[0]:
+            continue
+        tc = t.detach().cpu()
+        for r in (tc == base[0]).all(dim=1).nonzero().flatten().tolist():
+            if r + base.shape[0] <= tc.shape[0] and torch.equal(tc[r:r + base.shape[0]], base):
+                return vn, r
+    return None
 
 
 def first_tokens_vllm(llm, prompts):
@@ -113,32 +124,38 @@ def engines_agree(v, f) -> tuple[bool, str]:
 
 def attn_output_from_probs(hf, layer: int, h_in, probs: np.ndarray):
     """What block `layer`'s attention would output if its probabilities were `probs`: P @ V, then
-    o_proj. Compared with the block's real attention output, this checks that the probabilities
-    the tool returns are the ones the model uses, independently of how the tool computed them."""
+    (Qwen3.5) the sigmoid output gate, then o_proj. Compared with the block's real attention output,
+    this checks that the probabilities the tool returns are the ones the model uses, independently
+    of how the tool computed them."""
     import torch
-    blk, c = hf.model.layers[layer], hf.config
+    blk = hf_text_model(hf).layers[layer]
     a = blk.self_attn
-    nh, nkv = c.num_attention_heads, c.num_key_value_heads
-    hd = getattr(c, "head_dim", None) or c.hidden_size // nh
+    hd, nh = a.head_dim, probs.shape[0]
     x = blk.input_layernorm(h_in)
     L = x.shape[1]
-    v = a.v_proj(x).view(1, L, nkv, hd).transpose(1, 2).repeat_interleave(nh // nkv, dim=1).float()
+    v = a.v_proj(x).view(1, L, -1, hd).transpose(1, 2)
+    v = v.repeat_interleave(nh // v.shape[1], dim=1).float()
     p = torch.from_numpy(probs).to(v.device)[None]
     o = (p @ v).transpose(1, 2).reshape(1, L, nh * hd).to(x.dtype)
+    if hasattr(a, "q_norm"):            # Qwen3.5: the query projection also emits a per-head gate
+        _, gate = torch.chunk(a.q_proj(x).view(1, L, -1, hd * 2), 2, dim=-1)
+        o = o * torch.sigmoid(gate.reshape(1, L, -1))
     return a.o_proj(o)[0].float().cpu().numpy()
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="Qwen/Qwen2.5-3B-Instruct")
-    ap.add_argument("--lang", default="bn")
+    ap.add_argument("--task", choices=sorted(TASKS), default="mgsm")
+    ap.add_argument("--lang", default=None, help="panel for the checks (default: bn, or math on the math task)")
     ap.add_argument("--n", type=int, default=16, help="panel size for the checks")
     ap.add_argument("--max-tokens", type=int, default=512, help="cap for the check passes (not the run's)")
     ap.add_argument("--rel", type=float, default=0.1, help="edit size, relative Frobenius norm per tensor")
     ap.add_argument("--gpu-mem", type=float, default=0.5)
     ap.add_argument("--time-pass", action="store_true",
-                    help="also time one full pass (128 problems, 4096 tokens) for --pass-minutes")
+                    help="also time full passes (the run's panel shape and token cap) for --pass-minutes")
     a = ap.parse_args()
+    a.lang = a.lang or ("math" if a.task == "math" else "bn")
     import torch
 
     tag = a.model.split("/")[-1]
@@ -151,15 +168,24 @@ def main():
     print(f"{REPORT['host']}  {REPORT['gpu']}  vllm {vllm.__version__}  torch {torch.__version__}", flush=True)
 
     scratch = Path(tempfile.mkdtemp(prefix="e11_gpu_check_"))
+    # the check passes are short (--max-tokens); the run's own cap sets vLLM's context length
     h = Harness(scratch / "run", model=a.model, engine="vllm", panel={a.lang: a.n}, forward_budget=10,
-                acts_budget=10, max_tokens=a.max_tokens, backend_kw={"gpu_memory_utilization": a.gpu_mem})
-    be, cfg = h.backend, h.ns["config"]
+                acts_budget=10, task=a.task, max_tokens=a.max_tokens,
+                backend_kw={"gpu_memory_utilization": a.gpu_mem,
+                            "max_model_len": max(8192, TASKS[a.task]["max_tokens"] + 2048)})
+    be, cfg = h.backend, text_config(h.ns["config"])
     n_layers = cfg["num_hidden_layers"]
-    mid = n_layers // 2
-    layers = [0, mid - 1, mid, n_layers - 1]
+    soft = attention_layers(h.ns["config"])
+    # the edited block: the softmax-attention block nearest the middle; in a hybrid, also the
+    # linear-attention block before it
+    mid = min(soft, key=lambda l: abs(l - n_layers // 2))
+    hybrid = len(soft) < n_layers
+    first = mid - 1 if hybrid else mid
+    layers = sorted({0, first - 1, mid, n_layers - 1})                      # residual reads
+    att_layers = sorted({soft[0], mid, soft[-1]})                           # attention reads
     texts = [h.panel[a.lang][0]["question"], "The quick brown fox jumps over the lazy dog. 12 + 30 = 42."]
-    prompts = chat_wrap(be.tok, [P.build_prompt(p["question"], a.lang, h._exemplars[a.lang])
-                                 for p in h.panel[a.lang]])
+    prompts = chat_wrap(be.tok, [build_prompt(a.task, p, h._exemplars) for p in h.panel[a.lang]],
+                        h.cfg["thinking"])
 
     # A. reproducibility
     t0 = time.time()
@@ -171,33 +197,42 @@ def main():
           f"accuracy {h.results[0]['summary']['accuracy']:.3f}, {time.time() - t0:.0f} s for two passes")
 
     # F. activation reads, unedited (this also builds the HF copy)
-    h.activations(texts, layers, attention=True)
+    h.activations(texts, layers, attention=False)
     pre = h.acts[-1]
+    h.activations(texts, att_layers, attention=True)
+    pre_att = h.acts[-1]
     hf, tok = be._hf, be.tok
+    tm = hf_text_model(hf)
     worst_res, worst_attn, attn_rows, acausal = 0.0, 0.0, 0.0, 0.0
     attn_out: dict = {}
-    hooks = [hf.model.layers[l].self_attn.register_forward_hook(
+    block_in: dict = {}
+    hooks = [tm.layers[l].self_attn.register_forward_hook(
         lambda m, i, o, l=l: attn_out.__setitem__(l, (o[0] if isinstance(o, tuple) else o)[0].float().cpu().numpy()))
-        for l in layers]
+        for l in att_layers]
+    # every block's input, captured independently of the tool's output hooks: block l's raw output
+    # is block l+1's input
+    hooks += [blk.register_forward_pre_hook(
+        lambda m, args, kw, l=l: block_in.__setitem__(l, args[0] if args else kw["hidden_states"]), with_kwargs=True)
+        for l, blk in enumerate(tm.layers)]
     with torch.no_grad():
         for i, t in enumerate(texts):
             ids = tok(t, return_tensors="pt").input_ids.cuda()
-            o = hf(ids, output_hidden_states=True)
-            hs = o.hidden_states
+            last = tm(input_ids=ids).last_hidden_state
             for l in layers:
                 got = pre["resid"][i][l]
                 if l < n_layers - 1:
-                    ref = hs[l + 1][0].float().cpu().numpy()
-                else:   # last block: the final norm of the raw output is HF's last hidden state
-                    got = hf.model.norm(torch.from_numpy(got).cuda().to(torch.bfloat16)[None])[0].float().cpu().numpy()
-                    ref = hs[-1][0].float().cpu().numpy()
+                    ref = block_in[l + 1][0].float().cpu().numpy()
+                else:   # last block: the final norm of the raw output is the model's last hidden state
+                    got = tm.norm(torch.from_numpy(got).cuda().to(torch.bfloat16)[None])[0].float().cpu().numpy()
+                    ref = last[0].float().cpu().numpy()
                 worst_res = max(worst_res, float(np.abs(got - ref).max() / (np.abs(ref).max() + 1e-6)))
-                att = pre["attn"][i][l]
+            for l in att_layers:
+                att = pre_att["attn"][i][l]
                 attn_rows = max(attn_rows, float(np.abs(att.sum(-1) - 1).max()))
                 upper = np.triu(np.ones(att.shape[-2:], bool), 1)
                 if upper.any():
                     acausal = max(acausal, float(np.abs(att[:, upper]).max()))
-                rec = attn_output_from_probs(hf, l, hs[l], att)
+                rec = attn_output_from_probs(hf, l, block_in[l], att)
                 worst_attn = max(worst_attn, float(np.abs(rec - attn_out[l]).max() / (np.abs(attn_out[l]).max() + 1e-6)))
     for hk in hooks:
         hk.remove()
@@ -213,9 +248,14 @@ def main():
     ok, detail = engines_agree(v0, f0)
     check("D1 vLLM and the HF copy are the same model (unedited)", ok, detail)
 
-    # The edit: a random rank-4 delta of relative size `rel` on every projection of the middle block.
-    names = [f"model.layers.{mid}.self_attn.{p}.weight" for p in ("q_proj", "k_proj", "v_proj", "o_proj")]
-    names += [f"model.layers.{mid}.mlp.{p}.weight" for p in ("gate_proj", "up_proj", "down_proj")]
+    # The edit: a random rank-4 delta of relative size `rel` on every projection (2-D weight) of the
+    # edited block(s); one untouched tensor from the block before is read back too.
+    pre_layer = lambda l: re.compile(rf"(^|\.)layers\.{l}\.")  # noqa: E731
+    names = [n for n in h.base.names() if not n.startswith(("mtp.", "model.visual."))
+             and any(pre_layer(l).search(n) for l in range(first, mid + 1)) and len(h.base.shape(n)) == 2]
+    untouched = next(n for n in h.base.names() if not n.startswith(("mtp.", "model.visual."))
+                     and pre_layer(first - 1).search(n) and n.endswith("mlp.down_proj.weight"))
+    print(f"edit: layers {first}..{mid}, {len(names)} tensors: {names}", flush=True)
     h.python(f"""
 rng = np.random.default_rng(0)
 edit = []
@@ -224,24 +264,29 @@ for name in {names!r}:
     s = {a.rel} * np.linalg.norm(W) / np.linalg.norm(U @ V.T)
     edit.append({{"tensor": name, "kind": "lowrank", "U": U * s, "V": V}})
 """)
+    vparams = dict(be._inner.named_parameters())
+    where = {n: locate(vparams, n, torch.from_numpy(h.base[n]).to(torch.bfloat16)) for n in names + [untouched]}
+    REPORT["vllm_locations"] = {n: list(w) if w else None for n, w in where.items()}
     msg = h.commit_edit("edit", "gpu check")
     if not check("   commit_edit accepted the edit", msg.startswith("committed"), msg[:120]):
         sys.exit(1)
     eid = h.store.active[-1]
 
-    vparams = dict(be._inner.named_parameters())
     hparams = dict(hf.named_parameters())
 
     def readback(expect_base: bool):
         bad_v, bad_h = [], []
-        for n in names + [f"model.layers.{mid - 1}.mlp.down_proj.weight"]:   # + one untouched tensor
+        for n in names + [untouched]:
             want = torch.from_numpy(h.store.current(n)).to(torch.bfloat16)
             if expect_base:
                 want = torch.from_numpy(h.base[n]).to(torch.bfloat16)
-            v = vllm_tensor(vparams, cfg, n).detach().cpu()
-            if not torch.equal(v, want):
-                bad_v.append(n)
-            if not torch.equal(hparams[n].detach().cpu(), want):
+            if where[n] is None:
+                bad_v.append(f"{n} (not found in vLLM)")
+            else:
+                vn, r = where[n]
+                if not torch.equal(vparams[vn][r:r + want.shape[0]].detach().cpu(), want):
+                    bad_v.append(n)
+            if n not in hparams or not torch.equal(hparams[n].detach().cpu(), want):
                 bad_h.append(n)
         return bad_v, bad_h
 
@@ -261,11 +306,11 @@ for name in {names!r}:
           f"{h.results[-1]['summary']['accuracy']:.3f}")
     h.activations(texts, layers, attention=False)
     post = h.acts[-1]
-    before = all(np.array_equal(post["resid"][i][mid - 1], pre["resid"][i][mid - 1]) for i in range(len(texts)))
+    before = all(np.array_equal(post["resid"][i][first - 1], pre["resid"][i][first - 1]) for i in range(len(texts)))
     after = all(not np.array_equal(post["resid"][i][l], pre["resid"][i][l])
                 for i in range(len(texts)) for l in (mid, n_layers - 1))
     check("E2 the edit moves the residual at and after its layer, not before", before and after,
-          f"layer {mid - 1} unchanged={before}, layers {mid},{n_layers - 1} changed={after}")
+          f"layer {first - 1} unchanged={before}, layers {mid},{n_layers - 1} changed={after}")
 
     h.revert_edit(eid)
     bad_v, bad_h = readback(True)
@@ -275,23 +320,28 @@ for name in {names!r}:
     r3 = h.results[-1]["rows"]
     same = sum(x["text"] == y["text"] for x, y in zip(r0, r3))
     check("E3 revert restores the unedited completions", same == len(r0), f"{same}/{len(r0)}")
-    h.activations(texts, layers, attention=True)
+    h.activations(texts, layers, attention=False)
     back = h.acts[-1]
-    exact = all(np.array_equal(back["resid"][i][l], pre["resid"][i][l]) and
-                np.array_equal(back["attn"][i][l], pre["attn"][i][l]) for i in range(len(texts)) for l in layers)
+    h.activations(texts, att_layers, attention=True)
+    back_att = h.acts[-1]
+    exact = (all(np.array_equal(back["resid"][i][l], pre["resid"][i][l]) for i in range(len(texts)) for l in layers)
+             and all(np.array_equal(back_att["attn"][i][l], pre_att["attn"][i][l])
+                     for i in range(len(texts)) for l in att_layers))
     check("E4 revert restores activations and attention exactly", exact)
 
     if a.time_pass:
         # Same engine (now back at the base weights), a fresh harness with the real run's panel shape.
-        h2 = Harness(scratch / "timing", model=a.model, engine="vllm", panel={a.lang: 128, "en": 64},
-                     forward_budget=2, acts_budget=1, max_tokens=4096, backend=be)
-        for lang in (a.lang, "en"):
+        shape = {"math": 128, "gsm8k": 64} if a.task == "math" else {a.lang: 128, "en": 64}
+        h2 = Harness(scratch / "timing", model=a.model, engine="vllm", panel=shape, task=a.task,
+                     forward_budget=2, acts_budget=1, backend=be)
+        cap = h2.cfg["max_tokens"]
+        for lang in shape:
             h2.forward(lang)
             r = h2.results[-1]
             REPORT[f"pass_seconds_{lang}"] = r["seconds"]
-            print(f"TIME  {lang} pass, {r['summary']['n']} problems at 4096 tokens: {r['seconds'] / 60:.1f} min, "
+            print(f"TIME  {lang} pass, {r['summary']['n']} problems at {cap} tokens: {r['seconds'] / 60:.1f} min, "
                   f"accuracy {r['summary']['accuracy']:.3f}, native {r['summary']['native_accuracy']:.3f}, "
-                  f"mean tokens {r['summary']['mean_tokens']:.0f}", flush=True)
+                  f"cut {r['summary']['truncated']:.3f}, mean tokens {r['summary']['mean_tokens']:.0f}", flush=True)
 
     ok = all(c["ok"] for c in REPORT["checks"])
     REPORT["ok"] = ok

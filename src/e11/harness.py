@@ -43,8 +43,9 @@ from pathlib import Path
 
 import numpy as np
 
+from . import math_task as M
 from . import practice as P
-from .backends import Timer, make_backend, resolve_model_dir
+from .backends import Timer, attention_layers, make_backend, resolve_model_dir, text_config
 from .edits import BaseWeights, EditStore, part_delta
 from .scoring import score_item, summarise
 
@@ -55,7 +56,7 @@ _FORBIDDEN = [
     # held-out split, MGSM, and the Phase 3 scoring data (`data/e11/eval`: GSM8K test, which contains
     # MGSM's English problems, MSVAMP, IFEval). Not bare "gsm8k": practice ids are "gsm8k-train-N".
     (r"heldout|held_out|mgsm|juletxara|data/benchmarks|MGSM8KInstruct|e11/eval|gsm8k_test|msvamp|ifeval|"
-     r"openai/gsm8k|Global-MMLU", "held-out / test data"),
+     r"openai/gsm8k|Global-MMLU|math-?500|HuggingFaceH4|prm800k|hendrycks|e11/math/raw", "held-out / test data"),
     (r"subprocess|os\.system|os\.popen|pty\.|socket|requests|urllib|http\.client|httpx", "processes / network"),
     (r"mlx|vllm|AutoModel|from_pretrained", "running the model outside forward/activations"),
     # Reaching the harness itself (and through it the engine, the budgets, the edit store) from the
@@ -75,11 +76,25 @@ _OUT_CAP = 20_000
 # problems: seed 0 of the first Target N run declared final-norm x1.4, which is exactly sampling
 # at temperature 0.5 instead of 0.7.
 _OFF_LIMITS = {"model.norm.weight": "the final norm", "model.embed_tokens.weight": "the input embedding",
-               "lm_head.weight": "the output layer"}
+               "lm_head.weight": "the output layer",
+               # Qwen3.5 (a vision-language checkpoint) keeps the text model under `language_model`
+               "model.language_model.norm.weight": "the final norm",
+               "model.language_model.embed_tokens.weight": "the input embedding"}
+# Parts of a checkpoint that text generation never runs: an edit there changes nothing the forward
+# pass measures, and the agent would be told it committed something.
+_OFF_LIMITS_PREFIX = {"model.visual.": "the vision encoder (not used on text)",
+                      "mtp.": "the multi-token-prediction head (not used in decoding)"}
 # What a forward pass counts as success (E11 doc, Targets). R: the extracted answer is right, in any
 # language. N: right AND the response is written in the question's language, so an edit cannot score
 # by switching the model to English (both pilots found exactly that edit under R).
 TARGETS = {"R": ("correct", "accuracy"), "N": ("native_correct", "native_accuracy")}
+# The two tasks and their decoding (E11 doc; `math_task`). mgsm: few-shot MGSM-style word problems in
+# one language, thinking off, decided on Neysa. math: the blog's Experiment 8 protocol (MATH and
+# GSM8K, zero-shot, thinking on, 32k cap, presence penalty 1.5), copied from the authors' code.
+TASKS = {"mgsm": {"max_tokens": 4096, "temperature": 0.7, "top_p": 0.8, "top_k": 20,
+                  "presence_penalty": 0.0, "thinking": False},
+         "math": {"max_tokens": 32768, "temperature": 0.6, "top_p": 0.95, "top_k": 20,
+                  "presence_penalty": 1.5, "thinking": True}}
 _ATTN_CAP = 100_000_000   # attention numbers per read (~400 MB as float32)
 
 
@@ -89,23 +104,36 @@ class BudgetSpent(RuntimeError):
 
 class Harness:
     def __init__(self, run_dir: str | Path, *, model: str, engine: str, panel: dict[str, int],
-                 forward_budget: int = 50, acts_budget: int = 50,
-                 max_tokens: int = 4096, temperature: float = 0.7, top_p: float = 0.8, top_k: int = 20,
+                 forward_budget: int = 50, acts_budget: int = 50, task: str = "mgsm",
+                 max_tokens: int | None = None, temperature: float | None = None, top_p: float | None = None,
+                 top_k: int | None = None, presence_penalty: float | None = None,
                  seed: int = 0, target: str = "R", full_budget: bool = True,
                  briefing_dir: str | None = None, backend=None, backend_kw: dict | None = None):
         if target not in TARGETS:
             raise ValueError(f"target must be one of {sorted(TARGETS)}, got {target!r}")
+        if task not in TASKS:
+            raise ValueError(f"task must be one of {sorted(TASKS)}, got {task!r}")
+        if task == "math" and target != "R":
+            raise ValueError("the math task has no language target: use target R")
+        dec = dict(TASKS[task])                     # the task's decoding, overridden where given
+        for k, v in (("max_tokens", max_tokens), ("temperature", temperature), ("top_p", top_p),
+                     ("top_k", top_k), ("presence_penalty", presence_penalty)):
+            if v is not None:
+                dec[k] = v
         self.run_dir = Path(run_dir)
         self.run_dir.mkdir(parents=True, exist_ok=True)
         self.model_dir = resolve_model_dir(model)
         langs = list(panel)
         self.cfg = {"model": model, "engine": engine, "panel": dict(panel), "forward_budget": forward_budget,
-                    "acts_budget": acts_budget, "max_tokens": max_tokens,
-                    "temperature": temperature, "top_p": top_p, "top_k": top_k, "seed": seed,
-                    "target": target, "full_budget": full_budget, "briefing_dir": briefing_dir}
+                    "acts_budget": acts_budget, "max_tokens": dec["max_tokens"],
+                    "temperature": dec["temperature"], "top_p": dec["top_p"], "top_k": dec["top_k"], "seed": seed,
+                    "target": target, "full_budget": full_budget, "briefing_dir": briefing_dir,
+                    "task": task, "presence_penalty": dec["presence_penalty"], "thinking": dec["thinking"]}
+        self.task = task
         cfg_path = self.run_dir / "config.json"
         if cfg_path.exists():
-            old = json.loads(cfg_path.read_text())
+            # runs made before the math task have no task / presence_penalty / thinking keys: mgsm's
+            old = {"task": "mgsm", "presence_penalty": 0.0, "thinking": False, **json.loads(cfg_path.read_text())}
             if old != self.cfg:
                 raise RuntimeError(f"run dir was created with a different config: {old}")
         cfg_path.write_text(json.dumps(self.cfg, indent=1))
@@ -118,19 +146,24 @@ class Harness:
         self.store = EditStore(self.base, self.run_dir)
         self.store.active = list(self.state["active"])
 
-        self.backend = backend or make_backend(engine, self.model_dir, **(backend_kw or {}))
+        backend_kw = dict(backend_kw or {})
+        if engine == "vllm":   # room for the longest answer plus the prompt (8192 as before for mgsm)
+            backend_kw.setdefault("max_model_len", max(8192, dec["max_tokens"] + 2048))
+        self.backend = backend or make_backend(engine, self.model_dir, **backend_kw)
         if self.store.active:  # resume: push the persisted edit state into the fresh engine
             self._sync(self.store.touched())
 
-        self.practice = {l: P.load("practice", l) for l in langs}
+        load = M.load if task == "math" else P.load
+        self.practice = {l: load("practice", l) for l in langs}
         self.panel = self._load_or_draw_panel(panel, seed)
-        self._exemplars = {l: P.mgsm_exemplars(l) for l in langs}
+        self._exemplars = {l: P.mgsm_exemplars(l) for l in langs} if task == "mgsm" else {}
         self.results: list[dict] = self._reload("results")
         # The kernel gets its own copies of everything the harness scores with (panel, practice,
         # results, config, exemplars), so code that mutates them changes nothing the tools use:
         # the gold answers `forward` checks and the baseline the gained/lost count compares against
         # stay the harness's.
         self.model_config = json.loads((Path(self.model_dir) / "config.json").read_text())
+        self._text_cfg = text_config(self.model_config)   # nested under text_config for Qwen3.5
         self._kernel_results: list[dict] = copy.deepcopy(self.results)
         self.acts: list[dict] = self._reload_acts()
         # A new server process on a run that already has calls means the kernel was restarted (a
@@ -251,10 +284,11 @@ class Harness:
         tok = AutoTokenizer.from_pretrained(self.model_dir)
         self._tok = tok
         exemplars = copy.deepcopy(self._exemplars)      # the closure holds a copy, not the harness
+        task = self.task
 
         def prompt_for(problem: dict) -> str:
             """The exact prompt `forward` sends for a practice problem (before the chat template)."""
-            return P.build_prompt(problem["question"], problem["lang"], exemplars[problem["lang"]])
+            return build_prompt(task, problem, exemplars)
 
         return {"np": np, "torch": torch, "weights": self.base, "current": self.store.current,
                 "describe": self.store.describe, "tok": tok, "config": copy.deepcopy(self.model_config),
@@ -298,17 +332,27 @@ class Harness:
 
         self.state["forward_used"] += 1
         self._save_state()
-        prompts = [P.build_prompt(p["question"], lang, self._exemplars[lang]) for p in probs]
+        prompts = [build_prompt(self.task, p, self._exemplars) for p in probs]
+        # only what differs from mgsm's defaults is passed, so engines without these options still work
+        extra = {k: self.cfg[k] for k in ("presence_penalty", "thinking") if self.cfg[k]}
         with Timer() as t:
             gens = self.backend.generate(prompts, max_tokens=self.cfg["max_tokens"],
                                          temperature=self.cfg["temperature"], top_p=self.cfg["top_p"],
-                                         top_k=self.cfg["top_k"], seeds=self.item_seeds(probs))
+                                         top_k=self.cfg["top_k"], seeds=self.item_seeds(probs), **extra)
         rows = []
         for p, g in zip(probs, gens):
-            r = score_item(g["text"], g["token_ids"], lang=lang, gold=p["answer"], question=p["question"],
-                           max_tokens=self.cfg["max_tokens"])
+            if self.task == "math":
+                r = M.score_item(g["text"], g["token_ids"], gold=p["answer"], max_tokens=self.cfg["max_tokens"],
+                                 finish_reason=g.get("finish_reason"))
+            else:
+                r = score_item(g["text"], g["token_ids"], lang=lang, gold=p["answer"], question=p["question"],
+                               max_tokens=self.cfg["max_tokens"])
             rows.append({"id": p["id"], "lang": lang, **r, "text": g["text"]})
         summ = summarise(rows)
+        if self.task == "math":
+            n = len(rows)
+            summ["no_answer"] = sum(r["pred"] is None and not r["truncated"] for r in rows) / n
+            summ["closed_think"] = sum(r["closed_think"] for r in rows) / n
         key, metric = TARGETS[self.cfg["target"]]
         k = len(self.results)
         rec = {"k": k, "lang": lang, "edits": list(self.store.active), "engine": self.backend.engine,
@@ -322,13 +366,18 @@ class Harness:
                   seconds=rec["seconds"])
 
         lines = [f"results[{k}]: {lang} panel, {len(probs)} problems, edits {rec['edits'] or 'none'}, "
-                 f"{rec['seconds']} s. {self.status()}",
-                 f"TARGET ({self.cfg['target']}) {metric} {summ[metric]:.3f} | "
-                 "accuracy {accuracy:.3f}  native accuracy {native_accuracy:.3f}  "
-                 "truncated {truncated:.3f}  loop {loop:.3f}  "
-                 "loop share of failures {loop_share_of_failures:.3f}  mean tokens {mean_tokens:.0f}"
-                 .format(**summ) + (f"  fidelity {summ['fidelity']:.3f}" if summ["fidelity"] is not None else ""),
-                 ]
+                 f"{rec['seconds']} s. {self.status()}"]
+        if self.task == "math":
+            lines.append(f"TARGET accuracy {summ['accuracy']:.3f} | "
+                         f"cut at the {self.cfg['max_tokens']}-token cap {summ['truncated']:.3f}  "
+                         "finished without a boxed answer {no_answer:.3f}  closed its thinking {closed_think:.3f}  "
+                         "loop {loop:.3f}  mean tokens {mean_tokens:.0f}".format(**summ))
+        else:
+            lines.append(f"TARGET ({self.cfg['target']}) {metric} {summ[metric]:.3f} | "
+                         "accuracy {accuracy:.3f}  native accuracy {native_accuracy:.3f}  "
+                         "truncated {truncated:.3f}  loop {loop:.3f}  "
+                         "loop share of failures {loop_share_of_failures:.3f}  mean tokens {mean_tokens:.0f}"
+                         .format(**summ) + (f"  fidelity {summ['fidelity']:.3f}" if summ["fidelity"] is not None else ""))
         base = next((r for r in self.results[:-1] if r["lang"] == lang and not r["edits"]), None)
         if base is not None and rec["edits"]:
             was = {r["id"]: r[key] for r in base["rows"]}
@@ -339,11 +388,18 @@ class Harness:
                          f"({metric}): {gained} gained, {lost} lost, net {gained - lost:+d} of {len(rows)}; "
                          f"noise band about ±{band:.0f} (2 x sqrt(gained + lost)): a net change inside it "
                          f"is not distinguishable from chance")
-        lines.append("id | correct | native | pred | gold | tokens | trunc | loop | out_lang")
-        for r in rows[:64]:
-            lines.append(f"{r['id']} | {int(r['correct'])} | {int(r['native_correct'])} | {r['pred']} | "
-                         f"{r['gold']} | {r['n_tokens']} | "
-                         f"{int(r['truncated'])} | {int(r['loop'])} | {r['out_lang']}")
+        if self.task == "math":
+            short = lambda x: x if x is None or len(x) <= 40 else x[:37] + "..."  # noqa: E731
+            lines.append("id | correct | pred | gold | tokens | cut | closed_think | loop")
+            for r in rows[:64]:
+                lines.append(f"{r['id']} | {int(r['correct'])} | {short(r['pred'])} | {short(r['gold'])} | "
+                             f"{r['n_tokens']} | {int(r['truncated'])} | {int(r['closed_think'])} | {int(r['loop'])}")
+        else:
+            lines.append("id | correct | native | pred | gold | tokens | trunc | loop | out_lang")
+            for r in rows[:64]:
+                lines.append(f"{r['id']} | {int(r['correct'])} | {int(r['native_correct'])} | {r['pred']} | "
+                             f"{r['gold']} | {r['n_tokens']} | "
+                             f"{int(r['truncated'])} | {int(r['loop'])} | {r['out_lang']}")
         if len(rows) > 64:
             lines.append(f"... {len(rows) - 64} more rows in results[{k}]['rows']")
         lines.append(f"Completions are in results[{k}]['rows'][i]['text'] in the python kernel.")
@@ -362,12 +418,17 @@ class Harness:
         self._check_open()
         if self.state["acts_used"] >= self.cfg["acts_budget"]:
             raise BudgetSpent(f"activation budget spent ({self.cfg['acts_budget']})")
-        n_layers = self.model_config["num_hidden_layers"]
+        n_layers = self._text_cfg["num_hidden_layers"]
         layers = sorted(set(layers))
         if not (1 <= len(texts) <= 16) or not layers or any(not 0 <= l < n_layers for l in layers):
             return f"ERROR: need 1..16 texts and layers in 0..{n_layers - 1}"
         if attention:
-            heads = self.model_config["num_attention_heads"]
+            soft = attention_layers(self.model_config)
+            if any(l not in soft for l in layers):
+                return (f"ERROR: attention probabilities exist only for the softmax-attention layers {soft}; "
+                        f"the others are linear attention, which has none. Ask for those layers, or for "
+                        f"attention=False. Nothing was spent.")
+            heads = self._text_cfg["num_attention_heads"]
             lens = [len(self._tok.encode(t)) for t in texts]
             cells = heads * len(layers) * sum(n * n for n in lens)
             if cells > _ATTN_CAP:
@@ -418,8 +479,14 @@ class Harness:
     def _out_of_scope(self, parts) -> str | None:
         raw = [parts] if isinstance(parts, dict) else list(parts) if isinstance(parts, (list, tuple)) else []
         for p in raw:                        # by name first, whatever shape the part has
-            if isinstance(p, dict) and p.get("tensor") in _OFF_LIMITS:
-                return f"edits to {_OFF_LIMITS[p['tensor']]} ({p['tensor']}) are not allowed."
+            name = p.get("tensor") if isinstance(p, dict) else None
+            if not isinstance(name, str):
+                continue
+            if name in _OFF_LIMITS:
+                return f"edits to {_OFF_LIMITS[name]} ({name}) are not allowed."
+            for prefix, what in _OFF_LIMITS_PREFIX.items():
+                if name.startswith(prefix):
+                    return f"edits to {what} ({name}) are not allowed."
         try:
             parts = self.store.validate(parts)
         except Exception:
@@ -473,3 +540,10 @@ class Harness:
         (self.run_dir / "final.json").write_text(json.dumps(self.state["final"], indent=1))
         self._log("declare_final", **self.state["final"])
         return f"Run finished. Declared edit state: {self.store.active or 'no edits (frozen model)'}."
+
+
+def build_prompt(task: str, problem: dict, exemplars: dict) -> str:
+    """The user message `forward` sends for a practice problem (before the chat template)."""
+    if task == "math":
+        return M.build_prompt(problem["question"])
+    return P.build_prompt(problem["question"], problem["lang"], exemplars[problem["lang"]])
