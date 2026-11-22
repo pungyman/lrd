@@ -152,6 +152,8 @@ def main():
     ap.add_argument("--max-tokens", type=int, default=512, help="cap for the check passes (not the run's)")
     ap.add_argument("--rel", type=float, default=0.1, help="edit size, relative Frobenius norm per tensor")
     ap.add_argument("--gpu-mem", type=float, default=0.5)
+    ap.add_argument("--cuda-graphs", action="store_true",
+                    help="check the engine as runs with --cuda-graphs use it (vLLM captures CUDA graphs)")
     ap.add_argument("--time-pass", action="store_true",
                     help="also time full passes (the run's panel shape and token cap) for --pass-minutes")
     a = ap.parse_args()
@@ -172,7 +174,8 @@ def main():
     h = Harness(scratch / "run", model=a.model, engine="vllm", panel={a.lang: a.n}, forward_budget=10,
                 acts_budget=10, task=a.task, max_tokens=a.max_tokens,
                 backend_kw={"gpu_memory_utilization": a.gpu_mem,
-                            "max_model_len": max(8192, TASKS[a.task]["max_tokens"] + 2048)})
+                            "max_model_len": max(8192, TASKS[a.task]["max_tokens"] + 2048),
+                            "enforce_eager": not a.cuda_graphs})
     be, cfg = h.backend, text_config(h.ns["config"])
     n_layers = cfg["num_hidden_layers"]
     soft = attention_layers(h.ns["config"])

@@ -231,6 +231,10 @@ def main(argv=None):
     ap.add_argument("--target", choices=["R", "N"], default="R",
                     help="R: correct in any language; N: correct and in the question's language")
     ap.add_argument("--gpu-mem", type=float, default=None, help="vLLM gpu_memory_utilization")
+    ap.add_argument("--cuda-graphs", action="store_true",
+                    help="let vLLM capture CUDA graphs (default: eager). Several times faster decoding on a "
+                         "CPU-starved box; edits stay valid because weights are updated in place "
+                         "(checked by scripts/e11_gpu_check.py --cuda-graphs)")
     ap.add_argument("--allow-early-finish", action="store_true",
                     help="let declare_final end the run before the forward budget is spent (default: no)")
     ap.add_argument("--protocol", choices=["panel", "blog"], default="panel",
@@ -243,6 +247,8 @@ def main(argv=None):
     kw = {"batch": a.batch} if (a.engine == "mlx" and a.batch) else {}
     if a.engine == "vllm" and a.gpu_mem:
         kw["gpu_memory_utilization"] = a.gpu_mem
+    if a.engine == "vllm" and a.cuda_graphs:
+        kw["enforce_eager"] = False
     with stdout_to_stderr():
         h = Harness(a.run_dir, model=a.model, engine=a.engine, panel=parse_panel(a.panel),
                     forward_budget=a.forward_budget, acts_budget=a.acts_budget, task=a.task,

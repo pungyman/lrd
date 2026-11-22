@@ -76,6 +76,7 @@ def main():
     ap.add_argument("--target", choices=["R", "N"], default="R",
                     help="R: correct in any language; N: correct and written in the question's language")
     ap.add_argument("--gpu-mem", type=float, default=None, help="vLLM gpu_memory_utilization")
+    ap.add_argument("--cuda-graphs", action="store_true", help="vLLM with CUDA graphs (see e11/server.py)")
     ap.add_argument("--batch", type=int, default=None)
     ap.add_argument("--briefing-dir", default=None)
     ap.add_argument("--pass-minutes", default="9", help="stated to the agent; measure it on the hardware")
@@ -120,6 +121,8 @@ def main():
         server_args += ["--python-budget", str(a.python_budget)]
     if a.gpu_mem:
         server_args += ["--gpu-mem", str(a.gpu_mem)]
+    if a.cuda_graphs:
+        server_args += ["--cuda-graphs"]
     if a.batch:
         server_args += ["--batch", str(a.batch)]
     if a.briefing_dir:

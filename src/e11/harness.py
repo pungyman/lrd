@@ -541,6 +541,14 @@ class Harness:
             self._log(kind, refused=str(e), request={k: (v if k != "texts" else f"{len(v or [])} texts")
                                                       for k, v in req.items()})
             return f"REFUSED (nothing spent): {e}"
+        except Exception as e:                # a GPU out-of-memory error costs nothing either
+            if "out of memory" not in str(e).lower():
+                raise
+            import torch
+            torch.cuda.empty_cache()
+            self._log(kind, refused=f"out of memory: {str(e)[:200]}")
+            return ("REFUSED (nothing spent): the GPU ran out of memory on this request; send fewer or shorter "
+                    "texts, or fewer layers")
         self.state["forward_used"] += 1
         self._save_state()
         (self.run_dir / "results").mkdir(exist_ok=True)
