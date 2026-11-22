@@ -30,8 +30,24 @@ and GSM8K x2, last box after the thinking, math-verify). Started 2026-11-20 on G
 (tmux `lrd-repro`): the unedited model (pinned revision `2fc0636`), then the blog's released edit
 `RikiyaT/Qwen3.5-0.8B-weight-space-programming`, queued in the same session, logs
 `logs/repro_{base,edit}.log`, results `results/E11/repro/{base,blog-edit}/`. The first start died on
-vLLM's FlashInfer sampler (no `ninja`, as on Neysa); the script now disables it. A match means our
-evaluation is sound and the Bengali nulls stand; a miss means fixing the setup first.
+vLLM's FlashInfer sampler (no `ninja`, as on Neysa); the script now disables it.
+
+**Result (finished 2026-11-21): our evaluation reproduces the blog on both models.**
+
+| | MATH-500 | cut at 32k | GSM8K | GSM8K cut | mean tokens (MATH / GSM8K) | hours |
+|---|---|---|---|---|---|---|
+| ours, unedited | 8.0% | 92.6% | 12.9% | 88.4% | 30,804 / 29,543 | 7.9 + 9.8 |
+| blog, unedited | 7.9% | 93% | 13.8% | – | | |
+| ours, blog's edit | 50.3% | 32.1% | 67.7% | 6.7% | 21,965 / 11,650 | 5.5 + 2.3 |
+| blog, edit | 48.1% | 33.1% | 67.1% | – | | |
+| blog's HF re-run of the edit | 51.0% | 31.6% | – | – | | |
+
+Every number is within sampling noise of the blog's (about ±1-1.5 points at these sample counts).
+So our prompt, decoding, answer extraction and vLLM setup measure what theirs did, and a 40-point
+edit effect is plainly visible under them. This rules out the *evaluation* as the reason for the
+Bengali nulls; it does not yet test the harness's edit path or the agent loop (step 2 onward). Note
+how the edit works on the evidence of length alone: the unedited model thinks to the cap on 93% of
+MATH problems; the edit cuts that to a third and GSM8K answers to under half their length.
 
 **Step 2, the math task in the harness** (written 2026-11-20 while step 1 ran; not yet run on a GPU).
 `--task math` (server, launcher, `Harness(task=...)`) gives the agent the blog's task on practice

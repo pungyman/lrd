@@ -1,0 +1,32 @@
+{
+ "model": "Qwen/Qwen3.5-0.8B",
+ "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+ "max_tokens": 32768,
+ "sampling": {
+  "temperature": 0.6,
+  "top_p": 0.95,
+  "top_k": 20,
+  "presence_penalty": 1.5
+ },
+ "n_cap": null,
+ "sets": {
+  "math500": {
+   "problems": 500,
+   "samples": 2000,
+   "accuracy": 0.08,
+   "cut_share": 0.926,
+   "no_answer_share": 0.0,
+   "mean_tokens": 30803.7675,
+   "minutes": 471.8
+  },
+  "gsm8k": {
+   "problems": 1319,
+   "samples": 2638,
+   "accuracy": 0.12926459438968915,
+   "cut_share": 0.8840030326004549,
+   "no_answer_share": 0.0,
+   "mean_tokens": 29543.00492797574,
+   "minutes": 587.3
+  }
+ }
+}

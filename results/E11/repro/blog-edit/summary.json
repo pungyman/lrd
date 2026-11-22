@@ -1,0 +1,32 @@
+{
+ "model": "RikiyaT/Qwen3.5-0.8B-weight-space-programming",
+ "revision": null,
+ "max_tokens": 32768,
+ "sampling": {
+  "temperature": 0.6,
+  "top_p": 0.95,
+  "top_k": 20,
+  "presence_penalty": 1.5
+ },
+ "n_cap": null,
+ "sets": {
+  "math500": {
+   "problems": 500,
+   "samples": 2000,
+   "accuracy": 0.503,
+   "cut_share": 0.3205,
+   "no_answer_share": 0.0675,
+   "mean_tokens": 21965.217,
+   "minutes": 331.9
+  },
+  "gsm8k": {
+   "problems": 1319,
+   "samples": 2638,
+   "accuracy": 0.6766489764973465,
+   "cut_share": 0.0667172100075815,
+   "no_answer_share": 0.03335860500379075,
+   "mean_tokens": 11650.415845337377,
+   "minutes": 139.9
+  }
+ }
+}
