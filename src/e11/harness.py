@@ -43,6 +43,7 @@ from pathlib import Path
 
 import numpy as np
 
+from . import blog as B
 from . import math_task as M
 from . import practice as P
 from .backends import Timer, attention_layers, make_backend, resolve_model_dir, text_config
@@ -107,7 +108,8 @@ class Harness:
                  forward_budget: int = 50, acts_budget: int = 50, task: str = "mgsm",
                  max_tokens: int | None = None, temperature: float | None = None, top_p: float | None = None,
                  top_k: int | None = None, presence_penalty: float | None = None,
-                 seed: int = 0, target: str = "R", full_budget: bool = True,
+                 seed: int = 0, target: str = "R", full_budget: bool = True, protocol: str = "panel",
+                 python_budget: int | None = None,
                  briefing_dir: str | None = None, backend=None, backend_kw: dict | None = None):
         if target not in TARGETS:
             raise ValueError(f"target must be one of {sorted(TARGETS)}, got {target!r}")
@@ -115,6 +117,12 @@ class Harness:
             raise ValueError(f"task must be one of {sorted(TASKS)}, got {task!r}")
         if task == "math" and target != "R":
             raise ValueError("the math task has no language target: use target R")
+        # panel: the harness's fixed panel, `forward` + `activations` (E11's design). blog: the agent
+        # chooses its problems and reads, `generate` + `teacher_forced` from one budget (`blog.py`).
+        if protocol not in ("panel", "blog"):
+            raise ValueError(f"protocol must be 'panel' or 'blog', got {protocol!r}")
+        if protocol == "blog" and task != "math":
+            raise ValueError("the blog protocol is the math task's (Qwen3.5, MATH / GSM8K / AIME)")
         dec = dict(TASKS[task])                     # the task's decoding, overridden where given
         for k, v in (("max_tokens", max_tokens), ("temperature", temperature), ("top_p", top_p),
                      ("top_k", top_k), ("presence_penalty", presence_penalty)):
@@ -128,12 +136,14 @@ class Harness:
                     "acts_budget": acts_budget, "max_tokens": dec["max_tokens"],
                     "temperature": dec["temperature"], "top_p": dec["top_p"], "top_k": dec["top_k"], "seed": seed,
                     "target": target, "full_budget": full_budget, "briefing_dir": briefing_dir,
-                    "task": task, "presence_penalty": dec["presence_penalty"], "thinking": dec["thinking"]}
-        self.task = task
+                    "task": task, "presence_penalty": dec["presence_penalty"], "thinking": dec["thinking"],
+                    "protocol": protocol, "python_budget": python_budget}
+        self.task, self.protocol = task, protocol
         cfg_path = self.run_dir / "config.json"
         if cfg_path.exists():
             # runs made before the math task have no task / presence_penalty / thinking keys: mgsm's
-            old = {"task": "mgsm", "presence_penalty": 0.0, "thinking": False, **json.loads(cfg_path.read_text())}
+            old = {"task": "mgsm", "presence_penalty": 0.0, "thinking": False, "protocol": "panel",
+                   "python_budget": None, **json.loads(cfg_path.read_text())}
             if old != self.cfg:
                 raise RuntimeError(f"run dir was created with a different config: {old}")
         cfg_path.write_text(json.dumps(self.cfg, indent=1))
@@ -141,6 +151,7 @@ class Harness:
         self.state_path = self.run_dir / "state.json"
         self.state = (json.loads(self.state_path.read_text()) if self.state_path.exists() else
                       {"forward_used": 0, "acts_used": 0, "active": [], "finished": False, "final": None})
+        self.state.setdefault("python_used", 0)
 
         self.base = BaseWeights(self.model_dir)
         self.store = EditStore(self.base, self.run_dir)
@@ -153,9 +164,14 @@ class Harness:
         if self.store.active:  # resume: push the persisted edit state into the fresh engine
             self._sync(self.store.touched())
 
-        load = M.load if task == "math" else P.load
-        self.practice = {l: load("practice", l) for l in langs}
-        self.panel = self._load_or_draw_panel(panel, seed)
+        if protocol == "blog":
+            self.practice = M.load_blog()
+            self.by_id = {p["id"]: p for ps in self.practice.values() for p in ps}
+            self.panel = {}
+        else:
+            load = M.load if task == "math" else P.load
+            self.practice = {l: load("practice", l) for l in langs}
+            self.panel = self._load_or_draw_panel(panel, seed)
         self._exemplars = {l: P.mgsm_exemplars(l) for l in langs} if task == "mgsm" else {}
         self.results: list[dict] = self._reload("results")
         # The kernel gets its own copies of everything the harness scores with (panel, practice,
@@ -271,6 +287,11 @@ class Harness:
 
     def status(self) -> str:
         s = self.state
+        if self.protocol == "blog":
+            py = (f", python runs used {s['python_used']}/{self.cfg['python_budget']}"
+                  if self.cfg["python_budget"] else "")
+            return (f"forward passes used {s['forward_used']}/{self.cfg['forward_budget']}{py}, "
+                    f"active edits {self.store.active or 'none'}" + (" | FINISHED" if s["finished"] else ""))
         return (f"forward passes used {s['forward_used']}/{self.cfg['forward_budget']}, "
                 f"activation reads used {s['acts_used']}/{self.cfg['acts_budget']}, "
                 f"active edits {self.store.active or 'none'}"
@@ -290,18 +311,68 @@ class Harness:
             """The exact prompt `forward` sends for a practice problem (before the chat template)."""
             return build_prompt(task, problem, exemplars)
 
-        return {"np": np, "torch": torch, "weights": self.base, "current": self.store.current,
-                "describe": self.store.describe, "tok": tok, "config": copy.deepcopy(self.model_config),
-                "practice": copy.deepcopy(self.practice), "panel": copy.deepcopy(self.panel),
-                "prompt_for": prompt_for, "results": self._kernel_results,
-                "acts": self.acts, "briefing_dir": self.cfg["briefing_dir"]}
+        ns = {"np": np, "torch": torch, "weights": self.base, "current": self.store.current,
+              "describe": self.store.describe, "tok": tok, "config": copy.deepcopy(self.model_config),
+              "practice": copy.deepcopy(self.practice), "panel": copy.deepcopy(self.panel),
+              "prompt_for": prompt_for, "results": self._kernel_results,
+              "acts": self.acts, "briefing_dir": self.cfg["briefing_dir"]}
+        if self.protocol == "blog":
+            ns.update(self._blog_kernel_helpers())
+        return ns
+
+    def _blog_kernel_helpers(self) -> dict:
+        """What the blog protocol's kernel adds: reading pass outputs from disk, and building an edit
+        from a whole new tensor value (Astra's `save_edit` style) for `commit_edit`."""
+        work = self.run_dir / "work"
+        results = self._kernel_results
+        store, base = self.store, self.base
+
+        def read_gen(k: int, model: str | None = None) -> list[dict]:
+            """The answers of generation pass k (texts, extracted answers, grades); with a "both"
+            pass, `model` is "original" or "edited"."""
+            r = next(x for x in results if x["k"] == k and x["type"] == "generate")
+            files = r["files"]
+            path = files[model] if model else (files[r["model"]] if r["model"] != "both" else None)
+            if path is None:
+                raise ValueError('pass k was "both": give model="original" or model="edited"')
+            return [json.loads(l) for l in Path(path).read_text().split("\n") if l.strip()]
+
+        def load_fwd(k: int) -> dict:
+            """The arrays of teacher-forced pass k (memory-mapped .npy) and its meta.json."""
+            d = work / f"fwd_{k}"
+            out = {"meta": json.loads((d / "meta.json").read_text())}
+            for f in sorted(d.glob("*.npy")):
+                out[f.stem] = np.load(f, mmap_mode="r")
+            return out
+
+        def as_edit(name: str, new) -> dict:
+            """The part that changes tensor `name` from its CURRENT value (base + active edits) to
+            `new`: pass it to commit_edit. Only rows that change are stored."""
+            new = np.asarray(new.float().numpy() if hasattr(new, "numpy") else new, np.float32)
+            d = new - store.current(name)
+            if d.shape != tuple(base.shape(name)):
+                raise ValueError(f"shape {d.shape} != {base.shape(name)}")
+            flat = d.reshape(d.shape[0], -1) if d.ndim > 1 else d[:, None]
+            rows = np.nonzero(np.abs(flat).sum(1))[0]
+            return {"tensor": name, "kind": "rows", "rows": rows, "values": d[rows]}
+
+        return {"NAMES": self.base.names(), "read_gen": read_gen, "load_fwd": load_fwd, "as_edit": as_edit,
+                "work_dir": str(work)}
 
     def python(self, code: str) -> str:
         self._check_open()
+        cap = self.cfg["python_budget"]
+        if cap and self.state["python_used"] >= cap:
+            raise BudgetSpent(f"python budget spent ({cap} runs)")
         for pat, why in _FORBIDDEN:
+            if self.protocol == "blog":     # no held-out split exists here: the agent may name its own
+                pat = pat.replace("heldout|held_out|", "")
             if re.search(pat, code, re.I):
                 self._log("python", code=code, refused=why)
                 return f"REFUSED: the kernel may not touch {why} (rule screen matched /{pat}/)."
+        if cap:
+            self.state["python_used"] += 1
+            self._save_state()
         buf = io.StringIO()
         try:
             tree = ast.parse(code)
@@ -324,6 +395,8 @@ class Harness:
     # --- 2. forward ------------------------------------------------------------------------
     def forward(self, lang: str) -> str:
         self._check_open()
+        if self.protocol == "blog":
+            return "ERROR: this run uses `generate` and `teacher_forced`, not `forward`"
         if lang not in self.panel:
             return f"ERROR: lang must be one of {sorted(self.panel)}"
         if self.state["forward_used"] >= self.cfg["forward_budget"]:
@@ -416,6 +489,8 @@ class Harness:
     # --- 3. activations --------------------------------------------------------------------
     def activations(self, texts: list[str], layers: list[int], attention: bool = False) -> str:
         self._check_open()
+        if self.protocol == "blog":
+            return "ERROR: this run reads activations with `teacher_forced` (or generate's `activations`)"
         if self.state["acts_used"] >= self.cfg["acts_budget"]:
             raise BudgetSpent(f"activation budget spent ({self.cfg['acts_budget']})")
         n_layers = self._text_cfg["num_hidden_layers"]
@@ -452,6 +527,46 @@ class Harness:
             msg += (f" acts[{k}]['attn'][i][layer] is that block's attention probabilities, "
                     f"[heads, query token, key token], each row summing to 1.")
         return f"{msg} {self.status()}"
+
+    # --- blog protocol: generate / teacher_forced (one budget) -------------------------------
+    def _blog_pass(self, fn, kind: str, **req) -> str:
+        self._check_open()
+        if self.protocol != "blog":
+            return f"ERROR: `{kind}` belongs to the blog protocol; this run uses `forward`"
+        if self.state["forward_used"] >= self.cfg["forward_budget"]:
+            raise BudgetSpent(f"forward budget spent ({self.cfg['forward_budget']}); make your final choice")
+        try:
+            rec = fn(self, **req)
+        except B.Invalid as e:
+            self._log(kind, refused=str(e), request={k: (v if k != "texts" else f"{len(v or [])} texts")
+                                                      for k, v in req.items()})
+            return f"REFUSED (nothing spent): {e}"
+        self.state["forward_used"] += 1
+        self._save_state()
+        (self.run_dir / "results").mkdir(exist_ok=True)
+        (self.run_dir / "results" / f"{rec['k']:03d}.json").write_text(json.dumps(rec, ensure_ascii=False))
+        self.results.append(rec)
+        self._kernel_results.append(copy.deepcopy(rec))
+        self.ns["results"] = self._kernel_results
+        logged = {k: v for k, v in rec.items() if k != "request"}
+        req_log = dict(rec["request"])
+        if kind == "teacher_forced":
+            req_log["texts"] = req.get("texts") or req.get("chats")    # logged: the audit checks them
+        self._log(kind, request=req_log, **logged)
+        shown = {k: v for k, v in rec.items() if k not in ("request", "edits", "k")}
+        return (f"results[{len(self.results) - 1}] = pass {rec['k'] + 1}, edits {rec['edits'] or 'none'}. "
+                f"{self.status()}\n{json.dumps(shown, indent=1)}")
+
+    def generate(self, model: str, problems: list[str] | None = None, n: int = 1,
+                 prompts: list[str] | None = None, max_tokens: int | None = None,
+                 activations: dict | None = None) -> str:
+        return self._blog_pass(B.generate, "generate", model=model, problems=problems, n=n, prompts=prompts,
+                               max_tokens=max_tokens, activations=activations)
+
+    def teacher_forced(self, model: str, texts: list[str] | None = None, chats: list[list[dict]] | None = None,
+                       enable_thinking: bool = False, ret: dict | None = None) -> str:
+        return self._blog_pass(B.teacher_forced, "teacher_forced", model=model, texts=texts, chats=chats,
+                               enable_thinking=enable_thinking, ret=ret)
 
     # --- 4. edits --------------------------------------------------------------------------
     def commit_edit(self, var: str, note: str = "") -> str:

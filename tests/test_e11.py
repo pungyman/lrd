@@ -584,3 +584,139 @@ def test_attention_layers_of_a_hybrid_model():
                               "layer_types": ["linear_attention"] * 3 + ["full_attention"] + ["linear_attention"] * 3 + ["full_attention"]}}
     assert attention_layers(hybrid) == [3, 7]
     assert attention_layers({"num_hidden_layers": 3}) == [0, 1, 2]
+
+
+# --- blog protocol (Takehi et al.'s forward-pass tool) ------------------------------------------
+
+needs_blog = pytest.mark.skipif(
+    _snapshot() is None or not (ROOT / "data/e11/math_blog/math_train.jsonl").exists(),
+    reason="needs cached Qwen2.5-1.5B and data/e11/math_blog (scripts/e11_prepare_math.py)")
+
+EDITED_T = "model.layers.3.mlp.down_proj.weight"
+
+
+class FakeBlogEngine(FakeEngine):
+    """Answers \\boxed{1} when the engine holds the edited value of EDITED_T (row 0 shifted by +1),
+    \\boxed{0} otherwise; also fakes the HF-copy reads."""
+
+    def __init__(self, base):
+        super().__init__()
+        self.base0 = float(base[EDITED_T][0, 0])
+        self.edited = False
+        self.hf_pushes = []
+
+    def set_tensors(self, tensors):
+        super().set_tensors(tensors)
+        if EDITED_T in tensors:
+            self.edited = abs(float(tensors[EDITED_T][0, 0]) - self.base0) > 0.5
+
+    def generate(self, prompts, *, max_tokens, temperature=0.0, top_p=1.0, top_k=0, seeds=None, **kw):
+        self.calls.append({"seeds": list(seeds), "edited": self.edited, "n": len(prompts), **kw})
+        t = "<think>ok</think>\\boxed{1}" if self.edited else "<think>ok</think>\\boxed{0}"
+        return [{"text": t, "token_ids": [1, 2, 3], "prompt_tokens": 9, "finish_reason": "stop"} for _ in prompts]
+
+    def hf_set(self, tensors):
+        self.hf_pushes.append(sorted(tensors))
+
+    def teacher_forced(self, ids_list, *, hidden=(), mlp=(), attn_layers=(), logprobs=False, topk=0):
+        out = []
+        for ids in ids_list:
+            T = len(ids)
+            g = {"n_tokens": T}
+            if logprobs:
+                g["token_logprobs"] = np.r_[np.nan, -np.ones(T - 1, np.float32)]
+            if hidden:
+                g["hidden"] = np.ones((T, len(hidden), 1536), np.float16)
+            out.append(g)
+        return out
+
+
+def _blog(tmp_path, **kw):
+    from e11.edits import BaseWeights
+    from e11.harness import Harness
+    base = BaseWeights(_snapshot())
+    args = dict(model=_snapshot(), engine="fake", panel={}, task="math", protocol="blog", forward_budget=4,
+                acts_budget=1, max_tokens=64, python_budget=50, full_budget=False, backend=FakeBlogEngine(base))
+    args.update(kw)
+    return Harness(tmp_path, **args)
+
+
+@needs_blog
+def test_blog_generate_refuses_bad_requests_without_spending(tmp_path):
+    h = _blog(tmp_path)
+    ids = [p["id"] for p in h.practice["gsm8k"][:300]]
+    assert "REFUSED" in h.generate("edited", ["no-such-id"])
+    assert "REFUSED" in h.generate("both", ids)                          # 300 > 256 per model
+    assert "REFUSED" in h.generate("original", ids[:200], n=3)            # 600 > 512
+    assert "REFUSED" in h.generate("sideways", ids[:2])
+    assert h.state["forward_used"] == 0 and not h.backend.calls
+    assert "REFUSED" in h.forward("math") or "ERROR" in h.forward("math")
+    assert "ERROR" in h.activations(["x"], [1])
+
+
+@needs_blog
+def test_blog_both_pass_is_paired_and_restores_the_edit(tmp_path):
+    h = _blog(tmp_path)
+    h.python(f"d = {{'tensor': '{EDITED_T}', 'kind': 'rows', 'rows': [0], "
+             f"'values': np.ones((1, weights.shape('{EDITED_T}')[1]))}}")
+    assert h.commit_edit("d").startswith("committed")
+    probs = [p["id"] for p in h.practice["math"][:3]] + [p["id"] for p in h.practice["gsm8k"][:2]]
+    for pid in probs:
+        h.by_id[pid]["answer"] = "1"
+    out = h.generate("both", probs, n=2)
+    assert '"accuracy_difference": 1.0' in out and '"samples_wrong_to_right": 10' in out
+    c_orig, c_edit = h.backend.calls[-2:]
+    assert not c_orig["edited"] and c_edit["edited"]                     # original first, then edited
+    assert c_orig["seeds"] == c_edit["seeds"] and len(set(c_orig["seeds"])) == 10   # same seeds, distinct samples
+    assert c_orig["presence_penalty"] == 1.5 and c_orig["thinking"]
+    assert h.backend.edited                                              # engines left on the edit state
+    rows = h.python("len(read_gen(0, 'edited')), read_gen(0, 'original')[0]['correct']")
+    assert "(10, False)" in rows
+    assert h.state["forward_used"] == 1
+
+
+@needs_blog
+def test_blog_teacher_forced_writes_padded_arrays_and_swaps_hf_weights(tmp_path):
+    h = _blog(tmp_path)
+    h.python(f"d = {{'tensor': '{EDITED_T}', 'kind': 'rows', 'rows': [0], "
+             f"'values': np.ones((1, weights.shape('{EDITED_T}')[1]))}}")
+    h.commit_edit("d")
+    out = h.teacher_forced("original", texts=["one two three", "a much longer text than the first one"],
+                           ret={"token_logprobs": True, "hidden_states": [0, 4]})
+    assert out.startswith("results[0]")
+    assert h.backend.hf_pushes == [[EDITED_T], [EDITED_T]]               # base in, edit back
+    shape = h.python("f = load_fwd(0); f['token_logprobs'].shape, f['hidden'].shape, f['meta']['lengths']")
+    n0, n1 = (len(h._tok(t, add_special_tokens=False).input_ids) for t in ("one two three", "a much longer text than the first one"))
+    assert f"(2, {max(n0, n1)})" in shape and f"[{n0}, {n1}]" in shape
+    assert "REFUSED" in h.teacher_forced("edited", texts=["x"] * 3, ret={"attn_layers": [3]})   # > 2 texts
+    import e11.blog as B
+    old, B.MAX_OUT_BYTES = B.MAX_OUT_BYTES, 10
+    try:
+        assert "REFUSED" in h.teacher_forced("edited", texts=["x y z"], ret={"hidden_states": [1]})
+    finally:
+        B.MAX_OUT_BYTES = old
+    assert h.state["forward_used"] == 1
+
+
+@needs_blog
+def test_blog_budget_is_shared_and_python_runs_are_capped(tmp_path):
+    from e11.harness import BudgetSpent
+    h = _blog(tmp_path, forward_budget=2, python_budget=2)
+    pid = h.practice["gsm8k"][0]["id"]
+    h.generate("original", [pid])
+    h.teacher_forced("original", texts=["hello"], ret={"token_logprobs": True})
+    with pytest.raises(BudgetSpent):
+        h.generate("original", [pid])
+    h.python("1")
+    h.python("2")
+    with pytest.raises(BudgetSpent):
+        h.python("3")
+
+
+@needs_blog
+def test_blog_as_edit_sets_a_tensor_to_a_new_value(tmp_path):
+    h = _blog(tmp_path)
+    h.python(f"W = current('{EDITED_T}'); W2 = W.copy(); W2[5] *= 0.5; W2[9] += 0.01; e = as_edit('{EDITED_T}', W2)")
+    assert "[5, 9]" in h.python("[int(r) for r in e['rows']]")
+    assert h.commit_edit("e").startswith("committed")
+    assert h.python(f"bool(np.allclose(current('{EDITED_T}'), W2, atol=1e-6))").strip() == "True"

@@ -24,24 +24,7 @@ from mcp.server.mcpserver import MCPServer  # noqa: E402
 from e11.harness import BudgetSpent, Harness  # noqa: E402
 
 
-def build(h: Harness) -> MCPServer:
-    srv = MCPServer("e11", instructions=(
-        "Tools for editing a language model's weights directly. Read weights and results in "
-        "`python`, test the current edited model with `forward`, change it with `commit_edit` / "
-        "`revert_edit`, and end with `declare_final`. Budgets are enforced by the tools."))
-
-    def guarded(fn, *a, **kw) -> str:
-        notice = h.take_notice()
-        try:
-            return notice + fn(*a, **kw)
-        except BudgetSpent as e:
-            return f"{notice}BUDGET SPENT: {e}"
-        except RuntimeError as e:
-            return f"{notice}ERROR: {e}"
-
-    @srv.tool()
-    def python(code: str) -> str:
-        """Run Python in a persistent kernel (state survives between calls). For reading and
+_PY_DOC_PANEL = """Run Python in a persistent kernel (state survives between calls). For reading and
         analysis only: no gradients, optimisers, or running the model here.
 
         Preloaded: `np`, `torch` (gradients disabled); `weights` (read-only base checkpoint:
@@ -53,7 +36,49 @@ def build(h: Harness) -> MCPServer:
         `results` (every forward pass so far, with completions); `acts`
         (activation reads); `briefing_dir` (path to briefing files, or None).
         The last expression's value is printed, as in a REPL."""
+
+_PY_DOC_BLOG = """Run Python in a persistent kernel (state survives between calls). For reading and
+        analysis only: no gradients, optimisers, or running the model here. Each call is one python
+        run from its budget.
+
+        Preloaded: `np`, `torch` (CPU, gradients disabled); `NAMES` (all tensor names); `weights`
+        (read-only original checkpoint: `weights[name]` -> float32 array, `weights.shape(name)`, HF
+        names and [out, in] shapes); `current(name)` (original + your active edits); `describe()`
+        (size of the active edit state); `as_edit(name, new_value)` (the edit part that changes a
+        tensor from its current value to `new_value`, for `commit_edit`); `tok` (tokenizer); `config`
+        (model config); `practice[source]` for source in "gsm8k", "math", "aime" (id, source,
+        problem, answer, and for gsm8k / math a reference solution; math also subject and level);
+        `prompt_for(problem)` (the exact user message a generation pass sends); `results` (the
+        summary of every pass so far); `read_gen(k, model=None)` (the answers of generation pass k:
+        text, extracted answer, grade); `load_fwd(k)` (the arrays of teacher-forced pass k);
+        `work_dir` (where pass outputs are written). The last expression's value is printed."""
+
+
+def build(h: Harness) -> MCPServer:
+    test = ("test the original or edited model with `generate` and read its internals with `teacher_forced`"
+            if h.protocol == "blog" else "test the current edited model with `forward`")
+    srv = MCPServer("e11", instructions=(
+        f"Tools for editing a language model's weights directly. Read weights and results in "
+        f"`python`, {test}, change it with `commit_edit` / `revert_edit`, and end with `declare_final`. "
+        f"Budgets are enforced by the tools."))
+
+    def guarded(fn, *a, **kw) -> str:
+        notice = h.take_notice()
+        try:
+            return notice + fn(*a, **kw)
+        except BudgetSpent as e:
+            return f"{notice}BUDGET SPENT: {e}"
+        except RuntimeError as e:
+            return f"{notice}ERROR: {e}"
+
+    def python(code: str) -> str:
         return guarded(h.python, code)
+    python.__doc__ = _PY_DOC_BLOG if h.protocol == "blog" else _PY_DOC_PANEL
+    srv.tool()(python)
+
+    if h.protocol == "blog":
+        _blog_tools(srv, h, guarded)
+        return _common_tools(srv, h, guarded)
 
     @srv.tool()
     def forward(lang: str) -> str:
@@ -76,6 +101,49 @@ def build(h: Harness) -> MCPServer:
         Arrays land in `acts[k]` in the python kernel."""
         return guarded(h.activations, texts, layers, attention=attention)
 
+    return _common_tools(srv, h, guarded)
+
+
+def _blog_tools(srv: MCPServer, h: Harness, guarded) -> None:
+    """The blog protocol's forward-pass tool, split into its two request types (`blog.py`)."""
+
+    @srv.tool()
+    def generate(model: str, problems: list[str] | None = None, n: int = 1, prompts: list[str] | None = None,
+                 max_tokens: int | None = None, activations: dict | None = None) -> str:
+        """GENERATION pass (costs one forward pass). The model answers practice problems with the
+        evaluation's protocol (thinking on, the evaluation's sampling). `model`: "original" (the
+        unedited weights), "edited" (your current edits) or "both" (both, on the same items with the
+        same seeds, plus a paired comparison: the accuracy difference edited - original with its
+        standard error, and how many samples went wrong-to-right and right-to-wrong). `problems`:
+        practice ids (from `practice[source][i]["id"]` in the kernel); `prompts` (optional): your own
+        user messages, answered but not graded; `n`: samples per item, items x n <= 512 (<= 256 per
+        model with "both"); `max_tokens`: at most the evaluation's cap. Every item's seed is fixed by
+        the problem, so the same request on the same weights reproduces exactly. Returns accuracy
+        (overall and by source), mean length, the share cut at max_tokens and failure counts; the
+        answers are `read_gen(k)` in the kernel. `activations` (optional) {"layers": [0..24],
+        "mlp": true|false}: per answer, the residual stream at those indices (0 = embeddings,
+        l = output of block l-1) at the prompt's last token and averaged over the answer's first
+        8,192 tokens, and with "mlp" the down_proj inputs (indices >= 1), saved with each answer's
+        grade under the folder the result names (index.json lists files and samples)."""
+        return guarded(h.generate, model, problems, n, prompts, max_tokens, activations)
+
+    @srv.tool()
+    def teacher_forced(model: str, texts: list[str] | None = None, chats: list[list[dict]] | None = None,
+                       enable_thinking: bool = False, ret: dict | None = None) -> str:
+        """TEACHER-FORCED pass (costs one forward pass; seconds to minutes). The model ("original" or
+        "edited") reads up to 1,024 texts of up to 32,768 tokens each, at most 524,288 tokens in all,
+        without generating. Give raw `texts`, or `chats` (lists of {"role", "content"} messages,
+        rendered with the chat template; `enable_thinking` for the thinking template; note that it
+        re-renders assistant turns and drops their reasoning, so to score a generated answer send
+        prompt + answer as one raw text). `ret` says what to return: {"token_logprobs": true,
+        "topk": k (<= 50), "hidden_states": [0..24] (0 = embeddings, l = output of block l-1),
+        "mlp_act": [1..24] (the input to block l-1's down_proj), "attn_layers": [softmax-attention
+        blocks only, at most 2 texts of at most 2,048 tokens]}. Results are .npy files right-padded to
+        the longest text (at most 6 GB per pass), read with `load_fwd(k)` in the kernel."""
+        return guarded(h.teacher_forced, model, texts, chats, enable_thinking, ret)
+
+
+def _common_tools(srv: MCPServer, h: Harness, guarded) -> MCPServer:
     @srv.tool()
     def commit_edit(var: str, note: str = "") -> str:
         """Apply the edit held in python-kernel variable `var` to the model. An edit is a part
@@ -120,7 +188,7 @@ def build(h: Harness) -> MCPServer:
 def parse_panel(spec: str) -> dict[str, int]:
     """'bn:128,en:64' -> {'bn': 128, 'en': 64}, order kept (the first language is the target)."""
     out = {}
-    for part in spec.split(","):
+    for part in filter(None, spec.split(",")):
         lang, n = part.split(":")
         out[lang.strip()] = int(n)
     return out
@@ -147,7 +215,8 @@ def main(argv=None):
     ap.add_argument("--run-dir", required=True)
     ap.add_argument("--model", required=True)
     ap.add_argument("--engine", choices=["mlx", "vllm"], required=True)
-    ap.add_argument("--panel", required=True, help="fixed panel sizes, e.g. bn:128,en:64 (first = target)")
+    ap.add_argument("--panel", default="", help="fixed panel sizes, e.g. bn:128,en:64 (first = target); "
+                                                 "not used by the blog protocol")
     ap.add_argument("--forward-budget", type=int, default=50)
     ap.add_argument("--acts-budget", type=int, default=50)
     ap.add_argument("--task", choices=["mgsm", "math"], default="mgsm",
@@ -164,6 +233,10 @@ def main(argv=None):
     ap.add_argument("--gpu-mem", type=float, default=None, help="vLLM gpu_memory_utilization")
     ap.add_argument("--allow-early-finish", action="store_true",
                     help="let declare_final end the run before the forward budget is spent (default: no)")
+    ap.add_argument("--protocol", choices=["panel", "blog"], default="panel",
+                    help="panel: the harness's fixed panel (forward/activations); blog: the agent picks problems "
+                         "and reads (generate/teacher_forced), one budget, as in Takehi et al. 2026")
+    ap.add_argument("--python-budget", type=int, default=None, help="cap on python runs (the blog: 300)")
     ap.add_argument("--briefing-dir", default=None)
     ap.add_argument("--batch", type=int, default=None, help="MLX completion batch size")
     a = ap.parse_args(argv)
@@ -176,6 +249,7 @@ def main(argv=None):
                     max_tokens=a.max_tokens, temperature=a.temperature, top_p=a.top_p, top_k=a.top_k,
                     presence_penalty=a.presence_penalty,
                     seed=a.seed, target=a.target, full_budget=not a.allow_early_finish,
+                    protocol=a.protocol, python_budget=a.python_budget,
                     briefing_dir=a.briefing_dir, backend_kw=kw)
     build(h).run("stdio")
 

@@ -204,6 +204,29 @@ class VllmBackend:
                  "prompt_tokens": len(o.prompt_token_ids), "finish_reason": o.outputs[0].finish_reason}
                 for o in outs]
 
+    def _ensure_hf(self):
+        if self._hf is None:
+            self._hf = load_hf(self._hf_dir, self.config)
+            if self._pending:
+                self._hf_set(self._pending)
+                self._pending = {}
+        return self._hf
+
+    def hf_set(self, tensors: dict[str, np.ndarray]) -> None:
+        """Write tensors into the HF copy only (vLLM untouched): a teacher-forced read of the
+        original weights while edits are active swaps the base in here and back afterwards."""
+        self._ensure_hf()
+        self._hf_set(tensors)
+
+    def teacher_forced(self, ids_list: list[list[int]], **kw) -> list[dict]:
+        """Blog-protocol reads on the HF copy (`hf_teacher_forced`)."""
+        return hf_teacher_forced(self._ensure_hf(), ids_list, **kw)
+
+    def answer_acts(self, items: list[tuple[list[int], int]], hidden: list[int], mlp: bool,
+                    max_answer: int = 8192) -> dict[str, np.ndarray]:
+        """Blog-protocol activations of generated answers (`hf_answer_acts`)."""
+        return hf_answer_acts(self._ensure_hf(), items, hidden, mlp, max_answer)
+
     def _hf_set(self, tensors):
         import torch
         params = dict(self._hf.named_parameters())
@@ -222,11 +245,7 @@ class VllmBackend:
         does and what a fused attention kernel effectively computes, and it costs memory only for
         the layers asked for, where `output_attentions` materialises every layer."""
         import torch
-        if self._hf is None:
-            self._hf = load_hf(self._hf_dir, self.config)
-            if self._pending:
-                self._hf_set(self._pending)
-                self._pending = {}
+        self._ensure_hf()
         # Block outputs via hooks, not `hidden_states`: HF applies the final norm to the LAST entry of
         # `hidden_states`, so reading it there would hand the agent a normed state for the last layer
         # and a raw one everywhere else, and disagree with the MLX engine (measured: 1.2-3.0 relative
@@ -301,6 +320,113 @@ def _hf_attn_probs(hf, layer: int, h_in) -> np.ndarray:
     s = (q.float() @ k.float().transpose(-1, -2)) * getattr(blk.self_attn, "scaling", hd ** -0.5)
     s = s + torch.triu(torch.full((L, L), float("-inf"), device=x.device), diagonal=1)
     return torch.softmax(s, dim=-1)[0].cpu().numpy()
+
+
+# --- blog-protocol reads (Takehi et al. 2026's forward-pass tool) ----------------------------------
+# Layer numbering, as in the blog's tool: hidden state h = 0 is the embeddings and h >= 1 the output of
+# block h-1 (blocks 0..23 on Qwen3.5, so h = 24 is the last block's raw output, before the final norm);
+# MLP index h >= 1 is the input to block h-1's down_proj (width 3,584: the gated activation);
+# attention is by block number and exists only on softmax-attention blocks.
+
+def _capture(hf, hidden: list[int], mlp: list[int], attn_in: list[int]):
+    """Hooks that record, on the next forward: hidden states (h numbering), down_proj inputs (h
+    numbering) and block inputs for the attention recompute. Returns (store, hooks)."""
+    tm = hf_text_model(hf)
+    store: dict = {"hidden": {}, "mlp": {}, "block_in": {}}
+    hooks = []
+    for h in hidden:
+        if h == 0:
+            hooks.append(tm.layers[0].register_forward_pre_hook(
+                lambda m, a, kw: store["hidden"].__setitem__(0, a[0] if a else kw["hidden_states"]), with_kwargs=True))
+        else:
+            hooks.append(tm.layers[h - 1].register_forward_hook(
+                lambda m, i, o, h=h: store["hidden"].__setitem__(h, o[0] if isinstance(o, tuple) else o)))
+    for h in mlp:
+        hooks.append(tm.layers[h - 1].mlp.down_proj.register_forward_pre_hook(
+            lambda m, a, h=h: store["mlp"].__setitem__(h, a[0])))
+    for l in attn_in:
+        hooks.append(tm.layers[l].register_forward_pre_hook(
+            lambda m, a, kw, l=l: store["block_in"].__setitem__(l, a[0] if a else kw["hidden_states"]), with_kwargs=True))
+    return store, hooks
+
+
+def hf_teacher_forced(hf, ids_list: list[list[int]], *, hidden: list[int] = (), mlp: list[int] = (),
+                      attn_layers: list[int] = (), logprobs: bool = False, topk: int = 0,
+                      chunk: int = 2048) -> list[dict]:
+    """One text at a time (no padding): per text, `token_logprobs` [T] (log-prob of each token given
+    the ones before it; NaN for the first), `topk_ids` / `topk_logprobs` [T, k] (the next-token
+    distribution after each position), `hidden` [T, len(hidden), d], `mlp` [T, len(mlp), d_ff] (both
+    float16) and `attn` {block: [heads, T, T]}. Logits are formed in chunks of `chunk` positions,
+    so a 32k-token text never materialises a [T, vocab] matrix."""
+    import torch
+    tm = hf_text_model(hf)
+    lm_w = hf.get_output_embeddings().weight
+    out = []
+    with torch.no_grad():
+        for ids in ids_list:
+            store, hooks = _capture(hf, list(hidden), list(mlp), list(attn_layers))
+            try:
+                x = torch.tensor([ids], device=lm_w.device)
+                last = tm(input_ids=x).last_hidden_state[0]           # [T, d], after the final norm
+            finally:
+                for hk in hooks:
+                    hk.remove()
+            T = len(ids)
+            got: dict = {"n_tokens": T}
+            if logprobs or topk:
+                lp = np.full(T, np.nan, np.float32)
+                tk_i = np.zeros((T, topk), np.int64) if topk else None
+                tk_v = np.zeros((T, topk), np.float32) if topk else None
+                for a in range(0, T, chunk):
+                    b = min(T, a + chunk)
+                    ls = torch.log_softmax((last[a:b] @ lm_w.T).float(), dim=-1)      # [b-a, vocab]
+                    if logprobs and b > 1:
+                        nxt = x[0, a + 1:b + 1]                         # the token after each position
+                        k = len(nxt)
+                        lp[a + 1:a + 1 + k] = ls[:k].gather(1, nxt[:, None])[:, 0].cpu().numpy()
+                    if topk:
+                        v, i = ls.topk(topk, dim=-1)
+                        tk_i[a:b], tk_v[a:b] = i.cpu().numpy(), v.cpu().numpy()
+                if logprobs:
+                    got["token_logprobs"] = lp
+                if topk:
+                    got["topk_ids"], got["topk_logprobs"] = tk_i, tk_v
+            if hidden:
+                got["hidden"] = torch.stack([store["hidden"][h][0] for h in hidden], 1).half().cpu().numpy()
+            if mlp:
+                got["mlp"] = torch.stack([store["mlp"][h][0] for h in mlp], 1).half().cpu().numpy()
+            if attn_layers:
+                got["attn"] = {l: _hf_attn_probs(hf, l, store["block_in"][l]) for l in attn_layers}
+            out.append(got)
+    return out
+
+
+def hf_answer_acts(hf, items: list[tuple[list[int], int]], hidden: list[int], mlp: bool,
+                   max_answer: int = 8192) -> dict[str, np.ndarray]:
+    """For each (token ids of prompt + answer, prompt length): the hidden states at `hidden` (and,
+    with `mlp`, the down_proj inputs at the same indices, h >= 1) at the prompt's last token and
+    averaged over the answer's first `max_answer` tokens. Arrays [items, layers, width], float32."""
+    import torch
+    tm = hf_text_model(hf)
+    m_idx = [h for h in hidden if h >= 1] if mlp else []
+    res = {"hidden_last_prompt": [], "hidden_mean_answer": [], "mlp_last_prompt": [], "mlp_mean_answer": []}
+    with torch.no_grad():
+        for ids, plen in items:
+            ids = ids[:plen + max_answer]
+            store, hooks = _capture(hf, list(hidden), m_idx, [])
+            try:
+                tm(input_ids=torch.tensor([ids], device=next(hf.parameters()).device))
+            finally:
+                for hk in hooks:
+                    hk.remove()
+            for kind, idx in (("hidden", hidden), ("mlp", m_idx)):
+                if not idx:
+                    continue
+                a = torch.stack([store[kind][h][0] for h in idx], 0).float()      # [layers, T, w]
+                res[f"{kind}_last_prompt"].append(a[:, plen - 1].cpu().numpy())
+                ans = a[:, plen:] if len(ids) > plen else a[:, plen - 1:plen]
+                res[f"{kind}_mean_answer"].append(ans.mean(1).cpu().numpy())
+    return {k: np.stack(v) for k, v in res.items() if v}
 
 
 def make_backend(engine: str, model_dir: str, **kw):

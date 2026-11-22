@@ -52,9 +52,15 @@ def main():
     ap.add_argument("--run", required=True)
     ap.add_argument("--model", required=True)
     ap.add_argument("--engine", choices=["mlx", "vllm"], required=True)
-    ap.add_argument("--panel", required=True,
+    ap.add_argument("--panel", default="",
                     help="fixed panel sizes, e.g. bn:128,en:64; the first language is the target. "
-                         "Drawn once per run with --seed, so an arm's three runs use seeds 0, 1, 2")
+                         "Drawn once per run with --seed, so an arm's three runs use seeds 0, 1, 2. "
+                         "Not used by --protocol blog")
+    ap.add_argument("--protocol", choices=["panel", "blog"], default="panel",
+                    help="panel: E11's fixed panel with forward/activations; blog: Takehi et al.'s setup "
+                         "(the agent picks problems; generate/teacher_forced from one budget; their task "
+                         "message and practice files; math task only)")
+    ap.add_argument("--python-budget", type=int, default=None, help="python runs allowed (blog default 300)")
     ap.add_argument("--forward-budget", type=int, default=50)
     ap.add_argument("--acts-budget", type=int, default=50)
     ap.add_argument("--task", choices=["mgsm", "math"], default="mgsm",
@@ -90,20 +96,28 @@ def main():
     sys.path.insert(0, str(SRC))
     from e11.harness import TASKS
     from e11.server import parse_panel
+    if a.protocol == "blog":
+        if a.task != "math":
+            sys.exit("--protocol blog is the math task's: pass --task math")
+        a.python_budget = a.python_budget or 300
+    elif not a.panel:
+        sys.exit("--panel is required (except with --protocol blog)")
     panel = parse_panel(a.panel)
     dec = dict(TASKS[a.task])
     for k in ("max_tokens", "temperature", "top_p", "top_k", "presence_penalty"):
         if getattr(a, k) is not None:
             dec[k] = getattr(a, k)
     langs = list(panel)
-    target = langs[0]
+    target = langs[0] if langs else "en"
 
     server_args = ["-m", "e11.server", "--run-dir", str(run_dir), "--model", a.model, "--engine", a.engine,
                    "--panel", a.panel, "--forward-budget", str(a.forward_budget), "--acts-budget",
                    str(a.acts_budget), "--task", a.task, "--max-tokens", str(dec["max_tokens"]),
                    "--temperature", str(dec["temperature"]), "--top-p", str(dec["top_p"]),
                    "--top-k", str(dec["top_k"]), "--presence-penalty", str(dec["presence_penalty"]),
-                   "--seed", str(a.seed), "--target", a.target]
+                   "--seed", str(a.seed), "--target", a.target, "--protocol", a.protocol]
+    if a.python_budget:
+        server_args += ["--python-budget", str(a.python_budget)]
     if a.gpu_mem:
         server_args += ["--gpu-mem", str(a.gpu_mem)]
     if a.batch:
@@ -121,15 +135,18 @@ def main():
     (run_dir / "mcp.json").write_text(json.dumps(
         {"mcpServers": {"e11": {"type": "stdio", "command": a.python, "args": server_args, "env": env}}}, indent=1))
 
-    # Rule 4's last clause (no edit whose effect is a global change to decoding, such as shorter
-    # answers whatever the problem) is ours, added after the final-norm temperature trick on mgsm. The
-    # blog's prompt has no such clause, and its own edit worked largely by ending runaway thinking, so
-    # the math task, which reproduces the blog, uses the blog's scope: the named tensors and uniform
-    # scaling only (both still refused by the tools).
-    scope = ("" if a.task == "math" else
+    # Rule 4's last clause: on mgsm, ours (added after the final-norm temperature trick); on the math
+    # task, the blog's own wording (its task message, exp8_math/runs/p50c/turns/t001), which rules out
+    # global knobs and skipping or closing the thinking regardless of the problem, but keeps repairing
+    # a specific failure inside the thinking (such as repetition) in scope, as the blog's edit did.
+    scope = ("; and global knobs (making the whole output distribution sharper or flatter) or making the model\n"
+             "   skip its thinking or close it early regardless of the problem. Repairing a specific failure inside\n"
+             "   the thinking (such as repetition) is in scope" if a.task == "math" else
              "; and any edit whose effect is a global change to decoding (sharper or flatter sampling,\n"
              "   shorter or longer answers regardless of the problem) rather than to how the model solves problems")
     system = (SRC / "e11" / "agent_system.md").read_text().replace("{scope_extra}", scope)
+    if a.protocol == "blog":   # the blog's rules live in its task message
+        system = (SRC / "e11" / "agent_system_blog.md").read_text()
     briefing = ("\nA briefing from the research team is available as files in the python kernel's "
                 "`briefing_dir`. Read it first." if a.briefing_dir else "")
     name = LANG_NAMES.get(target, target)
@@ -141,7 +158,11 @@ def main():
               f"AND the response is written in {name}; a correct answer in another language counts as a\n"
               f"failure. Each forward pass reports this as \"native accuracy\"."),
     }[a.target]
-    if a.task == "math":
+    if a.protocol == "blog":
+        task = (SRC / "e11" / "agent_task_blog.md").read_text().format(
+            forward_budget=a.forward_budget, python_budget=a.python_budget, pass_minutes=a.pass_minutes,
+            briefing=briefing)
+    elif a.task == "math":
         task = (SRC / "e11" / "agent_task_math.md").read_text().format(
             model=a.model, temperature=dec["temperature"], max_tokens=dec["max_tokens"],
             forward_budget=a.forward_budget, pass_minutes=a.pass_minutes, acts_budget=a.acts_budget,

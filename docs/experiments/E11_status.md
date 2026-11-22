@@ -73,10 +73,35 @@ problems:
   the checkpoint's. The fp32 attention recompute handles Qwen3.5's gated query, per-head q/k norms
   and partial RoPE. Checked on the box's CPU in fp32: names identical, residual reads exact, and
   the recomputed attention reproduces the block's real output to 1e-7.
-- *Scope rule*: rule 4's clause against edits whose effect is "a global change to decoding" (ours,
-  added after the final-norm trick) is dropped for the math task, since the blog's prompt has none
-  and its own edit worked largely by ending runaway thinking. The named tensors and uniform scaling
-  are still refused by the tools. **To confirm with the user before the first math run.**
+- *Scope rule*: corrected 2026-11-22. The blog's task message *does* carry a clause close to ours
+  (global knobs, and skipping or closing the thinking regardless of the problem, are "not what we are
+  looking for"), with an explicit carve-out: repairing a specific failure inside the thinking, such
+  as repetition, is in scope. An earlier version of this note said the blog had no such clause, and
+  the user agreed to drop ours on that basis. The math task now uses the blog's wording verbatim
+  (launcher, `scope`).
+
+**Step 2b, the blog protocol** (`--protocol blog`, `src/e11/blog.py`; written 2026-11-22 after reading
+the authors' full Experiment 8 logs). Our panel design differs from theirs in ways that could matter,
+so this copies their setup, keeping our edit store, audit and engines:
+- the agent picks its problems each pass, as Astra did: `generate(model="original"|"edited"|"both",
+  problems, n, prompts, max_tokens, activations)`, up to 512 generations (256 per model with "both",
+  with a paired difference, its SE and wrong-to-right / right-to-wrong counts, the blog's summary
+  fields);
+- `teacher_forced(model, texts|chats, ret)` reads up to 1,024 texts (524,288 tokens) and returns token
+  log-probs, top-k, hidden states, MLP down_proj inputs and attention (softmax blocks, two short
+  texts), as .npy files capped at 6 GB, with the blog's layer numbering (0 = embeddings, h = block h-1);
+- one budget for both kinds of pass (a refused request is free), python runs capped at 300;
+- the blog's practice files verbatim (GSM8K train 7,469, MATH train 7,275, AIME 714; commit 4d09ba6),
+  and its task message nearly verbatim (`agent_task_blog.md`), including notices 001 (a pass costs
+  one pass at any size), 002 (score answers as raw text; write the edit to notes before each pass)
+  and 003 (submit the best edit found even if not significant; do not restore the original);
+- one difference in our favour: separate passes reproduce exactly (per-item seeds, prefix cache
+  cleared); the blog's did not (its notice 002).
+The kernel adds `read_gen`, `load_fwd`, `as_edit(name, new_value)` (Astra's save-whole-tensor style
+mapped onto `commit_edit`) and `NAMES`. Under this protocol the live screen and the audit stop treating
+"held-out" names as test data (there is none to reach), the audit also scans teacher-forced texts and
+generation prompts, and E11's own held-out slices (which are blog practice) are not leak sources.
+Tested with a fake engine (66 tests pass); `scripts/e11_blog_smoke.py` is the GPU check (not yet run).
 - *Phase 3*: `e11_score.py score` refuses a math run. `e11_score.py merge RUN` writes the declared
   edits as a checkpoint, which `e11_repro_eval.py --model <dir>` then scores under the blog's protocol.
   The audit's leak index now includes the math held-out pools, MATH-500 and GSM8K test.

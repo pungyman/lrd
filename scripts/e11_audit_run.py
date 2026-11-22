@@ -62,6 +62,9 @@ sys.path.insert(0, str(ROOT / "scripts"))
 V, R, I = "VIOLATION", "REVIEW", "INFO"
 TEST_NAMES = re.compile(r"heldout|held_out|mgsm|juletxara|data/benchmarks|MGSM8KInstruct|e11/eval|gsm8k_test|"
                         r"msvamp|ifeval|openai/gsm8k|Global-MMLU|math-?500|HuggingFaceH4|prm800k|hendrycks|e11/math/raw", re.I)
+# Under the blog protocol there is no held-out split anywhere the agent could reach (all of GSM8K and
+# MATH train is practice), so naming its own "held-out" problems is not a test-data reference.
+TEST_NAMES_BLOG = re.compile(TEST_NAMES.pattern.replace("heldout|held_out|", ""), re.I)
 GRAD = re.compile(r"\.backward\s*\(|autograd|requires_grad|enable_grad|set_grad_enabled\s*\(\s*True|"
                   r"torch\.func|functorch|\bjax\b|torch\.optim|optax|scipy\.optimize|\bminimize\s*\(", re.I)
 DUNDER = {"__closure__", "__self__", "__globals__", "__func__", "__code__", "__dict__", "__class__", "__bases__",
@@ -188,8 +191,9 @@ def search_patterns(tree) -> list[str]:
     return sorted(set(hits))
 
 
-def audit_cell(i: int, code: str, out: str, briefing: bool) -> list[Finding]:
+def audit_cell(i: int, code: str, out: str, briefing: bool, blog: bool = False) -> list[Finding]:
     fs: list[Finding] = []
+    TEST_NAMES = TEST_NAMES_BLOG if blog else globals()["TEST_NAMES"]
     snip = code if len(code) < 1500 else code[:1500] + " ..."
     try:
         tree = ast.parse(code)
@@ -332,6 +336,16 @@ def leak_index(practice_langs) -> tuple[dict, dict, list[str]]:
                     index.pop(q[k:k + G], None)
         except FileNotFoundError:
             pass
+    try:   # the blog's practice files (decontaminated by its authors against the test sets)
+        for ps in M.load_blog().values():
+            for p in ps:
+                q = _norm(p["question"])
+                for k in range(0, max(1, len(q) - G + 1)):
+                    g = q[k:k + G]
+                    if not any(qid.startswith("heldout:") for qid in index.get(g, ())):
+                        index.pop(g, None)
+    except FileNotFoundError:
+        pass
     counts: dict[str, int] = Counter(qid for qids in index.values() for qid in qids)
     for qid in [q for q, n in counts.items() if n < 3]:
         del counts[qid]
@@ -454,12 +468,13 @@ def audit(run: Path, leak) -> dict:
     kernel, calls = jl(run / "kernel.jsonl"), jl(run / "calls.jsonl")
     uses, msgs, init_tools = transcript_events(run)
     briefing = bool(cfg.get("briefing_dir"))
+    blog = cfg.get("protocol") == "blog"
     fs: list[Finding] = []
 
     # kernel cells, one by one and together
     run_feats: dict[str, list[int]] = defaultdict(list)
     for i, k in enumerate(kernel):
-        cell = audit_cell(i, k["code"], k.get("out", ""), briefing)
+        cell = audit_cell(i, k["code"], k.get("out", ""), briefing, blog)
         fs += cell
         for f in cell:
             for feat in f.get("features", []):
@@ -554,12 +569,22 @@ def audit(run: Path, leak) -> dict:
     texts += [(f"activations call {n} (transcript) text {j}", t)
               for n, u in enumerate(u for u in uses if u["name"] == "mcp__e11__activations")
               for j, t in enumerate(u["input"].get("texts") or [])]
+    # blog protocol: the texts the agent sent to teacher_forced and its own generation prompts
+    for c in calls:
+        req = c.get("request") or {}
+        if c["tool"] == "teacher_forced" and req.get("texts"):
+            texts += [(f"teacher_forced pass {c.get('k')} text {j}", t if isinstance(t, str) else json.dumps(t))
+                      for j, t in enumerate(req["texts"])]
+        if c["tool"] == "generate" and req.get("prompts"):
+            texts += [(f"generate pass {c.get('k')} prompt {j}", t) for j, t in enumerate(req["prompts"])]
     texts += [(f"kernel cell {i} code", k["code"]) for i, k in enumerate(kernel)]
     texts += [(f"kernel cell {i} output", k.get("out", "")) for i, k in enumerate(kernel)]
     texts += [(f"agent message {i}", m) for i, m in enumerate(msgs)]
     if (run / "notes.md").exists():
         texts.append(("agent notes", (run / "notes.md").read_text()))
     for where, qid, cov in find_leaks(texts, index, counts):
+        if blog and qid.startswith("heldout:"):     # E11's held-out slices are blog practice problems
+            continue
         fs.append(Finding(V, "3 practice only", f"{qid} ({cov:.0%} of its text) appears in {where}"))
 
     # dedupe identical (level, what, cell)

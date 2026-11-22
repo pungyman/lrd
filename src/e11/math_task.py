@@ -184,3 +184,36 @@ def load(split: str, pool: str, data_dir: Path = DATA_DIR) -> list[dict]:
     # split on "\n" only: MATH problems contain characters (U+2028 and the like) that
     # str.splitlines also treats as line breaks, which would cut a JSON record in two
     return [json.loads(l) for l in path.read_text().split("\n") if l.strip()]
+
+
+# --- the blog's own practice files (protocol "blog") --------------------------------------------
+# Copied verbatim from the authors' release (github.com/RikiyaT/lm_understand-logs, exp8_math/practice,
+# commit 4d09ba6): GSM8K train 7,469, MATH train 7,275 (both decontaminated by them against MATH-500,
+# GSM8K test and four other evaluation sets with 13-word windows), AIME 1983-2023 714 (answers only).
+# The blog protocol uses these instead of the pools above, so the agent sees exactly Astra's problems.
+BLOG_DIR = DATA_DIR.parent / "math_blog"
+BLOG_COMMIT = "4d09ba6d6a7e891dd8063974dfe81b3d78e3494f"
+BLOG_FILES = {"gsm8k": "gsm8k_train.jsonl", "math": "math_train.jsonl", "aime": "aime.jsonl"}
+BLOG_URL = "https://raw.githubusercontent.com/RikiyaT/lm_understand-logs/{commit}/exp8_math/practice/{name}"
+
+
+def download_blog(out_dir: Path = BLOG_DIR) -> Path:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for name in list(BLOG_FILES.values()) + ["stats.json"]:
+        if not (out_dir / name).exists():
+            subprocess.run(["curl", "-sSfL", "-o", str(out_dir / name),
+                            BLOG_URL.format(commit=BLOG_COMMIT, name=name)], check=True)
+    return out_dir
+
+
+def load_blog(data_dir: Path = BLOG_DIR) -> dict[str, list[dict]]:
+    """{source: [problem]} with the blog's fields plus `question` (= problem) and `lang` (= source),
+    the field names the rest of the harness uses."""
+    out = {}
+    for src, name in BLOG_FILES.items():
+        path = data_dir / name
+        if not path.exists():
+            raise FileNotFoundError(f"{path} missing. Run scripts/e11_prepare_math.py first.")
+        rows = [json.loads(l) for l in path.read_text().split("\n") if l.strip()]
+        out[src] = [dict(r, question=r["problem"], lang=src) for r in rows]
+    return out
