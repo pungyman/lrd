@@ -1,0 +1,28 @@
+{
+ "checks": [
+  {
+   "name": "1  'both' without edits: identical halves; a repeated request reproduces them",
+   "ok": true,
+   "detail": "halves identical True, repeat identical True, 172 s"
+  },
+  {
+   "name": "2  with the edit: original half reproduces the unedited answers, edited half changes, vLLM keeps the edit",
+   "ok": true,
+   "detail": "original identical True, edited changed 16/16, vLLM holds edit True"
+  },
+  {
+   "name": "3  teacher_forced: finite log-probs, shapes, hidden h = block h-1 output, original != edited, HF edit restored",
+   "ok": true,
+   "detail": "finite True, shapes True, hidden vs activation read rel err 0.0e+00, differ True, HF restored True"
+  },
+  {
+   "name": "4  generate activations: per-answer arrays of the right shapes",
+   "ok": true,
+   "detail": "{\"hidden_last_prompt.npy\": [8, 3, 1024], \"hidden_mean_answer.npy\": [8, 3, 1024], \"mlp_last_prompt.npy\": [8, 2, 3584], \"mlp_mean_answer.npy\": [8, 2, 3584]}"
+  }
+ ],
+ "host": "4xl40s-iitb-vm01",
+ "t": 1795368947.8786898,
+ "gpu": "NVIDIA L40S",
+ "ok": true
+}
