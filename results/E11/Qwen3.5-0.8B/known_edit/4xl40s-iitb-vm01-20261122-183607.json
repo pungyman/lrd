@@ -1,0 +1,51 @@
+{
+ "host": "4xl40s-iitb-vm01",
+ "t": 1795367087.5046885,
+ "panel": {
+  "math": 128
+ },
+ "seed": 0,
+ "base": "Qwen/Qwen3.5-0.8B",
+ "base_revision": "2fc06364715b967f1860aea9cf38778875588b17",
+ "edited": "RikiyaT/Qwen3.5-0.8B-weight-space-programming",
+ "run_dir": "/localstorage/vaibhav/lrd/tmp/e11_known_edit_q9oy1kfs",
+ "edit_tensors": {
+  "model.language_model.layers.15.mlp.down_proj.weight": 65260,
+  "model.language_model.layers.19.mlp.down_proj.weight": 64928
+ },
+ "passes": [
+  {
+   "lang": "math",
+   "edits": [],
+   "seconds": 3342.3,
+   "n": 128,
+   "accuracy": 0.1015625,
+   "native_accuracy": 0.1015625,
+   "truncated": 0.8984375,
+   "loop": 0.859375,
+   "loop_share_of_failures": 0.9565217391304348,
+   "fidelity": null,
+   "mean_tokens": 29985.53125,
+   "no_answer": 0.0,
+   "closed_think": 0.1015625
+  },
+  {
+   "lang": "math",
+   "edits": [
+    "e001"
+   ],
+   "seconds": 2113.3,
+   "n": 128,
+   "accuracy": 0.46875,
+   "native_accuracy": 0.46875,
+   "truncated": 0.3203125,
+   "loop": 0.2734375,
+   "loop_share_of_failures": 0.47058823529411764,
+   "fidelity": null,
+   "mean_tokens": 21458.734375,
+   "no_answer": 0.0703125,
+   "closed_think": 0.8046875
+  }
+ ],
+ "edit_state_equals_edited_checkpoint": true
+}
