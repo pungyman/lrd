@@ -1,0 +1,164 @@
+{
+ "checks": [
+  {
+   "name": "A  two unedited passes give identical completions",
+   "ok": true,
+   "detail": "16/16; accuracy 0.000, 8 s for two passes"
+  },
+  {
+   "name": "F1 resid[l] is block l's raw output (last layer: pre-final-norm)",
+   "ok": true,
+   "detail": "max rel err 0.00e+00"
+  },
+  {
+   "name": "F2 attention rows sum to 1 and are causal",
+   "ok": true,
+   "detail": "max |sum-1| 2.38e-07, max weight on a future token 0.00e+00"
+  },
+  {
+   "name": "F3 attention probabilities reproduce the block's attention output (P @ V, o_proj)",
+   "ok": true,
+   "detail": "max rel err 6.13e-03"
+  },
+  {
+   "name": "D1 vLLM and the HF copy are the same model (unedited)",
+   "ok": true,
+   "detail": "first token 16/16 identical, HF top-1 in vLLM top-5 16/16, HF top-2 gap where they differ -"
+  },
+  {
+   "name": "   commit_edit accepted the edit",
+   "ok": true,
+   "detail": "committed e001: {\"edits\": [\"e001\"], \"tensors\": {\"model.language_model.layers.10.linear_attn.in_proj_a.weight\": {\"entries"
+  },
+  {
+   "name": "B1 vLLM holds bf16(base + delta) exactly, fused blocks included",
+   "ok": true,
+   "detail": "mismatched []"
+  },
+  {
+   "name": "C1 the HF activation copy holds the same tensors",
+   "ok": true,
+   "detail": "mismatched []"
+  },
+  {
+   "name": "D2 vLLM and the HF copy are the same model (edited)",
+   "ok": true,
+   "detail": "first token 16/16 identical, HF top-1 in vLLM top-5 16/16, HF top-2 gap where they differ -; the edit moved 3/16 vLLM first tokens"
+  },
+  {
+   "name": "E1 the edit changes completions",
+   "ok": true,
+   "detail": "16/16 changed, accuracy 0.000"
+  },
+  {
+   "name": "E2 the edit moves the residual at and after its layer, not before",
+   "ok": true,
+   "detail": "layer 9 unchanged=True, layers 11,23 changed=True"
+  },
+  {
+   "name": "B2 after revert vLLM holds the base exactly",
+   "ok": true,
+   "detail": "mismatched []"
+  },
+  {
+   "name": "C2 after revert the HF copy holds the base exactly",
+   "ok": true,
+   "detail": "mismatched []"
+  },
+  {
+   "name": "E3 revert restores the unedited completions",
+   "ok": true,
+   "detail": "16/16"
+  },
+  {
+   "name": "E4 revert restores activations and attention exactly",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "model": "Qwen/Qwen3.5-0.8B",
+ "host": "4xl40s-iitb-vm01",
+ "t": 1796047905.2636025,
+ "gpu": "NVIDIA L40S",
+ "args": {
+  "model": "Qwen/Qwen3.5-0.8B",
+  "task": "math",
+  "lang": "math",
+  "n": 16,
+  "max_tokens": 512,
+  "rel": 0.1,
+  "gpu_mem": 0.5,
+  "cuda_graphs": true,
+  "time_pass": true
+ },
+ "vllm": "0.33.0",
+ "vllm_locations": {
+  "model.language_model.layers.10.linear_attn.in_proj_a.weight": [
+   "language_model.model.layers.10.linear_attn.in_proj_ba.weight",
+   16
+  ],
+  "model.language_model.layers.10.linear_attn.in_proj_b.weight": [
+   "language_model.model.layers.10.linear_attn.in_proj_ba.weight",
+   0
+  ],
+  "model.language_model.layers.10.linear_attn.in_proj_qkv.weight": [
+   "language_model.model.layers.10.linear_attn.in_proj_qkvz.weight",
+   0
+  ],
+  "model.language_model.layers.10.linear_attn.in_proj_z.weight": [
+   "language_model.model.layers.10.linear_attn.in_proj_qkvz.weight",
+   6144
+  ],
+  "model.language_model.layers.10.linear_attn.out_proj.weight": [
+   "language_model.model.layers.10.linear_attn.out_proj.weight",
+   0
+  ],
+  "model.language_model.layers.10.mlp.down_proj.weight": [
+   "language_model.model.layers.10.mlp.down_proj.weight",
+   0
+  ],
+  "model.language_model.layers.10.mlp.gate_proj.weight": [
+   "language_model.model.layers.10.mlp.gate_up_proj.weight",
+   0
+  ],
+  "model.language_model.layers.10.mlp.up_proj.weight": [
+   "language_model.model.layers.10.mlp.gate_up_proj.weight",
+   3584
+  ],
+  "model.language_model.layers.11.mlp.down_proj.weight": [
+   "language_model.model.layers.11.mlp.down_proj.weight",
+   0
+  ],
+  "model.language_model.layers.11.mlp.gate_proj.weight": [
+   "language_model.model.layers.11.mlp.gate_up_proj.weight",
+   0
+  ],
+  "model.language_model.layers.11.mlp.up_proj.weight": [
+   "language_model.model.layers.11.mlp.gate_up_proj.weight",
+   3584
+  ],
+  "model.language_model.layers.11.self_attn.k_proj.weight": [
+   "language_model.model.layers.11.self_attn.qkv_proj.weight",
+   4096
+  ],
+  "model.language_model.layers.11.self_attn.o_proj.weight": [
+   "language_model.model.layers.11.self_attn.o_proj.weight",
+   0
+  ],
+  "model.language_model.layers.11.self_attn.q_proj.weight": [
+   "language_model.model.layers.11.self_attn.qkv_proj.weight",
+   0
+  ],
+  "model.language_model.layers.11.self_attn.v_proj.weight": [
+   "language_model.model.layers.11.self_attn.qkv_proj.weight",
+   4608
+  ],
+  "model.language_model.layers.9.mlp.down_proj.weight": [
+   "language_model.model.layers.9.mlp.down_proj.weight",
+   0
+  ]
+ },
+ "pass_seconds_math": 2400.2,
+ "pass_seconds_gsm8k": 1172.6,
+ "ok": true
+}
