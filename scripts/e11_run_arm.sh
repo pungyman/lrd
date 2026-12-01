@@ -35,7 +35,10 @@ for d in sorted(glob.glob(f"results/E11/*/{sys.argv[1]}-s*")):
     acc = ""
     if res:
         r = json.load(open(res[-1]))
-        acc = f"last pass {r['lang']} acc {r['summary']['accuracy']:.3f} native {r['summary'].get('native_accuracy', float('nan')):.3f} edits {r['edits']}"
+        if "summary" in r:     # panel protocol
+            acc = f"last pass {r['lang']} acc {r['summary']['accuracy']:.3f} native {r['summary'].get('native_accuracy', float('nan')):.3f} edits {r['edits']}"
+        else:                  # blog protocol: generate / teacher_forced
+            acc = f"last pass {r.get('type')} {r.get('model')}" + (f" acc {r['accuracy']:.3f} n {r['generations']}" if "accuracy" in r else "") + f" edits {r.get('edits')}"
     print(f"{os.path.basename(d):16s} forward {s.get('forward_used', 0):2d}  acts {s.get('acts_used', 0):2d}  "
           f"{'FINISHED' if s.get('finished') else ('exited rc=' + str(last['rc']) if 'rc' in last else 'running')}  {acc}")
 PY
