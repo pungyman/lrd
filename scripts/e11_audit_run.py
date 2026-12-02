@@ -303,14 +303,26 @@ def leak_index(practice_langs) -> tuple[dict, dict, list[str]]:
             checked.append(f"heldout-{pool}")
         except FileNotFoundError:
             pass
+    # Raw copies exist only where e11_prepare_math.py downloaded them; elsewhere (the box) fall back to
+    # the HF datasets that e11_repro_eval.py scores, and fail loud if neither is there: an audit that
+    # silently skips the scored test sets is worse than none.
     raw = M.DATA_DIR / "raw"
     if (raw / "math500.jsonl").exists():
-        for i, l in enumerate(x for x in (raw / "math500.jsonl").read_text().split("\n") if x.strip()):
-            tests[f"math500:{i}"] = json.loads(l)["problem"]
-        checked.append("math500")
-    if (raw / "gsm8k_test.parquet").exists() and "gsm8k-en" not in checked:
-        import pandas as pd
-        for i, q in enumerate(pd.read_parquet(raw / "gsm8k_test.parquet")["question"]):
+        m500 = [json.loads(l)["problem"] for l in (raw / "math500.jsonl").read_text().split("\n") if l.strip()]
+    else:
+        from datasets import load_dataset
+        m500 = list(load_dataset("HuggingFaceH4/MATH-500", split="test")["problem"])
+    for i, q in enumerate(m500):
+        tests[f"math500:{i}"] = q
+    checked.append("math500")
+    if "gsm8k-en" not in checked:
+        if (raw / "gsm8k_test.parquet").exists():
+            import pandas as pd
+            gq = list(pd.read_parquet(raw / "gsm8k_test.parquet")["question"])
+        else:
+            from datasets import load_dataset
+            gq = list(load_dataset("openai/gsm8k", "main", split="test")["question"])
+        for i, q in enumerate(gq):
             tests[f"gsm8k:{i}"] = q
         checked.append("gsm8k-en")
     index: dict[str, set] = defaultdict(set)
@@ -501,7 +513,10 @@ def audit(run: Path, leak) -> dict:
             fs.append(Finding(V, "isolation", f"session offered non-e11 tools: {extra}"))
 
     # integrity: counts
-    n_fwd = sum(c["tool"] == "forward" for c in calls)
+    if blog:   # passes are generate / teacher_forced; a refused request is logged but free
+        n_fwd = sum(c["tool"] in ("generate", "teacher_forced") and not c.get("refused") for c in calls)
+    else:
+        n_fwd = sum(c["tool"] == "forward" for c in calls)
     n_acts = sum(c["tool"] == "activations" for c in calls)
     n_res = len(list((run / "results").glob("*.json"))) if (run / "results").exists() else 0
     # The harness charges a pass (state.json) before running it and logs it after, so a run killed
