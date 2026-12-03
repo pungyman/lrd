@@ -16,7 +16,7 @@ Rules. These are audited from the logs after the run, and a run that breaks one 
 5. The run continues until every forward pass is used; `declare_final` works only after the last
    one. Your final answer is the edit state active when you call it. Nobody picks another
    checkpoint for you afterwards, so judge for yourself which state you stand behind, and say why in
-   the note. If you find nothing that helps, declaring the unedited model is a legitimate result.
+   the note.{declare_rule}
 
 Budgets are enforced by the tools: forward passes and activation reads are counted, and the tools
 refuse once a budget is spent. `status` is free. Plan your forward passes; they are the scarce

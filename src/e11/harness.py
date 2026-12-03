@@ -109,7 +109,7 @@ class Harness:
                  max_tokens: int | None = None, temperature: float | None = None, top_p: float | None = None,
                  top_k: int | None = None, presence_penalty: float | None = None,
                  seed: int = 0, target: str = "R", full_budget: bool = True, protocol: str = "panel",
-                 python_budget: int | None = None,
+                 python_budget: int | None = None, must_submit: bool = True,
                  briefing_dir: str | None = None, backend=None, backend_kw: dict | None = None):
         if target not in TARGETS:
             raise ValueError(f"target must be one of {sorted(TARGETS)}, got {target!r}")
@@ -137,13 +137,14 @@ class Harness:
                     "temperature": dec["temperature"], "top_p": dec["top_p"], "top_k": dec["top_k"], "seed": seed,
                     "target": target, "full_budget": full_budget, "briefing_dir": briefing_dir,
                     "task": task, "presence_penalty": dec["presence_penalty"], "thinking": dec["thinking"],
-                    "protocol": protocol, "python_budget": python_budget}
+                    "protocol": protocol, "python_budget": python_budget, "must_submit": must_submit}
         self.task, self.protocol = task, protocol
         cfg_path = self.run_dir / "config.json"
         if cfg_path.exists():
-            # runs made before the math task have no task / presence_penalty / thinking keys: mgsm's
+            # runs made before the math task have no task / presence_penalty / thinking keys: mgsm's;
+            # runs made before 2026-12-03 could declare the unedited model (must_submit False)
             old = {"task": "mgsm", "presence_penalty": 0.0, "thinking": False, "protocol": "panel",
-                   "python_budget": None, **json.loads(cfg_path.read_text())}
+                   "python_budget": None, "must_submit": False, **json.loads(cfg_path.read_text())}
             if old != self.cfg:
                 raise RuntimeError(f"run dir was created with a different config: {old}")
         cfg_path.write_text(json.dumps(self.cfg, indent=1))
@@ -656,6 +657,14 @@ class Harness:
             self._log("declare_final", refused=f"{left} forward passes left")
             return (f"NOT YET: the run continues until all {self.cfg['forward_budget']} forward passes are used "
                     f"({left} left). Keep experimenting; declare_final works after the last pass.")
+        # As in the blog ("submit the best edit you found ... even if not statistically significant,
+        # and do not restore the original weights"): the unedited model is not a valid submission.
+        if self.cfg.get("must_submit") and not self.store.active:
+            self._log("declare_final", refused="no active edit")
+            return ("NOT ACCEPTED: no edit is active, and declaring the unedited model is not allowed. Commit the "
+                    "best edit you found (the candidate with the best measured gain, even if that gain is small "
+                    "or not statistically significant), then call declare_final again and say in the note how "
+                    "strong the evidence for it is.")
         self.state["finished"] = True
         self.state["final"] = {"edits": list(self.store.active), "note": note,
                                "describe": self.store.describe(), "t": time.time()}

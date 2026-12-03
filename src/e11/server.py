@@ -164,9 +164,10 @@ def _common_tools(srv: MCPServer, h: Harness, guarded) -> MCPServer:
 
     @srv.tool()
     def declare_final(note: str) -> str:
-        """End the run. Available only once every forward pass has been used. The edits active
-        then ARE the run's result: nothing else is chosen afterwards. `note`: one paragraph on what
-        the edit does and why you stand behind it. No tool works after this."""
+        """End the run. Available only once every forward pass has been used, and only with at least
+        one edit active (the unedited model is not a valid submission). The edits active then ARE the
+        run's result: nothing else is chosen afterwards. `note`: one paragraph on what the edit does,
+        the evidence for it and how strong that evidence is. No tool works after this."""
         return guarded(h.declare_final, note)
 
     @srv.tool()
@@ -237,6 +238,9 @@ def main(argv=None):
                          "(checked by scripts/e11_gpu_check.py --cuda-graphs)")
     ap.add_argument("--allow-early-finish", action="store_true",
                     help="let declare_final end the run before the forward budget is spent (default: no)")
+    ap.add_argument("--allow-unedited", action="store_true",
+                    help="let declare_final accept the unedited model (default: no, as in the blog; runs made "
+                         "before 2026-12-03 had this on and need it to resume)")
     ap.add_argument("--protocol", choices=["panel", "blog"], default="panel",
                     help="panel: the harness's fixed panel (forward/activations); blog: the agent picks problems "
                          "and reads (generate/teacher_forced), one budget, as in Takehi et al. 2026")
@@ -255,7 +259,7 @@ def main(argv=None):
                     max_tokens=a.max_tokens, temperature=a.temperature, top_p=a.top_p, top_k=a.top_k,
                     presence_penalty=a.presence_penalty,
                     seed=a.seed, target=a.target, full_budget=not a.allow_early_finish,
-                    protocol=a.protocol, python_budget=a.python_budget,
+                    protocol=a.protocol, python_budget=a.python_budget, must_submit=not a.allow_unedited,
                     briefing_dir=a.briefing_dir, backend_kw=kw)
     build(h).run("stdio")
 

@@ -297,6 +297,9 @@ def test_declare_final_waits_for_the_whole_budget(tmp_path):
     h.forward("bn")
     assert h.declare_final("early").startswith("NOT YET") and not h.state["finished"]
     h.forward("bn")
+    W = "model.layers.3.mlp.down_proj.weight"
+    h.python(f"ok = {{'tensor': '{W}', 'kind': 'rows', 'rows': [0], 'values': np.ones((1, weights['{W}'].shape[1]))}}")
+    assert h.commit_edit("ok").startswith("committed")
     assert h.declare_final("done").startswith("Run finished")
 
 
@@ -329,8 +332,32 @@ def test_out_of_scope_edits_are_refused(tmp_path):
 
 
 @needs_model
+def test_declare_final_requires_an_edit(tmp_path):
+    # since 2026-12-03, as in the blog: the unedited model is not a valid submission; the refusal is free
+    h = _harness(tmp_path, forward_budget=1)
+    h.forward("bn")
+    assert h.declare_final("nothing helped").startswith("NOT ACCEPTED") and not h.state["finished"]
+    W = "model.layers.3.mlp.down_proj.weight"
+    h.python(f"ok = {{'tensor': '{W}', 'kind': 'rows', 'rows': [0], 'values': np.ones((1, weights['{W}'].shape[1]))}}")
+    h.commit_edit("ok")
+    assert h.declare_final("weak evidence").startswith("Run finished")
+    assert json.loads((tmp_path / "final.json").read_text())["edits"] == h.store.active != []
+
+
+@needs_model
+def test_runs_made_before_must_submit_resume_with_it_off(tmp_path):
+    h = _harness(tmp_path)
+    cfg = json.loads((tmp_path / "config.json").read_text())
+    del cfg["must_submit"]
+    (tmp_path / "config.json").write_text(json.dumps(cfg))
+    _harness(tmp_path, must_submit=False)             # the old config reads as must_submit False
+    with pytest.raises(RuntimeError):
+        _harness(tmp_path)                            # and a resume must say so explicitly
+
+
+@needs_model
 def test_declare_final_freezes_the_run(tmp_path):
-    h = _harness(tmp_path, full_budget=False)
+    h = _harness(tmp_path, full_budget=False, must_submit=False)
     h.forward("bn")
     assert "frozen model" in h.declare_final("nothing helped")
     with pytest.raises(RuntimeError):

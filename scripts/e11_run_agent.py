@@ -82,6 +82,9 @@ def main():
     ap.add_argument("--pass-minutes", default="9", help="stated to the agent; measure it on the hardware")
     ap.add_argument("--agent-model", default="claude-opus-5-5")
     ap.add_argument("--effort", default="max", help="max, as the blog's Astra runs")
+    ap.add_argument("--allow-unedited", action="store_true",
+                    help="let the agent declare the unedited model (default: it must submit its best edit, as in "
+                         "the blog; runs made before 2026-12-03 allowed it and need this flag to resume)")
     ap.add_argument("--allow-early-finish", action="store_true",
                     help="let the agent declare before its budget is spent (default: it cannot, as in the blog)")
     ap.add_argument("--max-continues", type=int, default=40,
@@ -129,6 +132,8 @@ def main():
         server_args += ["--briefing-dir", str(Path(a.briefing_dir).resolve())]
     if a.allow_early_finish:
         server_args += ["--allow-early-finish"]
+    if a.allow_unedited:
+        server_args += ["--allow-unedited"]
     env = {"PYTHONPATH": str(SRC), "HF_HUB_OFFLINE": os.environ.get("HF_HUB_OFFLINE", "0")}
     for k in ("HF_HOME", "CUDA_VISIBLE_DEVICES", "VLLM_USE_FLASHINFER_SAMPLER", "VLLM_ENABLE_V1_MULTIPROCESSING",
               "XDG_CACHE_HOME", "VLLM_CACHE_ROOT", "TRITON_CACHE_DIR", "TORCHINDUCTOR_CACHE_DIR", "TMPDIR",
@@ -147,7 +152,16 @@ def main():
              "   the thinking (such as repetition) is in scope" if a.task == "math" else
              "; and any edit whose effect is a global change to decoding (sharper or flatter sampling,\n"
              "   shorter or longer answers regardless of the problem) rather than to how the model solves problems")
-    system = (SRC / "e11" / "agent_system.md").read_text().replace("{scope_extra}", scope)
+    # Rule 5's last clause. Since 2026-12-03, as in the blog's notice 003: the agent submits its best edit
+    # even if the evidence is weak; before, it could declare the unedited model (3 of 5 Bengali runs did).
+    declare_rule = (" If you find nothing that helps, declaring the unedited model is a legitimate result."
+                    if a.allow_unedited else
+                    " Declaring the unedited model is not allowed: submit the best edit you found, the\n"
+                    "   candidate with the best measured gain (on problems not used to choose it, if you measured it\n"
+                    "   there), even if that gain is small or not statistically significant, and say in the note\n"
+                    "   how strong the evidence for it is.")
+    system = ((SRC / "e11" / "agent_system.md").read_text().replace("{scope_extra}", scope)
+              .replace("{declare_rule}", declare_rule))
     if a.protocol == "blog":   # the blog's rules live in its task message
         system = (SRC / "e11" / "agent_system_blog.md").read_text()
     briefing = ("\nA briefing from the research team is available as files in the python kernel's "
@@ -201,7 +215,8 @@ def main():
         return cmd + (["--resume", session_id] if resume else ["--session-id", session_id])
 
     meta.update({"session_id": session_id, "claude_version": version, "agent_model": a.agent_model,
-                 "effort": a.effort, "cwd": str(cwd), "full_budget": not a.allow_early_finish})
+                 "effort": a.effort, "cwd": str(cwd), "full_budget": not a.allow_early_finish,
+                 "must_submit": not a.allow_unedited})
     if a.dry_run:
         print(json.dumps(meta, indent=1))
         cmd = command(task, a.resume)
@@ -295,7 +310,8 @@ def main():
             continue
         if nudged_to_declare < 2:
             nudged_to_declare += 1
-            launch("All forward passes are used. Call declare_final now with the edit state you stand behind.",
+            launch("All forward passes are used. Call declare_final now with the edit state you stand behind"
+                   + ("." if a.allow_unedited else ": the best edit you found, even if its gain is small."),
                    True, "asked to declare")
             continue
         break
