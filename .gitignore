@@ -97,3 +97,6 @@ logs/e11/
 
 # --- E11 saved activation reads (large, box-only scratch for the agent; reloaded on kernel restart) ---
 results/E11/**/acts/
+# blog-protocol pass outputs: arrays stay on the box; generation texts are committed gzipped
+results/E11/**/work/**/*.npy
+results/E11/**/work/*.jsonl
