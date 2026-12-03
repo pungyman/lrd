@@ -1,0 +1,79 @@
+{
+ "id": "e008",
+ "note": "guard v2 ('relapse guard'): blocks 17/19/21 neurons #1989/#1432/#3155: gate = rectified excess of the doubt feature above 4.5 (normalized units), up = phase ramp (phase_linestart/10 + 1: ~0 at thinking line starts, ~1.1 in answers), down = -rms*unit(v_doubt). Removes excess self-doubt outside deep-thinking states.",
+ "created": 1796118794.9731305,
+ "parts": [
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.17.mlp.gate_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.17.mlp.up_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.17.mlp.down_proj.weight",
+   "kind": "columns"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.19.mlp.gate_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.19.mlp.up_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.19.mlp.down_proj.weight",
+   "kind": "columns"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.21.mlp.gate_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.21.mlp.up_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.21.mlp.down_proj.weight",
+   "kind": "columns"
+  }
+ ]
+}

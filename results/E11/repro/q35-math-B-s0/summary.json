@@ -1,0 +1,32 @@
+{
+ "model": "/localstorage/vaibhav/lrd/merged/Qwen3.5-0.8B-q35-math-B-s0",
+ "revision": null,
+ "max_tokens": 32768,
+ "sampling": {
+  "temperature": 0.6,
+  "top_p": 0.95,
+  "top_k": 20,
+  "presence_penalty": 1.5
+ },
+ "n_cap": null,
+ "sets": {
+  "math500": {
+   "problems": 500,
+   "samples": 2000,
+   "accuracy": 0.3605,
+   "cut_share": 0.5595,
+   "no_answer_share": 0.002,
+   "mean_tokens": 20640.853,
+   "minutes": 452.3
+  },
+  "gsm8k": {
+   "problems": 1319,
+   "samples": 2638,
+   "accuracy": 0.5845337376800607,
+   "cut_share": 0.20356330553449584,
+   "no_answer_share": 0.002274450341167551,
+   "mean_tokens": 9574.210765731616,
+   "minutes": 234.9
+  }
+ }
+}

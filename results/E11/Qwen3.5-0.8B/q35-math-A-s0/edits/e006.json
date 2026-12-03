@@ -1,0 +1,55 @@
+{
+ "id": "e006",
+ "note": "TEST 'relapse guard' on top of v5: block 19 #0 and block 21 #0: gate = (doubt + 1.5*phase_linestart - 3*bias), up = const, down = -s*unit(v_doubt) (s=0.5, 0.6). Causal test of the doubt direction on P(Wait) at answer-phase derail points.",
+ "created": 1796117938.3836586,
+ "parts": [
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.19.mlp.gate_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.19.mlp.up_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.19.mlp.down_proj.weight",
+   "kind": "columns"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.21.mlp.gate_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.21.mlp.up_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.21.mlp.down_proj.weight",
+   "kind": "columns"
+  }
+ ]
+}

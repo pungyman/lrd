@@ -1,0 +1,31 @@
+{
+ "id": "e003",
+ "note": "loop-breaker v3: block 11 MLP neuron 6: gate=1.5*ur2 (repetition dir), up=0.01*un2 (newline dir), down=0.53*unit(v_conc@L11) (the model's own 'ready to close thinking' direction). Dose-response test.",
+ "created": 1796108599.8076477,
+ "parts": [
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.11.mlp.gate_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.11.mlp.up_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.11.mlp.down_proj.weight",
+   "kind": "columns"
+  }
+ ]
+}

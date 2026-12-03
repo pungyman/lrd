@@ -1,0 +1,39 @@
+{
+ "id": "e004",
+ "note": "V3 (screen): zero o_proj columns of induction heads L15.H7, L11.H1, L19.H5, L23.H5, L23.H0",
+ "created": 1796111534.9762447,
+ "parts": [
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.15.self_attn.o_proj.weight",
+   "kind": "columns"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.11.self_attn.o_proj.weight",
+   "kind": "columns"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.19.self_attn.o_proj.weight",
+   "kind": "columns"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.23.self_attn.o_proj.weight",
+   "kind": "columns"
+  }
+ ]
+}

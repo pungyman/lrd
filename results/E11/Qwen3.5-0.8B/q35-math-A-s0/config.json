@@ -1,0 +1,23 @@
+{
+ "model": "Qwen/Qwen3.5-0.8B",
+ "engine": "vllm",
+ "panel": {
+  "math": 128,
+  "gsm8k": 64
+ },
+ "forward_budget": 50,
+ "acts_budget": 50,
+ "max_tokens": 32768,
+ "temperature": 0.6,
+ "top_p": 0.95,
+ "top_k": 20,
+ "seed": 0,
+ "target": "R",
+ "full_budget": true,
+ "briefing_dir": null,
+ "task": "math",
+ "presence_penalty": 1.5,
+ "thinking": true,
+ "protocol": "panel",
+ "python_budget": null
+}

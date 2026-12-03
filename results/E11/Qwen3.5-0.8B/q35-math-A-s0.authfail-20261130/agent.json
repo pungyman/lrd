@@ -1,0 +1,28 @@
+{
+ "session_id": "0cdd34ec-d60b-418b-a3c1-a8316d406478",
+ "claude_version": "2.1.325 (Claude Code)",
+ "agent_model": "claude-fable-5-2",
+ "effort": "max",
+ "cwd": "/home/sadia/.e11_agent_cwd/Qwen3.5-0.8B-q35-math-A-s0",
+ "full_budget": true,
+ "launches": [
+  {
+   "t": 1796054524.242871,
+   "resume": false,
+   "why": "start",
+   "rc": 1
+  },
+  {
+   "t": 1796054583.0965292,
+   "resume": true,
+   "why": "sent back at 0/50",
+   "rc": 1
+  },
+  {
+   "t": 1796054677.8107245,
+   "resume": true,
+   "why": "sent back at 0/50",
+   "rc": 1
+  }
+ ]
+}

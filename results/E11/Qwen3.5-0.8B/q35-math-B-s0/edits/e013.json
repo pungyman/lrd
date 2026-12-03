@@ -1,0 +1,55 @@
+{
+ "id": "e013",
+ "note": "STACK 2/3: F1 = zero output columns of the 11 doubt-opener neurons (L16.998, L17.182/240/1236, L18.1261/2187, L19.614, L20.1111/881, L22.716/753)",
+ "created": 1796120135.9167068,
+ "parts": [
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.16.mlp.down_proj.weight",
+   "kind": "columns"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.17.mlp.down_proj.weight",
+   "kind": "columns"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.18.mlp.down_proj.weight",
+   "kind": "columns"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.19.mlp.down_proj.weight",
+   "kind": "columns"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.20.mlp.down_proj.weight",
+   "kind": "columns"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.22.mlp.down_proj.weight",
+   "kind": "columns"
+  }
+ ]
+}

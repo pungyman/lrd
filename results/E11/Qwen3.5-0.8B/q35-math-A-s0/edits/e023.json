@@ -1,0 +1,31 @@
+{
+ "id": "e023",
+ "note": "closer v2 (identical rows to e011), block 23 slot 2567",
+ "created": 1796146043.1755161,
+ "parts": [
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.23.mlp.gate_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.23.mlp.up_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.23.mlp.down_proj.weight",
+   "kind": "columns"
+  }
+ ]
+}

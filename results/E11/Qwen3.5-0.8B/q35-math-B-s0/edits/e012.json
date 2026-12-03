@@ -1,0 +1,359 @@
+{
+ "id": "e012",
+ "note": "STACK 1/3: U-all = project doubt direction d11 out of attention out-proj + MLP down_proj of blocks 0..21 (on original weights)",
+ "created": 1796120010.997657,
+ "parts": [
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.0.linear_attn.out_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.0.mlp.down_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.1.linear_attn.out_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.1.mlp.down_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.2.linear_attn.out_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.2.mlp.down_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.3.self_attn.o_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.3.mlp.down_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.4.linear_attn.out_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.4.mlp.down_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.5.linear_attn.out_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.5.mlp.down_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.6.linear_attn.out_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.6.mlp.down_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.7.self_attn.o_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.7.mlp.down_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.8.linear_attn.out_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.8.mlp.down_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.9.linear_attn.out_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.9.mlp.down_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.10.linear_attn.out_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.10.mlp.down_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.11.self_attn.o_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.11.mlp.down_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.12.linear_attn.out_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.12.mlp.down_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.13.linear_attn.out_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.13.mlp.down_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.14.linear_attn.out_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.14.mlp.down_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.15.self_attn.o_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.15.mlp.down_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.16.linear_attn.out_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.16.mlp.down_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.17.linear_attn.out_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.17.mlp.down_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.18.linear_attn.out_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.18.mlp.down_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.19.self_attn.o_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.19.mlp.down_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.20.linear_attn.out_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.20.mlp.down_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.21.linear_attn.out_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.21.mlp.down_proj.weight",
+   "kind": "lowrank"
+  }
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "id": "e016",
+ "note": "closer with doubled write strength (w=0.5; same gate/up rows and slot 2567 as e011): test whether stubborn/counting/answer loops exit sooner",
+ "created": 1796141256.156257,
+ "parts": [
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.23.mlp.gate_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.23.mlp.up_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.23.mlp.down_proj.weight",
+   "kind": "columns"
+  }
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "id": "e020",
+ "note": "closer v2 restored in its original slot 2567 (identical rows to e011)",
+ "created": 1796145855.754469,
+ "parts": [
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.23.mlp.gate_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.23.mlp.up_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.23.mlp.down_proj.weight",
+   "kind": "columns"
+  }
+ ]
+}

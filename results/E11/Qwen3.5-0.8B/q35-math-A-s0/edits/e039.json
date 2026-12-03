@@ -1,0 +1,31 @@
+{
+ "id": "e039",
+ "note": "closer hosted in slot 1488 (with g4b): paired comparison with guard4 at the same slot",
+ "created": 1796165802.5836203,
+ "parts": [
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.23.mlp.gate_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.23.mlp.up_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.23.mlp.down_proj.weight",
+   "kind": "columns"
+  }
+ ]
+}

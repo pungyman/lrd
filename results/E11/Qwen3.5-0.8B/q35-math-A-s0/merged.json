@@ -1,0 +1,147 @@
+{
+ "path": "/localstorage/vaibhav/lrd/merged/Qwen3.5-0.8B-q35-math-A-s0",
+ "edits": [
+  "e025",
+  "e040",
+  "e041"
+ ],
+ "describe": {
+  "edits": [
+   "e025",
+   "e040",
+   "e041"
+  ],
+  "tensors": {
+   "model.language_model.layers.11.mlp.down_proj.weight": {
+    "entries_changed": 2048,
+    "entries_changed_bf16": 2047,
+    "rank": 2,
+    "rel_frobenius": 0.05251537263393402
+   },
+   "model.language_model.layers.11.mlp.gate_proj.weight": {
+    "entries_changed": 2048,
+    "entries_changed_bf16": 2048,
+    "rank": 2,
+    "rel_frobenius": 0.1178586408495903
+   },
+   "model.language_model.layers.11.mlp.up_proj.weight": {
+    "entries_changed": 2048,
+    "entries_changed_bf16": 2048,
+    "rank": 2,
+    "rel_frobenius": 0.0229314174503088
+   },
+   "model.language_model.layers.13.mlp.down_proj.weight": {
+    "entries_changed": 2048,
+    "entries_changed_bf16": 2047,
+    "rank": 2,
+    "rel_frobenius": 0.060381025075912476
+   },
+   "model.language_model.layers.13.mlp.gate_proj.weight": {
+    "entries_changed": 2048,
+    "entries_changed_bf16": 2047,
+    "rank": 2,
+    "rel_frobenius": 0.06707228720188141
+   },
+   "model.language_model.layers.13.mlp.up_proj.weight": {
+    "entries_changed": 2048,
+    "entries_changed_bf16": 2048,
+    "rank": 2,
+    "rel_frobenius": 0.021843209862709045
+   },
+   "model.language_model.layers.15.mlp.down_proj.weight": {
+    "entries_changed": 2048,
+    "entries_changed_bf16": 2046,
+    "rank": 2,
+    "rel_frobenius": 0.055539071559906006
+   },
+   "model.language_model.layers.15.mlp.gate_proj.weight": {
+    "entries_changed": 2048,
+    "entries_changed_bf16": 2048,
+    "rank": 2,
+    "rel_frobenius": 0.05852602794766426
+   },
+   "model.language_model.layers.15.mlp.up_proj.weight": {
+    "entries_changed": 2048,
+    "entries_changed_bf16": 2048,
+    "rank": 2,
+    "rel_frobenius": 0.01961074396967888
+   },
+   "model.language_model.layers.17.mlp.down_proj.weight": {
+    "entries_changed": 2048,
+    "entries_changed_bf16": 2048,
+    "rank": 2,
+    "rel_frobenius": 0.018077857792377472
+   },
+   "model.language_model.layers.17.mlp.gate_proj.weight": {
+    "entries_changed": 2048,
+    "entries_changed_bf16": 2046,
+    "rank": 2,
+    "rel_frobenius": 0.08084862679243088
+   },
+   "model.language_model.layers.17.mlp.up_proj.weight": {
+    "entries_changed": 2048,
+    "entries_changed_bf16": 2047,
+    "rank": 2,
+    "rel_frobenius": 0.06569566577672958
+   },
+   "model.language_model.layers.19.mlp.down_proj.weight": {
+    "entries_changed": 2048,
+    "entries_changed_bf16": 2046,
+    "rank": 2,
+    "rel_frobenius": 0.018531257286667824
+   },
+   "model.language_model.layers.19.mlp.gate_proj.weight": {
+    "entries_changed": 2048,
+    "entries_changed_bf16": 2048,
+    "rank": 2,
+    "rel_frobenius": 0.07174152880907059
+   },
+   "model.language_model.layers.19.mlp.up_proj.weight": {
+    "entries_changed": 2048,
+    "entries_changed_bf16": 2048,
+    "rank": 2,
+    "rel_frobenius": 0.06102536991238594
+   },
+   "model.language_model.layers.21.mlp.down_proj.weight": {
+    "entries_changed": 2048,
+    "entries_changed_bf16": 2044,
+    "rank": 2,
+    "rel_frobenius": 0.027436500415205956
+   },
+   "model.language_model.layers.21.mlp.gate_proj.weight": {
+    "entries_changed": 2048,
+    "entries_changed_bf16": 2046,
+    "rank": 2,
+    "rel_frobenius": 0.0776747539639473
+   },
+   "model.language_model.layers.21.mlp.up_proj.weight": {
+    "entries_changed": 2048,
+    "entries_changed_bf16": 2046,
+    "rank": 2,
+    "rel_frobenius": 0.05985625460743904
+   },
+   "model.language_model.layers.23.mlp.down_proj.weight": {
+    "entries_changed": 1024,
+    "entries_changed_bf16": 1024,
+    "rank": 1,
+    "rel_frobenius": 0.0204450860619545
+   },
+   "model.language_model.layers.23.mlp.gate_proj.weight": {
+    "entries_changed": 1024,
+    "entries_changed_bf16": 1023,
+    "rank": 1,
+    "rel_frobenius": 0.03572581708431244
+   },
+   "model.language_model.layers.23.mlp.up_proj.weight": {
+    "entries_changed": 1024,
+    "entries_changed_bf16": 1024,
+    "rank": 1,
+    "rel_frobenius": 0.01583271287381649
+   }
+  },
+  "entries_changed": 39936,
+  "entries_changed_bf16": 39917,
+  "params_to_describe": 39975
+ },
+ "t": 1796187737.3173804
+}

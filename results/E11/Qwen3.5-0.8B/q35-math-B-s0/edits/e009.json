@@ -1,0 +1,63 @@
+{
+ "id": "e009",
+ "note": "H8 on top of U+F1: remove top-8 principal directions of hedging-word logit directions (if/but/however/maybe/assume/actually/wait...) from attention out-projections of blocks 15-18, 20-22",
+ "created": 1796117573.8276942,
+ "parts": [
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.15.self_attn.o_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.16.linear_attn.out_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.17.linear_attn.out_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.18.linear_attn.out_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.20.linear_attn.out_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.21.linear_attn.out_proj.weight",
+   "kind": "lowrank"
+  },
+  {
+   "_arrays": [
+    "U",
+    "V"
+   ],
+   "tensor": "model.language_model.layers.22.linear_attn.out_proj.weight",
+   "kind": "lowrank"
+  }
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "id": "e010",
+ "note": "closer (block 23 neuron #2567): gate = late repetition feature \u2212 12\u00b7bias (rectified: deep verbatim loops only), up = 0.1\u00b7(conclusion feature at L22 + 8\u00b7bias), down = 0.167\u00b7unit((1+g)\u2299E[</think>]). Converts 'deep loop + conclusion signal present' into the thinking-close token so stubborn/long-context loops and answer-phase loops exit via </think> instead of persisting.",
+ "created": 1796122448.7676904,
+ "parts": [
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.23.mlp.gate_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.23.mlp.up_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.23.mlp.down_proj.weight",
+   "kind": "columns"
+  }
+ ]
+}

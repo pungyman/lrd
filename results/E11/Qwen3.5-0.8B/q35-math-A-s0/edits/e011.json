@@ -1,0 +1,31 @@
+{
+ "id": "e011",
+ "note": "closer v2 (block 23 neuron #2567): gate = late repetition feature \u2212 10.2\u00b7bias (rectified), up = 0.1\u00b7(conclusion feature + 8\u00b7bias), down = 0.25\u00b7unit((1+g)\u2299E[</think>]). Calibrated with the measured 0.85 proxy factor: stubborn long-context loop gets +5\u2026+13 logits on </think> at reps 10\u201314; answer-phase loops +5\u2026+14 at k=5\u20137; healthy text max +0.6.",
+ "created": 1796122825.45873,
+ "parts": [
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.23.mlp.gate_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.23.mlp.up_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.23.mlp.down_proj.weight",
+   "kind": "columns"
+  }
+ ]
+}

@@ -1,0 +1,39 @@
+{
+ "id": "e010",
+ "note": "R (repetition reflex) on top of U+F1+H8: L12.N1226 (repetition counter) writes private direction e (kappa=1.2); gate rows of induction heads L15.H7, L19.H0/5/6/7, L23.H0/1/5/7 read -c_l*e (S=6)",
+ "created": 1796118316.6784513,
+ "parts": [
+  {
+   "_arrays": [
+    "cols",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.12.mlp.down_proj.weight",
+   "kind": "columns"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.15.self_attn.q_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.19.self_attn.q_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.23.self_attn.q_proj.weight",
+   "kind": "rows"
+  }
+ ]
+}

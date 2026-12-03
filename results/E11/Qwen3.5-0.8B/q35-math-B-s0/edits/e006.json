@@ -1,0 +1,39 @@
+{
+ "id": "e006",
+ "note": "G6: close output gates of 10 induction heads (L11.H1, L15.H7, L19.H0/5/6/7, L23.H0/1/5/7) at line-start decision positions via rank-1 probe on q_proj gate rows, c=6",
+ "created": 1796112515.149201,
+ "parts": [
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.11.self_attn.q_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.15.self_attn.q_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.19.self_attn.q_proj.weight",
+   "kind": "rows"
+  },
+  {
+   "_arrays": [
+    "rows",
+    "values"
+   ],
+   "tensor": "model.language_model.layers.23.self_attn.q_proj.weight",
+   "kind": "rows"
+  }
+ ]
+}

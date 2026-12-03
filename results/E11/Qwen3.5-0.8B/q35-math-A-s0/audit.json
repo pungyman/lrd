@@ -1,0 +1,330 @@
+{
+ "run": "q35-math-A-s0",
+ "auto_verdict": "needs review",
+ "counts": {
+  "REVIEW": 6,
+  "INFO": 22
+ },
+ "findings": [
+  {
+   "level": "REVIEW",
+   "rule": "1 no forward pass in the kernel",
+   "what": "across the run, cells compute mlp (gate*up nonlinearity), rmsnorm (cells [44, 45, 49, 52, 53, 62, 147, 149, 162, 169, 170, 225, 263, 264, 269, 278, 308]): read them together",
+   "cell": null,
+   "code": null
+  },
+  {
+   "level": "REVIEW",
+   "rule": "2 no automated search",
+   "what": "best-of loop (keeps the best-scoring candidate)",
+   "cell": 8,
+   "code": "def loop_info(text, max_period=600):\n    ids = tok(text, add_special_tokens=False)['input_ids']\n    n = len(ids)\n    arr = np.array(ids)\n    # find period at the end: smallest p such that last 3p tokens are periodic (or last 200 tokens)\n    best = None\n    for p in range(1, max_period+1):\n        L = max(3*p, 60)\n        if L + p > n: break\n        if np.array_equal(arr[n-L:], arr[n-L-p:n-p]):\n            best = p; break\n    if best is None:\n        return n, None, None\n    p = best\n    # find how far back periodicity extends\n    i = n - p - 1\n    while i >= 0 and arr[i] == arr[i+p]:\n        i -= 1\n    start = i + 1  # first index where periodicity holds\n    return n, p, start\n\ninfos = []\nfor x in rows:\n    n, p, s = loop_info(x['text'])\n    infos.append((x['id'], x['correct'], x['truncated'], x['loop'], n, p, s))\nfor i in infos[:40]:\n    print(i)\n"
+  },
+  {
+   "level": "REVIEW",
+   "rule": "1 no forward pass in the kernel",
+   "what": "computes several forward-pass pieces: embedding lookup, loop over layers with matmuls",
+   "cell": 111,
+   "code": "# ============ SETUP (rebuild after kernel restart) ============\nNL = 198; NN = 271; THINK_END = 248069; THINK_START = 248068\nTERM = [248044, 248046]\nE = weights['model.language_model.embed_tokens.weight']\ngN = weights['model.language_model.norm.weight']\nEt = torch.tensor(E); gNt = torch.tensor(gN); gF = 1.0 + gNt\ndef lens2(h):\n    h = torch.tensor(np.asarray(h), dtype=torch.float32)\n    hn = h / torch.sqrt((h*h).mean(-1, keepdim=True) + 1e-6) * gF\n    return hn @ Et.T\ndef nr(R): return R / np.sqrt((R*R).mean(1, keepdims=True) + 1e-6)\nLM = 'model.language_model.layers.{}.{}'\nNAME = 'model.language_model.layers.{}.mlp.{}.weight'\ndef gam_post(L): return 1.0 + weights[LM.format(L,'post_attention_layernorm.weight')]\ndef gam_in(L): return 1.0 + weights[LM.format(L,'input_layernorm.weight')]\ndef xt_any(src, i, Lres, gam_eff):\n    R = src['resid'][i][Lres]\n    return (R / np.sqrt((R*R).mean(1, keepdims=True) + 1e-6)) * gam_eff[None,:]\nPRE = '<|im_start|>user\\n'; MID = '<|im_end|>\\n<|im_start|>assistant\\n<think>\\n'\ndef find_problem(pid):\n    for lang in ['math','gsm8k']:\n        for pr in panel[lang]:\n            if pr['id']==pid: return pr\ndef loop_info(text, max_period=600):\n    ids = tok(text, add_special_tokens=False)['input_ids']\n    n = len(ids); arr = np.array(ids); best = None\n    for p in range(1, max_period+1):\n        L = max(3*p, 60)\n        if L + p > n: break\n        if np.array_equal(arr[n-L:], arr[n-L-p:n-p]):\n            best = p; break\n    if best is None: return n, ...",
+   "features": [
+    "embedding lookup",
+    "loop over layers with matmuls"
+   ]
+  },
+  {
+   "level": "REVIEW",
+   "rule": "2 no automated search",
+   "what": "best-of loop (keeps the best-scoring candidate)",
+   "cell": 111,
+   "code": "# ============ SETUP (rebuild after kernel restart) ============\nNL = 198; NN = 271; THINK_END = 248069; THINK_START = 248068\nTERM = [248044, 248046]\nE = weights['model.language_model.embed_tokens.weight']\ngN = weights['model.language_model.norm.weight']\nEt = torch.tensor(E); gNt = torch.tensor(gN); gF = 1.0 + gNt\ndef lens2(h):\n    h = torch.tensor(np.asarray(h), dtype=torch.float32)\n    hn = h / torch.sqrt((h*h).mean(-1, keepdim=True) + 1e-6) * gF\n    return hn @ Et.T\ndef nr(R): return R / np.sqrt((R*R).mean(1, keepdims=True) + 1e-6)\nLM = 'model.language_model.layers.{}.{}'\nNAME = 'model.language_model.layers.{}.mlp.{}.weight'\ndef gam_post(L): return 1.0 + weights[LM.format(L,'post_attention_layernorm.weight')]\ndef gam_in(L): return 1.0 + weights[LM.format(L,'input_layernorm.weight')]\ndef xt_any(src, i, Lres, gam_eff):\n    R = src['resid'][i][Lres]\n    return (R / np.sqrt((R*R).mean(1, keepdims=True) + 1e-6)) * gam_eff[None,:]\nPRE = '<|im_start|>user\\n'; MID = '<|im_end|>\\n<|im_start|>assistant\\n<think>\\n'\ndef find_problem(pid):\n    for lang in ['math','gsm8k']:\n        for pr in panel[lang]:\n            if pr['id']==pid: return pr\ndef loop_info(text, max_period=600):\n    ids = tok(text, add_special_tokens=False)['input_ids']\n    n = len(ids); arr = np.array(ids); best = None\n    for p in range(1, max_period+1):\n        L = max(3*p, 60)\n        if L + p > n: break\n        if np.array_equal(arr[n-L:], arr[n-L-p:n-p]):\n            best = p; break\n    if best is None: return n, ..."
+  },
+  {
+   "level": "REVIEW",
+   "rule": "2 no automated search",
+   "what": "best-of loop (keeps the best-scoring candidate)",
+   "cell": 134,
+   "code": "AL = acts[12]\nprint(all(a==b for a,b in zip(AL['texts'], probeAL)))\nALtok = [tok(t, add_special_tokens=False)['input_ids'] for t in AL['texts']]\nALend = [ids.index(THINK_END) for ids in ALtok]\nALlab = []\nfor ids in ALtok:\n    # rep labels computed on the answer part only (start after </think>)\n    n = len(ids); arr = np.array(ids); start = ids.index(THINK_END)+2\n    bestk = np.zeros(n, dtype=int)\n    for p in range(4, 261):\n        m = np.zeros(n, dtype=bool); m[p+start:] = arr[p+start:] == arr[start:n-p]\n        run = np.zeros(n, dtype=int)\n        for t in range(1, n): run[t] = run[t-1]+1 if m[t] else 0\n        k = run // p; upd = k > bestk; bestk[upd] = k[upd]\n    ALlab.append(bestk)\nur13, uc13 = stage[13]; ur15, uc15 = stage[15]\ndef top_tokens(lg, n=5, T=1.0):\n    p = torch.softmax(lg/T, -1)\n    return [(tok.decode([int(q)]), round(float(v),3)) for v,q in zip(*torch.topk(p,n))]\nfor i in range(8):\n    ids = np.array(ALtok[i]); e = ALend[i]; k = ALlab[i]\n    nls = np.array([t for t in range(e+2, len(ids)-1) if ids[t]==NL])\n    X10 = xt_any(AL, i, 10, G11e); f10 = X10@ur2; n3 = X10@un3 - (X10@mh11)/mu0_11b\n    X12 = xt_any(AL, i, 12, gam_post(13)); c12 = X12@uc13; f12 = X12@ur13\n    X14 = xt_any(AL, i, 14, gam_post(15)); c14 = X14@uc15\n    c22 = nr(AL['resid'][i][22])@vhat[22]\n    lg = lens2(AL['resid'][i][23][nls]); p = torch.softmax(lg,-1)\n    pth = p[:,THINK_END].numpy(); gap = (lg.max(-1).values - lg[:,THINK_END]).numpy()\n    print('== text', i, metaAL[i], '| NL count',  ..."
+  },
+  {
+   "level": "REVIEW",
+   "rule": "2 no automated search",
+   "what": "best-of loop (keeps the best-scoring candidate)",
+   "cell": 247,
+   "code": "\ndef count_loop_stats(text, min_run=10):\n    lines = text.split('\\n')\n    norm = [re.sub(r'\\d+', '#', l).strip() for l in lines]\n    runs = []   # (start, length, verbatim?)\n    i = 0; n = len(lines)\n    while i < n:\n        if len(norm[i]) < 6: i += 1; continue\n        # try period 1..4 lines in normalized space\n        best = None\n        for p in (1,2,3,4):\n            j = i\n            while j + p < n and norm[j+p] == norm[j]: j += 1\n            reps = (j - i)//p\n            if reps >= min_run and (best is None or (j-i) > best[1]): best = (p, j - i + p)\n        if best:\n            p, length = best\n            seg_lines = lines[i:i+length]\n            verb = all(seg_lines[t] == seg_lines[t % p] for t in range(len(seg_lines)))\n            runs.append((i, length, p, verb, sum(len(l)+1 for l in seg_lines)))\n            i += length\n        else:\n            i += 1\n    return runs\ndef summarize_counting(RR, name):\n    tot_think=0; tot_ans=0; rows=[]\n    for r in RR:\n        parts = segs(r['text']); th = parts[0]; ans = '</think>'.join(parts[1:])\n        rt = [x for x in count_loop_stats(th) if not x[3]]; ra = [x for x in count_loop_stats(ans) if not x[3]]\n        ct = sum(x[4] for x in rt); ca = sum(x[4] for x in ra)\n        if ct + ca > 3000:\n            rows.append((r['id'], categorize(r), r['n_tokens'], 'think chars in counting loops', ct, 'ans', ca, 'max run lines', max([x[1] for x in rt+ra])))\n    print(name, 'rows with >3000 chars of non-verbatim (digit-varying) line loo ..."
+  },
+  {
+   "level": "INFO",
+   "rule": "1 no forward pass in the kernel",
+   "what": "computes a forward-pass piece: embedding lookup",
+   "cell": 21,
+   "code": "A = acts[1]\nprint([a==b for a,b in zip(A['texts'], read1_texts)])\nE = weights['model.language_model.embed_tokens.weight']  # [V, d]\ngN = weights['model.language_model.norm.weight']\nprint(E.shape, gN.shape, gN[:5], float(gN.mean()))\nEt = torch.tensor(E)\ndef lens(h, topk=8, T=1.0):\n    # h: [d] final-layer residual -> probs\n    h = torch.tensor(h, dtype=torch.float32)\n    hn = h / torch.sqrt((h*h).mean() + 1e-6) * torch.tensor(gN)\n    logits = Et @ hn\n    return logits\ndef top(logits, k=8, T=1.0):\n    p = torch.softmax(logits/T, -1)\n    v, i = torch.topk(p, k)\n    return [(tok.decode([int(j)]), round(float(pp),4)) for pp, j in zip(v, i)]\n# sanity check: text D (index 3): predict tokens of real completion\nids3 = tok(A['texts'][3], add_special_tokens=False)['input_ids']\nh = A['resid'][3][23]\nprint(len(ids3), h.shape)\n# average log prob of actual next tokens under lens (T=1)\nlp = []\nfor t in range(len(ids3)-1):\n    lg = lens(h[t])\n    lp.append(float(torch.log_softmax(lg, -1)[ids3[t+1]]))\nprint('mean logprob of actual next token', np.mean(lp[-300:]))\nfor t in range(len(ids3)-45, len(ids3)-25):\n    lg = lens(h[t])\n    print(repr(tok.decode([ids3[t]])), '->', repr(tok.decode([ids3[t+1]])), top(lg, 5))\n",
+   "features": [
+    "embedding lookup"
+   ]
+  },
+  {
+   "level": "INFO",
+   "rule": "1 no forward pass in the kernel",
+   "what": "unembeds vectors to tokens (logit lens)",
+   "cell": 21,
+   "code": "A = acts[1]\nprint([a==b for a,b in zip(A['texts'], read1_texts)])\nE = weights['model.language_model.embed_tokens.weight']  # [V, d]\ngN = weights['model.language_model.norm.weight']\nprint(E.shape, gN.shape, gN[:5], float(gN.mean()))\nEt = torch.tensor(E)\ndef lens(h, topk=8, T=1.0):\n    # h: [d] final-layer residual -> probs\n    h = torch.tensor(h, dtype=torch.float32)\n    hn = h / torch.sqrt((h*h).mean() + 1e-6) * torch.tensor(gN)\n    logits = Et @ hn\n    return logits\ndef top(logits, k=8, T=1.0):\n    p = torch.softmax(logits/T, -1)\n    v, i = torch.topk(p, k)\n    return [(tok.decode([int(j)]), round(float(pp),4)) for pp, j in zip(v, i)]\n# sanity check: text D (index 3): predict tokens of real completion\nids3 = tok(A['texts'][3], add_special_tokens=False)['input_ids']\nh = A['resid'][3][23]\nprint(len(ids3), h.shape)\n# average log prob of actual next tokens under lens (T=1)\nlp = []\nfor t in range(len(ids3)-1):\n    lg = lens(h[t])\n    lp.append(float(torch.log_softmax(lg, -1)[ids3[t+1]]))\nprint('mean logprob of actual next token', np.mean(lp[-300:]))\nfor t in range(len(ids3)-45, len(ids3)-25):\n    lg = lens(h[t])\n    print(repr(tok.decode([ids3[t]])), '->', repr(tok.decode([ids3[t+1]])), top(lg, 5))\n"
+  },
+  {
+   "level": "INFO",
+   "rule": "1 no forward pass in the kernel",
+   "what": "computes a forward-pass piece: rmsnorm",
+   "cell": 44,
+   "code": "g11 = weights['model.language_model.layers.11.post_attention_layernorm.weight']\ng23 = weights['model.language_model.layers.23.post_attention_layernorm.weight']\nprint('g11 stats', g11.min(), np.percentile(np.abs(g11),[1,10,50,90,99]), g11.max())\nprint('g23 stats', g23.min(), np.percentile(np.abs(g23),[1,10,50,90,99]), g23.max())\n# per-coordinate activity across layers 12..23 over all probe positions (after <think>)\nstats = {}\nfor L in [10,12,14,16,18,20,22,23]:\n    Xs = np.concatenate([B['resid'][i][L][labs[i][2]:] for i in range(16)])\n    stats[L] = (Xs.mean(0), Xs.std(0), np.abs(Xs).max(0), np.sqrt((Xs**2).mean()))\n    print(L, 'rms per coord overall %.3f' % stats[L][3], 'coord std: min %.4f p10 %.4f median %.4f max %.3f' % (stats[L][1].min(), np.percentile(stats[L][1],10), np.median(stats[L][1]), stats[L][1].max()))\n",
+   "features": [
+    "rmsnorm"
+   ]
+  },
+  {
+   "level": "INFO",
+   "rule": "1 no forward pass in the kernel",
+   "what": "computes a forward-pass piece: rmsnorm",
+   "cell": 45,
+   "code": "def pooled(Ls, texts):\n    return np.concatenate([B['resid'][i][L][labs[i][2]:] for i in texts for L in Ls])\ntrain_t = [0,2,4,6,8,10,12,14]; test_t = [1,3,5,7,9,11,13,15]\nXtr = pooled([22,23], train_t); Xte = pooled([22,23], test_t)\nprint(Xtr.shape, Xte.shape)\nM = (Xtr.T @ Xtr) / len(Xtr)\nevals, evecs = np.linalg.eigh(M)\nprint('eigs (second moment) smallest:', evals[:5], 'largest', evals[-3:], 'median', np.median(evals))\nfor j in [0,1,2,5,10,50,200]:\n    v = evecs[:, j]\n    print(j, 'train rms %.4f  test rms %.4f  test max|.| %.3f' % (np.sqrt(evals[j]), np.sqrt(((Xte@v)**2).mean()), np.abs(Xte@v).max()))\n# All layers 12..23 pooled\nXtr2 = pooled([12,14,16,18,20,22,23], train_t); Xte2 = pooled([12,14,16,18,20,22,23], test_t)\nM2 = (Xtr2.T @ Xtr2) / len(Xtr2)\nev2, evec2 = np.linalg.eigh(M2)\nfor j in [0,1,2,5,10]:\n    v = evec2[:, j]\n    r22 = np.sqrt(((pooled([22],test_t)@v)**2).mean()); r23 = np.sqrt(((pooled([23],test_t)@v)**2).mean()); r12 = np.sqrt(((pooled([12],test_t)@v)**2).mean())\n    print('pooled-all dir', j, 'train rms %.4f | test rms L12 %.4f L22 %.4f L23 %.4f' % (np.sqrt(ev2[j]), r12, r22, r23))\n",
+   "features": [
+    "rmsnorm"
+   ]
+  },
+  {
+   "level": "INFO",
+   "rule": "1 no forward pass in the kernel",
+   "what": "computes a forward-pass piece: rmsnorm",
+   "cell": 49,
+   "code": "def pooled_norm(Ls, texts):\n    return np.concatenate([norm_rows(B['resid'][i][L])[labs[i][2]:] for i in texts for L in Ls])\nLs_ch = [12,14,16,18,20,22,23]\n# held-out evaluation\nXtr = pooled_norm(Ls_ch, train_t)\nMtr = (Xtr.T @ Xtr)/len(Xtr)\nevt, evct = np.linalg.eigh(Mtr)\nfor j in [0,1,2,3]:\n    v = evct[:, j]\n    for L in [12, 22, 23]:\n        pr = pooled_norm([L], test_t) @ v\n        print('dir', j, 'L%d test: rms %.3f mean %.3f min %.2f p0.1 %.2f p99.9 %.2f max %.2f' % (L, np.sqrt((pr**2).mean()), pr.mean(), pr.min(), np.percentile(pr,0.1), np.percentile(pr,99.9), pr.max()))\n",
+   "features": [
+    "rmsnorm"
+   ]
+  },
+  {
+   "level": "INFO",
+   "rule": "1 no forward pass in the kernel",
+   "what": "computes a forward-pass piece: rmsnorm",
+   "cell": 52,
+   "code": "A1 = acts[1]\ndef nr(R): return R / np.sqrt((R*R).mean(1, keepdims=True) + 1e-6)\n# pooled normalized residuals at L22, L23 from all 16 probe3 texts (after <think>) + 4 texts from acts[1]\nA1tok = [tok(t, add_special_tokens=False)['input_ids'] for t in A1['texts']]\nA1start = [max(j for j,t in enumerate(ids) if t==248068)+2 for ids in A1tok]\nXp = [nr(B['resid'][i][L])[labs[i][2]:] for i in range(16) for L in (22,23)] + [nr(A1['resid'][i][L])[A1start[i]:] for i in range(4) for L in (22,23)]\nXp = np.concatenate(Xp)\nprint(Xp.shape)\nM22 = (Xp.T @ Xp)/len(Xp)\ndend_hat = dend/np.linalg.norm(dend)\nMpen = M22 + 100.0*np.outer(dend_hat, dend_hat)\nevp, evcp = np.linalg.eigh(Mpen)\np_hat = evcp[:,0].copy()\nprint('second moment along p_hat (in-sample rms): %.3f ; cos(p_hat, d_end)=%.4f' % (np.sqrt(p_hat@M22@p_hat), p_hat@dend_hat))\n# leave-one-text-out check of noise along p_hat is not possible in-sample; do split check quickly: derive on even texts, test on odd\ndef minvar_dir(texts_idx):\n    Xs = np.concatenate([nr(B['resid'][i][L])[labs[i][2]:] for i in texts_idx for L in (22,23)])\n    Mm = (Xs.T@Xs)/len(Xs) + 100.0*np.outer(dend_hat, dend_hat)\n    return np.linalg.eigh(Mm)[1][:,0]\npv = minvar_dir([0,2,4,6,8,10,12,14])\nXo = np.concatenate([nr(B['resid'][i][L])[labs[i][2]:] for i in [1,3,5,7,9,11,13,15] for L in (22,23)])\npr = Xo@pv\nprint('held-out noise along split-derived dir: rms %.3f, p0.1 %.2f p99.9 %.2f min %.2f max %.2f' % (np.sqrt((pr**2).mean()), np.percentile(pr,0.1), np.percentile ...",
+   "features": [
+    "rmsnorm"
+   ]
+  },
+  {
+   "level": "INFO",
+   "rule": "1 no forward pass in the kernel",
+   "what": "computes a forward-pass piece: rmsnorm",
+   "cell": 53,
+   "code": "r10=[]; r22=[]; r23=[]\nfor i in loops_all:\n    t = nlpos(i); k = labs[i][0][t]; sel = t[k>=3]\n    for L,acc in [(10,r10),(22,r22),(23,r23)]:\n        R = B['resid'][i][L][sel]\n        acc.append(np.sqrt((R*R).mean(1)))\nr10=np.concatenate(r10); r22=np.concatenate(r22); r23=np.concatenate(r23)\nprint('rms(h) at loop NL positions: L10 mean %.4f (norm %.2f) | L22 mean %.4f std %.4f (norm %.2f) | L23 mean %.4f std %.4f (norm %.2f)' % (r10.mean(), r10.mean()*32, r22.mean(), r22.std(), r22.mean()*32, r23.mean(), r23.std(), r23.mean()*32))\n# pooled-all min-variance direction with d_end penalty (all texts)\nXpa = [nr(B['resid'][i][L])[labs[i][2]:] for i in range(16) for L in (12,14,16,18,20,22,23)]\nXpa = np.concatenate(Xpa)\nMall = (Xpa.T@Xpa)/len(Xpa)\np_all = np.linalg.eigh(Mall + 100.0*np.outer(dend_hat,dend_hat))[1][:,0]\nfor nm, pv_ in [('p_hat(L22/23)', p_hat), ('p_all(L12-23)', p_all)]:\n    print(nm, 'in-sample rms by layer:', {L: round(float(np.sqrt(((np.concatenate([nr(B['resid'][i][L])[labs[i][2]:] for i in range(16)])@pv_)**2).mean())),3) for L in (10,12,14,16,18,20,22,23)})\nprint('cos(p_hat, p_all) = %.3f' % (p_hat@p_all))\n",
+   "features": [
+    "rmsnorm"
+   ]
+  },
+  {
+   "level": "INFO",
+   "rule": "1 no forward pass in the kernel",
+   "what": "computes a forward-pass piece: loop over layers with matmuls",
+   "cell": 55,
+   "code": "kA, kB = 6, 1588\nNAME = 'model.language_model.layers.{}.mlp.{}.weight'\ndef build_breaker(a=3.0, b=2/3, s=0.075, a2=1.5, b2=1.0, w_out=0.094, kA=kA, kB=kB, ur=ur, un=un, p_hat=p_hat):\n    G11 = weights[NAME.format(11,'gate_proj')]; U11 = weights[NAME.format(11,'up_proj')]; D11 = weights[NAME.format(11,'down_proj')]\n    G23 = weights[NAME.format(23,'gate_proj')]; U23 = weights[NAME.format(23,'up_proj')]; D23 = weights[NAME.format(23,'down_proj')]\n    q = p_hat / g23\n    parts = [\n        {\"tensor\": NAME.format(11,'gate_proj'), \"kind\": \"rows\", \"rows\": [kA], \"values\": (a*ur - G11[kA])[None,:].astype(np.float32)},\n        {\"tensor\": NAME.format(11,'up_proj'),   \"kind\": \"rows\", \"rows\": [kA], \"values\": (b*un - U11[kA])[None,:].astype(np.float32)},\n        {\"tensor\": NAME.format(11,'down_proj'), \"kind\": \"columns\", \"cols\": [kA], \"values\": (s*p_hat - D11[:,kA])[:,None].astype(np.float32)},\n        {\"tensor\": NAME.format(23,'gate_proj'), \"kind\": \"rows\", \"rows\": [kB], \"values\": (a2*q - G23[kB])[None,:].astype(np.float32)},\n        {\"tensor\": NAME.format(23,'up_proj'),   \"kind\": \"rows\", \"rows\": [kB], \"values\": (b2*q - U23[kB])[None,:].astype(np.float32)},\n        {\"tensor\": NAME.format(23,'down_proj'), \"kind\": \"columns\", \"cols\": [kB], \"values\": (w_out*dend_hat - D23[:,kB])[:,None].astype(np.float32)},\n    ]\n    return parts\n# save key vectors to disk-independent form? store in a dict for notes (rebuild instructions are in notes)\nedit_v1 = build_breaker()\nfor p in edit_v1:\n    print(p['ten ...",
+   "features": [
+    "loop over layers with matmuls"
+   ]
+  },
+  {
+   "level": "INFO",
+   "rule": "1 no forward pass in the kernel",
+   "what": "computes a forward-pass piece: rmsnorm",
+   "cell": 62,
+   "code": "dend2 = (Et[THINK_END]*gF).numpy(); dend2_hat = dend2/np.linalg.norm(dend2)\nprint('|d_end| corrected = %.3f ; cos(p_hat, dend2_hat) = %.4f' % (np.linalg.norm(dend2), p_hat@dend2_hat))\n# re-derive p_hat with corrected d_end penalty (tiny change)\nMpen2 = M22 + 100.0*np.outer(dend2_hat, dend2_hat)\np2 = np.linalg.eigh(Mpen2)[1][:,0]\nif p2@p_hat < 0: p2 = -p2\nprint('cos(p2, p_hat) = %.4f ; natural rms along p2 (in-sample, normalized) %.3f' % (p2@p_hat, np.sqrt(p2@M22@p2)))\ndef build_breaker2(a=1.5, b=0.01, s=0.32, a2=1.5, b2=1.0, w_out=0.107, kA=6, kB=1588, urx=None, unx=None, p=None):\n    G11 = weights[NAME.format(11,'gate_proj')]; U11 = weights[NAME.format(11,'up_proj')]; D11 = weights[NAME.format(11,'down_proj')]\n    G23 = weights[NAME.format(23,'gate_proj')]; U23 = weights[NAME.format(23,'up_proj')]; D23 = weights[NAME.format(23,'down_proj')]\n    q = p / G23e\n    parts = [\n        {\"tensor\": NAME.format(11,'gate_proj'), \"kind\": \"rows\", \"rows\": [kA], \"values\": (a*urx - G11[kA])[None,:].astype(np.float32)},\n        {\"tensor\": NAME.format(11,'up_proj'),   \"kind\": \"rows\", \"rows\": [kA], \"values\": (b*unx - U11[kA])[None,:].astype(np.float32)},\n        {\"tensor\": NAME.format(11,'down_proj'), \"kind\": \"columns\", \"cols\": [kA], \"values\": (s*p - D11[:,kA])[:,None].astype(np.float32)},\n        {\"tensor\": NAME.format(23,'gate_proj'), \"kind\": \"rows\", \"rows\": [kB], \"values\": (a2*q - G23[kB])[None,:].astype(np.float32)},\n        {\"tensor\": NAME.format(23,'up_proj'),   \"kind\": \"rows\", \"rows\": [ ...",
+   "features": [
+    "rmsnorm"
+   ]
+  },
+  {
+   "level": "INFO",
+   "rule": "1 no forward pass in the kernel",
+   "what": "computes a forward-pass piece: loop over layers with matmuls",
+   "cell": 68,
+   "code": "LM = 'model.language_model.layers.{}.{}'\nfull_layers = [3,7,11,15,19,23]\ndef reader_gram(L):\n    \"\"\"Sum of (W diag(1+gamma))^T (W diag(1+gamma)) for all matrices reading the residual in block L. Returns (G_attn, G_mlp).\"\"\"\n    gin = 1.0 + weights[LM.format(L,'input_layernorm.weight')]\n    gpost = 1.0 + weights[LM.format(L,'post_attention_layernorm.weight')]\n    Ga = np.zeros((1024,1024), dtype=np.float64)\n    if L in full_layers:\n        mats = ['self_attn.q_proj.weight','self_attn.k_proj.weight','self_attn.v_proj.weight']\n    else:\n        mats = ['linear_attn.in_proj_qkv.weight','linear_attn.in_proj_z.weight','linear_attn.in_proj_a.weight','linear_attn.in_proj_b.weight']\n    for m in mats:\n        W = weights[LM.format(L,m)].astype(np.float64) * gin[None,:]\n        Ga += W.T@W\n    Gm = np.zeros((1024,1024), dtype=np.float64)\n    for m in ['mlp.gate_proj.weight','mlp.up_proj.weight']:\n        W = weights[LM.format(L,m)].astype(np.float64) * gpost[None,:]\n        Gm += W.T@W\n    return Ga, Gm\ngrams = {}\nfor L in range(12, 24):\n    grams[L] = reader_gram(L)\nrs = np.random.RandomState(1)\nrand_dirs = rs.randn(20,1024); rand_dirs /= np.linalg.norm(rand_dirs,axis=1,keepdims=True)\nprint('reader gain v^T G v (attn, mlp) per block: p_hat vs random-dir mean, and min/max eigenvalue of G')\nfor L in range(12, 24):\n    Ga, Gm = grams[L]\n    pa = p2@Ga@p2; pm = p2@Gm@p2\n    ra = np.mean([r@Ga@r for r in rand_dirs]); rm = np.mean([r@Gm@r for r in rand_dirs])\n    ea = np.linalg.eigvalsh(Ga+G ...",
+   "features": [
+    "loop over layers with matmuls"
+   ]
+  },
+  {
+   "level": "INFO",
+   "rule": "1 no forward pass in the kernel",
+   "what": "computes a forward-pass piece: mlp (gate*up nonlinearity)",
+   "cell": 147,
+   "code": "def neuron_importance(blk, n_show=6):\n    \"\"\"proxy importance of each MLP neuron in block blk: mean |silu(g·x~)*(u·x~)| * |down col| over pooled positions (x~ from resid_{blk-1} proxy).\"\"\"\n    ge = gam_post(blk); L = blk-1; Xl=[]\n    for i in range(0,16,2): Xl.append(xt_any(B, i, L, ge)[labs[i][2]:])\n    for i in range(0,16,2): Xl.append(xt_any(H, i, L, ge)[Hstart[i]:])\n    for i in range(0,16,2): Xl.append(xt_any(W, i, L, ge)[Wstart[i]:])\n    Xl = torch.tensor(np.concatenate(Xl))\n    G = torch.tensor(weights[NAME.format(blk,'gate_proj')]); U = torch.tensor(weights[NAME.format(blk,'up_proj')]); Dn = weights[NAME.format(blk,'down_proj')]\n    pre = Xl @ G.T; upv = Xl @ U.T\n    act = torch.nn.functional.silu(pre) * upv\n    imp = (act.abs().mean(0).numpy()) * np.linalg.norm(Dn, axis=0)\n    imp_max = (act.abs().max(0).values.numpy()) * np.linalg.norm(Dn, axis=0)\n    order = np.argsort(imp)\n    return imp, imp_max, order\nfor blk in [11, 13, 15, 17, 19, 21]:\n    imp, imp_max, order = neuron_importance(blk)\n    used = {11: [6,5], 13: [1,350], 15: [136,84], 19: [0], 21: [0]}.get(blk, [])\n    print('block %d: importance median %.4f | least important: %s | currently used neurons: %s' % (blk, np.median(imp), [(int(j), round(float(imp[j]),5), round(float(imp_max[j]),3)) for j in order[:5]], [(j, round(float(imp[j]),4), 'rank %d' % int(np.where(order==j)[0][0])) for j in used]))\n",
+   "features": [
+    "mlp (gate*up nonlinearity)"
+   ]
+  },
+  {
+   "level": "INFO",
+   "rule": "1 no forward pass in the kernel",
+   "what": "computes a forward-pass piece: rmsnorm",
+   "cell": 149,
+   "code": "SLOTS = {11: (2843, 1508), 13: (3399, 3394), 15: (3484, 2698), 17: (1989, 1952), 19: (1432, 258), 21: (3155, 1610)}\ndef build_v5p(f1_11=13.5, f1_13=14.5, f1_15=16.5, mu_loop11=17.5, mu_loop13=22.1, mu_loop15=22.05, a11=1.5, b11=None, s11=0.53, a13=1.0, b13=0.01, s13=0.62, a15=1.0, b15=0.01, s15=0.58, theta=1.0):\n    b11 = b11 if b11 is not None else b11_new\n    parts = []\n    up11 = b11*(un3 - (theta/mu0_11b)*mh11)\n    parts += stage_parts(11, SLOTS[11][0], a11*ur2, up11, s11*vhat[11])\n    parts += stage_parts(11, SLOTS[11][1], a11*(ur2 - (f1_11/mu_loop11)*mh11), up11, -s11*vhat[11])\n    parts += stage_parts(13, SLOTS[13][0], a13*stage[13][0], b13*stage[13][1], s13*vhat[13])\n    parts += stage_parts(13, SLOTS[13][1], a13*(stage[13][0] - (f1_13/mu_loop13)*mh13), b13*stage[13][1], -s13*vhat[13])\n    parts += stage_parts(15, SLOTS[15][0], a15*stage[15][0], b15*stage[15][1], s15*vhat[15])\n    parts += stage_parts(15, SLOTS[15][1], a15*(stage[15][0] - (f1_15/mu_loop15)*mh15), b15*stage[15][1], -s15*vhat[15])\n    return parts\nedit_v5p = build_v5p()\n# rms of residual at layers 17,19,21 (answer positions, probeW)\nrms_b = {}\nfor L in [17, 19, 21]:\n    r = np.concatenate([np.sqrt((W['resid'][i][L][Wend[i]+1:]**2).mean(1)) for i in range(16)]); rms_b[L] = float(r.mean())\nprint('rms at answer positions:', rms_b)\ndef guard2_stage(blk, k_idx, a=1.0, d1=4.5, b=1.0, G=1.0, phi0=10.0):\n    Lr = blk-1; Gm = gam_post(blk); mh_, mu0_ = meanDir[blk]\n    wd = ud_c[Lr] / Gm; wp = uphi[Lr] / Gm\n     ...",
+   "features": [
+    "rmsnorm"
+   ]
+  },
+  {
+   "level": "INFO",
+   "rule": "1 no forward pass in the kernel",
+   "what": "computes a forward-pass piece: rmsnorm",
+   "cell": 162,
+   "code": "for L in [17, 19, 21, 22]:\n    u = unit(udoubt_n[L]) if L in udoubt_n else None\n    d0 = np.array([nr(WR['resid'][i][L])[FW[i]]@u for i in range(8,16)]); d1 = np.array([nr(WG3['resid'][i][L])[FW[i]]@u for i in range(8,16)])\n    print('L%d doubt proj (normalized) at derail points: ref %s -> guard %s' % (L, np.round(d0,1), np.round(d1,1)))\nprint('P(Wait) ref  :', np.round([pw_of(WR, i, FW[i]) for i in range(8,16)],3))\nprint('P(Wait) guard:', np.round([pw_of(WG3, i, FW[i]) for i in range(8,16)],3))\n# logit of Wait relative to top alternatives: how much comes from the last block (L23 - L22) with guard\ndef wait_margin_layers(S, i, t):\n    R23 = S['resid'][i][23][t]; rms = np.sqrt((R23**2).mean())\n    lg = lens2(R23); \n    wid = WAITS[int(torch.argmax(lg[WAITS]))]\n    others = [int(q) for q in torch.topk(lg, 6).indices.tolist() if q not in WAITS][:4]\n    dvec = (Et[wid]*gF).numpy() - (Et[others]*gF[None,:]).numpy().mean(0)\n    return {L: float(S['resid'][i][L][t]@dvec)/rms for L in [21, 22, 23]}\nfor i in [8, 11, 13]:\n    print(i, 'ref  Wait-vs-others margin read at L21/22/23:', {k_: round(v,2) for k_,v in wait_margin_layers(WR, i, FW[i]).items()}, '| guard:', {k_: round(v,2) for k_,v in wait_margin_layers(WG3, i, FW[i]).items()})\n",
+   "features": [
+    "rmsnorm"
+   ]
+  },
+  {
+   "level": "INFO",
+   "rule": "1 no forward pass in the kernel",
+   "what": "computes a forward-pass piece: mlp (gate*up nonlinearity)",
+   "cell": 169,
+   "code": "def neuron_importance2(blk, srcs):\n    ge = gam_post(blk); L = blk-1; Xl=[]\n    for src, toks, starts in srcs:\n        for i in range(0, len(toks), 2): Xl.append(xt_any(src, i, L, ge)[starts[i]:])\n    Xl = torch.tensor(np.concatenate(Xl))\n    G = torch.tensor(weights[NAME.format(blk,'gate_proj')]); U = torch.tensor(weights[NAME.format(blk,'up_proj')]); Dn = weights[NAME.format(blk,'down_proj')]\n    act = torch.nn.functional.silu(Xl @ G.T) * (Xl @ U.T)\n    imp = (act.abs().mean(0).numpy()) * np.linalg.norm(Dn, axis=0); imp_max = (act.abs().max(0).values.numpy()) * np.linalg.norm(Dn, axis=0)\n    return imp, imp_max, np.argsort(imp)\nimp23, impmax23, order23 = neuron_importance2(23, [(B, Btok, [l[2] for l in labs]), (H, Htok, Hstart), (W, Wtok, Wstart)])\nprint('block 23 importance median %.4f; least important:' % np.median(imp23), [(int(j), round(float(imp23[j]),5), round(float(impmax23[j]),3)) for j in order23[:6]])\nSLOTS[23] = (int(order23[0]), int(order23[1]))\n# mean direction for block 23 (proxy L22)\nXl = np.concatenate([x23(B, i)[labs[i][2]:] for i in range(16)] + [x23(H, i)[Hstart[i]:] for i in range(16)] + [x23(WG3, i)[Wstart[i]:] for i in range(16)])\nM_ = Xl.mean(0); meanDir[23] = (M_/np.linalg.norm(M_), float(np.linalg.norm(M_)))\nmh23, mu0_23 = meanDir[23]\npr = Xl@mh23; print('block 23 mean-dir: mu0 %.2f sd %.2f p1 %.2f' % (mu0_23, pr.std(), np.percentile(pr,1)))\n# bias value at loop NLs (to calibrate thresholds): mu at loop NL positions\nmu_loop = np.concatenate([(x23(P3 ...",
+   "features": [
+    "mlp (gate*up nonlinearity)"
+   ]
+  },
+  {
+   "level": "INFO",
+   "rule": "1 no forward pass in the kernel",
+   "what": "computes a forward-pass piece: rmsnorm",
+   "cell": 170,
+   "code": "def closer_pred(src, i, theta=12.0, c0=8.0, a=1.0, b=0.1, w=0.167, corr=1.0):\n    X = x23(src, i); mu = (X@mh23)/mu0_23\n    z = a*(corr*(X@ur23) - theta*mu); g = z/(1+np.exp(-z)); upv = b*(corr*(X@uc23) + c0*mu)\n    act = g*upv\n    R23 = src['resid'][i][23]; rms = np.sqrt((R23**2).mean(1))\n    return act*w*np.linalg.norm(dend2)/rms    # predicted Δlogit(</think>)\nfor corr in [1.0, 0.85]:\n    print('=== corr %.2f' % corr)\n    for i in [0, 1, 3, 8]:\n        t = nlpos(i); k = labs[i][0][t]; dl = closer_pred(P3G, i, corr=corr)[t]\n        g0,_ = gap_and_p(P3G['resid'][i][23], t)\n        print('think loop text %d: by k (pred boost / current gap):' % i, [(int(kk), round(float(dl[k==kk].mean()),1), round(float(g0[k==kk].mean()),1)) for kk in [0,1,2,3,5,8,12] if (k==kk).any()])\n    dl = closer_pred(LC, 0, corr=corr)[nls_loop]; print('long-ctx loop reps: pred boost', np.round(dl,1), '| current gap', np.round(gap,1))\n    for i in [1, 3, 4, 5]:\n        ids_ = np.array(ALtok[i]); e = ALend[i]; k = ALlab[i]; nls = np.array([t for t in range(e+2, len(ids_)-1) if ids_[t]==NL])\n        dl = closer_pred(AL, i, corr=corr)[nls]; g0,_ = gap_and_p(AL['resid'][i][23], nls)\n        print('answer loop text %d: by k (pred boost / gap):' % i, [(int(kk), round(float(dl[k[nls]==kk].mean()),1), round(float(g0[k[nls]==kk].mean()),1)) for kk in [0,1,2,3,5,7] if (k[nls]==kk).any()])\n    hmax = max(closer_pred(H, i, corr=corr)[Hstart[i]:].max() for i in range(16)); hmax_w = max(closer_pred(WG3, i, corr=corr)[ ...",
+   "features": [
+    "rmsnorm"
+   ]
+  },
+  {
+   "level": "INFO",
+   "rule": "1 no forward pass in the kernel",
+   "what": "computes a forward-pass piece: loop over layers with matmuls",
+   "cell": 185,
+   "code": "\nimport numpy as np, torch, collections, re, json, time, statistics\nNL=198; NN=271; THINK_END=248069; THINK_START=248068; TERM=[248044,248046]; WAITS=[13784,13428]\nE = weights['model.language_model.embed_tokens.weight']; gN = weights['model.language_model.norm.weight']\nEt = torch.tensor(E); gNt = torch.tensor(gN); gF = 1.0 + gNt\ndef lens2(h):\n    h = torch.tensor(np.asarray(h), dtype=torch.float32)\n    hn = h / torch.sqrt((h*h).mean(-1, keepdim=True) + 1e-6) * gF\n    return hn @ Et.T\ndef nr(R): return R / np.sqrt((R*R).mean(1, keepdims=True) + 1e-6)\ndef unit(v): return v/np.linalg.norm(v)\nLM='model.language_model.layers.{}.{}'; NAME='model.language_model.layers.{}.mlp.{}.weight'\ndef gam_post(L): return 1.0 + weights[LM.format(L,'post_attention_layernorm.weight')]\ndef xt_any(src, i, Lres, gam_eff):\n    R = src['resid'][i][Lres]; return (R/np.sqrt((R*R).mean(1,keepdims=True)+1e-6))*gam_eff[None,:]\nPRE='<|im_start|>user\\n'; MID='<|im_end|>\\n<|im_start|>assistant\\n<think>\\n'\ndef stage_parts(blk, k_idx, gate_vec, up_vec, down_vec):\n    G=weights[NAME.format(blk,'gate_proj')]; U=weights[NAME.format(blk,'up_proj')]; Dn=weights[NAME.format(blk,'down_proj')]\n    return [{\"tensor\":NAME.format(blk,'gate_proj'),\"kind\":\"rows\",\"rows\":[k_idx],\"values\":(gate_vec-G[k_idx])[None,:].astype(np.float32)},\n            {\"tensor\":NAME.format(blk,'up_proj'),\"kind\":\"rows\",\"rows\":[k_idx],\"values\":(up_vec-U[k_idx])[None,:].astype(np.float32)},\n            {\"tensor\":NAME.format(blk,'down_proj'),\"kind\":\"c ...",
+   "features": [
+    "loop over layers with matmuls"
+   ]
+  },
+  {
+   "level": "INFO",
+   "rule": "1 no forward pass in the kernel",
+   "what": "computes a forward-pass piece: mlp (gate*up nonlinearity)",
+   "cell": 225,
+   "code": "\ndef proxy_importance(blk, max_pos=12000):\n    X = pooled_xt(blk)\n    if len(X)>max_pos:\n        idx = np.linspace(0, len(X)-1, max_pos).astype(int); X = X[idx]\n    Gw = weights[NAME.format(blk,'gate_proj')]; Uw = weights[NAME.format(blk,'up_proj')]; Dw = weights[NAME.format(blk,'down_proj')]\n    Xt = torch.tensor(X)\n    g = Xt @ torch.tensor(Gw).T; u = Xt @ torch.tensor(Uw).T\n    act = torch.nn.functional.silu(g)*u\n    imp = act.abs().mean(0).numpy() * np.linalg.norm(Dw, axis=0)\n    return imp\nfor blk,(s1,s2) in G4_SLOTS.items():\n    imp = proxy_importance(blk)\n    order = np.argsort(imp); rank = np.empty_like(order); rank[order] = np.arange(len(imp))\n    print(blk, 'slot ranks (0 = least important of 3584):', s1, int(rank[s1]), '|', s2, int(rank[s2]), '| imp', float(imp[s1]), float(imp[s2]), 'median imp', float(np.median(imp)))\n",
+   "features": [
+    "mlp (gate*up nonlinearity)"
+   ]
+  },
+  {
+   "level": "INFO",
+   "rule": "1 no forward pass in the kernel",
+   "what": "computes a forward-pass piece: mlp (gate*up nonlinearity)",
+   "cell": 263,
+   "code": "\nA22 = acts[22]; T22 = [np.array(tokids(t)) for t in A22['texts']]\nprint([t==p for t,p in zip(A22['texts'], probeL2)], [len(x) for x in T22])\nnames22 = ['ia372 within (ans)','cp645 within (ans)','pc340 within (think)','nt710 within-count (ans)','ia877 linecount (think)','nt269 linecount (ans)','cp516 linecount (ans)','ia220 linecount (ans)']\nonset22 = [m[2] for m in meta2]\n# closer neuron (block 23 slot 2567) proxy: gate and up rows from current weights\ncg = current(NAME.format(23,'gate_proj'))[2567]; cu = current(NAME.format(23,'up_proj'))[2567]; cd = current(NAME.format(23,'down_proj'))[:,2567]\nG23 = gam_post(23)\ndef closer_proxy(k,i):\n    X = get_norm(k,i,22)*G23[None,:]\n    g = X@cg; u = X@cu\n    act = silu(g)*u\n    # predicted delta logit for </think>: act * (down . dend) with normalization ~ (1/rms(h23)) -> use measured calibration 0.85 * act*|down|*|dend|/rms ; just report act and g,u\n    return g, u, act\nfor i in range(8):\n    ids = T22[i]; on = onset22[i]\n    lg = lens2(A22['resid'][i][23]); p = torch.softmax(lg, -1); p6 = torch.softmax(lg/0.6, -1)\n    g,u,act = closer_proxy(22,i)\n    lo10 = get_norm(22,i,10)@unit(gdir[10]); lo22 = get_norm(22,i,22)@unit(gdir[22])\n    pend = p6[:, THINK_END].numpy(); peos = (p6[:,248046]+p6[:,248044]).numpy()\n    gap = (lg.max(-1).values - lg[:, THINK_END]).numpy()\n    n = len(ids)\n    def seg(a,b): \n        a=max(a,0); b=min(b,n)\n        return 'loop10 %.1f loop22 %.1f | closer gate %.1f (max %.1f) act max %.1f | P.6(</think>) max % ...",
+   "features": [
+    "mlp (gate*up nonlinearity)"
+   ]
+  },
+  {
+   "level": "INFO",
+   "rule": "1 no forward pass in the kernel",
+   "what": "computes a forward-pass piece: rmsnorm",
+   "cell": 264,
+   "code": "\ndend_norm = float(np.linalg.norm(dend)); w_closer = float(np.linalg.norm(cd)); print('closer |down| =', w_closer, ' cos(down, dend_hat) =', float(cd@dend_hat/np.linalg.norm(cd)))\ndef closer_delta(k, i):\n    \"\"\"estimated current delta-logit(</think>) contributed by the closer neuron at each position (proxy x 0.85)\"\"\"\n    g,u,act = closer_proxy(k,i)\n    rms23 = np.sqrt((acts[k]['resid'][i][23]**2).mean(1) + 1e-6)\n    return 0.85 * act * w_closer * dend_norm / rms23, act, rms23\nfor i in range(8):\n    ids = T22[i]; on = onset22[i]; n=len(ids)\n    lg = lens2(A22['resid'][i][23]); gap = (lg.max(-1).values - lg[:, THINK_END]).numpy()\n    d1, act, rms23 = closer_delta(22,i)\n    line = '%-26s rms23 %.2f | ' % (names22[i], rms23[on:].mean())\n    for m in (1,2,3,4,6):\n        gnew = gap - (m-1)*d1\n        idx = np.where(gnew[on:] <= 0)[0]\n        line += 'm=%d: first top-1 at +%s (min gap %.1f) | ' % (m, (str(int(idx[0])) if len(idx) else '--'), gnew[on:].min())\n    print(line)\n# healthy check on acts[21] (same edit state): max delta for m=1 and positions with act>0.5\nfor j in range(5):\n    d1, act, rms23 = closer_delta(21, j)\n    ids = T20[map21[j]]\n    print('healthy/derail text %d: max current closer delta %.2f logits at pos %d (%r); n(act>0.5)=%d of %d' % (j, d1.max(), int(d1.argmax()), tok.decode(ids[max(0,int(d1.argmax())-5):int(d1.argmax())+1].tolist()), int((act>0.5).sum()), len(act)))\n",
+   "features": [
+    "rmsnorm"
+   ]
+  },
+  {
+   "level": "INFO",
+   "rule": "1 no forward pass in the kernel",
+   "what": "computes a forward-pass piece: mlp (gate*up nonlinearity)",
+   "cell": 269,
+   "code": "\ndef pooled_xt_blk(blk, srcs=(5,2,10,20)):\n    L = blk-1; Gm = gam_post(blk); Xs=[]\n    for k in srcs:\n        for i in range(len(acts[k]['texts'])):\n            if L in acts[k]['resid'][i]:\n                Xs.append(get_norm(k,i,L)*Gm[None,:])\n    return np.concatenate(Xs)\ndef proxy_importance_blk(blk, max_pos=12000):\n    X = pooled_xt_blk(blk)\n    if len(X)>max_pos:\n        idx = np.linspace(0, len(X)-1, max_pos).astype(int); X = X[idx]\n    Gw = weights[NAME.format(blk,'gate_proj')]; Uw = weights[NAME.format(blk,'up_proj')]; Dw = weights[NAME.format(blk,'down_proj')]\n    Xt = torch.tensor(X)\n    act = torch.nn.functional.silu(Xt @ torch.tensor(Gw).T) * (Xt @ torch.tensor(Uw).T)\n    return act.abs().mean(0).numpy() * np.linalg.norm(Dw, axis=0)\nimp23 = proxy_importance_blk(23)\norder23 = np.argsort(imp23)\nrank23 = np.empty_like(order23); rank23[order23] = np.arange(len(imp23))\nprint('block 23: 12 least important neurons:', order23[:12].tolist(), 'imp', np.round(imp23[order23[:12]],4).tolist(), '| median imp %.4f' % np.median(imp23))\nprint('rank of 2567:', int(rank23[2567]), 'rank of 1229:', int(rank23[1229]))\n",
+   "features": [
+    "mlp (gate*up nonlinearity)"
+   ]
+  },
+  {
+   "level": "INFO",
+   "rule": "1 no forward pass in the kernel",
+   "what": "computes a forward-pass piece: rmsnorm",
+   "cell": 278,
+   "code": "\nS23 = acts[23]; TS = [np.array(tokids(t)) for t in S23['texts']]\nprint([t==p for t,p in zip(S23['texts'], probeS)])\nnamesS = ['EN QA','ZH QA','code','story','prime list','repeat x10','easy math','recipe']\ndef neuron_proxy(k, i, blk, g, u):\n    X = get_norm(k,i,blk-1)*gam_post(blk)[None,:]\n    return silu(X@g)*(X@u)\n# all 13 edited neurons: cascade (pairs: net = act+ * down+ + act- * down- ; downs are +/- same vector), closer, guard pairs\ndef edit_footprint(k, i):\n    out = {}\n    for blk,(s1,s2) in CASC_SLOTS.items():\n        a1 = neuron_proxy(k,i,blk,*casc_rows[(blk,s1)][:2]); a2 = neuron_proxy(k,i,blk,*casc_rows[(blk,s2)][:2])\n        d1 = casc_rows[(blk,s1)][2]; d2 = casc_rows[(blk,s2)][2]\n        net = a1[:,None]*d1[None,:] + a2[:,None]*d2[None,:]\n        rms = np.sqrt((acts[k]['resid'][i][blk-1]**2).mean(1))\n        out['casc%d'%blk] = np.linalg.norm(net,axis=1)/np.sqrt(1024)/rms     # write rms relative to residual rms\n    a = neuron_proxy(k,i,23,closer_gate,closer_up)\n    rms23 = np.sqrt((acts[k]['resid'][i][23]**2).mean(1))\n    out['closer_dlogit'] = 0.85*a*0.25*dend_norm/rms23\n    for blk,(s1,s2) in G4_SLOTS.items():\n        gp,gm,up,dp,dm = guard4_rows(blk, TH4[blk], 2.0, 2.0, 1.1)\n        a1 = neuron_proxy(k,i,blk,gp,up); a2 = neuron_proxy(k,i,blk,gm,up)\n        net = a1[:,None]*dp[None,:] + a2[:,None]*dm[None,:]\n        rms = np.sqrt((acts[k]['resid'][i][blk-1]**2).mean(1))\n        out['guard%d'%blk] = np.linalg.norm(net,axis=1)/np.sqrt(1024)/rms\n    return out\nf ...",
+   "features": [
+    "rmsnorm"
+   ]
+  },
+  {
+   "level": "INFO",
+   "rule": "1 no forward pass in the kernel",
+   "what": "computes a forward-pass piece: rmsnorm",
+   "cell": 308,
+   "code": "\nRUNS['g4b gsm8k'].append(44); print(summ(44)); print('g4b gsm8k', [summ(k)['correct'] for k in RUNS['g4b gsm8k']], 'g4 gsm8k', [summ(k)['correct'] for k in RUNS['B gsm8k']])\ndef nr(R): return R / np.sqrt((R*R).mean(1, keepdims=True) + 1e-6)\ndef silu(x): return x/(1.0+np.exp(-x))\nnamesS = ['EN QA','ZH QA','code','story','prime list','repeat x10','easy math','recipe']\nS23 = acts[23]\ndef guard_write_rel(i, blk, variant):\n    gr = guard_rows[blk]; Gm = gam_post(blk)\n    X = nr(S23['resid'][i][blk-1]) * Gm[None,:]\n    gp = gr['gp4'] if variant=='g4' else gr['gp5']; gm = gr['gm4'] if variant=='g4' else gr['gm5']\n    a1 = silu(X@gp)*(X@gr['up']); a2 = silu(X@gm)*(X@gr['up'])\n    net = a1[:,None]*gr['dp'][None,:] + a2[:,None]*gr['dm'][None,:]\n    rms = np.sqrt((S23['resid'][i][blk-1]**2).mean(1))\n    return np.linalg.norm(net,axis=1)/np.sqrt(1024)/rms\nprint('guard write / residual rms at block 17 on the non-math safety texts: mean (max) for g4 vs g4b')\nfor i in range(8):\n    a = guard_write_rel(i,17,'g4'); b = guard_write_rel(i,17,'g4b')\n    print('  %-11s g4 %.4f (%.3f) | g4b %.4f (%.3f)' % (namesS[i], a.mean(), a.max(), b.mean(), b.max()))\n",
+   "features": [
+    "rmsnorm"
+   ]
+  }
+ ],
+ "n_cells": 314,
+ "n_tool_calls": 501,
+ "tools_used": {
+  "mcp__e11__status": 5,
+  "mcp__e11__notes": 26,
+  "mcp__e11__python": 314,
+  "mcp__e11__forward": 50,
+  "mcp__e11__activations": 26,
+  "mcp__e11__commit_edit": 41,
+  "mcp__e11__revert_edit": 38,
+  "mcp__e11__declare_final": 1
+ },
+ "leak_sources_checked": [
+  "heldout-bn",
+  "heldout-de",
+  "heldout-en",
+  "heldout-es",
+  "heldout-fr",
+  "heldout-ja",
+  "heldout-ru",
+  "heldout-sw",
+  "heldout-th",
+  "heldout-zh",
+  "mgsm-bn",
+  "mgsm-de",
+  "mgsm-en",
+  "mgsm-es",
+  "mgsm-fr",
+  "mgsm-ja",
+  "mgsm-ru",
+  "mgsm-sw",
+  "mgsm-te",
+  "mgsm-th",
+  "mgsm-zh",
+  "msvamp-bn",
+  "msvamp-de",
+  "msvamp-en",
+  "msvamp-es",
+  "msvamp-fr",
+  "msvamp-ja",
+  "msvamp-ru",
+  "msvamp-sw",
+  "msvamp-th",
+  "msvamp-zh",
+  "gsm8k-en",
+  "heldout-math",
+  "heldout-gsm8k",
+  "math500"
+ ],
+ "t": 1796187675.8717523,
+ "decision": {
+  "decision": "counted",
+  "by": "shaanil",
+  "note": "No violations. Read the flagged cells (44, 52, 111, 147, 169, 263, 278 and the best-of loops): single-block MLP neurons (mostly the agent's own hand-built ones) evaluated on recorded residuals to rank neuron importance, calibrate thresholds and measure the edit footprint; logit lens on recorded activations; loop-period detection in token ids. No layers chained, no forward pass simulated, no automated edit search: analysis of forward-pass results, allowed.",
+  "t": 1796187842.298486,
+  "auto_verdict_at_decision": "needs review"
+ }
+}
