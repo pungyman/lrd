@@ -1,0 +1,132 @@
+{
+ "checks": [
+  {
+   "name": "A  two unedited passes give identical completions",
+   "ok": true,
+   "detail": "16/16; accuracy 0.438, 36 s for two passes"
+  },
+  {
+   "name": "F1 resid[l] is block l's raw output (last layer: pre-final-norm)",
+   "ok": true,
+   "detail": "max rel err 0.00e+00"
+  },
+  {
+   "name": "F2 attention rows sum to 1 and are causal",
+   "ok": true,
+   "detail": "max |sum-1| 3.58e-07, max weight on a future token 0.00e+00"
+  },
+  {
+   "name": "F3 attention probabilities reproduce the block's attention output (P @ V, o_proj)",
+   "ok": true,
+   "detail": "max rel err 5.62e-03"
+  },
+  {
+   "name": "D1 vLLM and the HF copy are the same model (unedited)",
+   "ok": true,
+   "detail": "first token 16/16 identical, HF top-1 in vLLM top-5 16/16, HF top-2 gap where they differ -"
+  },
+  {
+   "name": "   commit_edit accepted the edit",
+   "ok": true,
+   "detail": "committed e001: {\"edits\": [\"e001\"], \"tensors\": {\"model.layers.14.mlp.down_proj.weight\": {\"entries_changed\": 67895296, \"e"
+  },
+  {
+   "name": "B1 vLLM holds bf16(base + delta) exactly, fused blocks included",
+   "ok": true,
+   "detail": "mismatched []"
+  },
+  {
+   "name": "C1 the HF activation copy holds the same tensors",
+   "ok": true,
+   "detail": "mismatched []"
+  },
+  {
+   "name": "D2 vLLM and the HF copy are the same model (edited)",
+   "ok": true,
+   "detail": "first token 16/16 identical, HF top-1 in vLLM top-5 16/16, HF top-2 gap where they differ -; the edit moved 0/16 vLLM first tokens"
+  },
+  {
+   "name": "E1 the edit changes completions",
+   "ok": true,
+   "detail": "15/16 changed, accuracy 0.625"
+  },
+  {
+   "name": "E2 the edit moves the residual at and after its layer, not before",
+   "ok": true,
+   "detail": "layer 13 unchanged=True, layers 14,27 changed=True"
+  },
+  {
+   "name": "B2 after revert vLLM holds the base exactly",
+   "ok": true,
+   "detail": "mismatched []"
+  },
+  {
+   "name": "C2 after revert the HF copy holds the base exactly",
+   "ok": true,
+   "detail": "mismatched []"
+  },
+  {
+   "name": "E3 revert restores the unedited completions",
+   "ok": true,
+   "detail": "16/16"
+  },
+  {
+   "name": "E4 revert restores activations and attention exactly",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "model": "Qwen/Qwen2.5-7B-Instruct",
+ "host": "4xl40s-iitb-vm01",
+ "t": 1796271540.3766904,
+ "gpu": "NVIDIA L40S",
+ "args": {
+  "model": "Qwen/Qwen2.5-7B-Instruct",
+  "task": "mgsm",
+  "lang": "bn",
+  "n": 16,
+  "max_tokens": 512,
+  "rel": 0.1,
+  "gpu_mem": 0.5,
+  "cuda_graphs": true,
+  "time_pass": true
+ },
+ "vllm": "0.33.0",
+ "vllm_locations": {
+  "model.layers.14.mlp.down_proj.weight": [
+   "model.layers.14.mlp.down_proj.weight",
+   0
+  ],
+  "model.layers.14.mlp.gate_proj.weight": [
+   "model.layers.14.mlp.gate_up_proj.weight",
+   0
+  ],
+  "model.layers.14.mlp.up_proj.weight": [
+   "model.layers.14.mlp.gate_up_proj.weight",
+   18944
+  ],
+  "model.layers.14.self_attn.k_proj.weight": [
+   "model.layers.14.self_attn.qkv_proj.weight",
+   3584
+  ],
+  "model.layers.14.self_attn.o_proj.weight": [
+   "model.layers.14.self_attn.o_proj.weight",
+   0
+  ],
+  "model.layers.14.self_attn.q_proj.weight": [
+   "model.layers.14.self_attn.qkv_proj.weight",
+   0
+  ],
+  "model.layers.14.self_attn.v_proj.weight": [
+   "model.layers.14.self_attn.qkv_proj.weight",
+   4096
+  ],
+  "model.layers.13.mlp.down_proj.weight": [
+   "model.layers.13.mlp.down_proj.weight",
+   0
+  ]
+ },
+ "pass_seconds_bn": 60.0,
+ "pass_seconds_en": 16.1,
+ "ok": true
+}
