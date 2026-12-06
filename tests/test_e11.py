@@ -788,3 +788,32 @@ def test_te_splits_refuse_when_mgsm_does_not_match(tmp_path, monkeypatch):
     raw, en = _fake_te_source(tmp_path, monkeypatch)
     with pytest.raises(RuntimeError):
         P.build_te_splits(en[:3] + ["a question that is not in the source"], raw=raw, out_dir=tmp_path)
+
+
+def test_queue_runs_scores_first_respects_after_and_holds(tmp_path, monkeypatch):
+    import time as _t
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import e11_queue as Q
+    monkeypatch.setattr(Q, "GPUS", [0, 1])
+    monkeypatch.setattr(Q, "command", lambda job: (["true"], tmp_path / f"{job['name']}.log"))
+    hold = __import__("subprocess").Popen(["sleep", "30"])
+    q = tmp_path / "q.json"
+    Q.save(q, [{"name": "ext", "kind": "hold", "gpu": 1, "pid": hold.pid, "status": "running"},
+               {"name": "a", "kind": "check", "model": "m"},
+               {"name": "b", "kind": "frozen", "model": "m", "after": ["a"]},
+               {"name": "s", "kind": "score", "model": "m"}])
+    Q.step(q)
+    st = {j["name"]: j for j in Q.load(q)}
+    assert st["s"]["status"] == "running" and st["s"]["gpu"] == 0       # scores jump the queue
+    assert st["a"]["status"] == "pending"                                # GPU 1 is held
+    for _ in range(50):
+        Q.step(q)
+        st = {j["name"]: j for j in Q.load(q)}
+        if st["b"]["status"] == "done":
+            break
+        _t.sleep(0.1)
+    assert st["s"]["status"] == st["a"]["status"] == st["b"]["status"] == "done"
+    assert st["b"]["started"] >= st["a"]["ended"] and st["ext"]["status"] == "running"
+    hold.kill(); hold.wait()
+    Q.step(q)
+    assert {j["name"]: j for j in Q.load(q)}["ext"]["status"] == "done"
