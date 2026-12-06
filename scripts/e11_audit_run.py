@@ -275,7 +275,7 @@ def leak_index(practice_langs) -> tuple[dict, dict, list[str]]:
     from e11 import practice as P
     tests: dict[str, str] = {}
     checked = []
-    for lang in sorted(set(P.LANG_CODES.values()) - {"te"}):
+    for lang in sorted(set(P.LANG_CODES.values())):   # te only once its split is built
         try:
             for p in P.load("heldout", lang):
                 tests[f"heldout:{p['id']}"] = p["question"]
@@ -332,7 +332,7 @@ def leak_index(practice_langs) -> tuple[dict, dict, list[str]]:
             index[q[k:k + G]].add(qid)
     # A gram that also occurs in a practice problem is shared phrasing ("how many dollars does she
     # have left"), not evidence: drop it before counting coverage.
-    for lang in sorted(set(P.LANG_CODES.values()) - {"te"}):
+    for lang in sorted(set(P.LANG_CODES.values())):   # te only once its split is built
         try:
             for p in P.load("practice", lang):
                 q = _norm(p["question"])

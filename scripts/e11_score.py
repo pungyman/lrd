@@ -138,7 +138,10 @@ def load_suite(suite: str, lang: str, n: int | None) -> list[dict]:
     return items
 
 
-HELDOUT_LANGS = sorted(set(P.LANG_CODES.values()) - {"te"})   # MathOctopus has no Telugu
+# MathOctopus has no Telugu; te's held-out split (Sarvam's GSM8K test, minus MGSM) exists only once
+# `e11_prepare_practice.py --te` has run, and the frozen reference then fills in just the te shards.
+HELDOUT_LANGS = sorted(l for l in set(P.LANG_CODES.values())
+                       if l != "te" or (P.DATA_DIR / "heldout_te.jsonl").exists())
 FROZEN_MMLU_LANGS = ["en", "bn", "sw", "te"]
 
 

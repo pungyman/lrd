@@ -149,12 +149,94 @@ def build_splits(n_heldout: int = 250, seed: int = 0, out_dir: Path = DATA_DIR) 
     return counts
 
 
+TE_URL = "https://huggingface.co/datasets/sarvamai/gsm8k-indic/resolve/main/te/test-00000-of-00001.parquet"
+TE_RAW = DATA_DIR / "raw" / "sarvam_gsm8k_indic_te_test.parquet"
+TE_RUNAWAY_X_MEDIAN = 2.5
+
+
+def _norm_q(s: str) -> str:
+    return re.sub(r"\s+", " ", s.replace("’", "'").replace("“", '"').replace("”", '"')).strip().lower()
+
+
+def build_te_splits(mgsm_en_questions: list[str], n_heldout: int = 250, seed: int = 0,
+                    raw: Path = TE_RAW, out_dir: Path = DATA_DIR) -> dict:
+    """Telugu practice / held-out splits, from Sarvam's Telugu translation of GSM8K *test*.
+
+    MathOctopus has no Telugu, and no public Telugu translation of GSM8K train was found (Dec 2026);
+    `sarvamai/gsm8k-indic` translates all 1,319 GSM8K test problems and keeps each English original.
+    MGSM is the first 250 of those same problems, so every problem whose English original is an MGSM
+    question is dropped first (matched on normalised text; exactly 250 must match or this refuses),
+    which keeps MGSM-te, the Telugu test read-out, disjoint from everything an agent sees. The rest is
+    filtered like MathOctopus (same numbers as the English; no runaway-loop translations), then 250
+    problems are held out (seeded) and the remainder is practice. Ids are `gsm8k-test-<row>`.
+
+    Caveat, recorded in `splits_te.json` and E11_status.md: these problems are also in E11's English
+    GSM8K-test regression suite, so for Telugu runs that suite's English items overlap the Telugu
+    practice pool (in another language). Its per-item shards allow scoring the complement.
+    """
+    import pandas as pd
+    from transformers import AutoTokenizer
+    from huggingface_hub import snapshot_download
+    from .scoring import loop_flag
+
+    df = pd.read_parquet(raw)
+    mgsm = {_norm_q(q) for q in mgsm_en_questions}
+    in_mgsm = [i for i, q in enumerate(df["original_question"]) if _norm_q(q) in mgsm]
+    if len(in_mgsm) != len(mgsm):
+        raise RuntimeError(f"matched {len(in_mgsm)} Sarvam rows to {len(mgsm)} MGSM questions; expected all")
+    try:
+        path = snapshot_download(FILTER_TOKENIZER, local_files_only=True)
+    except Exception:
+        path = snapshot_download(FILTER_TOKENIZER)
+    tok = AutoTokenizer.from_pretrained(path)
+    skip = set(in_mgsm)
+    dropped = {"mgsm": len(in_mgsm), "numbers": [], "broken": []}
+    # Telugu costs Qwen's tokenizer ~6x the English tokens for a faithful translation (median 6.0,
+    # p99 8.4), so MathOctopus's absolute 8x cut would drop normal items; a runaway translation is
+    # instead one that loops or is far longer than Telugu's own median ratio.
+    ratio = [len(tok.encode(q)) / max(1, len(tok.encode(e)))
+             for q, e in zip(df["question"], df["original_question"])]
+    max_ratio = TE_RUNAWAY_X_MEDIAN * float(np.median(ratio))
+    keep = []
+    for i, r in enumerate(df.itertuples()):
+        if i in skip:
+            continue
+        qid = f"gsm8k-test-{i}"
+        if _qnums(r.question) != _qnums(r.original_question):
+            dropped["numbers"].append(qid)
+            continue
+        if loop_flag(tok.encode(r.question)) or ratio[i] > max_ratio:
+            dropped["broken"].append(qid)
+            continue
+        ans = _gold(r.answer)
+        if ans:
+            keep.append({"id": qid, "lang": "te", "question": r.question.strip(), "answer": ans})
+    rng = np.random.default_rng(seed)
+    held = set(rng.choice(len(keep), size=n_heldout, replace=False).tolist())
+    rows = {"practice": [r for j, r in enumerate(keep) if j not in held],
+            "heldout": [r for j, r in enumerate(keep) if j in held]}
+    for split, rs in rows.items():
+        with open(out_dir / f"{split}_te.jsonl", "w") as f:
+            for r in rs:
+                f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    counts = {k: len(v) for k, v in rows.items()}
+    (out_dir / "splits_te.json").write_text(json.dumps(
+        {"source": TE_URL, "source_split": "GSM8K test (Telugu, Sarvam)", "seed": seed,
+         "n_heldout": n_heldout, "counts": counts,
+         "dropped": {"mgsm_overlap": dropped["mgsm"], "numbers_mismatch": len(dropped["numbers"]),
+                     "broken": dropped["broken"]},
+         "caveat": "problems overlap E11's English GSM8K-test regression suite (in English)",
+         "filter": {"tokenizer": FILTER_TOKENIZER, "max_ratio_to_en": round(max_ratio, 2),
+                    "rule": f"loop_flag or > {TE_RUNAWAY_X_MEDIAN} x median te/en token ratio"}}, indent=1))
+    return counts
+
+
 def load(split: str, lang: str, data_dir: Path = DATA_DIR) -> list[dict]:
     if split not in ("practice", "heldout"):
         raise ValueError("split is 'practice' or 'heldout'; MGSM test is never loaded here")
     p = data_dir / f"{split}_{lang}.jsonl"
     if not p.exists():
-        hint = (" MathOctopus has no Telugu; a te practice split needs another source."
+        hint = (" Run scripts/e11_prepare_practice.py --te (Sarvam's Telugu GSM8K; MathOctopus has none)."
                 if lang == "te" else " Run scripts/e11_prepare_practice.py first.")
         raise FileNotFoundError(f"{p} missing.{hint}")
     return [json.loads(l) for l in p.read_text().splitlines() if l.strip()]

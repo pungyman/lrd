@@ -747,3 +747,44 @@ def test_blog_as_edit_sets_a_tensor_to_a_new_value(tmp_path):
     assert "[5, 9]" in h.python("[int(r) for r in e['rows']]")
     assert h.commit_edit("e").startswith("committed")
     assert h.python(f"bool(np.allclose(current('{EDITED_T}'), W2, atol=1e-6))").strip() == "True"
+
+
+def _fake_te_source(tmp_path, monkeypatch, n=12):
+    """A tiny Sarvam-shaped parquet; the tokenizer is faked as one token per character."""
+    import pandas as pd
+    import transformers
+    import huggingface_hub
+
+    class Tok:
+        def encode(self, s):
+            return list(range(len(s)))
+    monkeypatch.setattr(transformers.AutoTokenizer, "from_pretrained", staticmethod(lambda *a, **k: Tok()))
+    monkeypatch.setattr(huggingface_hub, "snapshot_download", lambda *a, **k: "x")
+    rows = []
+    for i in range(n):
+        en = f"Problem {i}: Ann has {i + 3} apples and buys {i + 5} more. How many?"
+        te = f"సమస్య {i}: ఆన్ వద్ద {i + 3} ఆపిల్స్ ఉన్నాయి, {i + 5} కొంటుంది. ఎన్ని?"
+        if i == 7:
+            te = te.replace(str(i + 5), "99")          # a translation that changed a quantity
+        rows.append({"original_question": en, "question": te, "answer": f"... #### {2 * i + 8}",
+                     "original_answer": ""})
+    raw = tmp_path / "te.parquet"
+    pd.DataFrame(rows).to_parquet(raw)
+    return raw, [r["original_question"] for r in rows]
+
+
+def test_te_splits_drop_every_mgsm_problem_and_bad_numbers(tmp_path, monkeypatch):
+    from e11 import practice as P
+    raw, en = _fake_te_source(tmp_path, monkeypatch)
+    c = P.build_te_splits(en[:3], n_heldout=2, raw=raw, out_dir=tmp_path)
+    assert c == {"practice": 6, "heldout": 2}          # 12 - 3 MGSM - 1 number mismatch
+    ids = [json.loads(l)["id"] for s in ("practice", "heldout")
+           for l in (tmp_path / f"{s}_te.jsonl").read_text().splitlines()]
+    assert len(set(ids)) == 8 and not {"gsm8k-test-0", "gsm8k-test-1", "gsm8k-test-2", "gsm8k-test-7"} & set(ids)
+
+
+def test_te_splits_refuse_when_mgsm_does_not_match(tmp_path, monkeypatch):
+    from e11 import practice as P
+    raw, en = _fake_te_source(tmp_path, monkeypatch)
+    with pytest.raises(RuntimeError):
+        P.build_te_splits(en[:3] + ["a question that is not in the source"], raw=raw, out_dir=tmp_path)
