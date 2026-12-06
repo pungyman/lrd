@@ -18,6 +18,54 @@ with Bengali required (Target N) it lowered the sampling temperature through the
 Neither improved Bengali reasoning. The harness now matches the blog's setup (full budget,
 the blog's out-of-scope edits, effort max) and no run has been made under it yet.
 
+## The Qwen2.5 low-resource plan, Fable and Opus, and the unattended queue (2026-12-06)
+
+After Fable 5.2 on our harness beat the blog's own edit on the blog's task (A: MATH-500 58.8%, GSM8K
+72.9%, against the blog's 50.3 / 67.7), the plan is 32 runs, tracked in the Notion database "Qwen 2.5
+low-resource runs (Fable 5.2 Max and Opus 5.5 Max)": Qwen2.5-3B and 7B x Bengali and Telugu x Target R
+and N x 50 and 100 passes x two agents (Fable 5.2 and Opus 5.5, both effort max), unbriefed, panel
+512 target + 64 English, must submit an edit. Run ids are `{3b|7b}-{bn|te}-{R|N}-b{50|100}-{fable|opus}-s0`.
+
+**Fable's weekly cap stopped the Fable runs on 2026-12-05.** Three 3B Bengali Fable runs started on
+12-03; 3b-bn-N-b50-fable finished (50/50) on 12-05, then the subscription's Fable weekly cap
+(`seven_day_overage_included`, overage refused "out of credits") ran out until **2026-12-11 07:00 UTC**,
+with 3b-bn-R-b50-fable at 35/50 and 3b-bn-R-b100-fable at 21/100. Their launchers wait it out on their
+own. The all-model weekly window was at 50%, so the user added Opus 5.5 twins of all 16 runs and
+those run now. The two waiting Fable launchers were started before the NVML fix below, so their
+engines will fail to start on resume; relaunch them with `--resume` from a shell that sourced env.sh.
+
+**The NVIDIA driver update of 2026-12-05 broke vLLM on the box.** unattended-upgrade moved the NVIDIA
+userspace to 580.196 while the loaded kernel module stayed 580.178, so the system `libnvidia-ml`
+refuses (NVML/RM version mismatch), vLLM's platform detection falls through, and every engine start
+dies with `RuntimeError: Device string must not be empty`. Plain CUDA still works (torch matmuls,
+the robomimic jobs). Fix without root and without a reboot (which would kill other people's jobs):
+`/localstorage/vaibhav/lrd/nvml-580.178/lib` holds `libnvidia-ml.so.580.178.04` extracted from Ubuntu's
+`libnvidia-compute-580-server_580.178.04` .deb, and `env.sh` puts it first on `LD_LIBRARY_PATH` while
+`/proc/driver/nvidia/version` still reports 580.178.04, so it switches itself off after a reboot.
+Anything that runs vLLM must be started from a shell that sourced env.sh (`nvidia-smi` works there too).
+
+**Telugu now has practice and held-out splits** (`e11_prepare_practice.py --te`, `practice.build_te_splits`):
+MathOctopus has no Telugu and no public Telugu GSM8K *train* was found, so they come from Sarvam's
+Telugu translation of GSM8K *test* (`sarvamai/gsm8k-indic`, 1,319 problems, each with its English
+original). MGSM is the first 250 of those problems; all 250 are dropped (matched on the English text,
+and the builder refuses unless all match), so MGSM-te, the Telugu test read-out, stays disjoint from
+anything an agent sees. 27 more are dropped because their numbers differ from the English; the
+runaway-translation filter is relative to Telugu's own token ratio (median 6x English under Qwen's
+tokenizer), since MathOctopus's fixed 8x would have dropped 31 faithful items. Result: 792 practice,
+250 held-out. **Caveat:** those problems are also E11's English GSM8K-test regression suite, so for
+Telugu runs that suite overlaps the practice pool (in English); its per-item shards allow scoring the
+complement. The frozen references get their Telugu held-out shards from `frozen-{3b,7b}-te` in the queue.
+
+**The queue (`scripts/e11_queue.py`) runs the box unattended.** One job per GPU; scoring first, then
+the remaining Opus runs in plan order (7B Bengali at 50, the Telugu 50s once a `--time-pass` check
+for te has set their `--pass-minutes`, then the 100s); a run that dies unfinished is resumed up to
+three times; a finished run gets its scoring queued. State is `logs/e11/queue.json`, its log
+`logs/e11/queue.log`, both on the box. Check with `scripts/e11_queue.py status <queue.json>`; restart the
+server, if it died, with `source env.sh; setsid nohup .venv/bin/python scripts/e11_queue.py serve
+/localstorage/vaibhav/lrd/logs/e11/queue.json >> /localstorage/vaibhav/lrd/logs/e11/queue.log 2>&1 &`.
+Everything Claude-driven draws on one subscription, so with four agent runs at once the 5-hour and
+weekly limits, not the GPUs, set the pace; the launchers wait them out.
+
 ## The blog's own task: reproduction eval and the math task in the harness (2026-11-20)
 
 Five Bengali runs found nothing beyond noise, so before reading that as a property of the method we
