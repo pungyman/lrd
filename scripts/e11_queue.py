@@ -4,7 +4,7 @@
     setsid nohup python scripts/e11_queue.py serve queue.json >> logs/e11/queue.log 2>&1 &
     python scripts/e11_queue.py status queue.json
 
-One job per GPU slot (GPUS, default 0-3). Every POLL seconds the server reaps finished jobs and
+One job per GPU slot (GPUS, default 0-3), and at most `<queue>.max_runs` agent runs at once. Every POLL seconds the server reaps finished jobs and
 starts the next pending one on each free slot: scoring jobs first, then the rest in queue order. A
 job is a dict: `name`, `kind`, `model`, `args` (list), optional `after` (names that must be done),
 `not_before` (unix time), `gpu` (pin to a slot). Kinds:
@@ -172,6 +172,17 @@ def ready(job: dict, q: list[dict]) -> bool:
     return all((tuple(a.split(":", 1)) in done) if ":" in a else (a in names) for a in job.get("after", []))
 
 
+def max_agent_runs(path: Path) -> int:
+    """How many agent runs may run at once: `<queue>.max_runs` (one integer, re-read every poll, so it
+    can change without a restart), else E11_QUEUE_MAX_RUNS, else one per GPU. Agent runs share one
+    Claude seat, so on a standard seat this is 1; scoring and checks are not limited by it."""
+    f = path.with_suffix(".max_runs")
+    try:
+        return int(f.read_text().strip())
+    except (OSError, ValueError):
+        return int(os.environ.get("E11_QUEUE_MAX_RUNS", len(GPUS)))
+
+
 def step(path: Path) -> None:
     q = load(path)
     for j in q:
@@ -183,10 +194,13 @@ def step(path: Path) -> None:
             j.update(status="running", started=time.time())
             busy.add(j["gpu"])
     order = [j for j in q if j["kind"] == "score"] + [j for j in q if j["kind"] != "score"]
+    max_runs = max_agent_runs(path)
     for gpu in GPUS:
         if gpu in busy:
             continue
         for job in order:
+            if job["kind"] == "run" and sum(j["kind"] == "run" and j.get("status") == "running" for j in q) >= max_runs:
+                continue
             if ready(job, q) and job.get("gpu", gpu) == gpu and job["kind"] != "hold":
                 try:
                     launch(job, gpu)

@@ -817,3 +817,19 @@ def test_queue_runs_scores_first_respects_after_and_holds(tmp_path, monkeypatch)
     hold.kill(); hold.wait()
     Q.step(q)
     assert {j["name"]: j for j in Q.load(q)}["ext"]["status"] == "done"
+
+
+def test_queue_caps_concurrent_agent_runs(tmp_path, monkeypatch):
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import e11_queue as Q
+    monkeypatch.setattr(Q, "GPUS", [0, 1, 2])
+    monkeypatch.setattr(Q, "command", lambda job: (["sleep", "30"], tmp_path / f"{job['name']}.log"))
+    q = tmp_path / "q.json"
+    (tmp_path / "q.max_runs").write_text("1\n")
+    Q.save(q, [{"name": "r1", "kind": "run", "model": "m"}, {"name": "r2", "kind": "run", "model": "m"},
+               {"name": "c", "kind": "check", "model": "m"}])
+    Q.step(q)
+    st = {j["name"]: j["status"] for j in Q.load(q)}
+    assert st == {"r1": "running", "r2": "pending", "c": "running"}
+    for p in list(Q.CHILDREN.values()):
+        p.kill(); p.wait()
