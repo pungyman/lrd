@@ -128,6 +128,7 @@ def reap(q: list[dict]) -> None:
             elif job.get("resumes", 0) < MAX_RESUMES:
                 job["resumes"] = job.get("resumes", 0) + 1
                 job["status"] = "pending"
+                job.pop("gpu", None)      # its old slot is not a pin: resume on whichever card frees first
                 log(f"{job['name']} exited unfinished; will resume ({job['resumes']}/{MAX_RESUMES})")
             else:
                 job["status"] = "failed"

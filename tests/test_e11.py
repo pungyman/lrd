@@ -833,3 +833,18 @@ def test_queue_caps_concurrent_agent_runs(tmp_path, monkeypatch):
     assert st == {"r1": "running", "r2": "pending", "c": "running"}
     for p in list(Q.CHILDREN.values()):
         p.kill(); p.wait()
+
+
+def test_queue_resumes_a_run_on_any_free_gpu(tmp_path, monkeypatch):
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import e11_queue as Q
+    monkeypatch.setattr(Q, "GPUS", [0, 1])
+    monkeypatch.setattr(Q, "command", lambda job: (["sleep", "30"], tmp_path / f"{job['name']}.log"))
+    q = tmp_path / "q.json"
+    Q.save(q, [{"name": "busy", "kind": "hold", "gpu": 0, "pid": __import__("os").getpid(), "status": "running"},
+               {"name": "r", "kind": "run", "model": "m", "status": "running", "gpu": 0, "pid": 2 ** 22 + 7}])
+    Q.step(q)        # the run's pid is dead: requeued, and it must start on GPU 1, not wait for its old GPU 0
+    st = {j["name"]: j for j in Q.load(q)}
+    assert st["r"]["status"] == "running" and st["r"]["gpu"] == 1
+    for p in list(Q.CHILDREN.values()):
+        p.kill(); p.wait()
