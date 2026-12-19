@@ -71,8 +71,7 @@ class VllmAdapters:
         if getattr(self.runner, "req_indices", None) is None or getattr(ib, "num_prompt_tokens_cpu_tensor", None) is None:
             raise RuntimeError("this vLLM build does not expose runner.req_indices / input_batch.num_prompt_tokens: "
                                "a prompt token cannot be told from an answer token, so nothing is gated")
-        cfg = llm.llm_engine.vllm_config
-        if not cfg.compilation_config.cudagraph_mode.name == "NONE" and not getattr(cfg.model_config, "enforce_eager", False):
+        if not llm.llm_engine.vllm_config.model_config.enforce_eager:
             raise RuntimeError("gated adapters need enforce_eager=True (a CUDA graph replays without the masks)")
         self.layers = resolve_layers(self.inner)
         self.n_suffix = int(n_suffix)
