@@ -214,8 +214,10 @@ def generate(model, prompt_ids: list[list[int]], *, read: Gate | None, write: Ga
     if write is not None:
         write.mask = ((pos >= T - n_suffix).expand(B, T).to(dtype)[..., None]) if write_on else None
     gens = [torch.Generator().manual_seed(int(s)) for s in (seeds or [0] * B)]
-    out = model(input_ids=ids, attention_mask=att, use_cache=True)
-    past, logits = out.past_key_values, out.logits[:, -1]
+    # The body and the output layer are called separately so that only the last position is
+    # projected to the vocabulary: a long 8-shot prompt times 150k words does not fit otherwise.
+    out = model.model(input_ids=ids, attention_mask=att, use_cache=True)
+    past, logits = out.past_key_values, model.lm_head(out.last_hidden_state[:, -1])
     if read is not None:
         read.mask = None
     if write is not None:
@@ -232,8 +234,8 @@ def generate(model, prompt_ids: list[list[int]], *, read: Gate | None, write: Ga
         if bool(done.all()):
             break
         att = torch.cat([att, torch.ones((B, 1), dtype=torch.long, device=device)], 1)
-        out = model(input_ids=nxt[:, None], attention_mask=att, past_key_values=past, use_cache=True)
-        past, logits = out.past_key_values, out.logits[:, -1]
+        out = model.model(input_ids=nxt[:, None], attention_mask=att, past_key_values=past, use_cache=True)
+        past, logits = out.past_key_values, model.lm_head(out.last_hidden_state[:, -1])
     if write is not None:
         write.mask = None
     return [[t for t in row if t not in eos_ids] for row in toks]
