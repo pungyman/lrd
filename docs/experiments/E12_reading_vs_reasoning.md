@@ -139,9 +139,65 @@ The earlier "10 to 15 minutes per adapter" guess was wrong by that factor, becau
 length of the prompt. Batching several examples per forward pass (`--micro`) is the first thing to
 try when a card is free: 8 GB leaves room.
 
-**The fast path is not built yet.** Everything above generates through HF, which is exact but
-slow. Scoring 36 adapters on 250 held-out problems times three seeds needs the adapters inside
-vLLM, checked against this path. Until then only the 128-question generation check is practical.
+**The fast path (built and gated 2026-12-19).** `src/e12/vllm_lora.py` applies the same gated
+updates inside vLLM, so adapters can be scored at vLLM speed; `scripts/e12_lora_score.py` is the
+scorer (items, seeds, sampling and scoring are `e11_score`'s, so its shards pair row by row with
+the frozen-model and agent-run shards). A vLLM forward is one flat list of tokens from many
+requests, and whether a token is prompt or answer needs its own request's prompt length. The
+model runner writes that down each step (`prepare_inputs` returns the batch's request spans and
+slots, `req_states.prompt_len` the prompt lengths), so the masks are computed per token from the
+engine's own record: read is `position < P`, write is `position >= P - 5`. Hooks on the four
+projection modules add the updates; vLLM fuses q/k/v and gate/up into single modules, so an
+adapter on one of them is an update to a slice of the fused output. Prefix caching stays on (a
+cached block's masks depend only on position and prompt, and only a prompt with the same leading
+tokens reuses it); switching adapters resets the cache. It needs eager mode, not CUDA graphs.
+
+One thing to know before touching it: this box's vLLM 0.33 runs the *newer* runner class
+(`vllm.v1.worker.gpu.model_runner`). The older `gpu_model_runner.py` sits beside it in the same
+package with different fields, and reading that file instead cost one wrong first cut. The
+module refuses to load on a runner it does not recognise rather than guess.
+
+The gate is `scripts/e12_validate_vllm_lora.py`, and it passes on 3B with random adapters of the
+real shape (rank 16, all layers, all seven projections), on Telugu alone and on four languages
+interleaved. It compares token by token, feeding HF the tokens vLLM produced, because end-to-end
+agreement measures nothing under chaotic decoding (CLAUDE.md, Corrections #2). Three checks:
+
+1. *Bookkeeping, with no rounding in it.* Every token of every forward is checked against the
+   finished outputs (it must be the token at that position of that request), and every mask value
+   the hooks multiplied by is checked against the rule for the request's true prompt length.
+   101,208 tokens and as many mask values on the Telugu run: none wrong.
+2. *The arms agree with HF.* Distance between the two engines' top-five distributions, mean over
+   steps, Telugu: no adapter 0.0049, read 0.0049, write 0.0070, both 0.0041; the same runs against
+   HF with the adapter switched off are 0.045 to 0.059.
+3. *Single-token probes.* A strong third adapter on exactly one token, at P-6, P-5, P-1 and P.
+   HF matches with the probe on the same token (0.007 to 0.017) and not with it one token to
+   either side (0.022 to 0.20). This is the numerical proof that both boundaries sit on the same
+   token in both engines.
+
+Two things the gate taught. A real adapter that is wrong by one token moves the output *less*
+than bf16 rounding accumulated over a 5,000-token prompt, so comparing output distributions
+cannot prove a boundary; that is why checks 1 and 3 exist. And a strong random read adapter
+amplifies rounding: on the interleaved run the read arm sat at 0.033 from HF against a
+no-adapter 0.008, which looked like a fault until HF was compared with itself at float32 and came
+out 0.031 apart (both: 0.038 HF-vs-HF, 0.042 vLLM-vs-HF; Telugu rows at the floor, Swahili
+worst). The gate now measures that floor and judges against it. **Still owed:** the same gate on
+trained adapters (the pilot's) and on 7B, which needs a free card.
+
+**Coverage of own solutions, 3B (2026-12-19).** Questions of the 512 with at least one correct,
+complete solution by the untouched model, from 4 English and 8 native samples each:
+
+| 3B | own English solution | own native solution | native by fallback translation only | no native target |
+|---|---|---|---|---|
+| Bengali | 480 | 334 | 11 | 167 |
+| Telugu | 473 | 154 | 18 | 340 |
+| Swahili | 477 | 118 | 31 | 363 |
+
+Read adapters are well covered everywhere (92% or more). Write adapters are not: Telugu has a
+native target for 34% of the questions and Swahili for 29%, and the fallback (the model's own
+translation of its English solution, kept only if the numbers and the answer survive) adds
+almost nothing, passing 23 of 408 and 40 of 451. That is the low-coverage case the plan said to
+bring back before training any write adapter, and it is selection as well as size: the questions
+with a native solution are the ones the model already handles in the language.
 
 ## Combinations
 
