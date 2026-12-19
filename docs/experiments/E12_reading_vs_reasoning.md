@@ -180,8 +180,13 @@ cannot prove a boundary; that is why checks 1 and 3 exist. And a strong random r
 amplifies rounding: on the interleaved run the read arm sat at 0.033 from HF against a
 no-adapter 0.008, which looked like a fault until HF was compared with itself at float32 and came
 out 0.031 apart (both: 0.038 HF-vs-HF, 0.042 vLLM-vs-HF; Telugu rows at the floor, Swahili
-worst). The gate now measures that floor and judges against it. **Still owed:** the same gate on
-trained adapters (the pilot's) and on 7B, which needs a free card.
+worst). The gate now measures that floor and judges against it.
+
+It also passes with a **trained** read adapter (the first checkpoint of the 3B Telugu pilot, half
+an epoch in): read arm 0.0089 from HF under the same masks against 0.174 with the adapter off,
+top-token match 0.997. **Still owed:** a trained write adapter, and 7B, which needs a free card
+(the float32 floor for 7B needs 30 GB and may never be worth running; the fixed bound and the
+probes do not need it).
 
 **Coverage of own solutions, 3B (2026-12-19).** Questions of the 512 with at least one correct,
 complete solution by the untouched model, from 4 English and 8 native samples each:

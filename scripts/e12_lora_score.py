@@ -120,7 +120,8 @@ def main():
             ad.load("read", rd["state"], kind="read", alpha=rd["config"]["alpha"], on=False)
         ad.load(kind, cks[f]["state"], kind=kind, alpha=cfg["alpha"], on=False)
         arms = a.arms.split(",") if a.arms else (["read"] if kind == "read" else ["both"])
-        label = str(f.parent.relative_to(cell_dir)) + "/" + f.stem if f.is_relative_to(cell_dir) else str(f)
+        fr = f.resolve()
+        label = f"{fr.parent.relative_to(cell_dir)}/{fr.stem}" if fr.is_relative_to(cell_dir) else str(f)
         for arm in arms:
             r, w = ARMS[arm]
             if (r and "read" not in ad.adapters) or (w and "write" not in ad.adapters):
