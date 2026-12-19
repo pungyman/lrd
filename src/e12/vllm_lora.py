@@ -55,7 +55,9 @@ _WHERE = {
     "gate_proj": ("mlp", "gate_up_proj", 0), "up_proj": ("mlp", "gate_up_proj", 1),
     "down_proj": ("mlp", "down_proj", 0),
 }
-KINDS = ("read", "write", "all")
+# "at" acts on the single token at position P + offset: a probe for validating the boundary, since
+# one token of a real adapter is lost in bf16 noise but one token of a strong probe is not.
+KINDS = ("read", "write", "all", "at")
 
 
 class VllmAdapters:
@@ -86,9 +88,10 @@ class VllmAdapters:
         self._parts: dict[tuple[int, str], list] = {}
         self._batch = None
         # check=True records, for every forward, which tokens of which request ran and the prompt
-        # length the masks used: `trace` rows are (request id, P, first position, token ids).
+        # length the masks used: `trace` rows are (request id, P, first position, token ids,
+        # {adapter: the 0/1 mask applied to each of those tokens}).
         self.check = check
-        self.trace: list[tuple[str, int, int, list[int]]] = []
+        self.trace: list[tuple] = []
         self._orig_prepare = self.runner.prepare_inputs
 
         def prepare(*a, **k):
@@ -120,20 +123,27 @@ class VllmAdapters:
         late = (positions >= plen - self.n_suffix) & (plen < np.iinfo(np.int32).max)
         is_prompt = is_prompt & (plen < np.iinfo(np.int32).max)
         by_kind = {"read": is_prompt, "write": late}
+        applied = {}
         for name, ad in self.adapters.items():
             if not ad["on"]:
                 self._mask[name] = None
             elif ad["kind"] == "all":
                 self._mask[name] = 1.0
             else:
-                m = by_kind[ad["kind"]]
+                m = (positions == plen + ad["offset"]) if ad["kind"] == "at" else by_kind[ad["kind"]]
                 self._mask[name] = m[:, None].to(ad["dtype"]) if bool(m.any()) else None
+            if self.check and ad["on"]:
+                # read back from the tensor the hooks will multiply by, not from the rule above
+                mk = self._mask[name]
+                applied[name] = ([0] * n_tok if mk is None else [1] * n_tok if isinstance(mk, float)
+                                 else mk[:n_tok, 0].to(torch.int32).tolist())
         if self.check:
             ids, pos = ib.input_ids[:n_tok].tolist(), positions[:n_tok].tolist()
             for i in range(n_reqs):
                 lo, hi = int(starts[i]), int(starts[i + 1])
                 if hi > lo:
-                    self.trace.append((ib.req_ids[i], int(plen_req[i]), pos[lo], ids[lo:hi]))
+                    self.trace.append((ib.req_ids[i], int(plen_req[i]), pos[lo], ids[lo:hi],
+                                       {k: v[lo:hi] for k, v in applied.items()}))
                     if pos[lo:hi] != list(range(pos[lo], pos[lo] + hi - lo)):
                         raise RuntimeError(f"request {ib.req_ids[i]}: positions in one step are not consecutive")
         return None
@@ -154,7 +164,8 @@ class VllmAdapters:
             return output
         return fn
 
-    def load(self, name: str, state: dict[str, torch.Tensor], *, kind: str, alpha: float, on: bool = True) -> None:
+    def load(self, name: str, state: dict[str, torch.Tensor], *, kind: str, alpha: float, on: bool = True,
+             offset: int = 0) -> None:
         """Attach adapter `name`. `state` has keys '<layer>.<proj>.A' (r, d_in) and '.B' (d_out, r)."""
         if kind not in KINDS:
             raise ValueError(f"kind is one of {KINDS}, got {kind!r}")
@@ -182,13 +193,17 @@ class VllmAdapters:
             n += 1
         if not n:
             raise ValueError("the state holds no adapter tensors")
-        self.adapters[name] = {"kind": kind, "on": on, "dtype": w.dtype, "tensors": n}
+        self.adapters[name] = {"kind": kind, "on": on, "dtype": w.dtype, "tensors": n, "offset": int(offset)}
         self.llm.reset_prefix_cache()
 
     def set_arm(self, **on: bool) -> None:
         """Switch adapters on or off by name, e.g. set_arm(read=True, write=False)."""
         for name, flag in on.items():
             self.adapters[name]["on"] = bool(flag)
+        self.llm.reset_prefix_cache()
+
+    def set_offset(self, name: str, offset: int) -> None:
+        self.adapters[name]["offset"] = int(offset)
         self.llm.reset_prefix_cache()
 
     def remove(self) -> None:
