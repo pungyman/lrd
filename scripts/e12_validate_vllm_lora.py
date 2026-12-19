@@ -1,0 +1,214 @@
+"""The gate for the fast adapter path: vLLM with position-gated LoRA against the exact HF path.
+
+    python scripts/e12_validate_vllm_lora.py vllm --model Qwen/Qwen2.5-3B-Instruct --lang te --out DIR
+    python scripts/e12_validate_vllm_lora.py hf   --out DIR
+
+Two processes so the two copies of the model never share a card. `vllm` greedy-decodes a few
+tokens per prompt in each arm (no adapter, read, write, both) and stores the tokens with their
+log-probabilities; `hf` then teacher-forces the same tokens through `src/e12/lora.py` under the
+training masks and compares, token by token.
+
+Why token by token and not answer by answer (CLAUDE.md, Corrections #2): greedy decoding is
+chaotic, so one bf16 rounding flip changes a whole continuation and end-to-end agreement measures
+nothing. Feeding HF the tokens vLLM actually produced removes the chaos and tests exactly the
+thing in question: at every step, under the same context, do the two paths compute the same
+distribution?
+
+What is reported, per arm:
+- **match**: HF's top token equals the token vLLM chose (all steps, and the first step alone);
+- **|d logp|**: the difference in the log-probability of that token, median and 95th percentile.
+  The no-adapter arm is the floor: it is the two engines' ordinary kernel noise.
+- **controls**: HF with the boundary deliberately wrong by one token (write starting one token
+  late or early, read stopping one token early). These must disagree with vLLM clearly more than
+  the exact masks do, or the test could not have seen a boundary error.
+- **bookkeeping**: inside vLLM, every token of every forward is checked against the engine's own
+  request state (`VllmAdapters(check=True)`); any mismatch fails the gate.
+
+Adapters: pass `--read-adapter/--write-adapter` (adapter.pt from the trainer), or leave them out
+for random ones of the real shape (rank 16, every layer, all seven projections), which perturb
+every projection and so test the mechanics harder than a trained adapter does.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import statistics
+import sys
+from pathlib import Path
+
+import torch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from e11 import practice as P  # noqa: E402
+from e11.backends import chat_wrap, make_backend, resolve_model_dir  # noqa: E402
+from e12 import lora  # noqa: E402
+
+ARMS = {"base": (False, False), "read": (True, False), "write": (False, True), "both": (True, True)}
+
+
+def random_state(cfg: dict, rank: int, seed: int, b_std: float) -> dict[str, torch.Tensor]:
+    d, inter = cfg["hidden_size"], cfg["intermediate_size"]
+    kv = d // cfg["num_attention_heads"] * cfg["num_key_value_heads"]
+    shapes = {"q_proj": (d, d), "k_proj": (kv, d), "v_proj": (kv, d), "o_proj": (d, d),
+              "gate_proj": (inter, d), "up_proj": (inter, d), "down_proj": (d, inter)}
+    g = torch.Generator().manual_seed(seed)
+    out = {}
+    for i in range(cfg["num_hidden_layers"]):
+        for proj, (d_out, d_in) in shapes.items():
+            out[f"{i}.{proj}.A"] = (torch.rand(rank, d_in, generator=g) * 2 - 1) / d_in ** 0.5
+            out[f"{i}.{proj}.B"] = torch.randn(d_out, rank, generator=g) * b_std
+    return out
+
+
+def phase_vllm(a):
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    model_dir = resolve_model_dir(a.model)
+    cfg = json.loads((Path(model_dir) / "config.json").read_text())
+    adapters = {}
+    for name, path, seed in (("read", a.read_adapter, 11), ("write", a.write_adapter, 12)):
+        if path:
+            ck = torch.load(path, map_location="cpu")
+            adapters[name] = {"state": ck["state"], "alpha": ck["config"]["alpha"], "source": path}
+        else:
+            adapters[name] = {"state": random_state(cfg, a.rank, seed, a.b_std), "alpha": 2.0 * a.rank,
+                              "source": f"random, B std {a.b_std}"}
+        torch.save(adapters[name], out / f"{name}.pt")
+
+    practice = P.load("practice", a.lang)[: a.n]
+    ex = P.mgsm_exemplars(a.lang)
+    prompts = [P.build_prompt(p["question"], a.lang, ex) for p in practice]
+    be = make_backend("vllm", model_dir, max_model_len=a.max_model_len, gpu_memory_utilization=a.gpu_mem,
+                      hf_activations=False)
+    from vllm import SamplingParams
+    from e12.vllm_lora import VllmAdapters
+    texts = chat_wrap(be.tok, prompts)
+    n_suffix = lora.suffix_len(be.tok)
+    ad = VllmAdapters(be.llm, n_suffix=n_suffix, check=True)
+    for name, x in adapters.items():
+        ad.load(name, x["state"], kind=name, alpha=x["alpha"], on=False)
+    sp = SamplingParams(temperature=0.0, max_tokens=a.steps, logprobs=5)
+    res = {"model": a.model, "lang": a.lang, "n_suffix": n_suffix, "steps": a.steps,
+           "adapters": {k: v["source"] for k, v in adapters.items()}, "arms": {}}
+    for arm, (r, w) in ARMS.items():
+        ad.set_arm(read=r, write=w)
+        ad.stats = {k: 0 for k in ad.stats}
+        outs = be.llm.generate(texts, sp, use_tqdm=False)
+        rows = []
+        for o in outs:
+            c = o.outputs[0]
+            rows.append({"prompt_ids": list(o.prompt_token_ids), "ids": list(c.token_ids),
+                         "top": [{str(t): lp.logprob for t, lp in step.items()} for step in c.logprobs]})
+        res["arms"][arm] = {"rows": rows, "stats": dict(ad.stats)}
+        print(f"vllm {arm:5s}: {len(rows)} prompts, bookkeeping {ad.stats}", flush=True)
+    (out / "vllm.json").write_text(json.dumps(res))
+
+
+def phase_hf(a):
+    out = Path(a.out)
+    res = json.loads((out / "vllm.json").read_text())
+    n_suffix = res["n_suffix"]
+    from transformers import AutoModelForCausalLM
+    model = AutoModelForCausalLM.from_pretrained(resolve_model_dir(res["model"]), dtype=torch.bfloat16).to("cuda").eval()
+    gates = {}
+    for name in ("read", "write"):
+        ck = torch.load(out / f"{name}.pt", map_location="cpu")
+        rank = next(v.shape[0] for k, v in ck["state"].items() if k.endswith(".A"))
+        gates[name] = lora.inject(model, name, r=rank, alpha=ck["alpha"], dropout=0.0)
+        lora.load_state(model, name, ck["state"])
+
+    @torch.no_grad()
+    def logp(row, read_on, write_on, suffix=n_suffix, read_cut=0):
+        """log-probabilities HF assigns at each answer step, teacher-forced on vLLM's own tokens."""
+        Pn = len(row["prompt_ids"])
+        seq = row["prompt_ids"] + row["ids"][:-1]
+        ids = torch.tensor([seq], device="cuda")
+        pos = torch.arange(len(seq), device="cuda")[None, :, None]
+        gates["read"].mask = (pos < Pn - read_cut).to(torch.bfloat16) if read_on else None
+        gates["write"].mask = (pos >= Pn - suffix).to(torch.bfloat16) if write_on else None
+        h = model.model(input_ids=ids).last_hidden_state[0, Pn - 1:]
+        return torch.log_softmax(model.lm_head(h).float(), -1).cpu()
+
+    def compare(rows, **kw):
+        match, first, in5, diffs = [], [], [], []
+        for row in rows:
+            lp = logp(row, **kw)
+            for t, tok in enumerate(row["ids"]):
+                top = int(lp[t].argmax())
+                match.append(top == tok)
+                in5.append(str(top) in row["top"][t])
+                diffs.append(abs(float(lp[t, tok]) - row["top"][t][str(tok)]))
+                if t == 0:
+                    first.append(top == tok)
+        diffs.sort()
+        return {"match": sum(match) / len(match), "first": sum(first) / len(first), "top1_in_top5": sum(in5) / len(in5),
+                "median": statistics.median(diffs), "p95": diffs[int(0.95 * (len(diffs) - 1))], "steps": len(match)}
+
+    report, lines = {}, []
+    hdr = f"{'arm':28s} {'match':>7s} {'first':>7s} {'in top5':>8s} {'med |dlogp|':>12s} {'p95':>8s}"
+    lines.append(hdr)
+
+    def show(label, r):
+        report[label] = r
+        lines.append(f"{label:28s} {r['match']:7.3f} {r['first']:7.3f} {r['top1_in_top5']:8.3f} {r['median']:12.4f} {r['p95']:8.4f}")
+        print(lines[-1], flush=True)
+
+    print(hdr)
+    for arm, (r, w) in ARMS.items():
+        show(arm, compare(res["arms"][arm]["rows"], read_on=r, write_on=w))
+    # controls: the right adapters, the boundary wrong by one token
+    show("write, starts 1 late", compare(res["arms"]["write"]["rows"], read_on=False, write_on=True, suffix=n_suffix - 1))
+    show("write, starts 1 early", compare(res["arms"]["write"]["rows"], read_on=False, write_on=True, suffix=n_suffix + 1))
+    show("read, stops 1 early", compare(res["arms"]["read"]["rows"], read_on=True, write_on=False, read_cut=1))
+    show("read arm, adapter off", compare(res["arms"]["read"]["rows"], read_on=False, write_on=False))
+    show("write arm, adapter off", compare(res["arms"]["write"]["rows"], read_on=False, write_on=False))
+
+    base = report["base"]
+    fails = []
+    for arm in ARMS:
+        st = res["arms"][arm]["stats"]
+        if st["mismatch"]:
+            fails.append(f"{arm}: {st['mismatch']} tokens disagreed with the engine's request state")
+        r = report[arm]
+        if r["match"] < base["match"] - 0.02:
+            fails.append(f"{arm}: top-token match {r['match']:.3f} is more than 0.02 below the no-adapter floor {base['match']:.3f}")
+        if r["median"] > max(2 * base["median"], 0.02):
+            fails.append(f"{arm}: median |d logp| {r['median']:.4f} is above twice the floor {base['median']:.4f}")
+    for ctl, arm in (("write, starts 1 late", "write"), ("write, starts 1 early", "write"), ("read, stops 1 early", "read"),
+                     ("read arm, adapter off", "read"), ("write arm, adapter off", "write")):
+        if report[ctl]["median"] < 2 * report[arm]["median"]:
+            fails.append(f"control '{ctl}' is not clearly worse than the exact masks "
+                         f"({report[ctl]['median']:.4f} vs {report[arm]['median']:.4f}): the test lacks the power to see it")
+    verdict = "PASS" if not fails else "FAIL"
+    print(f"\n{verdict}" + "".join(f"\n  {f}" for f in fails))
+    (out / "report.json").write_text(json.dumps({"verdict": verdict, "fails": fails, "report": report,
+                                                 "bookkeeping": {k: v["stats"] for k, v in res["arms"].items()},
+                                                 "adapters": res["adapters"]}, indent=1))
+    (out / "report.txt").write_text("\n".join(lines) + f"\n\n{verdict}\n" + "\n".join(fails) + "\n")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    sub = ap.add_subparsers(dest="phase", required=True)
+    v = sub.add_parser("vllm")
+    v.add_argument("--model", required=True)
+    v.add_argument("--lang", default="te")
+    v.add_argument("--out", required=True)
+    v.add_argument("--n", type=int, default=48)
+    v.add_argument("--steps", type=int, default=24)
+    v.add_argument("--read-adapter", default=None)
+    v.add_argument("--write-adapter", default=None)
+    v.add_argument("--rank", type=int, default=16)
+    v.add_argument("--b-std", type=float, default=0.01)
+    v.add_argument("--gpu-mem", type=float, default=0.24)
+    v.add_argument("--max-model-len", type=int, default=10240)
+    h = sub.add_parser("hf")
+    h.add_argument("--out", required=True)
+    a = ap.parse_args()
+    (phase_vllm if a.phase == "vllm" else phase_hf)(a)
+
+
+if __name__ == "__main__":
+    main()
