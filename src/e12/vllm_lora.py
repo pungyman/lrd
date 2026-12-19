@@ -7,16 +7,19 @@ is trusted until `scripts/e12_validate_vllm_lora.py` has compared it with the ex
 How a token is told apart. A vLLM forward is one flat list of tokens from many requests: one
 request's prompt chunk sits next to another's single decode token. Whether a token is prompt or
 answer cannot be read from its shape or its position alone; it needs the request's own prompt
-length. The model runner writes both down for every step in `_prepare_inputs` (vLLM 0.33):
-`runner.req_indices.gpu[j]` is the request slot of flat token j and
-`runner.input_batch.num_prompt_tokens[slot]` is that request's prompt length, while `positions[j]`
+length. vLLM 0.33's model runner (`vllm.v1.worker.gpu.model_runner`, the one this box runs; the
+older `gpu_model_runner.py` in the same package is a different class with different fields) builds
+an `InputBatch` in `prepare_inputs` for every step: `query_start_loc_np` gives each request's span
+in the flat list, `idx_mapping_np` its slot in `runner.req_states`, and
+`req_states.prompt_len.np[slot]` is the length of the prompt as the user sent it. `positions[j]`
 is the token's absolute index in its own sequence. So, per token,
 
     read  = position <  P                (every prompt token)
     write = position >= P - n_suffix     (the chat template's closing tokens and every answer token)
 
-which is the definition in `lora.train_masks`. A pre-hook on the model computes the masks once per
-forward; hooks on the four projection modules add the gated low-rank updates.
+which is the definition in `lora.train_masks`. `prepare_inputs` is wrapped to keep the batch it
+returns; a pre-hook on the model turns it into masks once per forward; hooks on the four
+projection modules add the gated low-rank updates.
 
 Two things that follow from how vLLM is built:
 
@@ -38,6 +41,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import numpy as np
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -67,35 +71,55 @@ class VllmAdapters:
         self.llm = llm
         self.inner = resolve_inner_model(llm)
         self.runner = resolve_model_runner(llm)
-        ib = getattr(self.runner, "input_batch", None)
-        if getattr(self.runner, "req_indices", None) is None or getattr(ib, "num_prompt_tokens_cpu_tensor", None) is None:
-            raise RuntimeError("this vLLM build does not expose runner.req_indices / input_batch.num_prompt_tokens: "
-                               "a prompt token cannot be told from an answer token, so nothing is gated")
+        rs = getattr(self.runner, "req_states", None)
+        if not hasattr(self.runner, "prepare_inputs") or getattr(rs, "prompt_len", None) is None:
+            raise RuntimeError(f"{type(self.runner).__module__}.{type(self.runner).__name__} has no prepare_inputs / "
+                               "req_states.prompt_len: a prompt token cannot be told from an answer token on this "
+                               "vLLM build, so nothing is gated")
         if not llm.llm_engine.vllm_config.model_config.enforce_eager:
             raise RuntimeError("gated adapters need enforce_eager=True (a CUDA graph replays without the masks)")
         self.layers = resolve_layers(self.inner)
         self.n_suffix = int(n_suffix)
         self.adapters: dict[str, dict] = {}
-        self._mask: dict[str, torch.Tensor | None] = {}
+        self._mask: dict[str, torch.Tensor | float | None] = {}
         self._hooks: dict[tuple[int, str], object] = {}
         self._parts: dict[tuple[int, str], list] = {}
-        # check=True verifies every token of every forward against the engine's own request state.
+        self._batch = None
+        # check=True records, for every forward, which tokens of which request ran and the prompt
+        # length the masks used: `trace` rows are (request id, P, first position, token ids).
         self.check = check
-        self.stats = {"forwards": 0, "tokens": 0, "prompt": 0, "suffix": 0, "answer": 0, "mismatch": 0, "unknown": 0}
+        self.trace: list[tuple[str, int, int, list[int]]] = []
+        self._orig_prepare = self.runner.prepare_inputs
+
+        def prepare(*a, **k):
+            self._batch = self._orig_prepare(*a, **k)
+            return self._batch
+        self.runner.prepare_inputs = prepare
         self._pre = self.inner.register_forward_pre_hook(self._before_forward, with_kwargs=True)
 
     # --- masks, once per forward -------------------------------------------------------------
     def _before_forward(self, module, args, kwargs):
         positions = kwargs.get("positions", args[1] if len(args) > 1 else None)
+        ib, self._batch = self._batch, None
         self._mask = {}
-        if positions is None or not self.adapters:
+        if not self.adapters and not self.check:
             return None
-        n = positions.numel()
-        slot = self.runner.req_indices.gpu[:n]
-        plen = self.runner.input_batch.num_prompt_tokens_cpu_tensor.to(positions.device)[slot].to(positions.dtype)
+        if ib is None or positions is None or positions.numel() != ib.num_tokens_after_padding:
+            # A forward that did not come from prepare_inputs (warm-up, profiling): leave it alone,
+            # but never silently when adapters are meant to be acting.
+            if any(ad["on"] for ad in self.adapters.values()):
+                raise RuntimeError("a forward ran without a matching input batch: the adapters cannot be gated")
+            return None
+        n_reqs, n_tok = ib.num_reqs, ib.num_tokens
+        starts = ib.query_start_loc_np[: n_reqs + 1]
+        plen_req = self.runner.req_states.prompt_len.np[ib.idx_mapping_np[:n_reqs]]
+        plen_np = np.full(positions.numel(), np.iinfo(np.int32).max, dtype=np.int64)   # padding: neither mask
+        plen_np[:n_tok] = np.repeat(plen_req, np.diff(starts))
+        plen = torch.from_numpy(plen_np).to(positions.device)
         is_prompt = positions < plen
-        late = positions >= plen - self.n_suffix
-        by_kind = {"read": is_prompt, "write": late, "all": None}
+        late = (positions >= plen - self.n_suffix) & (plen < np.iinfo(np.int32).max)
+        is_prompt = is_prompt & (plen < np.iinfo(np.int32).max)
+        by_kind = {"read": is_prompt, "write": late}
         for name, ad in self.adapters.items():
             if not ad["on"]:
                 self._mask[name] = None
@@ -105,33 +129,14 @@ class VllmAdapters:
                 m = by_kind[ad["kind"]]
                 self._mask[name] = m[:, None].to(ad["dtype"]) if bool(m.any()) else None
         if self.check:
-            self._check(kwargs.get("input_ids", args[0] if args else None), positions, slot, plen, is_prompt, late)
+            ids, pos = ib.input_ids[:n_tok].tolist(), positions[:n_tok].tolist()
+            for i in range(n_reqs):
+                lo, hi = int(starts[i]), int(starts[i + 1])
+                if hi > lo:
+                    self.trace.append((ib.req_ids[i], int(plen_req[i]), pos[lo], ids[lo:hi]))
+                    if pos[lo:hi] != list(range(pos[lo], pos[lo] + hi - lo)):
+                        raise RuntimeError(f"request {ib.req_ids[i]}: positions in one step are not consecutive")
         return None
-
-    def _check(self, input_ids, positions, slot, plen, is_prompt, late):
-        """Every token against vLLM's own record of its request: the id at (request, position) must be
-        the id in the batch, and 'prompt' must mean what the request state says it means."""
-        st = self.stats
-        ib = self.runner.input_batch
-        total = int(self.runner.query_start_loc.np[ib.num_reqs]) if hasattr(self.runner, "query_start_loc") else positions.numel()
-        st["forwards"] += 1
-        st["tokens"] += total
-        st["prompt"] += int((is_prompt & ~late)[:total].sum())
-        st["suffix"] += int((is_prompt & late)[:total].sum())
-        st["answer"] += int((~is_prompt)[:total].sum())
-        if input_ids is None:
-            return
-        ids, pos, sl = input_ids[:total].tolist(), positions[:total].tolist(), slot[:total].tolist()
-        for j in range(total):
-            req = self.runner.requests[ib.req_ids[sl[j]]]
-            if (pos[j] < req.num_prompt_tokens) != bool(is_prompt[j]):
-                st["mismatch"] += 1
-                continue
-            want = req.get_token_id(pos[j])
-            if want == -1:
-                st["unknown"] += 1       # sampled on the GPU and not yet written back to the request
-            elif want != ids[j]:
-                st["mismatch"] += 1
 
     # --- the update itself ---------------------------------------------------------------------
     def _hook(self, key):
@@ -190,5 +195,6 @@ class VllmAdapters:
         for h in self._hooks.values():
             h.remove()
         self._pre.remove()
+        self.runner.prepare_inputs = self._orig_prepare
         self._hooks, self._parts, self.adapters, self._mask = {}, {}, {}, {}
         self.llm.reset_prefix_cache()

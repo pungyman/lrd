@@ -62,6 +62,41 @@ def random_state(cfg: dict, rank: int, seed: int, b_std: float) -> dict[str, tor
     return out
 
 
+def bookkeeping(trace, outs, n_suffix: int) -> dict:
+    """The engine-side record against the public outputs. Every token the model was run on must be
+    the token at that position of that request's final sequence, the prompt length the masks used
+    must be the request's real prompt length, and every step must be one of: prompt tokens only, or
+    exactly one answer token. Counts which classes of token were seen, and what the cache skipped."""
+    seqs = {}
+    for o in outs:
+        seqs[str(o.request_id)] = (list(o.prompt_token_ids), list(o.prompt_token_ids) + list(o.outputs[0].token_ids))
+    st = {"forward_spans": len(trace), "tokens": 0, "prompt_body": 0, "suffix": 0, "answer": 0, "mismatch": 0,
+          "unmatched_requests": 0, "prompt_tokens_from_cache": 0, "mixed_spans": 0}
+    seen: dict[str, set] = {}
+    for rid, plen, start, ids in trace:
+        key = rid if rid in seqs else next((k for k in seqs if rid.startswith(k + "-")), None)
+        if key is None:
+            st["unmatched_requests"] += 1
+            continue
+        prompt, seq = seqs[key]
+        if plen != len(prompt):
+            st["mismatch"] += len(ids)
+            continue
+        end = start + len(ids)
+        if start < plen < end:
+            st["mixed_spans"] += 1
+        for j, tok in enumerate(ids):
+            pos = start + j
+            st["tokens"] += 1
+            if pos >= len(seq) or seq[pos] != tok:
+                st["mismatch"] += 1
+            st["prompt_body" if pos < plen - n_suffix else "suffix" if pos < plen else "answer"] += 1
+            seen.setdefault(key, set()).add(pos)
+    for key, (prompt, _) in seqs.items():
+        st["prompt_tokens_from_cache"] += sum(1 for pos in range(len(prompt)) if pos not in seen.get(key, ()))
+    return st
+
+
 def phase_vllm(a):
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -94,15 +129,16 @@ def phase_vllm(a):
            "adapters": {k: v["source"] for k, v in adapters.items()}, "arms": {}}
     for arm, (r, w) in ARMS.items():
         ad.set_arm(read=r, write=w)
-        ad.stats = {k: 0 for k in ad.stats}
+        ad.trace = []
         outs = be.llm.generate(texts, sp, use_tqdm=False)
         rows = []
         for o in outs:
             c = o.outputs[0]
             rows.append({"prompt_ids": list(o.prompt_token_ids), "ids": list(c.token_ids),
                          "top": [{str(t): lp.logprob for t, lp in step.items()} for step in c.logprobs]})
-        res["arms"][arm] = {"rows": rows, "stats": dict(ad.stats)}
-        print(f"vllm {arm:5s}: {len(rows)} prompts, bookkeeping {ad.stats}", flush=True)
+        stats = bookkeeping(ad.trace, outs, n_suffix)
+        res["arms"][arm] = {"rows": rows, "stats": stats}
+        print(f"vllm {arm:5s}: {len(rows)} prompts, bookkeeping {stats}", flush=True)
     (out / "vllm.json").write_text(json.dumps(res))
 
 
@@ -169,8 +205,9 @@ def phase_hf(a):
     fails = []
     for arm in ARMS:
         st = res["arms"][arm]["stats"]
-        if st["mismatch"]:
-            fails.append(f"{arm}: {st['mismatch']} tokens disagreed with the engine's request state")
+        if st["mismatch"] or st["unmatched_requests"]:
+            fails.append(f"{arm}: bookkeeping failed ({st['mismatch']} tokens were not the token at their position, "
+                         f"{st['unmatched_requests']} spans matched no request)")
         r = report[arm]
         if r["match"] < base["match"] - 0.02:
             fails.append(f"{arm}: top-token match {r['match']:.3f} is more than 0.02 below the no-adapter floor {base['match']:.3f}")
