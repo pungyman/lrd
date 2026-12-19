@@ -112,6 +112,37 @@ solution; a very low count goes back to the user.
 built into the vLLM path and validated against exact HF generation. This also gives the exact
 boundary the locus rerun needs.
 
+**What is built (2026-12-19).** `src/e12/lora.py` is the adapter itself: a wrapper around each
+projection that carries any number of named low-rank updates, each multiplied by a per-token mask,
+plus the exact generation path (the prompt pass and the answer steps are gated separately). No
+`peft`: the box has none and it has no per-position gate. `scripts/e12_lora_data.py` produces the
+targets and the coverage count; `scripts/e12_lora_train.py` trains one adapter. The checks that
+were run, on a tiny random Qwen2 and then end to end on the box: an untrained adapter changes
+nothing; with the gates off the model is the base model; teacher-forced logits under the training
+masks reproduce gated generation token for token in all three arms (read, write, both), which is
+the test that training and inference see the same thing; left padding does not change a row; a
+frozen read adapter receives no gradient; the panel the data step draws is the agent's panel
+(`the harness draw reproduces it: True` on 3b-te).
+
+Two traps found by running it. Gradient checkpointing re-runs each block during the backward pass,
+so the masks must still be set then; clearing them after the forward pass makes the recomputed
+block a different graph and torch raises. And the output layer must be applied only where it is
+needed (the solution tokens in training, the last position in generation): projecting a whole
+5,000-token Telugu prompt to a 150k vocabulary is what ran a shared card out of memory.
+
+**Measured cost (3B, Telugu, on a card shared with another training job).** A training example is
+about 4,800 tokens, nearly all of it the eight worked examples, and takes about 1.6 s forward and
+backward with gradient checkpointing at a peak of 8 GB. The fixed recipe is 640 examples for five
+epochs, so roughly an hour and a half per 3B Telugu adapter including the ten check-loss passes;
+7B is perhaps two to three times that, Bengali and Swahili less because their prompts are shorter.
+The earlier "10 to 15 minutes per adapter" guess was wrong by that factor, because it ignored the
+length of the prompt. Batching several examples per forward pass (`--micro`) is the first thing to
+try when a card is free: 8 GB leaves room.
+
+**The fast path is not built yet.** Everything above generates through HF, which is exact but
+slow. Scoring 36 adapters on 250 held-out problems times three seeds needs the adapters inside
+vLLM, checked against this path. Until then only the 128-question generation check is practical.
+
 ## Combinations
 
 Best prompt with the agent's edit, and best prompt with the read adapter, to test whether the

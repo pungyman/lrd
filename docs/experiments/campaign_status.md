@@ -10,6 +10,15 @@ conversation is lost. Keep entries dated, keep the newest at the top of each sec
 anything that hardens into a design decision over to
 [`decisions.md`](decisions.md) (or, if still undecided, [`open.md`](../../open.md)).
 
+## E12 is where E11 converges (2026-12-19)
+
+The sixteen Opus weight-editing runs are done and the work is being pulled into one write-up on
+reading versus reasoning: agent weight edits, prompts and read/write LoRA on Qwen2.5 3B and 7B in
+Bengali, Telugu and Swahili. Design, sanctioned run list and build state:
+[`E12_reading_vs_reasoning.md`](E12_reading_vs_reasoning.md). E11's results and the locus test are
+in the top section of [`E11_status.md`](E11_status.md). It runs on the 4xL40S box, which is
+currently shared with another user's training jobs, so 7B work and agent runs wait for cards.
+
 ## E11 is the live campaign; its state lives in `E11_status.md` (2026-11-16)
 
 Since 2026-11-11 the live work is E11, weight-space programming: a Claude agent edits Qwen2.5's

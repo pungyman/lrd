@@ -18,6 +18,41 @@ with Bengali required (Target N) it lowered the sampling temperature through the
 Neither improved Bengali reasoning. The harness now matches the blog's setup (full budget,
 the blog's out-of-scope edits, effort max) and no run has been made under it yet.
 
+## The sixteen Opus runs are in, the locus test, and where the work goes next (2026-12-19)
+
+All sixteen Opus 5.5 runs of the plan are finished, scored and recorded in the Notion plan. **None
+is audited**, so none may be quoted yet. Held-out gains, paired against the unedited model: Telugu
+under Target N is the one place weight edits worked without leaving the language (3B +2.8 at 50
+passes and +7.2 at 100; 7B +5.1 and +6.9, the last at 33.3% -> 40.3%, standard error 1.6, with
+MGSM-te +5.6). Bengali under Target N is null in all four runs (-2.3, +0.1, -3.5, +0.4). Target R
+runs gain +4 to +16.3, and all but one do it by switching the answer to English; 7b-te-R-b100
+(+9.1) is the exception and stays in Telugu. The Fable twins are dropped from the plan.
+
+**The locus test** (`scripts/e11_locus.py`) asks where an edit acts by applying it only while the
+prompt is read, or only while the answer is written, using vLLM's prefix cache to hold the other
+half fixed. 1,500 items per arm, paired against the unedited model:
+
+| Run | edit everywhere | reading only | writing only | forced English, edit vs none |
+|---|---|---|---|---|
+| 3b-te-N-b100 | +6.5 ± 1.0 | +2.3 ± 0.9 | +4.6 ± 1.0 | +5.5 ± 1.1 |
+| 7b-te-N-b50 | +4.7 ± 1.1 | +3.9 ± 1.0 | +2.0 ± 1.0 | +7.7 ± 1.2 |
+| 7b-te-R-b100 | +6.8 ± 1.1 | +4.4 ± 1.0 | +3.0 ± 1.0 | +8.8 ± 1.1 |
+
+On 7B Telugu the unedited model scores 33.4%, 40.1% when made to answer in English, and 48.9% with
+the edit as well: the edit helps the model *read* Telugu and its gain adds to the English switch.
+**Caveat, to be fixed before any of this is published:** the prefix cache holds whole 16-token
+blocks, so the last 1 to 16 prompt tokens run under the answer-side weights. "Reading only" is
+therefore slightly understated and "writing only" overstated. The exact boundary comes with the
+position-gated engine work in E12.
+
+**Next.** The work now converges on a write-up whose spine is that split between reading and
+reasoning, with three methods as instruments (agent weight edits, prompts, read/write LoRA),
+Swahili added as a third language, and a blog post as the likely venue. The design, what is
+sanctioned and what is built are in [`E12_reading_vs_reasoning.md`](E12_reading_vs_reasoning.md).
+Still owed on the E11 side: eight Swahili agent runs (same eight cells as the other languages) and
+the audits of all twenty-four. The agent login on the box is still the borrowed standard seat, so
+one agent run at a time.
+
 ## The Qwen2.5 low-resource plan, Fable and Opus, and the unattended queue (2026-12-06)
 
 After Fable 5.2 on our harness beat the blog's own edit on the blog's task (A: MATH-500 58.8%, GSM8K
