@@ -51,7 +51,12 @@ prompt); `zero_shot` (no examples); `instruct_en` ("reason step by step in Engli
 `translate_en` (translate into English, then solve); `exemplars_en` (eight English worked
 examples); `glossary` (a short maths glossary, target language to English, answer kept in the
 language). `instruct_en`, `translate_en` and `exemplars_en` address R; `native` and `glossary`
-address N. The glossary is the prompt analogue of the agent's Telugu "dictionary" neurons.
+address N.
+
+The glossaries are `src/e11/glossary/{bn,te,sw}.json`, 43 terms each. They were written by Claude on
+2026-12-19 from the most frequent words in each language's practice questions (quantity, comparison,
+fraction, rate, money and time words; every term occurs in the practice text) and **have not been
+checked by a native speaker**. No held-out or MGSM text was read to build them. The glossary is the prompt analogue of the agent's Telugu "dictionary" neurons.
 
 **Agent-searched prompts**: the same agent and budget, allowed to change only the prompt; 12 runs
 (every model x language x target, 100 passes). This answers "the agent would have done as well by

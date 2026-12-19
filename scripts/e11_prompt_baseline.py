@@ -20,7 +20,7 @@ these prompts (E12 doc, *Method 2*):
 - `glossary`      as `native`, with a short maths glossary (question language to English) ahead of
                   the question; the answer cue stays localized, so this is the Target-N prompt and
                   the prompt analogue of the agent's "dictionary" neurons. Needs
-                  `data/e11/glossary_<lang>.json` ({"term": "English", ...}).
+                  `src/e11/glossary/<lang>.json` ({"term": "English", ...}; provenance in the E12 doc).
 - `oracle_en`     the translation ceiling: the question replaced by a strong model's English
                   back-translation of it, English worked examples. Needs
                   `data/e11/backtranslated/<set>_<lang>.jsonl` ({"id": ..., "question_en": ...}).
@@ -87,7 +87,7 @@ def make_prompt(variant: str, question: str, lang: str, ex_lang: list[dict], ex_
                                  ex_lang, n_shot=len(ex_lang), instr_lang=lang)
     if variant == "glossary":
         if not glossary:
-            raise SystemExit(f"glossary: data/e11/glossary_{lang}.json is missing or empty")
+            raise SystemExit(f"glossary: src/e11/glossary/{lang}.json is missing or empty")
         return glossary_block(glossary) + "\n\n" + P.build_prompt(question, lang, ex_lang)
     if variant == "oracle_en":
         if not question_en:
@@ -129,7 +129,7 @@ def main():
     tag = cfg["model"].split("/")[-1]
     out_root = ROOT / "results" / "E11" / tag / "prompt_baselines"
     ex_lang, ex_en = P.mgsm_exemplars(lang), P.mgsm_exemplars("en")
-    gpath = ROOT / "data" / "e11" / f"glossary_{lang}.json"
+    gpath = ROOT / "src" / "e11" / "glossary" / f"{lang}.json"
     glossary = json.loads(gpath.read_text()) if gpath.exists() else None
     back: dict[str, str] = {}  # item id -> English back-translation, for oracle_en
     if "oracle_en" in variants:
