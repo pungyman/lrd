@@ -100,10 +100,11 @@ def main():
                         rows, summ = S.score_generation(be, st, lang, its, seed, dec)
                     S._write(path, rows, summ, {"model": model, "lang": lang, "suite": st, "seed": seed, "arm": arm,
                                                 "decoding": dec, "engine": "vllm", "minutes": round(t.s / 60, 1), **extra})
-                rec = {"adapter": label, "arm": arm, "set": st, "seed": seed, "n": summ["n"], "accuracy": summ["accuracy"],
-                       "native_accuracy": summ["native_accuracy"], "in_lang": summ["fidelity"], "mean_tokens": summ["mean_tokens"]}
-                log.write(json.dumps(rec) + "\n")
-                log.flush()
+                    rec = {"adapter": label, "arm": arm, "set": st, "seed": seed, "n": summ["n"], "accuracy": summ["accuracy"],
+                           "native_accuracy": summ["native_accuracy"], "in_lang": summ["fidelity"],
+                           "mean_tokens": summ["mean_tokens"]}
+                    log.write(json.dumps(rec) + "\n")        # once per shard: a rerun that finds it only prints
+                    log.flush()
                 print(f"{label:44s} {arm:5s} {st:8s} s{seed}  acc {summ['accuracy']:.3f}  native {summ['native_accuracy']:.3f}  "
                       f"in-{lang} {summ['fidelity']:.3f}  tokens {summ['mean_tokens']:.0f}", flush=True)
 
