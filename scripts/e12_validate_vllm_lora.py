@@ -34,6 +34,11 @@ Three checks, all of which must hold:
    relative to the end of the prompt" means the same token in both engines, on both sides of both
    boundaries.
 
+The bound on check 2 is a fixed 0.02 unless the precision floor is measured: `hf --dtype float32`
+followed by `noise` compares HF with itself at another precision, per arm, and re-judges an arm
+against 1.5 times that. It is needed when the adapters are strong enough to make the model's
+distributions flat, where rounding alone moves them. The float32 copy of a 3B model takes 15 GB.
+
 Adapters: pass `--read-adapter/--write-adapter` (adapter.pt from the trainer), or leave them out
 for random ones of the real shape (rank 16, every layer, all seven projections), which perturb
 every projection and so test the mechanics harder than a trained adapter does.
@@ -300,15 +305,35 @@ def phase_hf(a):
 def phase_noise(a):
     """How far HF is from itself at another precision, per arm: the honest floor for that arm. A
     strong random adapter can push the model into flat distributions where rounding alone moves
-    the top five a lot; if vLLM is no further from HF than HF is from itself, that is all it is."""
+    the top five a lot (measured on 3B, four languages interleaved: read 0.031 HF-vs-HF against
+    0.033 vLLM-vs-HF). An arm that fails the fixed 0.02 bound is therefore re-judged here: it
+    passes if vLLM is no more than 1.5 times as far from HF as HF is from itself."""
     out = Path(a.out)
     x, y = (json.loads((out / f"hf_ref_{d}.json").read_text()) for d in ("bfloat16", "float32"))
-    rep = json.loads((out / "report.json").read_text())["report"]
-    print(f"{'arm':8s} {'HF bf16 vs HF fp32':>20s} {'vLLM vs HF bf16':>18s}")
+    rep = json.loads((out / "report.json").read_text())
+    lines = [f"{'arm':8s} {'HF bf16 vs HF fp32':>20s} {'vLLM vs HF bf16':>18s}"]
+    floors = {}
     for arm in x:
         d = [0.5 * sum(abs(math.exp(sx[k]) - math.exp(sy[k])) for k in sx) for rx, ry in zip(x[arm], y[arm]) for sx, sy in zip(rx, ry)]
+        floors[arm] = sum(d) / len(d)
         key = f"{arm} | " + ("no adapter" if arm == "base" else "same masks")
-        print(f"{arm:8s} {sum(d) / len(d):20.4f} {rep[key]['dist']:18.4f}")
+        lines.append(f"{arm:8s} {floors[arm]:20.4f} {rep['report'][key]['dist']:18.4f}")
+    fails = []
+    for f in rep["fails"]:
+        arm = f.split(":")[0]
+        within = arm in floors and rep["report"][f"{arm} | same masks"]["dist"] <= 1.5 * floors[arm]
+        if within and ("is above 0.02" in f or "top-token match" in f):
+            lines.append(f"  re-judged, passes: {f}")
+        else:
+            fails.append(f)
+    verdict = "PASS" if not fails else "FAIL"
+    lines += ["", f"{verdict} (against the measured precision floor)"] + [f"  {f}" for f in fails]
+    print("\n".join(lines))
+    rep.update({"verdict_fixed_bound": rep.get("verdict_fixed_bound", rep["verdict"]), "verdict": verdict,
+                "fails_after_floor": fails, "precision_floor": floors})
+    (out / "report.json").write_text(json.dumps(rep, indent=1))
+    with open(out / "report.txt", "a") as fh:
+        fh.write("\n" + "\n".join(lines) + "\n")
 
 
 def main():
