@@ -1,0 +1,121 @@
+# E12 — reading vs reasoning: three ways to close the low-resource maths gap
+
+Design agreed with the user on 2026-12-19. Nothing in here has been run yet except where a section
+says so. The user sanctioned the **core** of the run list at the end on 2026-12-19 (A, B, C, D, E1,
+G); the extras (agent-searched prompts, LoRA extras, locus rerun and combinations) are not
+sanctioned, and neither is sharing GPUs with other people's jobs. The public repo for this work is `pungyman/reading-vs-reasoning` (renamed
+from `pungyman/lrd` the same day).
+
+## Objective and motivation
+
+Make small language models (Qwen2.5-3B and 7B Instruct) better at grade-school maths in
+low-resource languages. The motivation is that these models already do the maths in English (about
+89% on the same problems), so the ability is there and the gap should be unfamiliarity with the
+language. The working thesis, from the E11 results, is that "unfamiliarity" is two problems:
+**reading** the question (comprehension, which prompts cannot fix) and **reasoning in the
+language** (which a one-line "reason in English" prompt already fixes). The deliverable is a
+write-up — problem, motivation, methods, findings — whose spine is that split, with three methods
+used as instruments to show which half each one reaches. Venue undecided (the user leans blog
+post, 2026-12-19); it is a **new** piece, separate from the language-substitution workshop paper.
+Dadhichi's PAD draft on `origin/lrl-math-mech` is set aside for now; whether the two are merged or
+only one is submitted is deferred.
+
+## Scope
+
+Models: Qwen2.5-3B-Instruct, Qwen2.5-7B-Instruct. Languages: Bengali, Telugu, **Swahili** (added
+for breadth; largest gap, input-dominated). Targets, as in E11: **R** (accuracy, any answer
+language) and **N** (correct and in the question's language). Splits are E11's: `data/e11/`
+practice and held-out (250 held-out problems, parallel across bn/sw/en; Telugu from Sarvam's GSM8K
+test, 792 practice), plus MGSM. Scoring is E11's (`e11_score.py`, scorer `e11-v2`, three eval
+seeds, paired McNemar against the frozen model).
+
+## Method 1 — weight-space programming (E11)
+
+Done: 16 Opus 5.5 runs (2 models x bn/te x R/N x 50/100 passes), all scored, none audited, and the
+locus tests on three Telugu runs (`scripts/e11_locus.py`; results in `E11_status.md` once written
+up). To add: the same eight-run grid for Swahili, for uniformity. The Fable 5.2 twins are dropped;
+the few that finished go in an appendix. Every run quoted is audited first
+(`scripts/e11_audit_run.py` plus a human decision). New agent runs use the user's own premium seat.
+
+**Known caveat on the locus test.** The vLLM prefix-cache trick caches whole 16-token blocks, so
+the last 1–16 prompt tokens (the chat template's closing tokens and at most the question's last
+few) run under the *answer* weights. "Reading only" is therefore slightly understated and "writing
+only" overstated. Rerun with an exact boundary before those numbers are published.
+
+## Method 2 — prompting
+
+Hand-written prompts on the unedited model, every model x language, all in
+`scripts/e11_prompt_baseline.py`: `native` (the harness's own prompt, which is already eight MGSM
+worked examples in the question's language, so it is both the baseline and the "native examples"
+prompt); `zero_shot` (no examples); `instruct_en` ("reason step by step in English");
+`translate_en` (translate into English, then solve); `exemplars_en` (eight English worked
+examples); `glossary` (a short maths glossary, target language to English, answer kept in the
+language). `instruct_en`, `translate_en` and `exemplars_en` address R; `native` and `glossary`
+address N. The glossary is the prompt analogue of the agent's Telugu "dictionary" neurons.
+
+**Agent-searched prompts**: the same agent and budget, allowed to change only the prompt; 12 runs
+(every model x language x target, 100 passes). This answers "the agent would have done as well by
+searching prompts". `e11_run_agent.py` has no prompt-only mode yet; it must be built.
+
+**Translation ceiling**: a strong model translates each target-language question back into English
+and the unedited Qwen solves that. Because held-out and MGSM are parallel, the English originals
+give the true ceiling (about 89%); the back-translation shows how much of the gap is the dataset's
+own translation noise, which no reading fix can recover.
+
+## Method 3 — LoRA with read and write adapters (PAD, redesigned)
+
+PAD is Dadhichi's QRE-LoRA (read) plus native-output adapter (write). We keep its core and change
+what is needed to put it on the agent's footing.
+
+**Principle.** The adapter may learn the language, never the maths: every training target is the
+model's own correct solution, never a human one.
+
+**Where each is active.** Read: the whole prompt (opening template, question, the five closing
+template tokens). Write: the five closing template tokens and every generated token. They overlap
+on the closing tokens, where the answer language is set.
+
+**Training.** Read adapter: target-language question in, the unedited model's own correct English
+solution to the English version of the same problem out; one example in five is English-to-English.
+Write adapter: trained afterwards on top of the read adapter, which is **frozen** (so "read alone"
+and "read inside the pair" are the same object and gains can be attributed; PAD also found a write
+adapter trained separately fails on composition). Its target is the model's own correct
+target-language solution; where none exists, the model's English solution translated by the model
+with a digit check. R is served by the read adapter alone, N by read plus write.
+
+**Shape and data.** Rank 16, alpha 32, dropout 0.05, all layers, all seven projection matrices
+(about 40M parameters on 7B, 30M on 3B); a rank-1 arm for size. One adapter pair per model x
+language, three training seeds. Data is the agent's 512 practice questions and no more (the
+ceiling for now), with a data curve at 64/128/256. No language-detector gate; harm to English is
+measured on the E11 off-target panel instead. All layers rather than PAD's blocks 3–15 because
+that placement was chosen on MGSM, which is a test set here.
+
+**Loss and optimisation.** Cross-entropy for both (the write adapter has no usable teacher for KL);
+one KL comparison on the read adapter. AdamW, no weight decay, peak learning rate 1e-4, 10% warm-up
+then cosine to a tenth, batch 8, gradient clipping 1.0, 5 epochs (about 350 updates). Ten
+checkpoints; keep the one with the lowest loss on a 128-question check set drawn from practice
+outside the agent's 512, then confirm it by generating on that set (accuracy, repetition rate).
+Solutions are generated once and shared by all seeds; a random correct solution is kept, not the
+shortest; truncated solutions are excluded; the length cap is set from the data (Telugu is long).
+
+**Pilot, then freeze.** Two cells (7B Bengali, 3B Telugu), read and write, learning rates 5e-5 /
+1e-4 / 2e-4, practice data only. It fixes the learning rate for every cell and checks that the
+lowest-loss checkpoint is also the most accurate; if not, select on accuracy everywhere. Before any
+write adapter is trained, count per cell how many of the 512 have an own correct target-language
+solution; a very low count goes back to the user.
+
+**Engineering.** Position-dependent adapters cannot be scored fast as things stand. They need to be
+built into the vLLM path and validated against exact HF generation. This also gives the exact
+boundary the locus rerun needs.
+
+## Combinations
+
+Best prompt with the agent's edit, and best prompt with the read adapter, to test whether the
+gains add (they did for the Telugu edit plus forced English: 33% -> 40% -> 49% on 7B).
+
+## Run list (core sanctioned 2026-12-19; extras not)
+
+See the conversation of 2026-12-19 for the estimates given to the user. In order: (A) preparation
+without GPUs; (B) engine work for position-dependent adapters; (C) prompt grid and translation
+ceiling; (D) LoRA solutions, coverage count, pilot, main grid, extras, scoring; (E) agent runs —
+8 Swahili weight runs and 12 prompt-only runs, on the user's seat; (F) locus rerun, combinations;
+(G) audits.
