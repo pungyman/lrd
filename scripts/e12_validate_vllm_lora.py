@@ -16,13 +16,16 @@ distribution?
 
 What is reported, per arm:
 - **match**: HF's top token equals the token vLLM chose (all steps, and the first step alone);
-- **|d logp|**: the difference in the log-probability of that token, median and 95th percentile.
-  The no-adapter arm is the floor: it is the two engines' ordinary kernel noise.
+- **|d logp|**: the difference in the log-probability of that token, median and 95th percentile;
+- **dist**: the distance between the two distributions over vLLM's five likeliest tokens, in
+  probability (half the summed absolute difference). This is what the verdict uses. The
+  no-adapter arm is the floor: it is the two engines' ordinary kernel noise.
 - **controls**: HF with the boundary deliberately wrong by one token (write starting one token
   late or early, read stopping one token early). These must disagree with vLLM clearly more than
   the exact masks do, or the test could not have seen a boundary error.
-- **bookkeeping**: inside vLLM, every token of every forward is checked against the engine's own
-  request state (`VllmAdapters(check=True)`); any mismatch fails the gate.
+- **bookkeeping**: `VllmAdapters(check=True)` records which tokens of which request every forward
+  ran and the prompt length its masks used; these are checked against the finished outputs (each
+  token must be the token at that position of that request's sequence). Any mismatch fails.
 
 Adapters: pass `--read-adapter/--write-adapter` (adapter.pt from the trainer), or leave them out
 for random ones of the real shape (rank 16, every layer, all seven projections), which perturb
@@ -32,6 +35,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import statistics
 import sys
 from pathlib import Path
@@ -168,7 +172,7 @@ def phase_hf(a):
         return torch.log_softmax(model.lm_head(h).float(), -1).cpu()
 
     def compare(rows, **kw):
-        match, first, in5, diffs = [], [], [], []
+        match, first, in5, diffs, tvs = [], [], [], [], []
         for row in rows:
             lp = logp(row, **kw)
             for t, tok in enumerate(row["ids"]):
@@ -176,19 +180,26 @@ def phase_hf(a):
                 match.append(top == tok)
                 in5.append(str(top) in row["top"][t])
                 diffs.append(abs(float(lp[t, tok]) - row["top"][t][str(tok)]))
+                # distance between the two distributions over vLLM's five likeliest tokens, in
+                # probability: unlike the chosen token's log-probability it does not go quiet
+                # when the model is certain, and it is not blown up by far-tail tokens
+                tvs.append(0.5 * sum(abs(math.exp(float(lp[t, int(k)])) - math.exp(v)) for k, v in row["top"][t].items()))
                 if t == 0:
                     first.append(top == tok)
         diffs.sort()
+        tvs.sort()
         return {"match": sum(match) / len(match), "first": sum(first) / len(first), "top1_in_top5": sum(in5) / len(in5),
-                "median": statistics.median(diffs), "p95": diffs[int(0.95 * (len(diffs) - 1))], "steps": len(match)}
+                "median": statistics.median(diffs), "p95": diffs[int(0.95 * (len(diffs) - 1))],
+                "tv": sum(tvs) / len(tvs), "tv_p95": tvs[int(0.95 * (len(tvs) - 1))], "steps": len(match)}
 
     report, lines = {}, []
-    hdr = f"{'arm':28s} {'match':>7s} {'first':>7s} {'in top5':>8s} {'med |dlogp|':>12s} {'p95':>8s}"
+    hdr = f"{'arm':28s} {'match':>7s} {'first':>7s} {'in top5':>8s} {'med |dlogp|':>12s} {'p95':>8s} {'mean dist':>10s} {'p95':>8s}"
     lines.append(hdr)
 
     def show(label, r):
         report[label] = r
-        lines.append(f"{label:28s} {r['match']:7.3f} {r['first']:7.3f} {r['top1_in_top5']:8.3f} {r['median']:12.4f} {r['p95']:8.4f}")
+        lines.append(f"{label:28s} {r['match']:7.3f} {r['first']:7.3f} {r['top1_in_top5']:8.3f} {r['median']:12.4f} {r['p95']:8.4f} "
+                     f"{r['tv']:10.4f} {r['tv_p95']:8.4f}")
         print(lines[-1], flush=True)
 
     print(hdr)
@@ -211,13 +222,13 @@ def phase_hf(a):
         r = report[arm]
         if r["match"] < base["match"] - 0.02:
             fails.append(f"{arm}: top-token match {r['match']:.3f} is more than 0.02 below the no-adapter floor {base['match']:.3f}")
-        if r["median"] > max(2 * base["median"], 0.02):
-            fails.append(f"{arm}: median |d logp| {r['median']:.4f} is above twice the floor {base['median']:.4f}")
+        if r["tv"] > max(2 * base["tv"], 0.005):
+            fails.append(f"{arm}: mean distance {r['tv']:.4f} is above twice the no-adapter floor {base['tv']:.4f}")
     for ctl, arm in (("write, starts 1 late", "write"), ("write, starts 1 early", "write"), ("read, stops 1 early", "read"),
                      ("read arm, adapter off", "read"), ("write arm, adapter off", "write")):
-        if report[ctl]["median"] < 2 * report[arm]["median"]:
+        if report[ctl]["tv"] < 3 * report[arm]["tv"]:
             fails.append(f"control '{ctl}' is not clearly worse than the exact masks "
-                         f"({report[ctl]['median']:.4f} vs {report[arm]['median']:.4f}): the test lacks the power to see it")
+                         f"({report[ctl]['tv']:.4f} vs {report[arm]['tv']:.4f}): the test lacks the power to see it")
     verdict = "PASS" if not fails else "FAIL"
     print(f"\n{verdict}" + "".join(f"\n  {f}" for f in fails))
     (out / "report.json").write_text(json.dumps({"verdict": verdict, "fails": fails, "report": report,
@@ -238,7 +249,7 @@ def main():
     v.add_argument("--read-adapter", default=None)
     v.add_argument("--write-adapter", default=None)
     v.add_argument("--rank", type=int, default=16)
-    v.add_argument("--b-std", type=float, default=0.01)
+    v.add_argument("--b-std", type=float, default=0.03)
     v.add_argument("--gpu-mem", type=float, default=0.24)
     v.add_argument("--max-model-len", type=int, default=10240)
     h = sub.add_parser("hf")
