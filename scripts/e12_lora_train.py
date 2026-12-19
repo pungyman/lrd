@@ -183,6 +183,8 @@ def main():
     ap.add_argument("--tag", default="", help="suffix for the output dir (pilot arms)")
     ap.add_argument("--device", default=None)
     ap.add_argument("--no-grad-checkpointing", action="store_true")
+    ap.add_argument("--gpu-mem", type=float, default=None,
+                    help="cap this process at a fraction of the card (when the card is shared)")
     a = ap.parse_args()
     if a.adapter == "write" and not a.base_adapter:
         raise SystemExit("a write adapter is trained on top of a read adapter: pass --base-adapter")
@@ -197,6 +199,8 @@ def main():
 
     device = a.device or ("cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu")
     dtype = torch.bfloat16 if device == "cuda" else torch.float32
+    if device == "cuda" and a.gpu_mem:
+        torch.cuda.set_per_process_memory_fraction(a.gpu_mem)
     random.seed(a.seed)
     torch.manual_seed(a.seed)
     from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -284,6 +288,8 @@ def main():
             rec = {"update": step + 1, "epoch": round((step + 1) / updates_per_epoch, 2), "train_loss": run_loss / run_n,
                    "check_loss": check_loss(model, check, gates, n_suffix, pad_id, device, dtype),
                    "minutes": round((time.time() - t0) / 60, 1)}
+            if device == "cuda":
+                rec["peak_gb"] = round(torch.cuda.max_memory_allocated() / 2**30, 1)
             run_loss, run_n = 0.0, 0
             if a.gen_check == "all":
                 rec["gen"] = gen_check(model, tok, rows, a.lang, ex_lang, gates, a.adapter, n_suffix, eos_ids, pad_id,
