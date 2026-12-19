@@ -145,12 +145,13 @@ def phase_vllm(a):
     # several languages interleaved: prompts of very different lengths with different leading
     # tokens, so prefills are chunked, miss the cache and run beside other requests' decode steps
     langs = a.lang.split(",")
-    prompts = []
+    prompts, row_lang = [], []
     for k in range(a.n):
         lang = langs[k % len(langs)]
+        row_lang.append(lang)
         prompts.append(P.build_prompt(P.load("practice", lang)[k]["question"], lang, P.mgsm_exemplars(lang)))
     be = make_backend("vllm", model_dir, max_model_len=a.max_model_len, gpu_memory_utilization=a.gpu_mem,
-                      hf_activations=False)
+                      hf_activations=False, prefix_caching=not a.no_prefix_cache)
     from vllm import SamplingParams
     from e12.vllm_lora import VllmAdapters
     texts = chat_wrap(be.tok, prompts)
@@ -159,16 +160,16 @@ def phase_vllm(a):
     for name, x in adapters.items():
         ad.load(name, x["state"], kind="at" if name == "probe" else name, alpha=x["alpha"], on=False)
     sp = SamplingParams(temperature=0.0, max_tokens=a.steps, logprobs=5)
-    res = {"model": a.model, "lang": a.lang, "n_suffix": n_suffix, "steps": a.steps,
+    res = {"model": a.model, "lang": a.lang, "n_suffix": n_suffix, "steps": a.steps, "prefix_cache": not a.no_prefix_cache,
            "adapters": {k: v["source"] for k, v in adapters.items()}, "arms": {}, "probes": {}}
 
     def run(label, kinds):
         ad.trace = []
         outs = be.llm.generate(texts, sp, use_tqdm=False)
         rows = []
-        for o in outs:
+        for o, lang in zip(outs, row_lang):
             c = o.outputs[0]
-            rows.append({"prompt_ids": list(o.prompt_token_ids), "ids": list(c.token_ids),
+            rows.append({"lang": lang, "prompt_ids": list(o.prompt_token_ids), "ids": list(c.token_ids),
                          "top": [{str(t): lp.logprob for t, lp in step.items()} for step in c.logprobs]})
         stats = bookkeeping(ad.trace, outs, n_suffix, kinds)
         print(f"vllm {label:9s}: {len(rows)} prompts, bookkeeping {stats}", flush=True)
@@ -189,7 +190,9 @@ def phase_hf(a):
     res = json.loads((out / "vllm.json").read_text())
     n_suffix = res["n_suffix"]
     from transformers import AutoModelForCausalLM
-    model = AutoModelForCausalLM.from_pretrained(resolve_model_dir(res["model"]), dtype=torch.bfloat16).to("cuda").eval()
+    dtype = getattr(torch, a.dtype)
+    model = AutoModelForCausalLM.from_pretrained(resolve_model_dir(res["model"]), dtype=dtype).to("cuda").eval()
+    ref: dict[str, list] = {}       # HF's own log-probs on vLLM's top-5 tokens, kept for the `noise` comparison
     gates = {}
     for name in ("read", "write", "probe"):
         ck = torch.load(out / f"{name}.pt", map_location="cpu")
@@ -206,23 +209,28 @@ def phase_hf(a):
         ids = torch.tensor([seq], device="cuda")
         pos = torch.arange(len(seq), device="cuda")[None, :, None]
         for name, g in gates.items():
-            g.mask = masks[name](pos, Pn).to(torch.bfloat16) if name in masks else None
+            g.mask = masks[name](pos, Pn).to(dtype) if name in masks else None
         h = model.model(input_ids=ids).last_hidden_state[0, Pn - 1:]
         return torch.log_softmax(model.lm_head(h).float(), -1).cpu()
 
-    def compare(rows, masks):
+    def compare(rows, masks, keep=None):
         match, first, tvs = [], [], []
+        by_lang: dict[str, list] = {}
         for row in rows:
             lp = logp(row, masks)
+            if keep is not None:
+                ref.setdefault(keep, []).append([{k: float(lp[t, int(k)]) for k in row["top"][t]} for t in range(len(row["ids"]))])
             for t, tok in enumerate(row["ids"]):
                 top = int(lp[t].argmax())
                 match.append(top == tok)
                 if t == 0:
                     first.append(top == tok)
                 tvs.append(0.5 * sum(abs(math.exp(float(lp[t, int(k)])) - math.exp(v)) for k, v in row["top"][t].items()))
+                by_lang.setdefault(row.get("lang", "?"), []).append(tvs[-1])
         tvs.sort()
         return {"match": sum(match) / len(match), "first": sum(first) / len(first),
-                "dist": sum(tvs) / len(tvs), "dist_p95": tvs[int(0.95 * (len(tvs) - 1))], "steps": len(match)}
+                "dist": sum(tvs) / len(tvs), "dist_p95": tvs[int(0.95 * (len(tvs) - 1))], "steps": len(match),
+                "dist_by_lang": {k: sum(v) / len(v) for k, v in sorted(by_lang.items())}}
 
     read = lambda cut=0: (lambda pos, Pn: pos < Pn - cut)                      # noqa: E731
     write = lambda suffix=n_suffix: (lambda pos, Pn: pos >= Pn - suffix)       # noqa: E731
@@ -235,16 +243,17 @@ def phase_hf(a):
     lines.append(hdr)
     print(hdr)
 
-    def show(run, label, rows, masks):
-        r = report[f"{run} | {label}"] = compare(rows, masks)
-        lines.append(f"{run:10s} {label:34s} {r['match']:7.3f} {r['first']:7.3f} {r['dist']:8.4f} {r['dist_p95']:8.4f}")
+    def show(run, label, rows, masks, keep=None):
+        r = report[f"{run} | {label}"] = compare(rows, masks, keep)
+        lines.append(f"{run:10s} {label:34s} {r['match']:7.3f} {r['first']:7.3f} {r['dist']:8.4f} {r['dist_p95']:8.4f}"
+                     + ("   " + " ".join(f"{k} {v:.4f}" for k, v in r["dist_by_lang"].items()) if len(r["dist_by_lang"]) > 1 else ""))
         print(lines[-1], flush=True)
         return r
 
-    base = show("base", "no adapter", res["arms"]["base"]["rows"], {})
+    base = show("base", "no adapter", res["arms"]["base"]["rows"], {}, keep="base")
     for arm in ("read", "write", "both"):
         rows = res["arms"][arm]["rows"]
-        exact = show(arm, "same masks", rows, arm_masks[arm])
+        exact = show(arm, "same masks", rows, arm_masks[arm], keep=arm)
         off = show(arm, "adapter off", rows, {})
         if exact["match"] < base["match"] - 0.02:
             fails.append(f"{arm}: top-token match {exact['match']:.3f} is more than 0.02 below the no-adapter run's {base['match']:.3f}")
@@ -279,9 +288,27 @@ def phase_hf(a):
             f"mask values checked, {sum(b['mismatch'] for b in book.values())} wrong tokens, "
             f"{sum(b['mask_wrong'] for b in book.values())} wrong mask values\n\n{verdict}" + "".join(f"\n  {f}" for f in fails))
     print(tail)
+    (out / f"hf_ref_{a.dtype}.json").write_text(json.dumps(ref))
+    if a.dtype != "bfloat16":
+        print(f"(reference at {a.dtype}: hf_ref_{a.dtype}.json written, the bf16 report is left as it was)")
+        return
     (out / "report.json").write_text(json.dumps({"verdict": verdict, "fails": fails, "report": report, "bookkeeping": book,
                                                  "adapters": res["adapters"], "model": res["model"], "lang": res["lang"]}, indent=1))
     (out / "report.txt").write_text("\n".join(lines) + tail + "\n")
+
+
+def phase_noise(a):
+    """How far HF is from itself at another precision, per arm: the honest floor for that arm. A
+    strong random adapter can push the model into flat distributions where rounding alone moves
+    the top five a lot; if vLLM is no further from HF than HF is from itself, that is all it is."""
+    out = Path(a.out)
+    x, y = (json.loads((out / f"hf_ref_{d}.json").read_text()) for d in ("bfloat16", "float32"))
+    rep = json.loads((out / "report.json").read_text())["report"]
+    print(f"{'arm':8s} {'HF bf16 vs HF fp32':>20s} {'vLLM vs HF bf16':>18s}")
+    for arm in x:
+        d = [0.5 * sum(abs(math.exp(sx[k]) - math.exp(sy[k])) for k in sx) for rx, ry in zip(x[arm], y[arm]) for sx, sy in zip(rx, ry)]
+        key = f"{arm} | " + ("no adapter" if arm == "base" else "same masks")
+        print(f"{arm:8s} {sum(d) / len(d):20.4f} {rep[key]['dist']:18.4f}")
 
 
 def main():
@@ -300,10 +327,14 @@ def main():
     v.add_argument("--probe-std", type=float, default=0.1)
     v.add_argument("--gpu-mem", type=float, default=0.24)
     v.add_argument("--max-model-len", type=int, default=10240)
+    v.add_argument("--no-prefix-cache", action="store_true")
     h = sub.add_parser("hf")
     h.add_argument("--out", required=True)
+    h.add_argument("--dtype", default="bfloat16", choices=["bfloat16", "float32"])
+    nz = sub.add_parser("noise")
+    nz.add_argument("--out", required=True)
     a = ap.parse_args()
-    (phase_vllm if a.phase == "vllm" else phase_hf)(a)
+    {"vllm": phase_vllm, "hf": phase_hf, "noise": phase_noise}[a.phase](a)
 
 
 if __name__ == "__main__":

@@ -150,7 +150,7 @@ class VllmBackend:
     engine = "vllm"
 
     def __init__(self, model_dir: str, *, max_model_len: int = 8192, gpu_memory_utilization: float = 0.5,
-                 hf_activations: bool = True, enforce_eager: bool = True):
+                 hf_activations: bool = True, enforce_eager: bool = True, prefix_caching: bool = True):
         # Each found by a crash on Neysa (E11_status.md). setdefault, so a job can still override.
         # No FlashInfer sampler: it JIT-compiles and needs ninja/nvcc, absent on most boxes (job 356).
         os.environ.setdefault("VLLM_USE_FLASHINFER_SAMPLER", "0")
@@ -166,7 +166,7 @@ class VllmBackend:
         mm = {"limit_mm_per_prompt": {"image": 0, "video": 0}} if "vision_config" in self.config else {}
         self.llm = LLM(model=model_dir, dtype="bfloat16", max_model_len=max_model_len,
                        gpu_memory_utilization=gpu_memory_utilization, enforce_eager=enforce_eager,
-                       enable_prefix_caching=True, **mm)
+                       enable_prefix_caching=prefix_caching, **mm)
         self.tok = self.llm.get_tokenizer()
         self._inner = resolve_inner_model(self.llm)
         self._hf = None
