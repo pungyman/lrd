@@ -89,7 +89,14 @@ def bookkeeping(trace, outs, n_suffix: int, kinds: dict) -> dict:
     st = {"forward_spans": len(trace), "tokens": 0, "prompt_body": 0, "suffix": 0, "answer": 0, "mismatch": 0,
           "unmatched_requests": 0, "mask_values": 0, "mask_wrong": 0, "mask_ones": 0, "prompt_tokens_from_cache": 0}
     seen: dict[str, set] = {}
-    for rid, plen, start, ids, masks in trace:
+    # how hard the batching was: forwards that carried one request's prompt tokens beside another's
+    # answer token, and requests whose prompt was computed over more than one forward
+    in_step: dict[int, set] = {}
+    prompt_steps: dict[str, set] = {}
+    for rid, plen, start, ids, masks, step in trace:
+        in_step.setdefault(step, set()).update({"prompt"} if start < plen else {"answer"})
+        if start < plen:
+            prompt_steps.setdefault(rid, set()).add(step)
         key = rid if rid in seqs else next((k for k in seqs if rid.startswith(k + "-")), None)
         if key is None:
             st["unmatched_requests"] += 1
@@ -113,6 +120,9 @@ def bookkeeping(trace, outs, n_suffix: int, kinds: dict) -> dict:
             seen.setdefault(key, set()).add(pos)
     for key, (prompt, _) in seqs.items():
         st["prompt_tokens_from_cache"] += sum(1 for pos in range(len(prompt)) if pos not in seen.get(key, ()))
+    st["forwards"] = len(in_step)
+    st["forwards_mixing_prompt_and_answer"] = sum(1 for v in in_step.values() if len(v) == 2)
+    st["prompts_split_over_forwards"] = sum(1 for v in prompt_steps.values() if len(v) > 1)
     return st
 
 
@@ -132,9 +142,13 @@ def phase_vllm(a):
                               "source": f"random, B std {std}"}
         torch.save(adapters[name], out / f"{name}.pt")
 
-    practice = P.load("practice", a.lang)[: a.n]
-    ex = P.mgsm_exemplars(a.lang)
-    prompts = [P.build_prompt(p["question"], a.lang, ex) for p in practice]
+    # several languages interleaved: prompts of very different lengths with different leading
+    # tokens, so prefills are chunked, miss the cache and run beside other requests' decode steps
+    langs = a.lang.split(",")
+    prompts = []
+    for k in range(a.n):
+        lang = langs[k % len(langs)]
+        prompts.append(P.build_prompt(P.load("practice", lang)[k]["question"], lang, P.mgsm_exemplars(lang)))
     be = make_backend("vllm", model_dir, max_model_len=a.max_model_len, gpu_memory_utilization=a.gpu_mem,
                       hf_activations=False)
     from vllm import SamplingParams
@@ -275,7 +289,7 @@ def main():
     sub = ap.add_subparsers(dest="phase", required=True)
     v = sub.add_parser("vllm")
     v.add_argument("--model", required=True)
-    v.add_argument("--lang", default="te")
+    v.add_argument("--lang", default="te", help="one language, or several comma-separated (interleaved)")
     v.add_argument("--out", required=True)
     v.add_argument("--n", type=int, default=48)
     v.add_argument("--steps", type=int, default=24)

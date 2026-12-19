@@ -177,6 +177,8 @@ def main():
     ap.add_argument("--max-len", type=int, default=8192, help="skip examples longer than this many tokens")
     ap.add_argument("--no-fallback", action="store_true")
     ap.add_argument("--gen-check", choices=["best", "all", "none"], default="best")
+    ap.add_argument("--keep-all", action="store_true",
+                    help="save every checkpoint as ckpt-<update>.pt, to be scored afterwards on the fast path (pilot)")
     ap.add_argument("--gen-n", type=int, default=128)
     ap.add_argument("--gen-batch", type=int, default=16)
     ap.add_argument("--gen-max-tokens", type=int, default=1024)
@@ -294,11 +296,14 @@ def main():
             if a.gen_check == "all":
                 rec["gen"] = gen_check(model, tok, rows, a.lang, ex_lang, gates, a.adapter, n_suffix, eos_ids, pad_id,
                                        dec, a.gen_max_tokens, a.gen_batch, a.gen_n)
+            ck = {"config": {"adapter": a.adapter, "model": a.model, "lang": a.lang, "rank": a.rank, "alpha": a.alpha,
+                             "seed": a.seed, "update": step + 1, "base_adapter": a.base_adapter},
+                  "state": lora.state(model, a.adapter)}
+            if a.keep_all:
+                torch.save(ck, out / f"ckpt-{step + 1:04d}.pt")
             if rec["check_loss"] < best["loss"]:
                 best = {"loss": rec["check_loss"], "update": step + 1}
-                torch.save({"config": {"adapter": a.adapter, "model": a.model, "lang": a.lang, "rank": a.rank,
-                                       "alpha": a.alpha, "seed": a.seed, "update": step + 1},
-                            "state": lora.state(model, a.adapter)}, out / "adapter.pt")
+                torch.save(ck, out / "adapter.pt")
             history.append(rec)
             log.write(json.dumps(rec) + "\n")
             log.flush()

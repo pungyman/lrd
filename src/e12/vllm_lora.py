@@ -89,9 +89,10 @@ class VllmAdapters:
         self._batch = None
         # check=True records, for every forward, which tokens of which request ran and the prompt
         # length the masks used: `trace` rows are (request id, P, first position, token ids,
-        # {adapter: the 0/1 mask applied to each of those tokens}).
+        # {adapter: the 0/1 mask applied to each of those tokens}, forward number).
         self.check = check
         self.trace: list[tuple] = []
+        self._step = 0
         self._orig_prepare = self.runner.prepare_inputs
 
         def prepare(*a, **k):
@@ -138,12 +139,13 @@ class VllmAdapters:
                 applied[name] = ([0] * n_tok if mk is None else [1] * n_tok if isinstance(mk, float)
                                  else mk[:n_tok, 0].to(torch.int32).tolist())
         if self.check:
+            self._step += 1
             ids, pos = ib.input_ids[:n_tok].tolist(), positions[:n_tok].tolist()
             for i in range(n_reqs):
                 lo, hi = int(starts[i]), int(starts[i + 1])
                 if hi > lo:
                     self.trace.append((ib.req_ids[i], int(plen_req[i]), pos[lo], ids[lo:hi],
-                                       {k: v[lo:hi] for k, v in applied.items()}))
+                                       {k: v[lo:hi] for k, v in applied.items()}, self._step))
                     if pos[lo:hi] != list(range(pos[lo], pos[lo] + hi - lo)):
                         raise RuntimeError(f"request {ib.req_ids[i]}: positions in one step are not consecutive")
         return None
