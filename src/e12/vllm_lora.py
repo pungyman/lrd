@@ -208,6 +208,16 @@ class VllmAdapters:
         self.adapters[name]["offset"] = int(offset)
         self.llm.reset_prefix_cache()
 
+    def unload(self, name: str) -> None:
+        """Detach one adapter; the engine and the others stay."""
+        del self.adapters[name]
+        for key in list(self._parts):
+            self._parts[key][:] = [x for x in self._parts[key] if x[0] != name]   # in place: the hook holds the list
+            if not self._parts[key]:
+                self._hooks.pop(key).remove()
+                del self._parts[key]
+        self.llm.reset_prefix_cache()
+
     def remove(self) -> None:
         for h in self._hooks.values():
             h.remove()
